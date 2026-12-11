@@ -78,6 +78,10 @@ struct SequentialArrangeOptions
     // that fit are not rotated. Fitting means that an object can share a bed with other objects:
     // an object that fits only alone on a bed as it is, but can share one when rotated, is
     // rotated. That makes sharing possible, but the arrange may still put it on a bed of its own.
+    // An object far from the origin of its mesh fits only if its position fits the range of the
+    // coordinates wherever on the bed it goes; otherwise it may be rotated so that it does. Without
+    // rotations, such an object is reported as SequentialArrangeStatus::ObjectOutOfRange when the
+    // solver puts it where its position leaves that range.
     bool allow_rotations{false};
     // Minimal distance between the objects, in millimetres, on top of what the extruder needs.
     double spacing{0.};

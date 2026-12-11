@@ -1029,8 +1029,62 @@ TEST_CASE_METHOD(
     // The CORE One bed is 250 x 220 mm. Scaled coordinates end at about 2147.48 mm.
     const TestConfig config                    = printer("COREONE");
     const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    const auto arrange = [&](const Domain::Model& model, const SequentialArrangeOptions& options)
+    {
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        return sequential_arrange(
+            sequential_arrange_input(instances, geometry),
+            geometry,
+            options,
+            [](int) {},
+            []() { return false; }
+        );
+    };
     const auto id_of = [](const Domain::Model& model, const std::size_t index)
     { return model.objects[index]->instances.front()->id().id; };
+    // @p points rotated about the origin of the mesh by @p angle.
+    const auto rotated = [](const std::vector<Vec2d>& points, const double angle)
+    {
+        std::vector<Vec2d> out;
+        for (const Vec2d& point : points) {
+            out.emplace_back(
+                std::cos(angle) * point.x() - std::sin(angle) * point.y(),
+                std::sin(angle) * point.x() + std::cos(angle) * point.y()
+            );
+        }
+        return out;
+    };
+    // The placements of @p result as a model of the meshes of @p model (prisms over @p outlines)
+    // rotated and placed; each mesh on the bed.
+    const auto placed_model =
+        [&](const Domain::Model& model,
+            const std::vector<std::vector<Vec2d>>& outlines,
+            const SequentialArrangeResult& result)
+    {
+        Domain::Model placed;
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            for (std::size_t i = 0; i < model.objects.size(); ++i) {
+                if (id_of(model, i) != placement.instance_id) {
+                    continue;
+                }
+                CAPTURE(model.objects[i]->name, placement.position, placement.rotation);
+                const std::vector<Vec2d> outline = rotated(outlines[i], placement.rotation);
+                for (const Vec2d& point : outline) {
+                    CHECK(std::abs(point.x()) < 2147.);
+                    CHECK(std::abs(point.y()) < 2147.);
+                    CHECK(point.x() + placement.position.x() > -0.1);
+                    CHECK(point.x() + placement.position.x() < 250.1);
+                    CHECK(point.y() + placement.position.y() > -0.1);
+                    CHECK(point.y() + placement.position.y() < 220.1);
+                }
+                add_prism(placed, model.objects[i]->name, outline, placement.position);
+            }
+        }
+        return placed;
+    };
     const auto box_at = [](const Vec2d& min, const Vec2d& size)
     {
         return std::vector<
@@ -1059,5 +1113,84 @@ TEST_CASE_METHOD(
         } catch (const Sequential::ObjectOutOfRangeException& error) {
             CHECK(std::size_t(error.object_id) == id_of(model, 0));
         }
+    }
+
+    SECTION("A footprint 1.6 m from its origin is not rotated out of coord_t")
+    {
+        // A 245 x 10 mm bar centred 1600 mm from its origin in X and Y (2263 mm away). It shares
+        // the bed only rotated; the roomiest rotations (about 40 degrees) would take it out of
+        // coord_t, so the arrange takes another one, at which the mesh stays within it.
+        const std::vector<Vec2d> bar = box_at({1600. - 122.5, 1600. - 5.}, {245., 10.});
+        Domain::Model model;
+        add_prism(model, "bar", bar, Vec2d{125. - 1600., 110. - 1600.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult result =
+            arrange(model, SequentialArrangeOptions{.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {bar, square_mm(2.5)}, result);
+        if (result.bed_count == 1) {
+            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+        }
+    }
+
+    SECTION("An object far from its origin is rotated so that its position fits coord_t")
+    {
+        // A 20 mm box 1990 to 2010 mm left of its origin: on the bed, the origin is 1990 to
+        // 2240 mm right of it, beyond coord_t on part of the bed. Rotated by about 180 degrees, its
+        // position fits wherever it goes.
+        const std::vector<Vec2d> box = box_at({-2010., -10.}, {20., 20.});
+        Domain::Model model;
+        add_prism(model, "far box", box, Vec2d{2135., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult rotations =
+            arrange(model, SequentialArrangeOptions{.allow_rotations = true});
+        REQUIRE(rotations.status == SequentialArrangeStatus::Done);
+        REQUIRE(rotations.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, rotations);
+        for (const SequentialArrangePlacement& placement : rotations.placements) {
+            if (placement.instance_id == id_of(model, 0)) {
+                CHECK(std::abs(placement.rotation) > 1e-3);
+                CHECK(std::abs(placement.position.x()) < 2147.);
+            }
+        }
+        if (rotations.bed_count == 1) {
+            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+        }
+
+        // Without rotations, it is arranged where its position fits, or reported by name.
+        const SequentialArrangeResult fixed = arrange(model, SequentialArrangeOptions{});
+        if (fixed.status == SequentialArrangeStatus::Done) {
+            placed_model(model, {box, square_mm(2.5)}, fixed);
+        } else {
+            CHECK(fixed.status == SequentialArrangeStatus::ObjectOutOfRange);
+            CHECK(fixed.out_of_range_instance_id == std::optional<std::size_t>{id_of(model, 0)});
+        }
+    }
+
+    SECTION("The spacing grows an outline far from its origin within the range")
+    {
+        // A 20 mm box 1890 to 1910 mm from its origin: beyond the range of Clipper, the spacing
+        // grows it moved to its center. Then a box whose spacing takes it out of coord_t.
+        const std::vector<Vec2d> box = box_at({1890., -10.}, {20., 20.});
+        Domain::Model model;
+        add_prism(model, "far box", box, Vec2d{125. - 1900., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult result =
+            arrange(model, SequentialArrangeOptions{.spacing = 4.});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, result);
+        if (result.bed_count == 1) {
+            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+        }
+
+        Domain::Model edge;
+        add_prism(edge, "edge box", box_at({2126.5, -10.}, {20., 20.}), Vec2d{125. - 2136.5, 110.});
+        add_prism(edge, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult edge_result =
+            arrange(edge, SequentialArrangeOptions{.spacing = 6.});
+        CHECK(edge_result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        CHECK(edge_result.out_of_range_instance_id == std::optional<std::size_t>{id_of(edge, 0)});
     }
 }
