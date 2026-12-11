@@ -3641,3 +3641,40 @@ TEST_CASE(
     // The box far from the origin is arranged about its center.
     CHECK(fits == std::vector<bool>{true, false, false, true, false, false, true});
 }
+
+TEST_CASE(
+    "The zones of the overloads for printer types check the range of the box levels",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // A 50 x 20 mm box at X 800..850 mm: with the convex levels of the MK3S (at most 10 mm) its
+    // zones stay within the range of the 32-bit Clipper (about 1073.7 mm), but the box levels add
+    // the gantry (250 mm on each side of the nozzle) to it: the sum leaves the range.
+    const SolverConfiguration solver_configuration;
+    const Slic3r::Polygon box = make_RectanglePolygon(800., -10., 850., 10.);
+    std::vector<Slic3r::Polygon> unreachable_polygons;
+    CHECK_NOTHROW(prepare_UnreachableZonePolygons(
+        solver_configuration,
+        {box, box},
+        {Slic3r::Polygon{}, Slic3r::Polygon{}},
+        {{}, {}},
+        {{}, {}},
+        SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
+        SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
+        unreachable_polygons
+    ));
+    unreachable_polygons.clear();
+    CHECK_THROWS_AS(
+        prepare_UnreachableZonePolygons(
+            solver_configuration,
+            {box, box},
+            {box, box},
+            {{}, {}},
+            {{}, {}},
+            SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
+            SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
+            unreachable_polygons
+        ),
+        ObjectTooLargeException
+    );
+}

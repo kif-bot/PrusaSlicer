@@ -90,9 +90,8 @@ extern const std::vector<std::vector<Slic3r::Polygon> > SEQ_UNREACHABLE_POLYGON_
 
 /*----------------------------------------------------------------*/
 
-Rational scaleDown_CoordinateForSequentialSolver(coord_t x);
-// As above, for a coordinate in 64 bits: a scheduled position plus the shift of its object, which
-// need not fit coord_t.
+// A coordinate in 64 bits, such as a scheduled position plus the shift of its object, which need
+// not fit coord_t.
 Rational scaleDown_CoordinateForSequentialSolver(int64_t x);
     
 void scaleDown_PolygonForSequentialSolver(const Slic3r::Polygon &polygon,

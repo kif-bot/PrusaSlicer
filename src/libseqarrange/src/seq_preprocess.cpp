@@ -360,21 +360,9 @@ const std::vector<std::vector<Slic3r::Polygon> > SEQ_UNREACHABLE_POLYGON_BOX_LEV
     
 /*----------------------------------------------------------------*/
 
-Rational scaleDown_CoordinateForSequentialSolver(coord_t x)
-{
-    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
-    scale_down_x.normalize();
-
-    return scale_down_x;
-}
-
-
 Rational scaleDown_CoordinateForSequentialSolver(int64_t x)
 {
-    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
-    scale_down_x.normalize();
-
-    return scale_down_x;
+    return Rational(x, SEQ_SLICER_SCALE_FACTOR);
 }
 
 
@@ -1734,16 +1722,15 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 			       bool                                convex_level) {
 	std::vector<Slic3r::Polygon> level_polygons;
 	if (!polygon.points.empty()) {
-	    // The range of Clipper for its Minkowski sums, which every caller meets (the overloads for
-	    // printer types did not check it before).
-	    if (convex_level) {
-		bool in_range = check_PolygonUnreachableZoneRange(polygon, extruder_polygons);
-		for (const Slic3r::Polygon &reference : references) {
-		    in_range = in_range && check_PolygonUnreachableZoneRange(reference, extruder_polygons);
-		}
-		if (!in_range) {
-		    throw ObjectTooLargeException("OBJECT TOO LARGE");
-		}
+	    // The range of Clipper, which every caller meets (the overloads for printer types did not
+	    // check it before): for the Minkowski sums of a convex level, and for the sums of the
+	    // bounding boxes of a box level, which are computed in coord_t.
+	    bool in_range = check_PolygonUnreachableZoneRange(polygon, extruder_polygons);
+	    for (const Slic3r::Polygon &reference : references) {
+		in_range = in_range && check_PolygonUnreachableZoneRange(reference, extruder_polygons);
+	    }
+	    if (!in_range) {
+		throw ObjectTooLargeException("OBJECT TOO LARGE");
 	    }
 	    for (const Slic3r::Polygon &extruder_polygon : extruder_polygons) {
 		Slic3r::Polygon zone = prepare_UnreachableZoneForSequentialSolver(polygon, references, extruder_polygon, convex_level);

@@ -154,7 +154,7 @@ struct ScheduledPlate {
 
   Please see the corresponding example of usage (seq_test_interface.cpp)
 
-  Note: The function always succeeds, does not throw any exception.
+  Throws as check_ScheduledObjectsForSequentialConflict().
 */
 
 bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration         &solver_configuration,
@@ -170,8 +170,13 @@ bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration  
   first object. The returned conflict is not necessarily the first collision to
   occur when printing the object according to the given input schedule.
 
-  Note: The function always succeeds, does not throw any exception.
- */  
+  An object out of the range of the coordinates where it is (see
+  ObjectOutOfRangeException) is checked about its center, at its scheduled
+  position moved along. Any scheduled position in coord_t is checked exactly. Throws ObjectTooLargeException when an object does not fit the
+  plate by its own polygons, and ObjectOutOfRangeException with the id of the
+  object when it is out of the range about its center too, or when a vertex
+  moved there leaves coord_t.
+ */
 std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(const SolverConfiguration         &solver_configuration,
 										const PrinterGeometry             &printer_geometry,
 										const std::vector<ObjectToPrint>  &objects_to_print,
@@ -258,8 +263,15 @@ bool check_ObjectFitsSharedPlate(const SolverConfiguration &solver_configuration
 /*----------------------------------------------------------------*/
 /*
   The following interface is for more internal use.
+
+  The overloads below model the printer by a fixed printer type instead of
+  a PrinterGeometry. They return -1 when an object does not fit the plate,
+  and throw ObjectTooLargeException when the unreachable zone of an object
+  at any level (its polygon plus the extruder polygons of the level) leaves
+  SEQ_CLIPPER_MAX_COORDINATE; they do not move such an object to its
+  center.
  */
-           
+
 int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_configuration,
 				       const std::vector<ObjectToPrint> &objects_to_print,
 				       std::vector<ScheduledPlate>      &scheduled_plates,
