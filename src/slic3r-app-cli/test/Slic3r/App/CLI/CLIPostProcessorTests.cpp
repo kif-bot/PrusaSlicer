@@ -26,6 +26,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <regex>
 #include <sstream>
 #include <streambuf>
 #include <string>
@@ -36,6 +37,7 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <boost/nowide/iostream.hpp>
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
 // G-code post-processors on the command line (spec E06, 6.3, 7.6, 8.2, 10, 12 and 14): the lists
@@ -1008,4 +1010,82 @@ TEST_CASE("The parameters of plugin post-process are read strictly", "[cli][post
         INFO(given.front().first << "=" << given.front().second);
         CHECK_FALSE(App::CLI::parse_post_processor_params(defs, given).has_value());
     }
+}
+
+TEST_CASE(
+    "plugin post-process runs the shipped sample pause at height",
+    "[cli][post_processor][samples][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path sliced_dir = temp_dir.path() / "sliced";
+    fs::create_directories(sliced_dir);
+    {
+        App::InitParams params = make_slice_params(temp_dir.path(), sliced_dir / "job.gcode");
+        params.config_options.push_back(make_option("output_filename_format", "job.gcode"));
+        REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+    }
+    const fs::path output_path = temp_dir.path() / "paused.gcode";
+
+    // The bundle is shipped: no --plugin-dir. Without the placeholder parser of the slicing, the
+    // sample replaces the variables of its message itself.
+    App::InitParams params;
+    params.action.subcommand_action = App::PluginPostProcessActionParams{
+        .plugin      = "com.prusa3d.slicer.postprocessors.pause_at_height",
+        .params      = {{"height", "1"}, {"message", "Layer {layer_num} at {layer_z} mm"}},
+        .input_path  = (sliced_dir / "job.gcode").string(),
+        .output_path = output_path.string(),
+    };
+    const StreamOutput errors{boost::nowide::cerr};
+    const int exit_code = App::CLI::run(params);
+    INFO(errors.text());
+    REQUIRE(exit_code == EXIT_SUCCESS);
+
+    const std::string output = read_file(output_path);
+    const std::size_t pause  = position(output, "\n;PAUSE_PRINT\n");
+    CHECK(output.find("\n;PAUSE_PRINT\n", pause + 1) == std::string::npos);
+    CHECK(position(output, ";LAYER_CHANGE") < pause);
+    const std::size_t message = position(output, "\nM117 Layer ");
+    CHECK(message > pause);
+    const std::string line    = output.substr(message + 1, output.find('\n', message + 1) - message - 1);
+    INFO(line);
+    CHECK(std::regex_match(line, std::regex{R"(M117 Layer [1-9][0-9]* at 1\.[0-9]+ mm)"}));
+}
+
+TEST_CASE(
+    "CLI numbers the exports with the shipped sample rename with counter",
+    "[cli][post_processor][samples][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path input_dir  = temp_dir.path() / "in";
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(input_dir);
+    fs::create_directories(output_dir);
+
+    const auto export_cube = [&]
+    {
+        App::InitParams params = make_slice_params(input_dir, output_dir);
+        params.config_options.push_back(make_option("output_filename_format", "cube.gcode"));
+        add_print_post_processor(params, "com.prusa3d.slicer.postprocessors.rename_counter");
+        REQUIRE(App::CLI::run(params) == EXIT_SUCCESS);
+    };
+    // The counter is kept in the store of the bundle, in the data directory of the tests: read
+    // its value from the first name.
+    export_cube();
+    const std::vector<std::string> first = list_file_names(output_dir);
+    REQUIRE(first.size() == 1);
+    std::smatch match;
+    REQUIRE(std::regex_match(first.front(), match, std::regex{R"(cube_(\d{4})\.gcode)"}));
+    const int count = std::stoi(match[1].str());
+
+    export_cube();
+    std::vector<std::string> names = list_file_names(output_dir);
+    std::vector<std::string> expected{
+        first.front(),
+        fmt::format("cube_{:04}.gcode", count + 1),
+    };
+    std::ranges::sort(names);
+    std::ranges::sort(expected);
+    CHECK(names == expected);
 }
