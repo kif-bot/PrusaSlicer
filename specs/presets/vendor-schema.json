@@ -71,8 +71,74 @@
             },
             "feeder": {
               "$ref": "#/$defs/features-def"
+            },
+            "sheet": {
+              "$ref": "#/$defs/features-def"
+            },
+            "presets": {
+              "type": "object",
+              "properties": {
+                "printer": {
+                  "$ref": "#/$defs/features-def"
+                },
+                "print": {
+                  "$ref": "#/$defs/features-def"
+                },
+                "toolprint": {
+                  "$ref": "#/$defs/features-def"
+                },
+                "material": {
+                  "$ref": "#/$defs/features-def"
+                }
+              }
             }
           }
+        },
+        "printer_families": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/printer-family"}
+        },
+        "deprecated_ids": {
+          "type": "object",
+          "properties": {
+            "printer": {"$ref": "#/$defs/component-id-mapping"},
+            "tool": {"$ref": "#/$defs/component-id-mapping"},
+            "feeder": {"$ref": "#/$defs/component-id-mapping"}
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "id", "name", "version"],
+      "additionalProperties": false
+    },
+    "printer-family": {
+      "type": "object",
+      "properties": {
+        "label": {"type": "string"},
+        "base_model": {"type": "string"},
+        "printer_configs_order": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "required": ["label", "base_model"],
+      "additionalProperties": false
+    },
+    "id-map": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "component-id-mapping": {
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/id-map"},
+        "model": {
+          "type": "object",
+          "properties": {
+            "model": {"$ref": "#/$defs/id-map"},
+            "base_model": {"$ref": "#/$defs/id-map"}
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -132,7 +198,7 @@
           }
         }
       },
-      "required": ["kind", "name", "model", "tool_count", "technology"],
+      "required": ["kind", "id", "name", "model", "technology"],
       "additionalProperties": false
     },
     "tool-def": {
@@ -153,7 +219,7 @@
           "$ref": "#/$defs/features-def"
         }
       },
-      "required": ["kind", "name", "id"],
+      "required": ["kind", "id", "name", "technology"],
       "additionalProperties": false
     },
     "feeder-def": {
@@ -185,7 +251,7 @@
         }
       },
       "required": [
-        "kind", "name", "id", "slot_count"
+        "kind", "id", "name", "model", "technology", "slot_count"
       ],
       "additionalProperties": false
     },
@@ -235,7 +301,8 @@
             "type": "number"
           }
         }
-      }
+      },
+      "required": ["feeder", "address"]
     },
     "printer-config-template": {
       "type": "object",
@@ -255,7 +322,8 @@
         },
         "tools": {
           "type": "array",
-          "items": {"$ref": "#/$defs/tool-config-template"}
+          "items": {"$ref": "#/$defs/tool-config-template"},
+          "minItems": 1
         },
         "feeders": {
           "type": "array",
@@ -274,7 +342,7 @@
           }
         }
       },
-      "required": ["kind", "id", "printer", "name", "tools", "sheet"]
+      "required": ["kind", "id", "printer", "name", "tools"]
     }
   },
   "oneOf": [
