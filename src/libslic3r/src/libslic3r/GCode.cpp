@@ -41,6 +41,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/find.hpp>
@@ -2064,6 +2065,9 @@ std::string GCodeGenerator::placeholder_parser_process(
         if (auto pos{get_vector<double>(ppi.output_config, "position")}; pos != ppi.position) {
             // Update G-code writer.
             m_writer.update_position({ pos[0], pos[1], pos[2] });
+            // The custom G-code moved the nozzle and reports where to. The travel to the first point of the layer
+            // starts there, the rest of a pending ramping layer change is not needed.
+            this->take_pending_layer_change_move();
             this->last_position = this->gcode_to_point({ pos[0], pos[1] });
         }
 
@@ -2715,7 +2719,7 @@ GCode::Impl::Travels::ElevatedTravelParams get_ramping_layer_change_params(
     return elevation_params;
 }
 
-std::string GCodeGenerator::get_ramping_layer_change_gcode(
+GCodeGenerator::RampingLayerChange GCodeGenerator::get_ramping_layer_change_gcode(
     const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
 )
 {
@@ -2728,7 +2732,7 @@ std::string GCodeGenerator::get_ramping_layer_change_gcode(
     return this->generate_ramping_layer_change_gcode(xy_path, from.z(), elevation_params);
 }
 
-std::string GCodeGenerator::generate_ramping_layer_change_gcode(
+GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change_gcode(
     const Polyline &xy_path,
     const double initial_elevation,
     const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
@@ -2746,13 +2750,19 @@ std::string GCodeGenerator::generate_ramping_layer_change_gcode(
         ElevatedTravelFormula{elevation_params}
     )};
 
-    std::string travel_gcode;
-    for (const Vec3crd &point : travel) {
-        const Vec3d gcode_point{this->point_to_gcode(point)};
-        travel_gcode += this->m_writer
-                            .travel_to_xyz_force(gcode_point, "layer change");
+    RampingLayerChange result;
+    for (std::size_t i{0}; i < travel.size(); ++i) {
+        const Vec3d gcode_point{this->point_to_gcode(travel[i])};
+        (i + 1 == travel.size() ? result.last_move : result.travel) +=
+            this->m_writer.travel_to_xyz_force(gcode_point, "layer change");
     }
-    return travel_gcode;
+    return result;
+}
+
+std::string GCodeGenerator::take_pending_layer_change_move()
+{
+    m_pending_layer_change_first_point.reset();
+    return std::exchange(m_pending_layer_change_move, std::string{});
 }
 
 #ifndef NDEBUG
@@ -3266,6 +3276,14 @@ LayerResult GCodeGenerator::process_layer(
         // the skirt must not be printed at the speed and acceleration over raft.
         m_object_layer_over_raft = false;
 
+        // A tool change starts where the layer change ends. The wipe tower prints only with a tool change or to finish
+        // its layer.
+        if (m_writer.need_toolchange(extruder_extrusions.extruder_id)
+            || (uses_wipe_tower && extruder_extrusions.extruder_id == layer_tools.extruders.back()))
+        {
+            gcode += this->take_pending_layer_change_move();
+        }
+
         gcode += uses_wipe_tower ?
             this->wipe_tower_gcode(
                 [&]()
@@ -3335,6 +3353,15 @@ LayerResult GCodeGenerator::process_layer(
                 <= 10 * std::numeric_limits<double>::epsilon()
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
+
+            // A pending ramping layer change ends exactly above this first point. last_position came there through
+            // two truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled
+            // unit off, which would make the travel to the first point take the pending move before the label
+            // change. The exact point is known: take it.
+            const Point first_point_xy{first_point.head<2>()};
+            if (m_pending_layer_change_first_point == first_point_xy) {
+                this->last_position = Point{first_point_xy - shift};
+            }
 
             gcode += this->travel_to_first_position(
                 first_point - to_3d(shift, 0),
@@ -3583,6 +3610,9 @@ std::string GCodeGenerator::change_layer(
 )
 {
     std::string gcode;
+    // The previous layer took the last move of its layer change with its first travel. Should it still be pending,
+    // it goes first, before anything of this layer.
+    gcode += this->take_pending_layer_change_move();
     if (m_layer_count > 0)
         // Increment a progress bar indicator.
         gcode += this->progress_line(++m_layer_index, m_layer_count);
@@ -3644,7 +3674,14 @@ std::string GCodeGenerator::change_layer(
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
         const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
 
-        gcode += this->get_ramping_layer_change_gcode(from, to, extruder_id, config);
+        // The last move of the ramp, into the first point of the layer, is deferred to the travel to that point,
+        // after the layer G-code and the label of the object it belongs to, see m_pending_layer_change_move.
+        RampingLayerChange ramp{
+            this->get_ramping_layer_change_gcode(from, to, extruder_id, config)
+        };
+        gcode += ramp.travel;
+        m_pending_layer_change_move = std::move(ramp.last_move);
+        m_pending_layer_change_first_point = *first_point;
 
         this->writer().update_position(to);
         this->last_position = this->gcode_to_point(to.head<2>());
@@ -4001,6 +4038,11 @@ std::string GCodeGenerator::travel_to_first_position(
     const Vec3d gcode_point = to_3d(this->point_to_gcode(point.head<2>()), unscaled(point.z()));
     const std::string comment{"move to first layer point"};
 
+    if (!this->last_position || *this->last_position != point.head<2>()) {
+        // A ramping layer change towards another point, e.g. the wipe tower is first: it ends where it would have.
+        gcode += this->take_pending_layer_change_move();
+    }
+
     // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
     // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
     // A layer which continues the spiral does so too, the travel planner would retract and lift.
@@ -4012,7 +4054,7 @@ std::string GCodeGenerator::travel_to_first_position(
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
-        gcode = this->travel_to(
+        gcode += this->travel_to(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
@@ -4030,8 +4072,11 @@ std::string GCodeGenerator::travel_to_first_position(
             gcode += insert_gcode();
             gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
         } else {
-            // Already above the first point, e.g. after a ramping layer change.
+            // Already above the first point, e.g. after a ramping layer change. Its last move is emitted after the
+            // label of the object, the cancelled previous object skips the whole travel otherwise, and after the
+            // layer G-code, which may have moved the nozzle.
             gcode += insert_gcode();
+            gcode += this->take_pending_layer_change_move();
         }
         // From an unknown position, the travel height is the actual Z now, the layer Z may be the same.
         gcode += is_unknown_position ?
@@ -4618,12 +4663,13 @@ std::string GCodeGenerator::travel_to(
 
     needs_retraction = this->needs_retraction(xy_path, config, role);
 
-    std::string wipe_retract_gcode{};
+    // The travel starts where a pending layer change ends.
+    std::string wipe_retract_gcode{this->take_pending_layer_change_move()};
     if (needs_retraction) {
         // Wipe at every retraction, also when avoid crossing perimeters keeps the travel inside
         // the object: the wipe also prevents the stringing that does not depend on the path.
         Point position_before_wipe{*this->last_position};
-        wipe_retract_gcode = this->retract_and_wipe(config.retract_speed, config.travel_speed);
+        wipe_retract_gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
 
         if (*this->last_position != position_before_wipe) {
             xy_path = generate_travel_xy_path(
