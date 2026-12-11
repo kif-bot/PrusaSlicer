@@ -135,7 +135,9 @@ TEST_CASE("AppSettingsAdvanced: a favorite material variant of an earlier versio
         == AppSettingsAdvanced::MaterialFavoritePresets{"root-a", "root-b", "unknown"}
     );
 
-    // A star removed with the root id is gone for every variant.
-    settings.toggle_material_favorite_preset("root-a");
-    CHECK_FALSE(settings.contains_material_favorite_preset("root-a"));
+    SECTION("a star removed with the root id is gone for every variant")
+    {
+        settings.toggle_material_favorite_preset("root-a");
+        CHECK_FALSE(settings.contains_material_favorite_preset("root-a"));
+    }
 }

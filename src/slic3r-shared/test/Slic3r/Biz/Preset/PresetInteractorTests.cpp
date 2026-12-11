@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <cerrno>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <set>
 
 #include <chrono>
@@ -506,6 +508,72 @@ TEST_CASE_METHOD(
     CHECK(settings.contains_material_favorite_preset(reloaded.root_id));
 }
 
+
+namespace {
+
+/** @brief Whether @p node or one of its variants, at any depth, has the id @p id. */
+bool has_node_id(const Slic3r::Domain::Preset::PresetNode& node, const std::string& id)
+{
+    return node.id == id
+        || std::ranges::any_of(
+               node.variants,
+               [&id](const Slic3r::Domain::Preset::PresetNode& variant)
+               { return has_node_id(variant, id); }
+        );
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A favorite user material of an earlier version is stored by its root id",
+    "[PresetInteractor][preset]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor        = project_interactor.preset_interactor();
+    preset_dialog_manager.new_name = "test material";
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Filament,
+        0,
+        "filament_notes",
+        [](Slic3r::Domain::ConfigItem& item) { item.set(std::string{"user preset"}); }
+    );
+    preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmMaterial, 0);
+    REQUIRE(preset_dialog_manager.save_errors.empty());
+    const Slic3r::Biz::Preset::PresetItem user = material_item(preset_interactor, "test material");
+    REQUIRE(user.origin == Slic3r::Domain::Preset::PresetOrigin::User);
+
+    // The saved file, as loaded: the root of the user preset is not the variant the item is.
+    const Slic3r::Domain::Preset::RootPresetNode* saved_root = nullptr;
+    for (const auto& vendor_bundle : workbench.preset_bundle().vendor_bundles | std::views::values)
+    {
+        const auto materials =
+            vendor_bundle.presets.find(Slic3r::Domain::Preset::PresetKind::FdmMaterial);
+        if (materials == vendor_bundle.presets.end()) {
+            continue;
+        }
+        for (const auto& root : materials->second) {
+            if (root.origin == Slic3r::Domain::Preset::PresetOrigin::User
+                && has_node_id(root, user.id))
+            {
+                saved_root = &root;
+            }
+        }
+    }
+    REQUIRE(saved_root != nullptr);
+    REQUIRE(!saved_root->id.empty());
+    REQUIRE(saved_root->id != user.id);
+
+    // An earlier version starred the item by its id.
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.toggle_material_favorite_preset(user.id);
+    settings.use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
+    CHECK(settings.material_favorite_presets == std::set<std::string>{saved_root->id});
+    CHECK(user.root_id == saved_root->id);
+    CHECK(settings.contains_material_favorite_preset(user.root_id));
+}
 
 TEST_CASE("A material preset without a root id keeps the favorites of its variants", "[preset]")
 {
