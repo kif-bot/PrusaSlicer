@@ -1180,7 +1180,9 @@ TEST_CASE_METHOD(
         REQUIRE(rotations.bed_count == 1);
         CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
 
-        // Without rotations, it is arranged at the left of the bed, where its position fits.
+        // Without rotations, it is arranged at the left of the bed, where its position fits. This
+        // pins the placement of the solver, deterministic for a given Z3: the contract also allows
+        // ObjectOutOfRange here, when the solver puts it where its position leaves coord_t.
         const SequentialArrangeResult fixed = arrange(model, SequentialArrangeOptions{});
         REQUIRE(fixed.status == SequentialArrangeStatus::Done);
         REQUIRE(fixed.placements.size() == 2);

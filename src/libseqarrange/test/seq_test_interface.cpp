@@ -3780,9 +3780,10 @@ TEST_CASE(
             << ", of which in the band "
             << counts.band
         );
-        // The sweep crosses the limit.
+        // The sweep crosses the limit, and the band where only the arrangement leaves the range.
         CHECK(counts.in_place > 0);
         CHECK(counts.moved > 0);
+        CHECK(counts.band > 0);
         return counts;
     };
 
@@ -3795,8 +3796,6 @@ TEST_CASE(
             990.,
             1010.
         );
-        // The band where only the arrangement leaves the range is crossed.
-        CHECK(counts.band > 0);
         CHECK(counts.moved > counts.band);
     }
 
