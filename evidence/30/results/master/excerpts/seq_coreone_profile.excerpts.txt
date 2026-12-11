@@ -1,0 +1,32 @@
+--- transition next_sequential_object: object 0 -> object 1 (lines 4990..5019)
+  4990 [prev] G1 X30.787 Y38.432 E.03546
+  4991 [prev] M204 P3000
+  4992 [prev] G1 E-.7 F2700
+  4993 [none] M486 S-1
+  4994 [none] G1 Z5 F720
+  4995 [none] G1 Z5 F720
+  4996 [none] G1 X54.495 Y55.183 Z5.507 F21000
+  4997 [none] G1 X56.241 Y56.417 Z5.54 F21000
+  4998 [none] G1 X57.987 Y57.651 Z5.566 F21000
+  4999 [none] G1 X59.733 Y58.884 Z5.585 F21000
+  5000 [none] G1 X63.226 Y61.352 Z5.6 F21000
+  5001 [none] G1 X125 Y105 F21000
+  5002 [none] G1 Z5 F720
+  5003 [none] M104 S230 ; set temperature
+  5004 [none] M107
+  5005 [none] ;LAYER_CHANGE
+  5006 [none] ;Z:0.2
+  5007 [none] ;HEIGHT:0.2
+  5008 [none] G1 Z5 F720
+  5009 [next] M486 S1
+  5010 [next] G1 X129.093 Y109.093 Z5.101 F21000
+  5011 [next] G1 Z.2 F720
+  5012 [next] G1 E.7 F1500
+  5013 [next] M73 P35 R5
+  5014 [next] M73 Q35 S5
+  5015 [next] M204 P500
+  5016 [next] ;TYPE:Perimeter
+  5017 [next] ;WIDTH:0.499999
+  5018 [next] G1 F2700
+  5019 [next] G1 X120.907 Y109.093 E.31112
+

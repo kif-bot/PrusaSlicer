@@ -1,0 +1,32 @@
+--- transition next_sequential_object: object seq_a.stl -> object seq_b.stl (lines 2339..2368)
+  2339 [prev] G1 X30.793 Y38.427 E.03536
+  2340 [prev] M204 P3000
+  2341 [prev] G1 E-.7 F2700
+  2342 [none] ; stop printing object seq_a.stl id:0 copy 0
+  2343 [none] G1 Z5 F720
+  2344 [none] G1 Z5 F720
+  2345 [none] G1 X54.5 Y55.179 Z5.507 F21000
+  2346 [none] G1 X56.246 Y56.413 Z5.54 F21000
+  2347 [none] G1 X57.992 Y57.647 Z5.566 F21000
+  2348 [none] G1 X59.738 Y58.881 Z5.585 F21000
+  2349 [none] G1 X63.231 Y61.349 Z5.6 F21000
+  2350 [none] G1 X125 Y105 F21000
+  2351 [none] G1 Z5 F720
+  2352 [none] M104 S230 ; set temperature
+  2353 [none] ; E30_BETWEEN_OBJECTS_GCODE idx=1
+  2354 [none] M107
+  2355 [none] ;LAYER_CHANGE
+  2356 [none] ;Z:0.2
+  2357 [none] ;HEIGHT:0.2
+  2358 [next] ; printing object seq_b.stl id:1 copy 0
+  2359 [next] G1 X129.093 Y109.093 F21000
+  2360 [next] G1 Z.2 F720
+  2361 [next] G1 E.7 F1500
+  2362 [next] M73 P35 R5
+  2363 [next] M73 Q35 S5
+  2364 [next] M204 P500
+  2365 [next] ;TYPE:Perimeter
+  2366 [next] ;WIDTH:0.499999
+  2367 [next] G1 F2700
+  2368 [next] G1 X120.907 Y109.093 E.31112
+

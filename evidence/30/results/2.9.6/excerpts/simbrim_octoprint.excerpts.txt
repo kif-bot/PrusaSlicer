@@ -1,0 +1,52 @@
+--- transition same_layer: object cube_c.stl -> object cube_b.stl (lines 665..682)
+   665 [prev] G1 X107.027 Y128.91 E.03987
+   666 [prev] M204 P3000
+   667 [prev] G1 E-.7 F2700
+   668 [prev] G1 X124.843 Y105.992 Z.707 F21000
+   669 [prev] G1 X126.155 Y104.304 Z.74
+   670 [prev] G1 X127.468 Y102.616 Z.766
+   671 [prev] G1 X128.78 Y100.927 Z.785
+   672 [prev] G1 X131.405 Y97.551 Z.8
+   673 [none] ; stop printing object cube_c.stl id:2 copy 0
+   674 [next] ; printing object cube_b.stl id:1 copy 0
+   675 [next] G1 X134.093 Y94.093
+   676 [next] G1 Z.2 F720
+   677 [next] G1 E.7 F1500
+   678 [next] M204 P500
+   679 [next] ;TYPE:Perimeter
+   680 [next] ;WIDTH:0.499999
+   681 [next] G1 F2700
+   682 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object cube_a.stl -> object cube_c.stl (lines 843..872)
+   843 [prev] G1 X87.027 Y93.91 E.03987
+   844 [prev] M204 P3000
+   845 [prev] M106 S127.5
+   846 [prev] ;LAYER_CHANGE
+   847 [prev] ;Z:0.4
+   848 [prev] ;HEIGHT:0.2
+   849 [prev] ;BEFORE_LAYER_CHANGE
+   850 [prev] G92 E0.0
+   851 [prev] ;0.4
+   852 [prev] 
+   853 [prev] 
+   854 [prev] G1 E-.7 F2700
+   855 [prev] G1 X87.027 Y93.91 Z.2 F21000
+   856 [prev] G1 X104.753 Y116.898 Z.707
+   857 [prev] G1 X106.059 Y118.592 Z.74
+   858 [prev] G1 X107.364 Y120.285 Z.766
+   859 [prev] G1 X108.67 Y121.978 Z.785
+   860 [prev] G1 X111.281 Y125.365 Z.8
+   861 [prev] G1 X114.368 Y129.368 Z.8
+   862 [prev] ;AFTER_LAYER_CHANGE
+   863 [prev] ;0.4
+   864 [none] ; stop printing object cube_a.stl id:0 copy 0
+   865 [next] ; printing object cube_c.stl id:2 copy 0
+   866 [next] G1 Z.4 F720
+   867 [next] G1 E.7 F1500
+   868 [next] M204 P6000
+   869 [next] ;TYPE:Perimeter
+   870 [next] ;WIDTH:0.449999
+   871 [next] G1 F9569.694
+   872 [next] G1 X105.632 Y129.368 E.2957
+

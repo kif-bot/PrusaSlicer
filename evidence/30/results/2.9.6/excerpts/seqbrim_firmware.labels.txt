@@ -1,0 +1,26 @@
+# seqbrim_firmware.gcode: label commands, layer changes and extrusion roles of the first object (line numbers of the G-code file)
+142:;LAYER_CHANGE
+151:;TYPE:Skirt/Brim
+586:M486 S0
+591:;TYPE:Perimeter
+603:;TYPE:External perimeter
+616:;TYPE:Solid infill
+667:;LAYER_CHANGE
+683:;TYPE:Perimeter
+694:;TYPE:External perimeter
+725:;TYPE:Solid infill
+838:;LAYER_CHANGE
+855:;TYPE:Perimeter
+866:;TYPE:External perimeter
+878:;TYPE:Solid infill
+984:;LAYER_CHANGE
+1000:;TYPE:Perimeter
+...
+2776:M486 S-1
+2787:; E30_BETWEEN_OBJECTS_GCODE idx=1
+2792:M486 S2
+4986:M486 S-1
+4997:; E30_BETWEEN_OBJECTS_GCODE idx=2
+5002:M486 S1
+7193:M486 S-1
+7238:; between_objects_gcode = ; E30_BETWEEN_OBJECTS_GCODE idx={current_object_idx}

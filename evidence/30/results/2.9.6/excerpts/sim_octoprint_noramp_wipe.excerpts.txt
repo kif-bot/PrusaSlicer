@@ -1,0 +1,60 @@
+--- transition same_layer: object cube_c.stl -> object cube_b.stl (lines 233..254)
+   233 [prev] G1 X107.027 Y128.91 E.03987
+   234 [prev] M204 P3000
+   235 [prev] G1 E-.56 F2700
+   236 [prev] ;WIPE_START
+   237 [prev] G1 F16800
+   238 [prev] G1 X106.379 Y128.261 E-.14
+   239 [prev] ;WIPE_END
+   240 [prev] G1 X124.665 Y105.716 Z.707 F21000
+   241 [prev] G1 X126.012 Y104.056 Z.74
+   242 [prev] G1 X127.359 Y102.395 Z.766
+   243 [prev] G1 X128.706 Y100.734 Z.785
+   244 [prev] G1 X131.4 Y97.413 Z.8
+   245 [none] ; stop printing object cube_c.stl id:2 copy 0
+   246 [next] ; printing object cube_b.stl id:1 copy 0
+   247 [next] G1 X134.093 Y94.093
+   248 [next] G1 Z.2 F720
+   249 [next] G1 E.7 F1500
+   250 [next] M204 P500
+   251 [next] ;TYPE:Perimeter
+   252 [next] ;WIDTH:0.499999
+   253 [next] G1 F2700
+   254 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object cube_a.stl -> object cube_c.stl (lines 427..460)
+   427 [prev] G1 X87.027 Y93.91 E.03987
+   428 [prev] M204 P3000
+   429 [prev] M106 S127.5
+   430 [prev] ;LAYER_CHANGE
+   431 [prev] ;Z:0.4
+   432 [prev] ;HEIGHT:0.2
+   433 [prev] ;BEFORE_LAYER_CHANGE
+   434 [prev] G92 E0.0
+   435 [prev] ;0.4
+   436 [prev] 
+   437 [prev] 
+   438 [prev] G1 E-.56 F2700
+   439 [prev] ;WIPE_START
+   440 [prev] G1 F16800
+   441 [prev] G1 X86.379 Y93.261 E-.14
+   442 [prev] ;WIPE_END
+   443 [prev] G1 X86.379 Y93.261 Z.2 F21000
+   444 [prev] G1 X104.163 Y116.204 Z.707
+   445 [prev] G1 X105.473 Y117.894 Z.74
+   446 [prev] G1 X106.783 Y119.584 Z.766
+   447 [prev] G1 X108.093 Y121.273 Z.785
+   448 [prev] G1 X110.713 Y124.653 Z.8
+   449 [prev] G1 X114.368 Y129.368 Z.8
+   450 [prev] ;AFTER_LAYER_CHANGE
+   451 [prev] ;0.4
+   452 [none] ; stop printing object cube_a.stl id:0 copy 0
+   453 [next] ; printing object cube_c.stl id:2 copy 0
+   454 [next] G1 Z.4 F720
+   455 [next] G1 E.7 F1500
+   456 [next] M204 P6000
+   457 [next] ;TYPE:Perimeter
+   458 [next] ;WIDTH:0.449999
+   459 [next] G1 F9569.694
+   460 [next] G1 X105.632 Y129.368 E.2957
+

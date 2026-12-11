@@ -1,0 +1,2 @@
+simlayergcode_firmware_ramp: park moves 24, followed by an extruding move from the park position 24, longest 118.9 mm
+simlayergcode_firmware_noramp: park moves 24, followed by an extruding move from the park position 0, longest 0.0 mm
