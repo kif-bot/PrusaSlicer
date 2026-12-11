@@ -1,5 +1,4 @@
 #include "Slic3r/App/WelcomeDialog.hpp"
-#include <fmt/format.h>
 #include <ranges>
 #include "Slic3r/App/AccountServiceSwitcher.hpp"
 #include "Slic3r/App/AppConfig.hpp"

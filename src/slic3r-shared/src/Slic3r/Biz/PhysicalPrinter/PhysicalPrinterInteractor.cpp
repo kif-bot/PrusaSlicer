@@ -410,20 +410,20 @@ bool PhysicalPrinterInteractor::is_connect_printer_selected() const
     return printer != nullptr && is_connect_printer(*printer);
 }
 
-tl::expected<bool, std::string>
+tl::expected<PhysicalPrinterInteractor::StoreOutcome, std::string>
 PhysicalPrinterInteractor::create_or_save_physical_printer(const PhysicalPrinterConfig& printer)
 {
     // checked before the printer is stored, so the stored printer and the selected
     // printer config are kept in sync on cancel
     if (!can_apply_hw_config(printer)) {
-        return false;
+        return StoreOutcome::Canceled;
     }
     const tl::expected<std::string, std::string> uuid = save_physical_printer(printer);
     if (!uuid) {
         return tl::unexpected(uuid.error());
     }
     select_uuid_internal(*uuid);
-    return true;
+    return StoreOutcome::Stored;
 }
 
 tl::expected<std::string, std::string>
@@ -811,8 +811,10 @@ void PhysicalPrinterInteractor::migrate_hw_configs()
         }
         for (const auto& printer : updated_printers) {
             // The migration is made again at every start, so the migrated printer is used also
-            // when its file keeps the previous configuration.
-            m_storage.save_or_create(printer, PhysicalPrinterStorage::OnSaveFailure::KeepGiven);
+            // when its file keeps the previous configuration; save_or_create() logs the failure.
+            static_cast<void>(
+                m_storage.save_or_create(printer, PhysicalPrinterStorage::OnSaveFailure::KeepGiven)
+            );
         }
     }
 

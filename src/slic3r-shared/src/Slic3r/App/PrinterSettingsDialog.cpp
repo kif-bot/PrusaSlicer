@@ -328,7 +328,8 @@ void PrinterSettingsDialog::create_page_settings()
     m_physical_printer_form->callbacks().printer_saved =
         [this](const Biz::PhysicalPrinter::PhysicalPrinterConfig& printer)
     {
-        const tl::expected<bool, std::string> stored =
+        using StoreOutcome = Biz::PhysicalPrinter::PhysicalPrinterInteractor::StoreOutcome;
+        const tl::expected<StoreOutcome, std::string> stored =
             m_project_interactor.physical_printer_interactor()
                 .create_or_save_physical_printer(printer);
         if (!stored.has_value()) {
@@ -336,11 +337,11 @@ void PrinterSettingsDialog::create_page_settings()
             App::AppServices::instance().dialog_manager().show_error_dialog(
                 fmt::format(
                     // TRN Error when a physical printer is added or edited. {} is the reason.
-                    fmt::runtime(Biz::_u8L("The printer could not be saved: {}")),
+                    fmt::runtime(_u8L("The printer could not be saved: {}")),
                     stored.error()
                 )
             );
-        } else if (stored.value()) {
+        } else if (stored.value() == StoreOutcome::Stored) {
             close_action();
         }
     };

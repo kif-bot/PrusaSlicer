@@ -129,13 +129,21 @@ public:
     bool is_printer_upload_selected() const;
     bool is_connect_printer_selected() const;
 
+    /// What create_or_save_physical_printer() did when the printer could be stored.
+    enum class StoreOutcome
+    {
+        /// The printer is stored and selected.
+        Stored,
+        /// The user canceled the switch of the printer config because of unsaved changes.
+        Canceled,
+    };
+
     /**
      * @note Also selects this printer
-     * @return True when the printer was stored. False if the user canceled the switch of the
-     * printer config because of unsaved changes. The reason, for the user, when its file cannot be
-     * written. In both latter cases the printer isn't stored, and the list and the selection stay.
+     * @return Whether the printer was stored, or the reason, for the user, why its file cannot be
+     * written. Unless stored, the list and the selection stay.
      */
-    tl::expected<bool, std::string>
+    tl::expected<StoreOutcome, std::string>
     create_or_save_physical_printer(const PhysicalPrinterConfig& printer);
 
     /**

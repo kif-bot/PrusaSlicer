@@ -32,7 +32,8 @@ PrinterAddDialog::PrinterAddDialog(
         nullptr,
         [this](const Biz::PhysicalPrinter::PhysicalPrinterConfig& printer)
         {
-            const tl::expected<bool, std::string> stored =
+            using StoreOutcome = Biz::PhysicalPrinter::PhysicalPrinterInteractor::StoreOutcome;
+            const tl::expected<StoreOutcome, std::string> stored =
                 m_project_interactor.physical_printer_interactor()
                     .create_or_save_physical_printer(printer);
             if (!stored.has_value()) {
@@ -45,7 +46,7 @@ PrinterAddDialog::PrinterAddDialog(
                 );
                 return false;
             }
-            if (!stored.value()) {
+            if (stored.value() == StoreOutcome::Canceled) {
                 return false;
             }
             m_navigator.close_dialog(this);

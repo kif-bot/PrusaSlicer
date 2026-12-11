@@ -19,6 +19,7 @@
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 
 #include "Slic3r/TestUtils/TestData.hpp"
+#include "Slic3r/TestUtils/TestTempDir.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Directories.hpp"
@@ -83,7 +84,10 @@ void outp(const T& arg, const ArgsT&... args)
 
 struct ProjectInteractorFixture
 {
-    ProjectInteractorFixture()
+    ProjectInteractorFixture() : ProjectInteractorFixture(Tests::get_datadir()) {}
+
+    /// With @p own_data_dir as the data directory, the presets still of the test data.
+    explicit ProjectInteractorFixture(const boost::filesystem::path& own_data_dir)
     {
         using namespace Slic3r::Biz;
         namespace fs = boost::filesystem;
@@ -96,7 +100,7 @@ struct ProjectInteractorFixture
         );
         PlatformServices::instance().set_job_manager(std::make_unique<JobManager>(dispatcher));
 
-        Slic3r::set_data_dir(Tests::get_datadir().string());
+        Slic3r::set_data_dir(own_data_dir.string());
 
         auto data_dir = Tests::get_datadir();
 
@@ -324,7 +328,10 @@ using Slic3r::Biz::PhysicalPrinter::PhysicalPrinterInteractor;
 
 struct PhysicalPrinterFromProjectFixture : public ProjectInteractorFixture
 {
-    PhysicalPrinterFromProjectFixture()
+    PhysicalPrinterFromProjectFixture() : PhysicalPrinterFromProjectFixture(Tests::get_datadir()) {}
+
+    explicit PhysicalPrinterFromProjectFixture(const fs::path& own_data_dir) :
+        ProjectInteractorFixture(own_data_dir)
     {
         fs::create_directories(temp_dir);
         project_interactor->new_project();
@@ -558,8 +565,34 @@ TEST_CASE_METHOD(
 }
 
 #ifndef _WIN32
+namespace {
+
+/// A data directory of its own, the data directory before is set again at the end.
+struct OwnDataDir
+{
+    ~OwnDataDir()
+    {
+        Slic3r::set_data_dir(previous);
+    }
+
+    const std::string previous{Slic3r::data_dir()};
+    Tests::TestTempDir temp;
+};
+
+/**
+ * The printers are stored in a data directory of its own, so that a test may take the permissions
+ * of their folder away: a run which is stopped cannot leave the test data read-only.
+ */
+struct PhysicalPrinterInOwnDataDirFixture : OwnDataDir, PhysicalPrinterFromProjectFixture
+{
+    PhysicalPrinterInOwnDataDirFixture() : PhysicalPrinterFromProjectFixture(temp.path() / "data")
+    {}
+};
+
+} // namespace
+
 TEST_CASE_METHOD(
-    PhysicalPrinterFromProjectFixture,
+    PhysicalPrinterInOwnDataDirFixture,
     "A physical printer which cannot be stored is reported and stays as stored",
     "[ProjectInteractor][PhysicalPrinter]"
 )
@@ -570,22 +603,21 @@ TEST_CASE_METHOD(
     const std::string uuid = create_stored_printer("Local printer", current_hw_config());
     REQUIRE(physical_printers().selected_uuid() == uuid);
     const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    REQUIRE(dir.parent_path() == temp.path() / "data");
     const fs::path file{dir / (uuid + ".json")};
     REQUIRE(fs::is_regular_file(file));
 
-    // The folder is shared with the other tests: its permissions are restored as they were.
-    struct RestorePermissions
+    // So that the printers can be removed and the folder deleted at the end.
+    struct RestoreOwnerPermissions
     {
         fs::path dir;
         fs::path file;
-        fs::perms dir_permissions{fs::status(dir).permissions()};
-        fs::perms file_permissions{fs::status(file).permissions()};
 
-        ~RestorePermissions()
+        ~RestoreOwnerPermissions()
         {
             boost::system::error_code ec;
-            fs::permissions(dir, dir_permissions, ec);
-            fs::permissions(file, file_permissions, ec);
+            fs::permissions(dir, fs::owner_all, ec);
+            fs::permissions(file, fs::owner_read | fs::owner_write, ec);
         }
     } restore{dir, file};
 
@@ -639,6 +671,58 @@ TEST_CASE_METHOD(
         CHECK(physical_printers().selected_uuid() == uuid);
         CHECK(fs::exists(file));
     }
+}
+
+TEST_CASE_METHOD(
+    PhysicalPrinterInOwnDataDirFixture,
+    "A migrated physical printer whose file cannot be written is used as migrated",
+    "[ProjectInteractor][PhysicalPrinter]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may write any file.");
+    }
+    // A printer stored before its feature was defined: the migration adds the feature.
+    Slic3r::Domain::Preset::HwPrinterConfig hw_config = current_hw_config();
+    REQUIRE_FALSE(hw_config.features.empty());
+    const std::string feature = hw_config.features.begin()->first;
+    hw_config.features.erase(feature);
+    Slic3r::Domain::Preset::HwPrinterConfig migrated = hw_config;
+    const tl::expected<bool, std::string> migration =
+        project_interactor->preset_interactor().migrate_hw_config(migrated);
+    REQUIRE(migration.has_value());
+    REQUIRE(migration.value());
+
+    PhysicalPrinterConfig printer;
+    printer.payload        = FileSystemExport{false};
+    printer.name           = "Local printer";
+    printer.hw_config      = hw_config;
+    const std::string uuid = physical_printers().save_physical_printer(printer).value();
+    stored_uuids.push_back(uuid);
+    const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    REQUIRE(dir.parent_path() == temp.path() / "data");
+    const fs::path file{dir / (uuid + ".json")};
+    REQUIRE(fs::is_regular_file(file));
+
+    // The user made the printer file read-only.
+    fs::permissions(file, fs::owner_read);
+    physical_printers().on_preset_bundles_reloaded();
+
+    const auto& list                    = physical_printers().observable_list();
+    const PhysicalPrinterConfig* listed = nullptr;
+    for (size_t i = 0; i < list.size(); ++i) {
+        if (list.at(i).uuid == uuid) {
+            listed = &list.at(i);
+        }
+    }
+    REQUIRE(listed != nullptr);
+    REQUIRE(listed->hw_config.has_value());
+    CHECK(listed->hw_config->features.contains(feature));
+    // The file keeps the printer as stored, the migration is made again at the next start.
+    const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage reloaded;
+    REQUIRE(reloaded.all_printers().contains(uuid));
+    REQUIRE(reloaded.all_printers().at(uuid).hw_config.has_value());
+    CHECK_FALSE(reloaded.all_printers().at(uuid).hw_config->features.contains(feature));
 }
 #endif
 
