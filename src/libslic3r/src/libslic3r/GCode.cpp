@@ -4044,7 +4044,7 @@ std::string GCodeGenerator::travel_to_first_position(
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
-        gcode = this->travel_to(
+        gcode += this->travel_to(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
