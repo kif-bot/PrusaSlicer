@@ -1,0 +1,24 @@
+# #178 corpus subset: the #879 subset (default G-code resolution) plus the S1 resolution cases; run30.sh slices each with Arachne and Classic.
+c178_walls_r0_full|walls_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+c178_walls_r0|walls_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_walls_r5|walls_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_walls_r45|walls_r45|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_tubes_r0|tubes_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_tubes_r5|tubes_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_ring|ring_t2.90|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_sqframe|sqframe_t2.89248|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_hooks|hooks_w1.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_taperfin|taperfin_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_wedge|wedge|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_bulgebox|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_gear|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_lattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_cyl|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_necks|necks|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c178_cyl_r0.0625|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+c178_gear_r0.0625|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+c178_lat_r0.0625|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+c178_arc_r0.00625|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.00625
+c178_arc_r0.0125|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+c178_arc_r0.025|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.025
+c178_arc_r0.0625|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625

@@ -1,0 +1,196 @@
+Filters: [ArachneArcDeviation178]
+Randomness seeded to: 1063593779
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #178 - A large-radius arc stays within the Arachne deviation
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1099
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1075: PASSED:
+  REQUIRE( polygons.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1079: PASSED:
+  REQUIRE( !perimeters.empty() )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1080: PASSED:
+  REQUIRE( perimeters.front().size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1081: PASSED:
+  REQUIRE( perimeters.front().front().is_closed )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1109: PASSED:
+  CHECK( deviation <= unscaled<double>(meshfix_maximum_deviation) + 0.001 )
+with expansion:
+  0.01116552303255958 <= 0.026
+with messages:
+  bar.radius := 4000.0
+  wall.size() := 12
+  deviation := 0.01116552303255958
+
+-------------------------------------------------------------------------------
+Arachne - #178 - A large-radius arc stays within the Arachne deviation
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1099
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1075: PASSED:
+  REQUIRE( polygons.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1079: PASSED:
+  REQUIRE( !perimeters.empty() )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1080: PASSED:
+  REQUIRE( perimeters.front().size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1081: PASSED:
+  REQUIRE( perimeters.front().front().is_closed )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1105: PASSED:
+  REQUIRE( junction.w == wall.junctions.front().w )
+with expansion:
+  407079 (0x63627) == 407079 (0x63627)
+
+tests/libslic3r/test_arachne.cpp:1109: PASSED:
+  CHECK( deviation <= unscaled<double>(meshfix_maximum_deviation) + 0.001 )
+with expansion:
+  0.01759326359933766 <= 0.026
+with messages:
+  bar.radius := 10000.0
+  wall.size() := 8
+  deviation := 0.01759326359933766
+
+-------------------------------------------------------------------------------
+Arachne - #178 - A tighter arc and a cylinder keep their walls
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1114
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1075: PASSED:
+  REQUIRE( polygons.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1079: PASSED:
+  REQUIRE( !perimeters.empty() )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1080: PASSED:
+  REQUIRE( perimeters.front().size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1081: PASSED:
+  REQUIRE( perimeters.front().front().is_closed )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1075: PASSED:
+  REQUIRE( polygons.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1079: PASSED:
+  REQUIRE( !perimeters.empty() )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1080: PASSED:
+  REQUIRE( perimeters.front().size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:1081: PASSED:
+  REQUIRE( perimeters.front().front().is_closed )
+with expansion:
+  true
+
+tests/libslic3r/test_arachne.cpp:1127: PASSED:
+  CHECK( bar_wall.size() == bar_points )
+with expansion:
+  16 == 16
+with messages:
+  bar_wall.size() := 16
+  cylinder_wall.size() := 129
+  bar_deviation := 0.02309171521369535
+  cylinder_deviation := 0.0119871361436239
+
+tests/libslic3r/test_arachne.cpp:1128: PASSED:
+  CHECK( cylinder_wall.size() == cylinder_points )
+with expansion:
+  129 == 129
+with messages:
+  bar_wall.size() := 16
+  cylinder_wall.size() := 129
+  bar_deviation := 0.02309171521369535
+  cylinder_deviation := 0.0119871361436239
+
+===============================================================================
+All tests passed (30 assertions in 2 test cases)
+
