@@ -1,6 +1,7 @@
 ﻿#include "Slic3r/Biz/PresetUpdater/PresetUpdaterTestFixture.hpp"
 
 #include "Slic3r/Biz/PresetUpdater/PresetUpdaterProcessStatus.hpp"
+#include "Slic3r/Biz/PresetUpdater/PresetUpdaterRepository.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
 #include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
@@ -125,6 +126,88 @@ TEST_CASE("PresetUpdater keeps the stored sources when they cannot be written", 
     REQUIRE(apply(false));
     CHECK_FALSE(listener.got_error());
     CHECK(read_file(manifest_path) == deselected);
+}
+#endif
+
+#ifndef _WIN32
+TEST_CASE("PresetUpdater keeps a file whose download cannot be written", "[preset_updater]")
+{
+    // Larger than the buffer of a file stream, so that the write itself fails, not only the close.
+    const std::string body(64 * 1024, 'n');
+    Network::configure_http_factory_with_mock();
+    Network::MockHttpProvider::get().set_create_fn(
+        [body](
+            Network::IHttp::RequestMethod,
+            const std::string& url,
+            Network::IHttp::RetryFn retry_fn
+        ) -> std::unique_ptr<Network::MockHttp>
+        {
+            auto http = std::make_unique<Network::MockHttp>(url, std::move(retry_fn));
+            http->set_perform_override_fn(
+                [body](Network::MockHttp* performed, const Network::HttpRetryOpt&)
+                { performed->invoke_complete(body, 200); }
+            );
+            http->default_allow_timeout =
+                NAMED_ALLOW_CALL(*http, timeout_total_mock(trompeloeil::_));
+            http->default_allow_size_limit =
+                NAMED_ALLOW_CALL(*http, size_limit_mock(trompeloeil::_));
+            return http;
+        }
+    );
+
+    const fs::path folder =
+        fs::temp_directory_path() / fs::unique_path("preset-updater-download-%%%%-%%%%");
+    fs::create_directories(folder);
+
+    struct RemoveFolder
+    {
+        fs::path path;
+
+        ~RemoveFolder()
+        {
+            boost::system::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    } remove_folder{folder};
+
+    const fs::path target      = folder / "vendor.ini";
+    const std::string previous = "previous content";
+    {
+        boost::nowide::ofstream file(target, std::ios::binary);
+        file << previous;
+    }
+
+    PresetUpdater::PresetUpdaterRepositoryDescriptor descriptor;
+    descriptor.id  = k_repo_name;
+    descriptor.url = k_server_addr;
+    const PresetUpdater::OnlinePresetUpdaterRepository
+        repository("repository-uuid", std::move(descriptor), true);
+    PresetUpdater::PresetUpdaterProcessStatus process_status(
+        JThread::StopToken{},
+        [](const PresetUpdater::PresetUpdaterProgress&) {},
+        PresetUpdater::PresetUpdaterProcessStatus::PresetUpdaterRetryPolicy::PURP_NO_RETRY
+    );
+    const auto folder_entries = [&folder]()
+    {
+        std::vector<fs::path> entries;
+        for (const fs::directory_entry& entry : fs::directory_iterator(folder)) {
+            entries.push_back(entry.path());
+        }
+        return entries;
+    };
+
+    {
+        // Writing more than half of the download fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(body.size() / 2);
+        CHECK_FALSE(repository.get_file("vendor.ini", target, &process_status));
+    }
+    CHECK(read_file(target) == previous);
+    // No temporary file is left behind.
+    CHECK(folder_entries() == std::vector<fs::path>{target});
+
+    CHECK(repository.get_file("vendor.ini", target, &process_status));
+    CHECK(read_file(target) == body);
+    CHECK(folder_entries() == std::vector<fs::path>{target});
 }
 #endif
 

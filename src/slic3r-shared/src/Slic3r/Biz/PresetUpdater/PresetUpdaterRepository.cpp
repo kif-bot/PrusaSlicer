@@ -3,6 +3,7 @@
 #include "PresetUpdaterProcessStatus.hpp"
 #include "PresetUpdaterUtils.hpp"
 #include "Slic3r/Biz/Network/IHttp.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Biz/Utils/CopyFile.hpp"
 
 #include "Slic3r/Assert.hpp"
@@ -13,13 +14,11 @@
 #include <boost/filesystem/operations.hpp>
 #include <boost/filesystem/directory.hpp>
 #include <boost/nowide/fstream.hpp>
-#include <boost/uuid/uuid.hpp>
-#include <boost/uuid/uuid_io.hpp>
-#include <boost/uuid/random_generator.hpp>
 #include <fmt/format.h>
 
-namespace fs                     = boost::filesystem;
-static const char* TMP_EXTENSION = ".download";
+#include <stdexcept>
+
+namespace fs = boost::filesystem;
 
 namespace Slic3r::Biz::PresetUpdater {
 
@@ -163,19 +162,9 @@ bool OnlinePresetUpdaterRepository::get_file_inner(
     PresetUpdaterProcessStatus* process_status
 ) const
 {
-    boost::uuids::random_generator generator;
-    boost::uuids::uuid uuid = generator();
+    bool res = false;
 
-    bool res          = false;
-    fs::path tmp_path = target_path;
-    tmp_path += fmt::format(".{}{}", boost::uuids::to_string(generator()), TMP_EXTENSION);
-
-    SPDLOG_DEBUG(
-        "Get: `{}`\n\t-> `{}`\n\tvia tmp path `{}`",
-        url,
-        target_path.string(),
-        tmp_path.string()
-    );
+    SPDLOG_DEBUG("Get: `{}`\n\t-> `{}`", url, target_path.string());
 
     auto retry_fn = [process_status, url](Network::IHttp::Retry retry, bool& cancel) {
         cancel = process_status->on_attempt(retry.attempt, retry.ms_to_next_attempt);
@@ -207,18 +196,35 @@ bool OnlinePresetUpdaterRepository::get_file_inner(
                 SPDLOG_ERROR(msg);
                 return;
             }
-            boost::nowide::fstream file(tmp_path, std::ios::out | std::ios::binary | std::ios::trunc);
-            file.write(body.c_str(), body.size());
-            file.close();
-
-            // Same directory, so this is a rename. Copying here would write every downloaded
-            // byte to disk a second time.
-            if (const std::error_code ec = Utils::rename_file(tmp_path.string(), target_path.string()); ec) {
-                SPDLOG_ERROR(
-                    "Failed to move downloaded file to {}: {}", target_path.string(), ec.message()
+            // Replaced atomically, so that a failed write (a full disk) keeps the previous file and
+            // fails like a failed download, except for a file written in place (see
+            // write_file_atomically_with(), #566).
+            std::string failure;
+            try {
+                const std::error_code error = Utils::write_file_atomically_with(
+                    target_path,
+                    [&body](const fs::path& file_path)
+                    {
+                        boost::nowide::ofstream file(file_path.string(), std::ios::binary);
+                        file.write(body.data(), static_cast<std::streamsize>(body.size()));
+                        file.close();
+                        if (file.fail()) {
+                            throw std::runtime_error("The file could not be written");
+                        }
+                    }
                 );
-                boost::system::error_code remove_ec;
-                fs::remove(tmp_path, remove_ec);
+                if (error) {
+                    failure = error.message();
+                }
+            } catch (const std::exception& e) {
+                failure = e.what();
+            }
+            if (!failure.empty()) {
+                SPDLOG_ERROR(
+                    "Failed to store downloaded file {}: {}",
+                    target_path.string(),
+                    failure
+                );
                 return;
             }
             res = true;

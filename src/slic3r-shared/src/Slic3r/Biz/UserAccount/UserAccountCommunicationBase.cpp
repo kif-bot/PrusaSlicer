@@ -5,7 +5,10 @@
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <boost/filesystem/operations.hpp>
 #include <boost/nowide/cstdio.hpp>
+
+#include <cstdio>
 
 namespace Slic3r::Biz::UserAccount {
 
@@ -94,15 +97,24 @@ void UserAccountCommunicationBase::
 void UserAccountCommunicationBase::on_avatar_success(std::string&& data) const
 {
     ASSERT(is_logged_in());
-    boost::filesystem::path path = avatar();
-    FILE* file;
-    file = boost::nowide::fopen(path.generic_string().c_str(), "wb");
+    const boost::filesystem::path path = avatar();
+    // Written in place: the file is in the temporary folder of the system, which other users share.
+    // There a link of another user is not followed when the file is opened (Linux: protected
+    // symbolic links), while a file written aside would replace the file such a link points to
+    // (see Biz::Utils::write_file_atomically()).
+    FILE* file = boost::nowide::fopen(path.generic_string().c_str(), "wb");
     if (file == NULL) {
         SPDLOG_ERROR("Failed to create file to store avatar picture at: {}", path.string());
         return;
     }
-    fwrite(data.c_str(), 1, data.size(), file);
-    fclose(file);
+    const bool written = std::fwrite(data.data(), 1, data.size(), file) == data.size();
+    const bool closed  = std::fclose(file) == 0;
+    if (!written || !closed) {
+        // A partly written picture is removed, the account is then shown without one.
+        SPDLOG_ERROR("Failed to store avatar picture at: {}", path.string());
+        boost::system::error_code ec;
+        boost::filesystem::remove(path, ec);
+    }
 }
 
 } // namespace Slic3r::Biz::UserAccount

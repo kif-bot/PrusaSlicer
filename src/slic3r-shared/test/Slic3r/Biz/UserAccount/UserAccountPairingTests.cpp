@@ -8,9 +8,13 @@
 #include "Slic3r/Biz/UserAccount/UserAccountCommunicationPairing.hpp"
 #include "Slic3r/Biz/UserAccount/UserAccountPairing.hpp"
 #include "Slic3r/Biz/UserAccount/UserAccountTokenStore.hpp"
+#include "Slic3r/Directories.hpp"
 #include "Slic3r/TestUtils/MemorySecretStore.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 
 #include <boost/beast/core/detail/base64.hpp>
+#include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 #include <nlohmann/json.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -20,6 +24,7 @@
 #include <chrono>
 #include <ctime>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1169,3 +1174,64 @@ TEST_CASE_METHOD(
     CHECK(listener.approved == 1);
     CHECK(listener.approved_before_account);
 }
+
+#ifndef _WIN32
+TEST_CASE_METHOD(
+    PairingFixture,
+    "An avatar picture which cannot be written is not kept",
+    "[user_account][pairing]"
+)
+{
+    if (!store_available) {
+        SKIP("Token store is not compiled in this build.");
+    }
+    namespace fs = boost::filesystem;
+    const fs::path folder =
+        fs::temp_directory_path() / fs::unique_path("user-account-avatar-%%%%-%%%%");
+    fs::create_directories(folder);
+
+    struct TempDirScope
+    {
+        fs::path folder;
+        fs::path previous{Slic3r::temp_dir()};
+
+        ~TempDirScope()
+        {
+            Slic3r::set_temp_dir(previous);
+            boost::system::error_code ec;
+            fs::remove_all(folder, ec);
+        }
+    } temp_dir_scope{folder};
+
+    Slic3r::set_temp_dir(folder);
+
+    store(make_jwt(std::time(nullptr) + 3600));
+    create();
+    communication->init();
+    communication->on_username_changed("pat", "1", true);
+    REQUIRE(communication->is_logged_in());
+    const fs::path avatar = communication->avatar();
+    REQUIRE(avatar.parent_path() == folder);
+
+    const auto read = [](const fs::path& path)
+    {
+        boost::nowide::ifstream file(path.string(), std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    };
+    // Larger than the buffer of a file, so that the write itself fails, not only the close.
+    const std::string picture(64 * 1024, 'p');
+    communication->on_avatar_success(std::string(picture));
+    REQUIRE(read(avatar) == picture);
+
+    {
+        // Writing more than half of the picture fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(picture.size() / 2);
+        communication->on_avatar_success(std::string(picture));
+    }
+    // A partly written picture is not shown.
+    CHECK_FALSE(fs::exists(avatar));
+
+    communication->on_avatar_success(std::string(picture));
+    CHECK(read(avatar) == picture);
+}
+#endif
