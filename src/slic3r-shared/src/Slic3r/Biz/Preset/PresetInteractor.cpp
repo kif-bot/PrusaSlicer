@@ -1338,8 +1338,17 @@ std::vector<std::string> save_preset(
         // The system preset is not evaluated for the selected presets, e.g. a tool print preset of
         // another layer height, but it still exists: keep inheriting from it.
         const auto& based_id = std::get<std::string>(based->second);
-        if (contains_system_preset(bundle.vendor_bundles.at(vendor_id).presets, t.kind, based_id))
+        const auto& system_presets = bundle.vendor_bundles.at(vendor_id).presets;
+        if (contains_system_preset(system_presets, t.kind, based_id)) {
             saved.variants.front().unconditional_inherits = {based_id};
+            // It is not known which overrides the system preset enables.
+            IO::store_disabled_system_overrides(
+                saved.variants.front().values,
+                t.config_box(),
+                system_presets.at(t.kind),
+                item_names_to_omit
+            );
+        }
     }
     // A file at the path replaces only a user preset of that kind and name the application knows
     // (loaded from that file, whose name is made of the kind and the name).
