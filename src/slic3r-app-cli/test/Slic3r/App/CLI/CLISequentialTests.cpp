@@ -667,6 +667,89 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "CLI names an object whose mesh is beyond the coordinate range of the sequential check",
+    "[cli][sequential][timeout]"
+)
+{
+    // A 10 mm cube whose mesh lies 2200 mm from the origin of its instance, the instance moved back
+    // onto the bed: its hull does not fit the scaled coordinates (about 2147 mm). Only a 3MF keeps
+    // such a mesh (other formats are centered around their origin on loading), and a loaded 3MF
+    // implies --dont-arrange: the CLI checks it, it does not arrange it.
+    const ScopedTempDir temp_dir;
+    const TestProfileSet* profile_set = core_one_profile_set();
+    REQUIRE(profile_set != nullptr);
+    const fs::path arranged_path    = temp_dir.path() / "cubes.3mf";
+    App::InitParams export_params   = make_params(*profile_set);
+    export_params.input.input_files = {
+        write_cube_stl(temp_dir.path(), "far.stl", 10.).string(),
+        write_cube_stl(temp_dir.path(), "near.stl", 10.).string()
+    };
+    export_params.config_options.push_back(complete_objects());
+    export_params.transform.merge   = true;
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = arranged_path.string();
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+    Domain::Project project = Biz::FileLoadingLogic::
+        load_file_as_project(arranged_path, Domain::Preset::Bundle{}, nullptr);
+    REQUIRE(project.model().objects.size() == 2);
+    const auto far_object = std::ranges::find_if(
+        project.model().objects,
+        [](const Domain::ModelObject* object) { return object->name == "far.stl"; }
+    );
+    REQUIRE(far_object != project.model().objects.end());
+    const Vec3d far{2200., 0., 0.};
+    Domain::ModelVolume& volume = *(*far_object)->volumes.front();
+    volume.set_offset(volume.get_offset() + far);
+    Domain::ModelInstance& instance = *(*far_object)->instances.front();
+    instance.set_offset(instance.get_offset() - far);
+    (*far_object)->invalidate_bounding_box();
+    const fs::path project_path = temp_dir.path() / "far.3mf";
+    store_3mf(project_path.string(), project);
+
+    // The 3MF keeps the mesh far from its origin, the instance on the bed.
+    {
+        const Domain::Project stored = Biz::FileLoadingLogic::
+            load_file_as_project(project_path, Domain::Preset::Bundle{}, nullptr);
+        const auto stored_far = std::ranges::find_if(
+            stored.model().objects,
+            [](const Domain::ModelObject* object) { return object->name == "far.stl"; }
+        );
+        REQUIRE(stored_far != stored.model().objects.end());
+        const Domain::ModelObject& object = **stored_far;
+        CHECK(object.volumes.front()->get_offset().x() > 2190.);
+        const Domain::BoundingBox3d box =
+            Biz::Algorithms::ModelObject::instance_bounding_box(object, *object.instances.front());
+        CAPTURE(box.min, box.max);
+        const Domain::BoundingBox2d bed = bed_bounding_box(*profile_set);
+        CHECK(box.min.x() > bed.min.x());
+        CHECK(box.max.x() < bed.max.x());
+    }
+
+    const std::string warning =
+        "Warning: Sequential printing could not be checked for collisions: far.stl with the "
+        "extruder and gantry";
+
+    SECTION("As a warning, by name")
+    {
+        const SequentialRun run = slice_project(project_path, false);
+        CAPTURE(run.errors);
+        CHECK(run.exit_code == EXIT_SUCCESS);
+        CHECK(run.output_files == std::vector<std::string>{"print.gcode"});
+        CHECK(run.errors.find(warning) != std::string::npos);
+    }
+
+    SECTION("With --fail-on-sequential-collision, the run fails as for a collision")
+    {
+        const SequentialRun run = slice_project(project_path, true);
+        CAPTURE(run.errors);
+        CHECK(run.exit_code == App::CLI::exit_code_sequential_collision);
+        CHECK(run.output_files.empty());
+        CHECK(run.errors.find(warning) != std::string::npos);
+    }
+}
+
+TEST_CASE(
     "CLI fails when the arrange for sequential printing fails, and rotates on request",
     "[cli][sequential][timeout]"
 )
