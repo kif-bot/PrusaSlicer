@@ -47,3 +47,11 @@ LAYERG='G1 X10 Y200 F6000 ; E30_LAYER_GCODE_PARK'
 BEFOREG='G92 E0 ; E30_BEFORE_LAYER_GCODE'
 run "simlayergcode_firmware_ramp" "${CORE[@]}" --gcode-label-objects firmware --no-complete-objects --travel-ramping-lift --layer-gcode "$LAYERG" --before-layer-gcode "$BEFOREG" "${SIM[@]}"
 run "simlayergcode_firmware_noramp" "${CORE[@]}" --gcode-label-objects firmware --no-complete-objects --no-travel-ramping-lift --layer-gcode "$LAYERG" --before-layer-gcode "$BEFOREG" "${SIM[@]}"
+# Avoid crossing perimeters: the layer change starts at the origin of the first object (review round 1 of the fix).
+for ramp in ramp noramp; do
+  if [ $ramp = ramp ]; then R=(--travel-ramping-lift --travel-max-lift 1.5 --travel-slope 3); else R=(--no-travel-ramping-lift); fi
+  for label in firmware octoprint; do
+    run "simavoid_${label}_${ramp}" "${CORE[@]}" --gcode-label-objects $label --no-complete-objects --avoid-crossing-perimeters "${R[@]}" "${SIM[@]}"
+  done
+  run "seqavoid_firmware_${ramp}" "${CORE[@]}" --gcode-label-objects firmware --complete-objects --avoid-crossing-perimeters --between-objects-gcode "$BETWEEN" "${R[@]}" "${SEQ[@]}"
+done

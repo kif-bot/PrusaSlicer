@@ -21,6 +21,13 @@ for m in pyramid 20mm_cube; do
   add "$m-vase-ramp" --load $VASE --travel-ramping-lift --gcode-label-objects firmware $TD/$m.obj
   add "$m-vase-noramp" --load $VASE --no-travel-ramping-lift --gcode-label-objects firmware $TD/$m.obj
 done
+# Avoid crossing perimeters: the layer change starts at the origin of the first object (review round 1 of the fix).
+for m in A extruder_idler cube_with_hole; do
+  add "$m-avoid-ramp-firmware" --duplicate 3 --avoid-crossing-perimeters --travel-ramping-lift --gcode-label-objects firmware $TD/$m.obj
+  add "$m-avoid-noramp-firmware" --duplicate 3 --avoid-crossing-perimeters --no-travel-ramping-lift --gcode-label-objects firmware $TD/$m.obj
+done
+add "skirt3-avoid-ramp-firmware" --skirts 1 --skirt-height 3 --avoid-crossing-perimeters --travel-ramping-lift --gcode-label-objects firmware e267/models/cube_a.stl e267/models/cube_b.stl e267/models/cube_c.stl
+add "OWN wipe_tower-mmu-avoid" --avoid-crossing-perimeters src/slic3r-shared/test/data/wipe_tower.3mf
 add "seq-ramp-firmware" --complete-objects --travel-ramping-lift --gcode-label-objects firmware e267/models/seq_a.stl e267/models/seq_b.stl e267/models/seq_c.stl
 add "skirt3-ramp-firmware" --skirts 1 --skirt-height 3 --travel-ramping-lift --gcode-label-objects firmware e267/models/cube_a.stl e267/models/cube_b.stl e267/models/cube_c.stl
 add "OWN wipe_tower-mmu" src/slic3r-shared/test/data/wipe_tower.3mf

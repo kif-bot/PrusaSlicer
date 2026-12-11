@@ -1,11 +1,79 @@
 # #267 + #900: the ramping layer change into the next object, inside its label block
 
-Fix: branch `epic/267-ramp-into-object-block`, head `3993b21f21` (two commits on master `bed1d7bd2c`):
+Fix: branch `epic/267-ramp-into-object-block`, head `3277e29f75` (three commits on master `bed1d7bd2c`; the PR merges
+as a whole, the second commit is required by the first and the third completes the fix):
 
 - `ee290e4cf7` GCode: Emit the last move of a ramping layer change in the label block of the next object
 - `3993b21f21` GCode: Keep the pending layer change move before a travel to another first point
+- `3277e29f75` GCode: Take the exact first point after a pending ramping layer change (review round 1)
 
 Triage and the E30 scripts reused here: `evidence/30` (published at `463aca0d55`).
+
+## Review round 1 (head `3277e29f75`)
+
+The review found that with `avoid_crossing_perimeters` the last ramp move still went out before the label change
+(B-1). The origin is the object shift already during the layer change, and `last_position` reached the first point
+through truncating conversions, one scaled unit off. `travel_to_first_position()` then took the planner branch and
+the pending move before `insert_gcode()`. The same one-unit case is what `3993b21f21` had made visible in other
+layers (skirt, wipe tower, `extruder_idler`): there the move was kept but still before the label change. The
+classifier at `3993b21f21` shows it: 7 moved travels of `extruder_idler-ramp-firmware` outside the next object's
+block (`results/classify-corpus.md`, 1028/1035).
+
+`3277e29f75` records the first point the pending move ends at and, when the layer travels to that same point, sets
+`last_position` to it exactly (no tolerance). A custom G-code that reports a new position drops the pending move.
+
+### Tests (`results/r1/tests`)
+
+| | `3993b21f21` | master `bed1d7bd2c` | head `3277e29f75` |
+|---|---|---|---|
+| `[RampingLift]` | 1 of 2 test cases fails: "with avoid crossing perimeters" 66 moves into an object outside its block, 897 extrusions from a wrong position; "... and a skirt" 64 and 873 | 2 of 2 fail | pass (95 assertions, 2 test cases) |
+| `[CancelObject]` | | | pass (496 assertions, 7 test cases) |
+| `[ToolChangeMotion]` (E02) | | | pass (1701 assertions, 15 test cases) |
+| full ctest (Xvfb, software GL) | | | 22/22 passed |
+
+The cancel simulation now compares Z as well as XY for the ramping sections. For the section without ramping lift
+it compares XY only: in the test configuration the travel has no lift, so the plain layer change (`G1 Z`) stays in
+the block of the last object of the previous layer and a cancel of that object leaves the next object at the old Z
+(5642 extrusions). That is not a ramping layer change and the PR does not touch it (no pending move without a ramp;
+the no-ramp corpus is byte-identical). With the CORE One profile, which lifts on travels, the E30 no-ramp slices
+show no wrong Z. A follow-up issue is suggested in the PR.
+
+### Corpus at head `3277e29f75` (`results/r1`)
+
+New cases with `avoid_crossing_perimeters`: `A`, `extruder_idler`, `cube_with_hole` x3 with ramping lift on/off
+(firmware labels), a 3-layer skirt with ramping lift, the MMU3 wipe tower project; in the E30 matrix simultaneous
+(firmware and OctoPrint labels) and sequential, ramping lift on/off.
+
+`classify.py` now also checks the label blocks: every moved travel followed by an extrusion of an object must be
+inside that object's block (after the label change). A moved Z-only move is accepted as well: with avoid crossing
+perimeters master wrote the last ramp move and the descent to the layer before the label change, the head writes
+both after it.
+
+| set | cases | identical | differing, all explained | unexplained layers | moved travels into an object inside its block |
+|---|---|---|---|---|---|
+| models, sequential, skirt, wipe tower (`classify-corpus.md`) | 37 | 13 (all without ramping lift) | 24 | 0 | 1712/1712 (128 more precede the skirt or the wipe tower, outside every block) |
+| E30 matrix (`classify-e30.md`) | 32 | 12 (all without ramping lift) | 20 | 0 | 960/960 |
+| spiral vase (`classify-vase.md`) | 4 | 2 | 2 | 0 | 4/4 |
+
+Cancel simulation of the E30 avoid crossing perimeters slices (`results/r1/e30/{master,head}/summary.md`):
+
+| slice | layer-change travel into the next object, master → head | worst whole-object cancel, master → head |
+|---|---|---|
+| simavoid_firmware_noramp | {'next': 24} → {'next': 24} | 0/25 bad, xy 0.0 mm, e 0.0 → 0/25 bad, xy 0.0 mm, e 0.0 |
+| simavoid_firmware_ramp | {'prev': 24} → {'next': 24} | 24/24 bad, xy 39.985 mm, e 0.0; low travels 1 → 0/25 bad, xy 0.0 mm, e 0.0 |
+| simavoid_octoprint_noramp | {'next': 24} → {'next': 24} | 0/25 bad, xy 0.0 mm, e 0.0 → 0/25 bad, xy 0.0 mm, e 0.0 |
+| simavoid_octoprint_ramp | {'prev': 24} → {'next': 24} | 24/24 bad, xy 39.985 mm, e 0.0; low travels 1 → 0/25 bad, xy 0.0 mm, e 0.0 |
+
+The other E30 rows are as at `3993b21f21` (all ramping slices 24/24 bad → 0/25). #900: `results/r1/park_check.txt`,
+24 → 0 extrusions from the park position.
+
+A moved travel before the skirt or the wipe tower stays in the block of the previous object, as the whole ramp did
+on master: the skirt or the tower is outside every block and its G-code starts with its own travel and descent.
+
+## Round 0 (heads `ee290e4cf7`, `3993b21f21`)
+
+The rest of this README describes the first round. The tables in `results/*.md` were regenerated with the current
+`classify.py` (same data).
 
 ## Commits of the runs
 

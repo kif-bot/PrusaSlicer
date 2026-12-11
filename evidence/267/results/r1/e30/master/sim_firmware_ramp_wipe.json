@@ -1,0 +1,565 @@
+{
+ "file": "sim_firmware_ramp_wipe.gcode",
+ "label_style": "firmware",
+ "transitions": {
+  "same_layer": {
+   "count": 50,
+   "lines": {
+    "retract": {
+     "prev": 60
+    },
+    "wipe": {
+     "prev": 50
+    },
+    "travel_xyz": {
+     "prev": 277,
+     "next": 23
+    },
+    "travel_xy": {
+     "next": 27
+    },
+    "travel_z": {
+     "next": 50
+    },
+    "deretract": {
+     "next": 50
+    }
+   },
+   "final_xy_travel": {
+    "next": 50
+   },
+   "signatures": {
+    "retract@prev wipe@prev travel_xyz@prevx6 stop_label@none start_label@next travel_xy@next travel_z@next deretract@next": 20,
+    "retract@prev wipe@prev travel_xyz@prevx5 stop_label@none start_label@next travel_xyz@next travel_z@next deretract@next": 20,
+    "retract@prev wipe@prev retract@prev travel_xyz@prevx6 stop_label@none start_label@next travel_xy@next travel_z@next deretract@next": 7,
+    "retract@prev wipe@prev retract@prev travel_xyz@prevx5 stop_label@none start_label@next travel_xyz@next travel_z@next deretract@next": 3
+   }
+  },
+  "layer_change": {
+   "count": 24,
+   "lines": {
+    "retract": {
+     "prev": 29
+    },
+    "wipe": {
+     "prev": 24
+    },
+    "travel_z": {
+     "prev": 24,
+     "next": 24
+    },
+    "travel_xyz": {
+     "prev": 144
+    },
+    "travel_xy": {
+     "prev": 24
+    },
+    "deretract": {
+     "next": 24
+    }
+   },
+   "final_xy_travel": {
+    "prev": 24
+   },
+   "signatures": {
+    "retract@prev wipe@prev travel_z@prev travel_xyz@prevx6 travel_xy@prev stop_label@none start_label@next travel_z@next deretract@next": 19,
+    "retract@prev wipe@prev retract@prev travel_z@prev travel_xyz@prevx6 travel_xy@prev stop_label@none start_label@next travel_z@next deretract@next": 5
+   }
+  }
+ },
+ "cancel": [
+  {
+   "variant": "stoptags",
+   "cancelled": "2",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "2",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6417,
+    "object": "1",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 17,
+    "text": "G1 X125.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "1",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "1",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6480,
+    "object": "0",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 16,
+    "text": "G1 X85.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "0",
+   "when": "whole",
+   "resumes": 24,
+   "bad_resumes": 24,
+   "max_xy_err": 40.129,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 2991,
+    "object": "2",
+    "xy_err": 40.129,
+    "z_err": 0.0,
+    "e_err": 0.0,
+    "skipped_motion_lines": 77,
+    "text": "G1 X105.632 Y129.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "0",
+   "when": "mid",
+   "resumes": 10,
+   "bad_resumes": 10,
+   "max_xy_err": 45.335,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6557,
+    "object": "2",
+    "xy_err": 45.335,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 23,
+    "text": "G1 X105.632 Y129.368 E.2957"
+   },
+   "example_low": null
+  }
+ ],
+ "brim": {
+  "brim_extrusion_lines": 0,
+  "order": [
+   {
+    "what": "object None",
+    "lines": 4,
+    "first_line": 2645
+   },
+   {
+    "what": "object 2",
+    "lines": 52,
+    "first_line": 2680
+   },
+   {
+    "what": "object 1",
+    "lines": 52,
+    "first_line": 2779
+   },
+   {
+    "what": "object 0",
+    "lines": 52,
+    "first_line": 2876
+   },
+   {
+    "what": "object 2",
+    "lines": 98,
+    "first_line": 2991
+   },
+   {
+    "what": "object 1",
+    "lines": 98,
+    "first_line": 3192
+   },
+   {
+    "what": "object 0",
+    "lines": 99,
+    "first_line": 3393
+   },
+   {
+    "what": "object 2",
+    "lines": 86,
+    "first_line": 3609
+   },
+   {
+    "what": "object 1",
+    "lines": 86,
+    "first_line": 3776
+   },
+   {
+    "what": "object 0",
+    "lines": 87,
+    "first_line": 3943
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 4124
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 4188
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 4250
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 4327
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 4391
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 4453
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 4530
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 4593
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 4655
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 4732
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 4795
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 4858
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 4935
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 4998
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 5060
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 5137
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 5201
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 5264
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 5341
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 5404
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 5466
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 5543
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 5607
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 5669
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 5746
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 5809
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 5871
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 5948
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 6011
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 6073
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 6150
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 6214
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 6277
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 6354
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 6417
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 6480
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 6557
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 6620
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 6682
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 6759
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 6822
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 6885
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 6962
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 7026
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 7089
+   },
+   {
+    "what": "object 2",
+    "lines": 21,
+    "first_line": 7166
+   },
+   {
+    "what": "object 1",
+    "lines": 21,
+    "first_line": 7229
+   },
+   {
+    "what": "object 0",
+    "lines": 22,
+    "first_line": 7291
+   },
+   {
+    "what": "object 2",
+    "lines": 33,
+    "first_line": 7368
+   },
+   {
+    "what": "object 1",
+    "lines": 33,
+    "first_line": 7470
+   },
+   {
+    "what": "object 0",
+    "lines": 34,
+    "first_line": 7573
+   },
+   {
+    "what": "object 2",
+    "lines": 56,
+    "first_line": 7692
+   },
+   {
+    "what": "object 1",
+    "lines": 56,
+    "first_line": 7796
+   },
+   {
+    "what": "object 0",
+    "lines": 56,
+    "first_line": 7900
+   },
+   {
+    "what": "object 2",
+    "lines": 86,
+    "first_line": 8015
+   },
+   {
+    "what": "object 1",
+    "lines": 86,
+    "first_line": 8182
+   },
+   {
+    "what": "object 0",
+    "lines": 87,
+    "first_line": 8349
+   },
+   {
+    "what": "object 2",
+    "lines": 86,
+    "first_line": 8531
+   },
+   {
+    "what": "object 1",
+    "lines": 86,
+    "first_line": 8697
+   },
+   {
+    "what": "object 0",
+    "lines": 87,
+    "first_line": 8864
+   },
+   {
+    "what": "object 2",
+    "lines": 90,
+    "first_line": 9046
+   },
+   {
+    "what": "object 1",
+    "lines": 90,
+    "first_line": 9223
+   },
+   {
+    "what": "object 0",
+    "lines": 91,
+    "first_line": 9400
+   },
+   {
+    "what": "object 2",
+    "lines": 37,
+    "first_line": 9591
+   },
+   {
+    "what": "object 1",
+    "lines": 37,
+    "first_line": 9784
+   },
+   {
+    "what": "object 0",
+    "lines": 37,
+    "first_line": 9976
+   }
+  ]
+ }
+}

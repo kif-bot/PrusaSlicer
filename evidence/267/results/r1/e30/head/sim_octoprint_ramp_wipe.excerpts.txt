@@ -1,0 +1,65 @@
+--- transition same_layer: object cube_c.stl -> object cube_b.stl (lines 2753..2776)
+  2753 [prev] G1 X107.028 Y128.909 E.03983
+  2754 [prev] M73 P7 R4
+  2755 [prev] M204 P3000
+  2756 [prev] G1 E-.56 F2700
+  2757 [prev] ;WIPE_START
+  2758 [prev] G1 F16800
+  2759 [prev] G1 X106.379 Y128.26 E-.14
+  2760 [prev] ;WIPE_END
+  2761 [prev] G1 X119.732 Y111.798 Z1.311 F13757.275
+  2762 [prev] G1 X121.291 Y109.876 Z1.43 F15004.658
+  2763 [prev] G1 X122.85 Y107.953 Z1.527 F18332.034
+  2764 [prev] G1 X124.409 Y106.031 Z1.603 F21000
+  2765 [prev] G1 X125.968 Y104.109 Z1.657
+  2766 [prev] G1 X129.086 Y100.265 Z1.7
+  2767 [none] ; stop printing object cube_c.stl id:2 copy 0
+  2768 [next] ; printing object cube_b.stl id:1 copy 0
+  2769 [next] G1 X134.093 Y94.093
+  2770 [next] G1 Z.2 F720
+  2771 [next] G1 E.7 F1500
+  2772 [next] M204 P500
+  2773 [next] ;TYPE:Perimeter
+  2774 [next] ;WIDTH:0.499999
+  2775 [next] G1 F2700
+  2776 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object cube_a.stl -> object cube_c.stl (lines 2952..2988)
+  2952 [prev] G1 X87.028 Y93.909 E.03983
+  2953 [prev] M204 P3000
+  2954 [prev] M106 S127.5
+  2955 [prev] ;LAYER_CHANGE
+  2956 [prev] ;Z:0.4
+  2957 [prev] ;HEIGHT:0.2
+  2958 [prev] ;BEFORE_LAYER_CHANGE
+  2959 [prev] G92 E0.0
+  2960 [prev] ;0.4
+  2961 [prev] 
+  2962 [prev] 
+  2963 [prev] G1 E-.56 F2700
+  2964 [prev] ;WIPE_START
+  2965 [prev] G1 F16800
+  2966 [prev] G1 X86.379 Y93.26 E-.14
+  2967 [prev] ;WIPE_END
+  2968 [prev] G1 X86.379 Y93.26 Z.2 F21000
+  2969 [prev] G1 X99.365 Y110.013 Z1.311 F13757.273
+  2970 [prev] G1 X100.881 Y111.969 Z1.43 F15004.66
+  2971 [prev] G1 X102.398 Y113.925 Z1.527 F18332.031
+  2972 [prev] G1 X103.914 Y115.881 Z1.603 F21000
+  2973 [prev] G1 X105.43 Y117.837 Z1.657
+  2974 [prev] G1 X108.463 Y121.75 Z1.7
+  2975 [prev] ;AFTER_LAYER_CHANGE
+  2976 [prev] ;0.4
+  2977 [prev] 
+  2978 [none] ; stop printing object cube_a.stl id:0 copy 0
+  2979 [next] ; printing object cube_c.stl id:2 copy 0
+  2980 [next] G1 X114.368 Y129.368 Z1.7
+  2981 [next] G1 Z.4 F720
+  2982 [next] G1 E.7 F1500
+  2983 [next] M204 P6000
+  2984 [next] ;TYPE:Perimeter
+  2985 [next] ;WIDTH:0.449999
+  2986 [next] G1 F9569.694
+  2987 [next] M107
+  2988 [next] G1 X105.632 Y129.368 E.2957
+

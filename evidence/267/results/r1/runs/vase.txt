@@ -1,0 +1,8 @@
+master pyramid-vase-ramp rc=0
+head pyramid-vase-ramp rc=0
+master pyramid-vase-noramp rc=0
+head pyramid-vase-noramp rc=0
+master 20mm_cube-vase-ramp rc=0
+head 20mm_cube-vase-ramp rc=0
+master 20mm_cube-vase-noramp rc=0
+head 20mm_cube-vase-noramp rc=0

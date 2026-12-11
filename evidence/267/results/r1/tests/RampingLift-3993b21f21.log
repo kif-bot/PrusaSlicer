@@ -1,0 +1,49 @@
+Filters: [RampingLift]
+Randomness seeded to: 3516284871
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The ramping layer change into an object belongs to the label block of the
+object
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:496
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:557: FAILED:
+  CHECK( entries_outside_object_block(moves) == 0 )
+with expansion:
+  66 == 0
+
+<source>/tests/fff_print/test_cancel_object.cpp:563: FAILED:
+  CHECK( extrusions_from_wrong_position(moves, cancelled, ramping_lift) == 0 )
+with expansion:
+  897 (0x381) == 0
+with message:
+  Cancelled object 0
+
+-------------------------------------------------------------------------------
+The ramping layer change into an object belongs to the label block of the
+object
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:496
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:557: FAILED:
+  CHECK( entries_outside_object_block(moves) == 0 )
+with expansion:
+  64 == 0
+
+<source>/tests/fff_print/test_cancel_object.cpp:563: FAILED:
+  CHECK( extrusions_from_wrong_position(moves, cancelled, ramping_lift) == 0 )
+with expansion:
+  873 (0x369) == 0
+with message:
+  Cancelled object 0
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 95 | 91 passed | 4 failed
+

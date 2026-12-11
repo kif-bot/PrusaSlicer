@@ -8,15 +8,21 @@ embedded project configuration.
 
 Each file is split into layers at `;LAYER_CHANGE` (the part before the first one is the "preamble"). A layer which
 differs is explained by these kinds, in this order:
-- `moved travel`: a travel (`G1 X.. Y.. [Z..]` without E) which is later in the layer in head than in master, with
-  every other line in the same order. This is the expected change: the last move of a ramping layer change now
-  comes after the layer G-code and the label change. The lines it moved behind are counted by kind
+- `moved travel`: a travel (`G1 X.. Y.. [Z..]` or `G1 Z..`, without E) which is later in the layer in head than in
+  master, with every other line in the same order. This is the expected change: the last move of a ramping layer change now
+  comes after the layer G-code and the label change (with avoid crossing perimeters on master, also the descent to
+  the layer that followed it). The lines it moved behind are counted by kind
   (`crossed`); a motion line among them is listed (expected only for a layer G-code which moves the nozzle).
 - `M73`: time estimates: progress lines (`M73`) at other places or with other values, and the estimated printing
   times in the footer (`; estimated ...`).
 - `feedrate`: the same moves with other feed rates (`F` words, `G1 F..` lines). The cooling slowdown sets the
   feed rates from the estimated layer time, which now includes the moved travel.
 A layer with any other difference is "unexplained" and printed with its first differing lines.
+
+For labelled G-code (firmware `M486` or OctoPrint comments) every moved travel is also checked against the label
+blocks of head: it must be inside the block of the object whose first extrusion follows it, i.e. after the label
+change. The table reports `<in the next object's block>/<moved travels into an object>`, and separately the moved
+travels followed by an extrusion outside every block (the skirt or the wipe tower, outside the objects).
 Prints a Markdown table and the totals.
 """
 import collections
@@ -27,9 +33,44 @@ import sys
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TIME = re.compile(r'"time": "[^"]*"')
-TRAVEL = re.compile(r"^G1 X-?[\d.]+ Y-?[\d.]+( Z-?[\d.]+)?( F[\d.]+)?( ;.*)?$")
+TRAVEL = re.compile(r"^G1 (X-?[\d.]+ Y-?[\d.]+( Z-?[\d.]+)?|Z-?[\d.]+)( F[\d.]+)?( ;.*)?$")
 MOTION = re.compile(r"^G[0-3][ ;]|^G[0-3]$")
 FEED = re.compile(r" F[\d.]+")
+EXTRUSION = re.compile(r"^G[123] .*[XY]-?[\d.]+.* E[\d.]+")
+
+
+def label_after(line, label):
+    """The current label block after the line: an object id or name, or None outside every block."""
+    if line.startswith("M486 S"):
+        value = line[6:].split(" ")[0].split(";")[0]
+        return None if value.startswith("-") else value
+    if line.startswith("; printing object "):
+        return line[len("; printing object "):]
+    if line.startswith("; stop printing object"):
+        return None
+    return label
+
+
+def in_next_block(lines, positions, label_at_start):
+    """For the lines at `positions`: (how many are inside the label block of the next extrusion, how many precede an
+    extrusion of an object, how many precede an extrusion outside every block)."""
+    ok, into_object, outside = 0, 0, 0
+    for j in positions:
+        label = label_at_start
+        for line in lines[:j]:
+            label = label_after(line, label)
+        next_label = label
+        for line in lines[j + 1:]:
+            if EXTRUSION.match(line):
+                break
+            next_label = label_after(line, next_label)
+        if next_label is None:
+            outside += 1
+            continue
+        into_object += 1
+        if label == next_label:
+            ok += 1
+    return ok, into_object, outside
 
 
 def read_layers(path):
@@ -77,7 +118,8 @@ def crossed_kind(line):
 
 
 def moved_travels(a, b):
-    """If b is a with travels moved later, return (count, crossed kinds, crossed motion lines), else None."""
+    """If b is a with travels moved later, return (count, crossed kinds, crossed motion lines, positions in b), else
+    None."""
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
     deleted, inserted = [], []
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -91,8 +133,9 @@ def moved_travels(a, b):
             inserted += [(j, b[j], i1) for j in range(j1, j2)]
     if len(deleted) != len(inserted) or not deleted:
         return None
-    crossed, motions = collections.Counter(), []
+    crossed, motions, positions = collections.Counter(), [], []
     for (i, line), (j, line_b, i_at) in zip(deleted, inserted):
+        positions.append(j)
         if line != line_b or not TRAVEL.match(line) or i_at <= i:
             return None
         for between in a[i + 1:i_at]:
@@ -100,61 +143,69 @@ def moved_travels(a, b):
             crossed[kind] += 1
             if kind == "motion":
                 motions.append(between)
-    return len(deleted), crossed, motions
+    return len(deleted), crossed, motions, positions
 
 
-def classify_layer(a, b):
-    """Return (kinds, moved travels, crossed kinds, crossed motion lines), or None if unexplained."""
+def classify_layer(a, b, label_at_start):
+    """Return (kinds, moved travels, crossed kinds, crossed motion lines, moved travels in the next block), or None if
+    unexplained."""
     kinds = set()
     if [l for l in a if is_estimate(l)] != [l for l in b if is_estimate(l)]:
         kinds.add("M73")
     a1, b1 = without_m73(a), without_m73(b)
     if a1 == b1:
-        return kinds, 0, collections.Counter(), []
-    moved = moved_travels(a1, b1)
+        return kinds, 0, collections.Counter(), [], (0, 0, 0)
+    moved, lines = moved_travels(a1, b1), b1
     if moved is None:
         a2, b2 = without_feed(a1), without_feed(b1)
         kinds.add("feedrate")
         if a2 == b2:
-            return kinds, 0, collections.Counter(), []
-        moved = moved_travels(a2, b2)
+            return kinds, 0, collections.Counter(), [], (0, 0, 0)
+        moved, lines = moved_travels(a2, b2), b2
         if moved is None:
             return None
     kinds.add("moved travel")
-    return (kinds,) + moved
+    count, crossed, motions, positions = moved
+    return kinds, count, crossed, motions, in_next_block(lines, positions, label_at_start)
 
 
 def main():
     md, hd = sys.argv[1], sys.argv[2]
     names = sorted(f for f in os.listdir(md) if f.endswith(".gcode") and os.path.exists(os.path.join(hd, f)))
     print("| case | result | layers | differing layers: moved travel / feedrate / M73 only | moved travels "
-          "| lines they moved behind | unexplained layers |")
-    print("|---|---|---|---|---|---|---|")
+          "| in the next object's block | lines they moved behind | unexplained layers |")
+    print("|---|---|---|---|---|---|---|---|")
     totals = collections.Counter()
     unexplained_examples = []
     for n in names:
         la, lb = read_layers(os.path.join(md, n)), read_layers(os.path.join(hd, n))
         case = n[:-6]
         if la == lb:
-            print(f"| {case} | identical | {len(la) - 1} | | | | |")
+            print(f"| {case} | identical | {len(la) - 1} | | | | | |")
             totals["identical"] += 1
             continue
         if len(la) != len(lb):
-            print(f"| {case} | **layer count differs** | {len(la) - 1} / {len(lb) - 1} | | | | |")
+            print(f"| {case} | **layer count differs** | {len(la) - 1} / {len(lb) - 1} | | | | | |")
             totals["unexplained"] += 1
             continue
         per_kind, moved_total, crossed, motions, unexplained = collections.Counter(), 0, collections.Counter(), [], 0
+        labelled = any(l.startswith("M486 S") or l.startswith("; printing object ") for layer in lb for l in layer)
+        in_block, label = [0, 0, 0], None
         for index, (a, b) in enumerate(zip(la, lb)):
+            label_at_start = label
+            for line in b:
+                label = label_after(line, label)
             if a == b:
                 continue
-            result = classify_layer(a, b)
+            result = classify_layer(a, b, label_at_start)
             if result is None:
                 unexplained += 1
                 if len(unexplained_examples) < 5:
                     diff = [l for l in difflib.unified_diff(a, b, lineterm="", n=1)][2:12]
                     unexplained_examples.append((case, index, diff))
                 continue
-            kinds, moved, cr, mo = result
+            kinds, moved, cr, mo, ok = result
+            in_block = [x + y for x, y in zip(in_block, ok)]
             if "moved travel" in kinds:
                 per_kind["moved travel"] += 1
             if "feedrate" in kinds:
@@ -169,8 +220,16 @@ def main():
         motion_note = ""
         if motions:
             motion_note = "; motion lines: " + ", ".join(f"`{m}` x{c}" for m, c in collections.Counter(motions).items())
+        block_note = "no labels"
+        if labelled:
+            block_note = f"{in_block[0]}/{in_block[1]}"
+            if in_block[2]:
+                block_note += f"; {in_block[2]} before the skirt or the wipe tower"
+            totals["moved travels into an object"] += in_block[1]
+            totals["... inside its block"] += in_block[0]
+            totals["moved travels before an extrusion outside every block"] += in_block[2]
         print(f"| {case} | {verdict} | {len(la) - 1} | {per_kind['moved travel']} / {per_kind['feedrate']} / "
-              f"{per_kind['M73 only']} | {moved_total} | {dict(crossed)}{motion_note} | {unexplained} |")
+              f"{per_kind['M73 only']} | {moved_total} | {block_note} | {dict(crossed)}{motion_note} | {unexplained} |")
     print()
     print("Totals: " + ", ".join(f"{k}: {v}" for k, v in sorted(totals.items())))
     for case, index, diff in unexplained_examples:
