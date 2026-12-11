@@ -42,17 +42,7 @@ bool draws_gantry_slice(const SequentialGantrySlice& /* slice */)
 // all points is taken.
 Domain::Points extreme_points(Domain::Points points)
 {
-    Domain::Polygon hull = Algorithms::Geometry::convex_hull(points);
-    if (!hull.points.empty()) {
-        return std::move(hull.points);
-    }
-    std::ranges::sort(
-        points,
-        [](const Domain::Point& a, const Domain::Point& b)
-        { return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y()); }
-    );
-    points.erase(std::unique(points.begin(), points.end()), points.end());
-    return points;
+    return sequential_outline(std::move(points)).points;
 }
 
 } // namespace
@@ -124,7 +114,7 @@ sequential_clearance_hull(const Domain::ModelInstance& instance, const Domain::c
 {
     // As sequential_objects_to_print() builds the hull at the height of a slice: in the instance
     // coordinates without the offset, where the bed is at -offset.z().
-    return Algorithms::TriangleMesh::its_convex_hull_2d_above(
+    return sequential_outline_above(
         instance.get_object()->raw_mesh().its,
         instance.get_matrix_no_offset().cast<float>(),
         float(unscaled(height) - instance.get_offset().z())
@@ -246,7 +236,7 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
         for (const Hulls& part : parts) {
             points.insert(points.end(), part.crossings[k].begin(), part.crossings[k].end());
         }
-        hulls[k] = Algorithms::Geometry::convex_hull(std::move(points));
+        hulls[k] = sequential_outline(std::move(points));
     }
     return hulls;
 }
@@ -263,8 +253,12 @@ sequential_clearance_outline(const Domain::Polygon& hull, const SequentialCleara
             return Domain::Polygons{hull};
         }
         // Round corners as the clearance of 2.7, with an arc tolerance of 0.1 mm.
-        return Algorithms::ClipperUtils::
-            offset(hull, float(scaled(shape.radius)), ClipperLib::jtRound, scaled(0.1));
+        return offset_sequential_outline(
+            hull,
+            float(scaled(shape.radius)),
+            ClipperLib::jtRound,
+            scaled(0.1)
+        );
     }
 
     // The zone of the collision check, from the same preprocessing of the hull.

@@ -11,12 +11,14 @@
 #include <boost/regex.hpp>
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/Polyline.hpp"
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/ConfigViews.hpp"
 #include "libslic3r/Utils.hpp"
@@ -288,6 +290,67 @@ Sequential::PrinterGeometry sequential_printer_geometry(const Domain::ConfigPack
     );
 }
 
+Domain::Polygon sequential_outline(Domain::Points points)
+{
+    Domain::Polygon hull = Algorithms::Geometry::convex_hull(points);
+    if (!hull.points.empty()) {
+        return hull;
+    }
+    std::ranges::sort(
+        points,
+        [](const Domain::Point& a, const Domain::Point& b)
+        { return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y()); }
+    );
+    points.erase(std::unique(points.begin(), points.end()), points.end());
+    return Domain::Polygon{std::move(points)};
+}
+
+Domain::Polygon sequential_outline_above(
+    const indexed_triangle_set& its,
+    const Domain::Transform3f& transform,
+    const float z
+)
+{
+    Domain::Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(its, transform, z);
+    if (!hull.points.empty()) {
+        return hull;
+    }
+    // Every point above z is a vertex at or above z, or on an edge to one: without such a vertex,
+    // the usual case of a slice above the object, there are no points.
+    if (std::ranges::none_of(
+            its.vertices,
+            [&](const Domain::Vec3f& vertex) { return (transform * vertex).z() >= z; }
+        ))
+    {
+        return hull;
+    }
+    Domain::Points points;
+    Algorithms::TriangleMesh::its_collect_mesh_projection_points_above(its, transform, z, points);
+    return sequential_outline(std::move(points));
+}
+
+Domain::Polygons offset_sequential_outline(
+    const Domain::Polygon& outline,
+    const float delta,
+    const ClipperLib::JoinType join_type,
+    const double limit
+)
+{
+    if (outline.points.empty() || !(delta > 0.f)) {
+        return {};
+    }
+    if (outline.points.size() >= 3) {
+        return Algorithms::ClipperUtils::offset(outline, delta, join_type, limit);
+    }
+    return Algorithms::ClipperUtils::offset(
+        Domain::Polyline(outline.points),
+        delta,
+        join_type,
+        limit,
+        join_type == ClipperLib::jtRound ? ClipperLib::etOpenRound : ClipperLib::etOpenSquare
+    );
+}
+
 std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
     const Domain::Model& model,
     const Sequential::PrinterGeometry& printer_geometry
@@ -339,12 +402,15 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
         for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
             // The hull is computed in the instance coordinates without the offset, the bed is
             // at -offset.z() there.
-            const Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(
-                raw_mesh.its,
-                instance->get_matrix_no_offset().cast<float>(),
-                float(unscaled(slice_height) - instance->get_offset().z())
+            // A tip or an edge of the object exactly at the height keeps its points.
+            object.pgns_at_height.emplace_back(
+                slice_height,
+                sequential_outline_above(
+                    raw_mesh.its,
+                    instance->get_matrix_no_offset().cast<float>(),
+                    float(unscaled(slice_height) - instance->get_offset().z())
+                )
             );
-            object.pgns_at_height.emplace_back(slice_height, hull);
         }
     }
     if (!objects.empty()) {

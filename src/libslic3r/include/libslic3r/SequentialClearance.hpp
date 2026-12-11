@@ -110,7 +110,8 @@ SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialCle
  *
  * The hull is in the orientation of the bed, relative to the XY offset of the instance: moving
  * the instance in XY moves the hull without changing it. Empty when the instance does not reach
- * @p height.
+ * @p height. A tip or an edge of the instance exactly at @p height gives its 1 or 2 points, as
+ * sequential_outline_above().
  */
 Domain::Polygon
 sequential_clearance_hull(const Domain::ModelInstance& instance, Domain::coord_t height = 0);
@@ -146,7 +147,8 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
  *   nozzle slice. An object printed after this one conflicts with it when the decimated hull of
  *   that object overlaps the zone (see reversed_sequential_clearance_shape() for the objects
  *   printed before it).
- * - Otherwise: the hull grown by the clearance radius. Another object must stay out of it.
+ * - Otherwise: the hull grown by the clearance radius (a hull of 1 or 2 points as an open path,
+ *   see offset_sequential_outline()). Another object must stay out of it.
  *
  * Empty for an empty hull.
  */

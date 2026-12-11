@@ -622,3 +622,97 @@ TEST_CASE_METHOD(
         overlaps(polygon_mm(probe_footprint, short_position - tall_position), zones.outline)
     );
 }
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check keeps a clearance for a tip or an edge exactly at a slice height",
+    "[SequentialPrint]"
+)
+{
+    // On the CORE One, the zone of the slice at 2 mm reaches 69 mm in -Y from the object, the zone
+    // of the nozzle 37 mm, and the zone of the slice at 23 mm 47 to 98 mm. A probe at these
+    // distances in front of a pyramid or a wedge of a 10 mm base is in the zone of the slice at
+    // the height of its tip or edge only.
+    const TestConfig config              = printer("COREONE", {250., 220.});
+    const SequentialClearanceShape shape = sequential_clearance_shape(config);
+    REQUIRE(shape.higher_slices.size() == 5);
+    const Vec2d tall_position{125., 150.};
+
+    struct Case
+    {
+        std::string name;
+        double height;
+        // The index of the slice at the height in shape.higher_slices.
+        std::size_t slice;
+        // The Y of the probe relative to the object.
+        double probe_offset;
+    };
+
+    // The wedge has its edge along Y, 10 mm long.
+    const auto object_mesh = [](const std::string& name, const double height)
+    {
+        return name == "pyramid" ?
+            Biz::Algorithms::TriangleMesh::its_make_pyramid(10.f, float(height)) :
+            Biz::Algorithms::TriangleMesh::its_make_prism(20.f, 10.f, float(height));
+    };
+    const auto add_object =
+        [&](Domain::Model& model,
+            const std::string& name,
+            const double height,
+            const Vec2d& position)
+    {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = name;
+        add_volume(object, Domain::TriangleMesh{object_mesh(name, height)});
+        object->add_instance()->set_offset(Vec3d{position.x(), position.y(), 0.});
+        return object->instances.front();
+    };
+
+    for (const Case& test :
+         std::vector<Case>{
+             {"pyramid", 2., 0, -55.},
+             {"pyramid", 23., 1, -85.},
+             {"wedge", 2., 0, -55.},
+             {"wedge", 23., 1, -85.},
+         })
+    {
+        INFO(test.name << " of " << test.height << " mm");
+        REQUIRE(shape.higher_slices[test.slice].height == scaled(test.height));
+        const Vec2d probe_position = tall_position + Vec2d{0., test.probe_offset};
+        const auto conflict        = [&](const double height)
+        {
+            Domain::Model model;
+            add_object(model, test.name, height, tall_position);
+            add_prism(model, "probe", probe_footprint, probe_position, probe_height);
+            return check_sequential_conflict(model, config.get_view());
+        };
+        CHECK(
+            conflict(test.height)
+            == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}}
+        );
+        // Lower than the slice, only the zones of the lower slices are left.
+        CHECK_FALSE(conflict(test.height - 0.5).has_value());
+
+        // The plater draws the zone of the slice from the same outline as the check.
+        Domain::Model model;
+        const Domain::ModelInstance& tall =
+            *add_object(model, test.name, test.height, Vec2d::Zero());
+        std::vector<coord_t> heights;
+        for (const SequentialGantrySlice& slice : shape.higher_slices) {
+            heights.push_back(slice.height);
+        }
+        const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(tall, heights);
+        const Domain::Polygon& top_hull          = hulls[test.slice];
+        CHECK(top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u));
+        CHECK(top_hull == sequential_clearance_hull(tall, scaled(test.height)));
+        Sequential::PrinterGeometry geometry;
+        geometry.extruder_slices[scaled(test.height)] = {};
+        const std::vector<Sequential::ObjectToPrint> objects =
+            sequential_objects_to_print(std::vector<const Domain::ModelInstance*>{&tall}, geometry);
+        REQUIRE(objects.size() == 1);
+        CHECK(objects.front().pgns_at_height.front().second == top_hull);
+        const Domain::Polygons zone =
+            sequential_gantry_zone(top_hull, shape.higher_slices[test.slice], shape.plate);
+        CHECK(overlaps(polygon_mm(probe_footprint, probe_position - tall_position), zone));
+    }
+}
