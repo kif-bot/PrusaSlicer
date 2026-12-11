@@ -16,17 +16,10 @@ namespace Slic3r::Biz::Network {
  * the owner on the main thread, and only while this object lives. Destroying it asks the running
  * requests to stop and does not wait for them.
  *
- * The HTTP layer can stop a request only in its progress and retry callbacks. Between retries it
- * calls the retry callback every second, and libcurl calls the progress callback about every
- * second once it is connected. It calls neither while it resolves the host and connects (libcurl
- * 8.21.0):
- * - a request stopped while it connects ends with the connection or with the connect timeout,
- *   10 s by default;
- * - a request stopped while the system resolves the host name ends only when the resolution
- *   does. The connect timeout does not limit that: with the glibc defaults an unreachable DNS
- *   server takes about 10 s, each further one as long again.
- * Its job keeps running that long, and destroying the job manager at exit joins it, so the exit
- * waits as well.
+ * A request gets the stop token of its job (IHttp::stop_token()): it ends within
+ * IHttp::STOP_CHECK_INTERVAL (0.1 s) of the stop in every phase, also while the system resolves
+ * the host name, while it connects and in the TLS handshake, where libcurl calls no callback.
+ * Destroying the job manager at exit joins the jobs, so the exit waits that long at most.
  *
  * A member of the owner, declared after everything the response callbacks use. All functions
  * must be called on the main thread.

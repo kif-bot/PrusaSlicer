@@ -10,6 +10,7 @@
 
 #include "fmt/format.h"
 #include <boost/nowide/fstream.hpp>
+#include <algorithm>
 #include <random>
 #include <thread>
 
@@ -356,7 +357,103 @@ bool is_transient_error(CURLcode res, long http_status)
         || res == CURLE_COULDNT_RESOLVE_HOST
         || res == CURLE_OPERATION_TIMEDOUT;
 }
+
+// As curl_easy_perform() reports a failure of the multi interface.
+CURLcode to_easy_code(CURLMcode code)
+{
+    return code == CURLM_OUT_OF_MEMORY ? CURLE_OUT_OF_MEMORY : CURLE_BAD_FUNCTION_ARGUMENT;
+}
 } // namespace
+
+CURLcode HttpCurl::perform_attempt(CURLM* multi)
+{
+    CURL* curl             = m_curl.get();
+    m_error_buffer.front() = '\0';
+    if (const CURLMcode added = ::curl_multi_add_handle(multi, curl); added != CURLM_OK) {
+        return added == CURLM_OUT_OF_MEMORY ? CURLE_OUT_OF_MEMORY : CURLE_FAILED_INIT;
+    }
+
+    // Removing the handle abandons a name resolution still running: the resolver thread is
+    // detached (CURLOPT_QUICK_EXIT, CURLMOPT_QUICK_EXIT), not waited for.
+    struct Attached
+    {
+        CURLM* multi;
+        CURL* curl;
+
+        ~Attached()
+        {
+            ::curl_multi_remove_handle(multi, curl);
+        }
+    } attached{multi, curl};
+
+    // The loop of curl_easy_perform(): wait in curl_multi_poll() for at most 1 s, then let libcurl
+    // work. The wait is split into slices of STOP_CHECK_INTERVAL to check the stop token, also
+    // while libcurl calls no callback (resolving, connecting, TLS handshake). libcurl works only
+    // when the wait ends as in curl_easy_perform(): woken (socket activity, a finished name
+    // resolution, a libcurl timer) or after 1 s, so that it calls the progress callback as often
+    // as before.
+    using Clock = std::chrono::steady_clock;
+    constexpr std::chrono::milliseconds MAX_WAIT{1000};
+    Clock::time_point last_perform = Clock::now();
+    for (;;) {
+        if (stop_requested()) {
+            m_cancel = true;
+            return CURLE_ABORTED_BY_CALLBACK;
+        }
+        long libcurl_timeout_ms = -1;
+        ::curl_multi_timeout(multi, &libcurl_timeout_ms);
+        const auto waited =
+            std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - last_perform);
+        const int slice_ms = static_cast<int>(
+            std::clamp(MAX_WAIT - waited, std::chrono::milliseconds(0), STOP_CHECK_INTERVAL).count()
+        );
+        const Clock::time_point poll_start = Clock::now();
+        int events                         = 0;
+        CURLMcode code = ::curl_multi_poll(multi, nullptr, 0, slice_ms, &events);
+        if (code != CURLM_OK) {
+            return to_easy_code(code);
+        }
+        const bool woken = events > 0
+            || Clock::now() - poll_start < std::chrono::milliseconds(slice_ms)
+            || (libcurl_timeout_ms >= 0 && libcurl_timeout_ms <= slice_ms)
+            || Clock::now() - last_perform >= MAX_WAIT;
+        if (!woken) {
+            continue;
+        }
+
+        int still_running = 0;
+        code              = ::curl_multi_perform(multi, &still_running);
+        last_perform      = Clock::now();
+        if (code != CURLM_OK) {
+            return to_easy_code(code);
+        }
+        if (still_running == 0) {
+            int messages = 0;
+            while (const CURLMsg* message = ::curl_multi_info_read(multi, &messages)) {
+                if (message->msg == CURLMSG_DONE && message->easy_handle == curl) {
+                    return message->data.result;
+                }
+            }
+        }
+    }
+}
+
+bool HttpCurl::wait_unless_stopped(std::chrono::milliseconds duration) const
+{
+    const auto end_time = std::chrono::steady_clock::now() + duration;
+    for (;;) {
+        if (stop_requested()) {
+            return true;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= end_time) {
+            return false;
+        }
+        std::this_thread::sleep_for(
+            std::min<std::chrono::steady_clock::duration>(end_time - now, STOP_CHECK_INTERVAL)
+        );
+    }
+}
 
 void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
 {
@@ -386,6 +483,10 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
 #endif
 
     ::curl_easy_setopt(m_curl.get(), CURLOPT_VERBOSE, spdlog::get_level() == spdlog::level::trace);
+#if LIBCURL_VERSION_NUM >= 0x075700 // 7.87.0
+    // Before 8.20, a stopped name resolution is waited for without it.
+    ::curl_easy_setopt(m_curl.get(), CURLOPT_QUICK_EXIT, 1L);
+#endif
 
     std::string header_data;
     curl_easy_setopt(m_curl.get(), CURLOPT_HEADERFUNCTION, headercb);
@@ -430,6 +531,16 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
         curl_easy_setopt(m_curl.get(), CURLOPT_READFUNCTION, form_memory_read_cb);
     }
 
+    // The multi interface instead of curl_easy_perform(), so that the stop token can be checked
+    // while libcurl waits. One multi handle for all attempts keeps the connection and DNS cache
+    // between them, as the easy handle does.
+    const std::unique_ptr<CURLM, CurlMultiDeleter> multi(::curl_multi_init());
+#if LIBCURL_VERSION_NUM >= 0x081400 // 8.20.0
+    // The resolver threads of the multi handle are detached on cleanup, not joined: a name
+    // resolution that a stop abandoned does not hold the cleanup until the system resolver returns.
+    ::curl_multi_setopt(multi.get(), CURLMOPT_QUICK_EXIT, 1L);
+#endif
+
     bool retry;
     CURLcode res;
     long http_status                = 0;
@@ -455,7 +566,7 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
         }
 
         m_buffer.clear();
-        res = ::curl_easy_perform(m_curl.get());
+        res = multi ? perform_attempt(multi.get()) : CURLE_OUT_OF_MEMORY;
         // Clear used data.
         m_upload_data.clear();
         m_mime_data.clear();
@@ -489,7 +600,12 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
                     m_cancel = true;
                     break;
                 }
-                std::this_thread::sleep_for(std::chrono::seconds(1));
+                if (wait_unless_stopped(std::chrono::seconds(1))) {
+                    res      = CURLE_ABORTED_BY_CALLBACK;
+                    m_cancel = true;
+                    retry    = false;
+                    break;
+                }
             }
 
             delay = std::min(delay * 2, retry_opts.max_delay);

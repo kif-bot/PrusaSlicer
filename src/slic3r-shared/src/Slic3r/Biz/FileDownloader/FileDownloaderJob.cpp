@@ -148,8 +148,8 @@ FileDownloaderJobData perform_job(
     }
 
     // The HTTP layer asks it before it starts the transfer: a stopped job does not start one.
-    // libcurl calls no progress callback while it connects, which can take up to the connect
-    // timeout.
+    // libcurl calls no progress callback while it resolves the host name and connects, so the
+    // request also gets the stop token, which it checks in every phase.
     auto retry_fn = [stop_token](Network::IHttp::Retry retry, bool& cancel)
     {
         if (stop_token.stop_requested()) {
@@ -168,7 +168,8 @@ FileDownloaderJobData perform_job(
     size_t written_this_session = 0;
     bool success                = false;
     Network::IHttp::create(Network::IHttp::RequestMethod::Get, job_data.input_data.file_url, retry_fn)
-        ->size_limit(DOWNLOAD_SIZE_LIMIT) // more?
+        ->stop_token(stop_token)
+        .size_limit(DOWNLOAD_SIZE_LIMIT) // more?
         .restrict_redirects(10)
         .set_range(range_string)
         .on_progress(

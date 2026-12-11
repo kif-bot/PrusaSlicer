@@ -217,6 +217,15 @@ public:
         void operator()(CURL* ptr) const { if (ptr) curl_easy_cleanup(ptr); }
     };
 
+    struct CurlMultiDeleter
+    {
+        void operator()(CURLM* ptr) const
+        {
+            if (ptr)
+                curl_multi_cleanup(ptr);
+        }
+    };
+
 private:
     std::unique_ptr<CURL, CurlDeleter> m_curl;
 
@@ -261,6 +270,24 @@ private:
 
 	std::string curl_error(CURLcode curlcode);
 	std::string body_size_error();
+
+    bool stop_requested() const
+    {
+        return m_stop_token.stop_requested();
+    }
+
+    /**
+     * @brief Runs one attempt of the transfer on the multi handle, as curl_easy_perform() does,
+     * and checks the stop token at least every STOP_CHECK_INTERVAL. A stop ends the attempt with
+     * CURLE_ABORTED_BY_CALLBACK and m_cancel set.
+     */
+    CURLcode perform_attempt(CURLM* multi);
+
+    /**
+     * @brief Waits for the duration, or less when a stop of the token is requested.
+     * @return true when the stop was requested.
+     */
+    bool wait_unless_stopped(std::chrono::milliseconds duration) const;
 
     std::string m_mime_data;
     boost::filesystem::path m_mime_path;

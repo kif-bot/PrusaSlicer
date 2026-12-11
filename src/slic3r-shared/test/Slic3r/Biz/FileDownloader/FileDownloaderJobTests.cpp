@@ -2,13 +2,19 @@
 
 #include <Slic3r/App/Platform/StdMainThreadDispatcher.hpp>
 #include <Slic3r/Biz/FileDownloader/FileDownloaderJob.hpp>
+#include <Slic3r/Biz/Network/HttpCurl.hpp>
+#include <Slic3r/Biz/Network/HttpFactory.hpp>
 #include <Slic3r/Biz/Network/MockHttp.hpp>
 #include <Slic3r/Biz/Network/MockHttpFactory.hpp>
+#include <Slic3r/Biz/Network/StalledResolver.hpp>
+#include <Slic3r/Biz/Platform/PlatformServices.hpp>
+#include <Slic3r/TestUtils/JobManagerScope.hpp>
 #include <Slic3r/TestUtils/TestTempDir.hpp>
 
 #include <boost/filesystem/operations.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <string>
 #include <vector>
@@ -119,5 +125,56 @@ TEST_CASE("A stopped download does not start its transfer", "[FileDownloader]")
     CHECK(boost::filesystem::is_empty(dest_folder.path()));
 
     Network::MockHttpProvider::get().set_create_fn(nullptr);
+    dispatcher.close();
+}
+
+// At exit the job manager stops and joins every job (cancel_all_jobs()). A download whose host
+// name does not resolve, e.g. because the DNS server is unreachable, must not hold the exit until
+// the system resolver gives up.
+TEST_CASE(
+    "A download job is stopped at once while its host name resolves",
+    "[FileDownloader][HttpStop]"
+)
+{
+    using namespace std::chrono_literals;
+    if (!Tests::StalledResolverScope::supported()) {
+        SKIP("The resolver test seam needs Linux with glibc.");
+    }
+    Tests::TestTempDir dest_folder;
+    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+    Tests::JobManagerScope job_manager_scope{dispatcher};
+    // Real requests, not the mock.
+    Network::HttpFactory::instance().set_create_fn(Network::HttpCurl::creator({}));
+
+    struct HttpFactoryReset
+    {
+        ~HttpFactoryReset()
+        {
+            Network::HttpFactory::instance().set_create_fn(nullptr);
+        }
+    } http_factory_reset;
+
+    // Stalls longer than the bound below.
+    Tests::StalledResolverScope resolver{5s};
+
+    FileDownloaderJobInput input;
+    input.file_name = "model.3mf";
+    input.file_url  = "http://" + std::string(Tests::STALLED_HOST) + "/model.3mf";
+    FileDownloaderJobData data{std::move(input), 1, dest_folder.path(), 0.0, 1.0, 1, nullptr};
+    Platform::JobManager::JobManager& job_manager =
+        Platform::PlatformServices::instance().job_manager();
+    job_manager.create_job("file_download1", perform_job, std::move(data))
+        .on_result([](FileDownloaderJobData) {})
+        .on_exception([](const std::exception_ptr&) {})
+        .start();
+    REQUIRE(resolver.wait_for_stall(10s));
+
+    const auto stopping = std::chrono::steady_clock::now();
+    job_manager.cancel_all_jobs();
+    const double seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - stopping).count();
+    CHECK(seconds < 1.0);
+
+    dispatcher.dispatch_enqueued();
     dispatcher.close();
 }
