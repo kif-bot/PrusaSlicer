@@ -1,0 +1,57 @@
+# #175 v4 reproducer: 0 deg fins on a curved, sloped wall (gen_models.py <out> 175). run30.sh slices each case with Arachne and Classic.
+# The slab models match a continuous solid only at 0.2 mm layers, so every case uses the 0.20mm QUALITY profile.
+# _rep: the reporter's settings (2 perimeters, 0.45 mm widths, G-code resolution 0.008); no suffix: the profile defaults.
+c175_R15_s0_c_rep|fin175_R15_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s0_c|fin175_R15_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s0_z_rep|fin175_R15_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s0_z|fin175_R15_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s0_l_rep|fin175_R15_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s0_l|fin175_R15_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s20_c_rep|fin175_R15_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s20_c|fin175_R15_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s20_z_rep|fin175_R15_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s20_z|fin175_R15_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s20_l_rep|fin175_R15_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s20_l|fin175_R15_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s45_c_rep|fin175_R15_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s45_c|fin175_R15_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s45_z_rep|fin175_R15_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s45_z|fin175_R15_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R15_s45_l_rep|fin175_R15_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R15_s45_l|fin175_R15_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s0_c_rep|fin175_R40_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s0_c|fin175_R40_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s0_z_rep|fin175_R40_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s0_z|fin175_R40_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s0_l_rep|fin175_R40_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s0_l|fin175_R40_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s20_c_rep|fin175_R40_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s20_c|fin175_R40_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s20_z_rep|fin175_R40_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s20_z|fin175_R40_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s20_l_rep|fin175_R40_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s20_l|fin175_R40_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s45_c_rep|fin175_R40_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s45_c|fin175_R40_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s45_z_rep|fin175_R40_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s45_z|fin175_R40_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R40_s45_l_rep|fin175_R40_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R40_s45_l|fin175_R40_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s0_c_rep|fin175_R100_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s0_c|fin175_R100_s0_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s0_z_rep|fin175_R100_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s0_z|fin175_R100_s0_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s0_l_rep|fin175_R100_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s0_l|fin175_R100_s0_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s20_c_rep|fin175_R100_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s20_c|fin175_R100_s20_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s20_z_rep|fin175_R100_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s20_z|fin175_R100_s20_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s20_l_rep|fin175_R100_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s20_l|fin175_R100_s20_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s45_c_rep|fin175_R100_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s45_c|fin175_R100_s45_c|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s45_z_rep|fin175_R100_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s45_z|fin175_R100_s45_z|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c175_R100_s45_l_rep|fin175_R100_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 2 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45 --gcode-resolution 0.008
+c175_R100_s45_l|fin175_R100_s45_l|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|

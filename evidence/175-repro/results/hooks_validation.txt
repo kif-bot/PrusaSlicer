@@ -1,0 +1,56 @@
+$ python3 -B foldback.py --self-test
+self-test passed
+
+$ python3 -B foldback.py c178_hooks_classic.gcode c178_hooks_arachne.gcode
+c178_hooks_classic: 38 fold-backs on 19 layers, longest 9.51 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+  fold z=0.4 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=0.4 Perimeter: from (118.07, 163.54), longest single 9.51 mm, run total 9.51 mm
+  fold z=0.6 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=0.6 Perimeter: from (118.07, 163.54), longest single 9.51 mm, run total 9.51 mm
+  fold z=0.8 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=0.8 Perimeter: from (118.07, 163.54), longest single 9.51 mm, run total 9.51 mm
+  fold z=1 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=1 Perimeter: from (118.07, 163.54), longest single 9.51 mm, run total 9.51 mm
+  fold z=1.2 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.2 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.4 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.4 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.6 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.6 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.8 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=1.8 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=2 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.2 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.2 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.4 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.4 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.6 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.6 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.8 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=2.8 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=3 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=3 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.2 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.2 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.4 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.4 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.6 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.6 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.8 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=3.8 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+  fold z=4 Perimeter: from (118.07, 152.56), longest single 9.50 mm, run total 9.50 mm
+  fold z=4 Perimeter: from (118.07, 163.54), longest single 9.50 mm, run total 9.50 mm
+c178_hooks_arachne: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+
+$ python3 -B dumprun.py c178_hooks_classic.gcode 0.4 118.07 152.56
+Perimeter 18 points; around 15
+9 (129.441, 149.452, 0.45)
+10 (128.878, 150.464, 0.45)
+11 (128.386, 151.408, 0.45)
+12 (127.963, 152.285, 0.45)
+13 (127.835, 152.574, 0.45)
+14 (118.069, 152.574, 0.45)
+15 (118.069, 152.558, 0.45)
+16 (127.569, 152.558, 0.45)
+17 (127.571, 152.555, 0.45)
