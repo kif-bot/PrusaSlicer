@@ -2,10 +2,15 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
+#include <limits>
+
 #include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
 #include "Slic3r/Domain/MacroOverrides.hpp"
+#include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Layer.hpp"
 #include "libslic3r/Print.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
@@ -753,5 +758,94 @@ TEST_CASE(
         config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
         plugin_layer.slot_overrides.front().overrides.set("perimeters", 0);
         CHECK(update_errors(config) == std::vector{ErrorCode::SpiralVasePerimeters});
+    }
+}
+
+namespace {
+
+// A closed 20 mm cube with a box cavity inside, given by its minimum corner and size. The
+// triangles of the cavity face inwards.
+Domain::TriangleMesh cube_with_cavity(const Vec3d& cavity_origin, const Vec3d& cavity_size)
+{
+    indexed_triangle_set its = Biz::Algorithms::TriangleMesh::its_make_cube(20., 20., 20.);
+    indexed_triangle_set cavity =
+        Biz::Algorithms::TriangleMesh::its_make_cube(cavity_size.x(), cavity_size.y(), cavity_size.z());
+    for (stl_vertex& vertex : cavity.vertices)
+        vertex += cavity_origin.cast<float>();
+    Domain::its_flip_triangles(cavity);
+    Domain::its_merge(its, std::move(cavity));
+    return Domain::TriangleMesh{std::move(its)};
+}
+
+// The longest top solid infill of a layer of the only object of the print that lies over nothing
+// printed in the layer below, in mm. Only the top solid infill below max_z and in the square of the
+// given half size around the center of the object is measured.
+double max_top_solid_infill_over_air(const Print& print, double max_z, double half_size)
+{
+    const PrintObject& object = *print.objects().front();
+    // The center of the first layer.
+    coord_t min_x = std::numeric_limits<coord_t>::max(), min_y = min_x;
+    coord_t max_x = std::numeric_limits<coord_t>::lowest(), max_y = max_x;
+    for (const ExPolygon& expolygon : object.layers().front()->lslices)
+        for (const Point& point : expolygon.contour.points) {
+            min_x = std::min(min_x, point.x());
+            min_y = std::min(min_y, point.y());
+            max_x = std::max(max_x, point.x());
+            max_y = std::max(max_y, point.y());
+        }
+    const coord_t x = (min_x + max_x) / 2;
+    const coord_t y = (min_y + max_y) / 2;
+    const coord_t r = scaled<coord_t>(half_size);
+    const Polygon window{Point(x - r, y - r), Point(x + r, y - r), Point(x + r, y + r), Point(x - r, y + r)};
+    double max_length = 0.;
+    for (size_t layer_idx = 1; layer_idx < object.layers().size() && object.layers()[layer_idx]->print_z < max_z; ++layer_idx) {
+        Polygons below;
+        for (const LayerRegion* layerm : object.layers()[layer_idx - 1]->regions())
+            for (const ExtrusionEntityCollection* collection :
+                 {&layerm->perimeters(), &layerm->fills(), &layerm->thin_fills()})
+                for (const ExtrusionEntity* ee : collection->flatten().entities)
+                    append(below, ee->polygons_covered_by_width());
+        Polylines top;
+        for (const LayerRegion* layerm : object.layers()[layer_idx]->regions())
+            for (const ExtrusionEntity* ee : layerm->fills().flatten().entities)
+                if (ee->role() == ExtrusionRole::TopSolidInfill)
+                    ee->collect_polylines(top);
+        double length = 0.;
+        for (const Polyline& polyline : diff_pl(intersection_pl(top, Polygons{window}), union_(below)))
+            length += unscaled<double>(polyline.length());
+        max_length = std::max(max_length, length);
+    }
+    return max_length;
+}
+
+} // namespace
+
+SCENARIO("Top solid infill of a narrow cavity floor is not printed in mid-air", "[Shells]")
+{
+    // With 0 % infill, the floor of a thin hole inside the object is a top surface narrower than a
+    // solid infill line, over the void of the infill. The shells under it are too small to print, so
+    // PrintObject::discover_vertical_shells() drops them (by their area here, a narrower floor by the
+    // opening of the shells). With partial vertical shells, no shells are added under the walls of
+    // the hole either. The top surface must not grow into the void as a printable top solid infill
+    // that hangs in the air.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("ensure_vertical_shell_thickness").set(Domain::EnsureVerticalShellThickness::Partial);
+
+    GIVEN("a 20 mm cube with a 0.25 mm wide hole cavity in the middle")
+    {
+        Print print;
+        init_and_process_print({cube_with_cavity({9.875, 9.875, 10.05}, {0.25, 0.25, 3.})}, print, config);
+        THEN("no top solid infill lies over nothing printed in the layer below")
+        {
+            // The cavity is below the top solid layers of the cube.
+            CHECK(max_top_solid_infill_over_air(print, 15., 3.) < 0.2);
+        }
     }
 }
