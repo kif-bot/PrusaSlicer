@@ -1,0 +1,12 @@
+{
+	"id": "org.test.cli",
+	"name": "Command line test post-processors",
+	"license": "AGPL-3.0-only",
+	"min_slicer_version": "3.0.0-alpha1",
+	"version": "1.0.0",
+	"author": "test",
+	"description": "G-code post-processors of the command line tests",
+	"required_apis": {
+		"gcode.post_processor": "1.0.0"
+	}
+}

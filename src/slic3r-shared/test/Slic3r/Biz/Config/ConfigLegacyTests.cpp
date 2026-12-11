@@ -183,6 +183,8 @@ TEST_CASE("FDM INI roundtrip", "[config]")
             // The G-code post-processors are new in PrusaSlicer 3.0.0.
             "print_post_processors",
             "printer_post_processors",
+            // The post-processing scripts of PrusaSlicer 2.x are removed (they never run).
+            "post_process",
         }
     );
     for (const std::string& line : diff_lines) {
@@ -339,6 +341,8 @@ const std::map<std::string, std::vector<std::string>> fdm_whitelist{
         // The G-code post-processors are new in PrusaSlicer 3.0.0.
         "; print_post_processors",
         "; printer_post_processors",
+        // The post-processing scripts of PrusaSlicer 2.x are removed (they never run).
+        "; post_process",
     }},
     {model_config_file, {
         "<metadata type=\"volume\" key=\"matrix\"",
