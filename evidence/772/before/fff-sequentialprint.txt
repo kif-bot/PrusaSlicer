@@ -1,0 +1,72 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 399489107
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance shape lists the higher slices of the gantry model
+  A printer without a gantry model has the generic box at the clearance height
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_gantry_zones.cpp:381
+...............................................................................
+
+tests/fff_print/test_sequential_gantry_zones.cpp:391: FAILED:
+  CHECK( shape.plate == geometry.plate )
+with expansion:
+  {  }
+  ==
+  { 0
+  0, 250000000
+          0, 250000000
+  220000000,         0
+  220000000 }
+
+tests/fff_print/test_sequential_gantry_zones.cpp:392: FAILED:
+  REQUIRE( shape.higher_slices.size() == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+Sequential clearance shape lists the higher slices of the gantry model
+  The generic box follows extruder_clearance_height, also at the box of 1 mm
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_gantry_zones.cpp:408
+...............................................................................
+
+tests/fff_print/test_sequential_gantry_zones.cpp:413: FAILED:
+  REQUIRE( shape.higher_slices.size() == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+Sequential gantry zone of a printer without a gantry model agrees with the
+collision check
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_gantry_zones.cpp:612
+...............................................................................
+
+tests/fff_print/test_sequential_gantry_zones.cpp:625: FAILED:
+  REQUIRE( shape.higher_slices.size() == 1 )
+with expansion:
+  0 == 1
+
+[error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[error] [Print.cpp:1709] The sequential collision check failed: OBJECT TOO LARGE
+[error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+[error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:848
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:886: warning:
+  first free step right 530, left 651, up 370, down 729
+
+===============================================================================
+test cases:   31 |   29 passed | 2 failed
+assertions: 7856 | 7852 passed | 4 failed
+
+fff rc=42

@@ -1,0 +1,20 @@
+== tall
+make_project exit code: 0
+File exported to evidence-772/after-tall/seq-tall.3mf
+slice exit code: 0
+; extruder_clearance_height = 20
+; extruder_clearance_radius = 20
+Slicing result exported to out.gcode
+== short
+make_project exit code: 0
+File exported to evidence-772/after-short/seq-short.3mf
+slice exit code: 0
+; extruder_clearance_height = 20
+; extruder_clearance_radius = 20
+Slicing result exported to out.gcode
+== inband
+make_project exit code: 0
+File exported to evidence-772/after-inband/seq-inband.3mf
+slice exit code: 3
+Warning: Extruder will crash into 1.stl while printing 2.stl.
+Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).

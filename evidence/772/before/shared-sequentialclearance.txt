@@ -1,0 +1,24 @@
+Filters: [SequentialClearance]
+Randomness seeded to: 3968791071
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential gantry zone of a printer without a gantry model is its box at the
+clearance height
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:780
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:803: FAILED:
+  REQUIRE( shape.higher_slices.size() == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases:  13 |  12 passed | 1 failed
+assertions: 466 | 465 passed | 1 failed
+
+shared rc=42
