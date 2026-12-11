@@ -132,8 +132,9 @@ PerimeterPoints remove_redundant_points(
  * The end of an overhanging extrusion path (is_overhang_path_end) can lie up to an extrusion
  * width past the edge of the layer below. From such an end, the overhang is extended back along
  * the perimeter to the point where the perimeter leaves the layer below, by max_extension at
- * most. Overhang points found by their angle overhang themselves and are not extended. Painted
- * points are kept. Nothing changes if no common point would be left that is not an overhang.
+ * most. Overhang points found by their angle overhang themselves and are not extended: their
+ * zone is measured from the flagged point, which already lies past the edge of the layer below.
+ * Painted points are kept. Nothing changes if no common point would be left that is not an overhang.
  *
  * @param previous_layer Distancer of the slices of the layer below (signed, positive outside).
  */

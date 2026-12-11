@@ -643,7 +643,10 @@ TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPe
     }
     SECTION("extended by max_extension at most")
     {
-        // The layer below ends at x = 2: the overhang is extended to x = 3.55 only.
+        // The layer below ends at x = 2: the overhang is extended to x = 3.55 only. (2.6, 0) is
+        // 0.95 mm from there and stays common; a longer extension would reach it. (2.8, 0) is
+        // 0.75 mm from there; a shorter extension would not reach it.
+        points.insert(points.begin() + 1, perimeter_point(2.6, 0.0, common));
         Perimeters::Impl::classify_overhang_neighbourhood(
             points,
             0.9,
@@ -651,7 +654,8 @@ TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPe
             layer_below({-5.0, -5.0}, {2.0, 15.0})
         );
         CHECK(points[0].classification == common);
-        CHECK(points[1].classification == (path_end ? overhang : common));
+        CHECK(points[1].classification == common);
+        CHECK(points[2].classification == (path_end ? overhang : common));
     }
     SECTION("without a layer below")
     {
