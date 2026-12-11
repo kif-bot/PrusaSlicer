@@ -1,7 +1,8 @@
 # #316: painted seams with XY size compensation
 
-Fix: commit 94ae5487cd on branch `epic/316-painted-seam-xy-compensation`
-(`SeamPlacer: Find painted seams on slices with XY size compensation`).
+Fix: commits 94ae5487cd (`SeamPlacer: Find painted seams on slices with XY size compensation`)
+and ab8d503f54 (`SeamPerimeters: Keep a loop that the XY size compensation fused`, review round 1)
+on branch `epic/316-painted-seam-xy-compensation`.
 Base: master 2bfd71ff30. Triage: `evidence/39`.
 
 ## Root cause
@@ -14,16 +15,22 @@ of the first layer. The painting is looked up within 0.05 mm of the perimeter po
 ## Fix
 
 - `get_perimeters` (`SeamPlacer.cpp`) passes the XY size compensation that was applied to each
-  object into the layer infos. As in `PrintObject::slice_volumes()` and `make_slices()`, it is 0
-  for a multi-material painted object printed with more than one extruder.
+  object into the layer infos. As in `PrintObjectSlice.cpp` (the positive part in
+  `slice_volumes_inner()`, the negative part in `PrintObject::slice_volumes()`) and
+  `PrintApply.cpp`, it is 0 for a multi-material painted object printed with more than one
+  extruder.
 - `Perimeter::create` offsets the polygon by the elephant foot compensation minus the XY size
   compensation, so its points lie on the model surface again.
 - The lslices of the layer and of the layer below get the same offset in `LayerInfo::create`.
   They classify the points as overhanging or embedded, so the classification still compares
   like with like.
+- If the offset does not give exactly one polygon, the polygon is kept as sliced. That happens
+  when it vanishes, or when a positive compensation fused two parts into one loop and the
+  shrink splits them again. No single part follows the whole extrusion loop, and keeping the
+  sliced polygon is the behaviour of the base commit.
 - Nothing changes when the XY size compensation is 0.
 
-## Reproducer test
+## Reproducer test (first commit)
 
 `tests/fff_print/test_seam_perimeters.cpp`, "Painted seam holds with XY size compensation".
 - The model is a 64-facet r10 cylinder, 10 mm high, with a seam enforcer painted on the side
@@ -41,6 +48,36 @@ of the first layer. The painting is looked up within 0.05 mm of the perimeter po
 Full outputs: `tests/test-master.txt` (4 failed assertions) and `tests/test-head.txt` (all 18 passed).
 The test file used for the master run is the same test before clang-format.
 Full ctest on head: 22/22 suites passed (`tests/ctest-head.txt`).
+
+## Review round 1 (commit ab8d503f54)
+
+New tests in the same file:
+- "Perimeter undoes the XY size compensation": `Perimeter::create` on a 5 mm square, as a contour
+  and as a hole (clockwise), with xy +0.15 and -0.1 and elephant foot 0 and 0.2. The points must
+  lie on the model surface, so the offset has the right sign for both orientations.
+- "Perimeter keeps a loop that the XY size compensation fused": two 5 mm squares joined by a
+  0.2 mm neck, xy +0.15. The perimeter must still cover both squares.
+- "Painted seam holds with XY size compensation" gets a `bore` section. A tube is made of an r10
+  cylinder and an inverted r4 cylinder, with an enforcer painted on the bore wall at +Y only. Every
+  bore loop must start within 10° of +Y.
+
+| run | result |
+|---|---|
+| base 2bfd71ff30 + the new integration test (the two unit tests need the new `LayerInfo` field and were left out) | 8 of 36 assertions fail: cylinder and bore, 50/50 seams off the strip at +0.15 and -0.1 (cylinder up to 90°, bore 78.8°); xy 0 passes (`tests/r2-master.txt`) |
+| first commit 94ae5487cd + all new tests | 1 of 58 fails: the fused loop keeps only the right square (min x 6.15) (`tests/r2-r1.txt`) |
+| head ab8d503f54 | all 58 pass (`tests/r2-head.txt`); all `[Seams]` tests: 43 cases, 211 assertions pass (`tests/r2-head-seams.txt`) |
+| head ab8d503f54, full ctest | 22/22 (`tests/ctest-r2-head.txt`) |
+
+Corpus, head ab8d503f54 against the first commit: the whole list was sliced again. Every slice is
+identical apart from the 6 metadata lines. The only exception is `i173`, which is random
+(fuzzy skin painting) (`corpus-r1-vs-r2.txt`). Against master the picture is unchanged
+(`corpus-compare-r2.txt`). `scripts/r2-*.sh` swap the changed files between the three versions
+and run the builds.
+
+Not added: a multi-material case. Such a test passes on the base commit too, so it only guards
+against the rule drifting from slicing. Multi-material painting also splits the perimeters into
+regions per extruder, so the loop start check needs a different model. The rule is now documented
+next to every copy.
 
 ## Painted cylinder in the CLI (before / after)
 

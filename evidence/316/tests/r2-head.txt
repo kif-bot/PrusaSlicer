@@ -1,0 +1,5 @@
+Filters: "Perimeter undoes the XY size compensation","Perimeter keeps a loop that the XY size compensation fused","Painted seam holds with XY size compensation"
+Randomness seeded to: 1510228916
+===============================================================================
+All tests passed (58 assertions in 3 test cases)
+

@@ -1,0 +1,139 @@
+Filters: "Painted seam holds with XY size compensation"
+Randomness seeded to: 2628514654
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  cylinder
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:423
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:432: FAILED:
+  CHECK( count_off_paint(starts, 0.0, 20.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst 89.9242 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  bore
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:435
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:450: FAILED:
+  CHECK( count_off_paint(starts, 90.0, 7.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst 78.7798 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  cylinder
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:423
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:432: FAILED:
+  CHECK( count_off_paint(starts, 0.0, 20.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst 89.994 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  bore
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:435
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:450: FAILED:
+  CHECK( count_off_paint(starts, 90.0, 7.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst 78.7615 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  cylinder
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:423
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:432: FAILED:
+  CHECK( count_off_paint(starts, 0.0, 20.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst 89.9762 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  bore
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:435
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:450: FAILED:
+  CHECK( count_off_paint(starts, 90.0, 7.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst 78.7798 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  cylinder
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:423
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:432: FAILED:
+  CHECK( count_off_paint(starts, 0.0, 20.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst 87.0998 deg
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+  bore
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:435
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:450: FAILED:
+  CHECK( count_off_paint(starts, 90.0, 7.0, count) == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst 78.7615 deg
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 36 | 28 passed | 8 failed
+

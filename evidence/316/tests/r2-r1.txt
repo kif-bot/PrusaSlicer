@@ -1,0 +1,22 @@
+Filters: "Perimeter undoes the XY size compensation","Perimeter keeps a loop that the XY size compensation fused","Painted seam holds with XY size compensation"
+Randomness seeded to: 4037287282
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Perimeter keeps a loop that the XY size compensation fused
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:359
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:378: FAILED:
+  CHECK( min.x() < 1.0 )
+with expansion:
+  6.14999999999999947 < 1.0
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 58 | 57 passed | 1 failed
+
