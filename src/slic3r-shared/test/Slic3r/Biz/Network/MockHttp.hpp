@@ -83,6 +83,18 @@ public:
         return cancel;
     }
 
+    /**
+     * @brief Calls the retry callback as HttpCurl::perform_sync() does before the first attempt.
+     * @return The cancel flag the callback produced (false when no callback is set).
+     */
+    bool invoke_retry()
+    {
+        bool cancel = false;
+        if (retryfn)
+            retryfn(Retry{1, 0, true}, cancel);
+        return cancel;
+    }
+
     MAKE_MOCK1(timeout_connection_mock, void(long));
 
     IHttp& timeout_connection(long t) override

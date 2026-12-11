@@ -858,6 +858,12 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
+    // Again after the teardown above and the drain of the dispatcher, which may change settings:
+    // when Windows ends the session, wx ends the process with exit() after it destroys the
+    // application, without a return to main(). Before the jobs are joined, which can take a while,
+    // so that a session end which does not wait for the join still has the settings and the logs.
+    AppServices::instance().save_before_exit();
+    flush_logs();
     // After platform close, so that the results of the stopped jobs are rejected and do not run.
     // Before the project interactor, the static services and the other statics are destroyed,
     // which the jobs can use on their threads: e.g. a download batch reads the download folder
@@ -868,9 +874,7 @@ DesktopApp::~DesktopApp()
     // After platform close drained and closed the main thread dispatcher: no callback of the
     // import runs any more.
     AppServices::instance().set_legacy_preset_import(nullptr);
-    // Again after the teardown, which may change settings: when Windows ends the session, wx
-    // ends the process with exit() after it destroys the application, without a return to main().
-    AppServices::instance().save_before_exit();
+    // What the stopped jobs logged.
     flush_logs();
 }
 

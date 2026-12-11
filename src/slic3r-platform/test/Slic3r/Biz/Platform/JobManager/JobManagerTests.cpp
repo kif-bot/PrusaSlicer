@@ -1,6 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <atomic>
+#include <functional>
+#include <memory>
 #include <set>
+#include <string>
+#include <thread>
+#include <vector>
 #include <tl/expected.hpp>
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
@@ -205,6 +210,81 @@ TEST_CASE("JobManager cancels all jobs and waits for them", "[JobManager]")
     job_manager.cancel_all_jobs();
 
     CHECK(ended == 2);
+    CHECK_FALSE(job_manager.has_job("first"));
+    CHECK_FALSE(job_manager.has_job("second"));
+    dispatcher.close();
+}
+
+namespace {
+// Calls a function when it is destroyed, like an owner that cancels its job in its destructor.
+struct CallOnDestroy
+{
+    explicit CallOnDestroy(std::function<void()> function) : function{std::move(function)} {}
+    ~CallOnDestroy() { function(); }
+    std::function<void()> function;
+};
+} // namespace
+
+// What a job owns may call back into the manager when it is destroyed, e.g. BackupStore cancels
+// its job when the store goes away.
+TEST_CASE("JobManager cancels all jobs whose destruction calls back into it", "[JobManager]")
+{
+    StdMainThreadDispatcher dispatcher;
+    JobManager job_manager{dispatcher};
+    std::atomic<int> started{0};
+    std::atomic<int> ended{0};
+    std::vector<std::string> seen_jobs;
+    const auto wait_for_stop{
+        [&](const StopToken& stop_token)
+        {
+            ++started;
+            const auto start{high_resolution_clock::now()};
+            while (!stop_token.stop_requested() && high_resolution_clock::now() - start < 5s) {
+                std::this_thread::sleep_for(1ms);
+            }
+            ++ended;
+        }
+    };
+    // Each job owns an object that cancels the other job when it is destroyed.
+    const auto cancel_on_destroy{
+        [&](const std::string& other)
+        {
+            return std::make_shared<CallOnDestroy>(
+                [&, other]()
+                {
+                    if (job_manager.has_job(other)) {
+                        seen_jobs.push_back(other);
+                    }
+                    job_manager.cancel_job(other);
+                }
+            );
+        }
+    };
+    job_manager
+        .create_job(
+            "first",
+            [&, owned = cancel_on_destroy("second")](StopToken stop_token)
+            { wait_for_stop(stop_token); }
+        )
+        .start();
+    job_manager
+        .create_job(
+            "second",
+            [&, owned = cancel_on_destroy("first")](StopToken stop_token)
+            { wait_for_stop(stop_token); }
+        )
+        .start();
+    const auto start{high_resolution_clock::now()};
+    while (started < 2 && high_resolution_clock::now() - start < 5s) {
+        std::this_thread::sleep_for(1ms);
+    }
+    REQUIRE(started == 2);
+
+    job_manager.cancel_all_jobs();
+
+    CHECK(ended == 2);
+    // The jobs were out of the manager while they were destroyed.
+    CHECK(seen_jobs.empty());
     CHECK_FALSE(job_manager.has_job("first"));
     CHECK_FALSE(job_manager.has_job("second"));
     dispatcher.close();
