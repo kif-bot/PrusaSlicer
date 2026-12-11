@@ -405,6 +405,80 @@ TEST_CASE_METHOD(
         );
     }
 
+    SECTION("The generic box is there for any extruder_clearance_height")
+    {
+        // The check's generic model puts its box at max(0.1 mm, the clearance height).
+        for (const double height : {-5., 0., 0.05, 0.1, 0.5, 1., 1.5, 20., 300.}) {
+            INFO("extruder_clearance_height " << height);
+            TestConfig config = printer("UNKNOWN", {250., 220.});
+            config.printer.items.opt("extruder_clearance_height").set(height);
+            const SequentialClearanceShape shape = sequential_clearance_shape(config);
+            REQUIRE(shape.higher_slices.size() == 1);
+            CHECK(shape.higher_slices.front().height == scaled(std::max(0.1, height)));
+            CHECK(shape.higher_slices.front().box);
+            CHECK(
+                shape.higher_slices.front().polygons
+                == sequential_printer_geometry(config.get_view())
+                       .extruder_slices.at(scaled(std::max(0.1, height)))
+            );
+        }
+    }
+
+    SECTION("The shape and the check agree on which printers have a gantry model")
+    {
+        struct Case
+        {
+            std::string printer_model;
+            std::string printer_notes;
+            bool gantry_model;
+        };
+
+        for (const Case& test :
+             std::vector<Case>{
+                 {"COREONE", "", true},
+                 {"MK3S", "", true},
+                 {"MK2.5S", "", false},
+                 {"UNKNOWN", "", false},
+                 {"", "", false},
+                 // An entry matched by its regular expression on the printer notes only.
+                 {"", "PRINTER_MODEL_HT90", true},
+                 {"UNKNOWN", "PRINTER_MODEL_HT90", true},
+             })
+        {
+            INFO(
+                "printer_model '" << test.printer_model << "', notes '" << test.printer_notes << "'"
+            );
+            TestConfig config = printer(test.printer_model, {250., 220.});
+            config.printer.items.opt("printer_notes").set(test.printer_notes);
+            CHECK(
+                sequential_printer_has_gantry_model(test.printer_model, test.printer_notes)
+                == test.gantry_model
+            );
+            const SequentialClearanceShape shape = sequential_clearance_shape(config);
+            const Sequential::PrinterGeometry geometry =
+                sequential_printer_geometry(config.get_view());
+            // The generic model of the check has its gantry box at extruder_clearance_height
+            // (20 mm): the shape draws exactly that box, and the slices of a gantry model above
+            // its nozzle level otherwise.
+            const bool generic_geometry = geometry.extruder_slices.size() == 3
+                && geometry.box_heights.contains(scaled(20.))
+                && geometry.extruder_slices.at(scaled(20.)).front()
+                    == Domain::Polygon{
+                        scaled(Vec2d{-250., -10.}),
+                        scaled(Vec2d{250., -10.}),
+                        scaled(Vec2d{250., 10.}),
+                        scaled(Vec2d{-250., 10.})
+                    };
+            CHECK(generic_geometry == !test.gantry_model);
+            if (test.gantry_model) {
+                CHECK(shape.higher_slices.size() + 1 == geometry.extruder_slices.size());
+            } else {
+                REQUIRE(shape.higher_slices.size() == 1);
+                CHECK(shape.higher_slices.front().height == scaled(20.));
+            }
+        }
+    }
+
     SECTION("The generic box follows extruder_clearance_height, also at the box of 1 mm")
     {
         TestConfig config = printer("UNKNOWN", {250., 220.});
@@ -699,6 +773,20 @@ TEST_CASE_METHOD(
             seen.insert(inside);
         }
         CHECK(seen.size() == 2);
+
+        // Printed after the probe, the tall object traps it nowhere along the line: the zone is
+        // only where an object printed after it may not be.
+        int probed_after = 0;
+        for (int step = 0;; step += 8) {
+            const Vec2d relative{-40., -80. + 0.25 * step};
+            if (tall_position.y() + relative.y() > bed_size.y() - 3.) {
+                break;
+            }
+            INFO("probe printed first at " << relative.x() << ", " << relative.y());
+            CHECK_FALSE(conflict(height, relative, false));
+            ++probed_after;
+        }
+        CHECK(probed_after > 50);
     }
 
     SECTION("An object lower than the clearance height has no zone and traps nothing")

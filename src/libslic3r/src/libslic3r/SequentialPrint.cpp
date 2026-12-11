@@ -178,6 +178,15 @@ std::vector<Polygon> sequential_gantry_nozzle_polygons(
     return polygons;
 }
 
+bool sequential_printer_has_gantry_model(
+    const std::string& printer_model,
+    const std::string& printer_notes
+)
+{
+    // The condition of printer_geometry() for its generic model.
+    return !read_extruder_slices(printer_model, printer_notes).empty();
+}
+
 Domain::coord_t sequential_generic_gantry_height(const double clearance_height)
 {
     return scaled(std::max(0.1, clearance_height));
@@ -213,7 +222,7 @@ Sequential::PrinterGeometry printer_geometry(
 
     std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
     if (slices.empty()) {
-        // Generic model: the nozzle, a box of the clearance radius above it, and a gantry
+        // Generic model (no gantry model, see sequential_printer_has_gantry_model()): the nozzle, a box of the clearance radius above it, and a gantry
         // spanning the whole bed in X at the clearance height.
         const coord_t r = scaled(std::max(0.1, clearance_radius));
         const coord_t h = sequential_generic_gantry_height(clearance_height);
