@@ -1,0 +1,84 @@
+Filters: "A disabled override*"
+Randomness seeded to: 1198892555
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A disabled override of a material preset stays disabled after saving
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1682
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1746: FAILED:
+  CHECK_FALSE( box->overrides.get(*enabled_by_system).has_value() )
+with expansion:
+  !true
+with messages:
+  Prusament PLA @XL 0.4
+  retract_length_toolchange, deretract_speed, retract_before_travel
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1749: FAILED:
+  CHECK( diff_keys(*box, before_box).empty() )
+with expansion:
+  false
+with messages:
+  Prusament PLA @XL 0.4
+  retract_length_toolchange, deretract_speed, retract_before_travel
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1746: FAILED:
+  CHECK_FALSE( box->overrides.get(*enabled_by_system).has_value() )
+with expansion:
+  !true
+with messages:
+  Prusament PLA @XL 0.4
+  retract_length_toolchange, deretract_speed, retract_before_travel
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1749: FAILED:
+  CHECK( diff_keys(*box, before_box).empty() )
+with expansion:
+  false
+with messages:
+  Prusament PLA @XL 0.4
+  retract_length_toolchange, deretract_speed, retract_before_travel
+
+-------------------------------------------------------------------------------
+A disabled override of an SLA material preset stays disabled after saving for
+another layer height
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1755
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1832: FAILED:
+  CHECK_FALSE( box->overrides.get(*key).has_value() )
+with expansion:
+  !true
+with message:
+  Liqcreate Premium Model @SL1S 0.025, support_head_width
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1833: FAILED:
+  CHECK( diff_keys(*box, before_box).empty() )
+with expansion:
+  false
+with message:
+  Liqcreate Premium Model @SL1S 0.025, support_head_width
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1832: FAILED:
+  CHECK_FALSE( box->overrides.get(*key).has_value() )
+with expansion:
+  !true
+with message:
+  Liqcreate Premium Model @SL1S 0.025, support_head_width
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:1833: FAILED:
+  CHECK( diff_keys(*box, before_box).empty() )
+with expansion:
+  false
+with message:
+  Liqcreate Premium Model @SL1S 0.025, support_head_width
+
+===============================================================================
+test cases:  2 |  0 passed | 2 failed
+assertions: 29 | 21 passed | 8 failed
+

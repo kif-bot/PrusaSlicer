@@ -1,0 +1,41 @@
+== A-as-is
+exit code: 0
+; filament used [mm] = 56341.55, 61410.74, 27713.42, 35046.11, 65772.52
+; filament used [g] = 168.04, 183.16, 82.66, 104.53, 196.17
+; total filament used [g] = 734.56
+; fill_density = 3%
+extruded filament, Internal infill: 110086.4 mm
+extruded filament, Solid infill: 74169.9 mm
+extruded filament, Perimeter: 48116.0 mm
+extruded filament, External perimeter: 70060.0 mm
+== B-tool-50
+exit code: 0
+; filament used [mm] = 56341.55, 61410.74, 27713.42, 35046.11, 65772.52
+; filament used [g] = 168.04, 183.16, 82.66, 104.53, 196.17
+; total filament used [g] = 734.56
+; fill_density = 50%
+extruded filament, Internal infill: 110086.4 mm
+extruded filament, Solid infill: 74169.9 mm
+extruded filament, Perimeter: 48116.0 mm
+extruded filament, External perimeter: 70060.0 mm
+== C-no-object-override
+exit code: 0
+; filament used [mm] = 45457.80, 45689.86, 24507.93, 29411.83, 49217.22
+; filament used [g] = 135.58, 136.27, 73.10, 87.72, 146.79
+; total filament used [g] = 579.46
+; fill_density = 3%
+extruded filament, Internal infill: 51744.9 mm
+extruded filament, Solid infill: 76508.2 mm
+extruded filament, Perimeter: 48116.0 mm
+extruded filament, External perimeter: 71000.8 mm
+== D-no-object-override-tool-50
+exit code: 0
+; filament used [mm] = 115688.94, 146903.91, 43255.32, 62489.71, 156790.20
+; filament used [g] = 345.05, 438.15, 129.01, 186.38, 467.63
+; total filament used [g] = 1566.22
+; fill_density = 50%
+extruded filament, Internal infill: 408133.8 mm
+extruded filament, Solid infill: 70260.9 mm
+extruded filament, Perimeter: 48116.0 mm
+extruded filament, External perimeter: 69926.4 mm
+
