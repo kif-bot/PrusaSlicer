@@ -6,6 +6,7 @@
 #include <boost/filesystem/path.hpp>
 #include <chrono>
 
+#include <jthread/JThread.hpp>
 
 namespace Slic3r::Biz::Network {
 
@@ -224,11 +225,14 @@ public:
 	virtual IHttp& cookie_jar(const std::string& file_path) = 0;
 	virtual IHttp& set_referer(const std::string& referer) = 0;
 
-    
-	/**
-	 * @brief Impl 3.0 - lets keep only blocking sync - we have Jthread that anybody can easily implement with passing callbacks to UI.
-	 * Starts performing the request on the current thread.
-	 */
+    /**
+     * @brief Impl 3.0 - lets keep only blocking sync - we have Jthread that anybody can easily implement with passing callbacks to UI.
+     * Starts performing the request on the current thread.
+     *
+     * The progress and the retry callback can cancel the request, but libcurl calls no callback
+     * while it resolves the host name, connects or does the TLS handshake. A request that must end
+     * soon after a stop, in any phase, also gets the stop token, see stop_token().
+     */
     virtual void perform_sync(const HttpRetryOpt& retry_opts = HttpRetryOpt::no_retry()) = 0;
 
 
@@ -310,6 +314,22 @@ public:
 	 */
     IHttp& on_headers_read(HeadersReadFn fn);
 
+    /**
+     * @brief Stops the request once a stop of the token is requested, in any phase: resolving the
+     * host name, connecting, the TLS handshake, the transfer and the wait for the next retry.
+     * perform_sync() checks the token at least every STOP_CHECK_INTERVAL.
+     *
+     * A stopped request ends like one that a callback cancelled: the progress callback is called
+     * with `cancel` set, the complete and the error callback are not called. The stop source of
+     * the token must outlive perform_sync().
+     */
+    IHttp& stop_token(JThread::StopToken token);
+
+    /**
+     * @brief The longest time between two checks of the stop token in perform_sync().
+     */
+    static constexpr std::chrono::milliseconds STOP_CHECK_INTERVAL{100};
+
 protected:
 	
     /**
@@ -330,7 +350,7 @@ protected:
 	IHttp::IPResolveFn  	ipresolvefn;
     IHttp::RetryFn      	retryfn;
     IHttp::HeadersReadFn    headersfn;
-
+    JThread::StopToken m_stop_token;
 };
 
 std::ostream& operator<<(std::ostream& , const IHttp::Progress& );

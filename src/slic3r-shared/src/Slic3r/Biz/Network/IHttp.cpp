@@ -105,6 +105,11 @@ IHttp& IHttp::on_headers_read(HeadersReadFn fn)
 	return *this;
 }
 
+IHttp& IHttp::stop_token(JThread::StopToken token)
+{
+    m_stop_token = token;
+    return *this;
+}
 
 std::ostream& operator<<(std::ostream &os, const IHttp::Progress &progress)
 {
