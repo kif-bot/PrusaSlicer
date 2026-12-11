@@ -115,6 +115,7 @@ void MarketplaceClient::perform_verify_step(const BundleRequestConfig& config)
         auto http_ptr = Biz::Network::IHttp::
             create(Biz::Network::IHttp::RequestMethod::Get, config.verify_url, retry_fn);
         auto& http = *http_ptr;
+        http.stop_token(stop_token);
 
         VerifyResult result = tl::unexpected{std::string{"verify request did not complete"}};
 
@@ -199,6 +200,7 @@ void MarketplaceClient::perform_download_step(const BundleRequestConfig& config)
         auto http_ptr = Biz::Network::IHttp::
             create(Biz::Network::IHttp::RequestMethod::Get, config.download_url, retry_fn);
         auto& http = *http_ptr;
+        http.stop_token(stop_token);
 
         DownloadResult result = tl::unexpected{std::string{"download request did not complete"}};
 
