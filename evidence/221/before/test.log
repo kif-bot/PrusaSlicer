@@ -1,0 +1,48 @@
+Filters: "unconditional_inherits of a preset whose variants have no id"
+Randomness seeded to: 3326117285
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+unconditional_inherits of a preset whose variants have no id
+  the variant has the name of its parent (upstream 15881)
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1061
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1050: FAILED:
+  REQUIRE( p.values.contains("filament_type") )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+unconditional_inherits of a preset whose variants have no id
+  the variant matching the conditions is inherited
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1077
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1050: FAILED:
+  REQUIRE( p.values.contains("filament_type") )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+unconditional_inherits of a preset whose variants have no id
+  the variant has neither an id nor a name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1100
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1050: FAILED:
+  REQUIRE( p.values.contains("filament_type") )
+with expansion:
+  false
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 12 | 9 passed | 3 failed
+
+test base exit=42
