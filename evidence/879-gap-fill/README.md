@@ -9,7 +9,9 @@ perimeters.
 The fix (`PerimeterGenerator::process_classic()`) reads the infill density of the region itself first, at its infill
 extruder, as 2.9.7 did, keeps the loop over the other regions, and computes the flag once before the perimeter loop.
 
-- **Base:** master `a7338c879c` with the new test (`669991c3bf`). **Head:** `e7fe1bbeb7`. Both built as `build/`.
+- **Base:** master `a7338c879c` with the new test (`ecfaef9f03`). **Head:** `51a7666e38`. Both built as `build/`.
+  Review round 2 only added a `Fork-Issue` trailer to the commits (formerly `669991c3bf` and `e7fe1bbeb7`); the
+  trees are unchanged, so the corpus below was not rerun.
 - **2.9.7:** the Classic G-code of the E19 triage (`evidence/19-triage/`), built from the public tag `version_2.9.7`.
 - **Settings:** MK3S 0.4 nozzle, `0.20mm QUALITY @MK3 0.4`, Generic PLA, arc fitting off, skirt off, centred at
   (125, 105). Exceptions are in `scripts/cases_879.txt`.
@@ -29,6 +31,7 @@ extruder, as 2.9.7 did, keeps the loop over the other regions, and computes the 
 | base (`results/test_base.log`) | `test cases: 2 \| 1 passed \| 1 failed`, `assertions: 27 \| 17 passed \| 10 failed`: every width has 2 loops and no gap fill |
 | head (`results/test_head.log`) | `All tests passed (27 assertions in 2 test cases)` |
 | head, `ctest -j4` on `libslic3r_tests` and `fff_print_tests` (`results/ctest_head.log`) | `100% tests passed, 0 tests failed out of 2` |
+| head `51a7666e38` (round 2, trailers only; `results/test_head_r2.log`, `results/ctest_libslic3r_r2.log`) | `All tests passed (27 assertions in 2 test cases)`; `ctest -j4` on `libslic3r_tests`: `100% tests passed, 0 tests failed out of 1` |
 
 ## Corpus (`results/compare_879.md`, `.json`)
 
@@ -50,10 +53,11 @@ triangle lattice, D40 cylinder and necks.
 | tapered fin | 35 → 70 | 1050.0 → 2100.0 | internal infill 10579.1 → 10482.7, solid infill 2117.6 → 2207.3 |
 | wedge | 20 → 40 | 90.5 → 180.9 | solid infill 179.3 → 164.6, top solid 25.5 → 24.7 |
 | triangle lattice | 40 → 533 | 45.5 → 1637.9 | internal 634.5 → 575.9, solid 2285.5 → 2134.2, top solid 302.4 → 290.1 |
-| necks | 208 → 632 | 171.5 → 442.5 | bridge 1468.3 → 1447.1, internal, solid and top solid infill slightly shorter |
+| necks | 208 → 632 | 171.5 → 442.5 | bridge 1468.3 → 1447.1; internal, solid and top solid infill slightly shorter; uncovered area 521.567 → 521.954 mm² |
 
-Perimeters and external perimeters are unchanged in every case. The infill gets shorter where gap fill now covers
-the gap and the infill area is reduced by it, as in 2.9.7. On the walls plate, solid layers
+Perimeters and external perimeters are unchanged in every case. The infill changes slightly where gap fill now
+covers the gap and the infill area is reduced by it, as in 2.9.7. It is mostly shorter, but the tapered fin's solid
+infill gets longer (2117.6 → 2207.3 mm). On the walls plate, solid layers
 (`results/walls_layers.md`, z = 0.4 and 3.8) show this wall by wall: in the 2.00 and 2.05 mm walls, the 13 mm
 solid-infill line becomes a 13.3 mm gap-fill line, exactly as 2.9.7 prints it.
 
@@ -63,7 +67,8 @@ solid-infill line becomes a 13.3 mm gap-fill line, exactly as 2.9.7 prints it.
 
 - **Gap fill:** the 1.75–2.05 mm walls get one 13.3 mm gap-fill line each, as in 2.9.7. All other walls are
   unchanged. Over all layers, gap fill is 3927.8 mm after the fix and in 2.9.7, against 2076.9 mm before.
-- **Uncovered area, z = 2.0:** 29.58 mm² before, 9.61 mm² after, 6.72 mm² in 2.9.7. The rest is the infill shortfall in
+- **Uncovered area, z = 2.0** (`results/uncovered_z2.md`, `scripts/uncovered.py`): 29.58 mm² before, 9.61 mm² after,
+  6.72 mm² in 2.9.7. The 2.9.7 and base rows match the triage's `evidence/19-triage/results/metrics.csv`. The rest is the infill shortfall in
   the 2.10–2.50 mm walls, which is the same before and after this fix and is tracked in #887.
 - **Wedge and triangle lattice** (same settings in the triage): gap fill after the fix is 180.9 and 1637.9 mm,
   against 180.9 and 1637.2 mm in 2.9.7.
@@ -82,6 +87,7 @@ cd scripts
 python3 -B compare_879.py ../models ../out879_before ../out879_rerun ../out879_after compare_879.json compare_879.md <2.9.7 walls G-code>
 python3 -B compare_297.py ../out879_before ../out879_after <2.9.7 G-code dir> compare_297.md
 python3 -B walls_layer.py 0.4 1.65 2.25 before=<before walls G-code> after=<after walls G-code> 2.9.7=<2.9.7 walls G-code>
+python3 -B uncovered.py ../models/walls_r0.json 2.0 before=<before walls G-code> after=<after walls G-code> 2.9.7=<2.9.7 walls G-code>
 ```
 
 `gcode_metrics.py` (uncovered area) needs numpy, scipy and shapely.
