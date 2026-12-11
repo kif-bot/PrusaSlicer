@@ -912,16 +912,67 @@ void ProjectInteractor::on_slicing_input_changed(const Domain::BedRef& bed_insta
     const auto* config_container{project.find_config_container(bed_instance.config_container_id)};
     ASSERT(config_container);
 
-    const auto& selected_preset = config_container->selected_preset();
-
     project.model().assert_is_valid();
     m_slicing_interactor.update_process(
         project.model(),
         project.metadata(),
-        selected_preset.metadata(),
+        slicing_preset_metadata(selected_project_id(), *config_container),
         config_container->build_print_config(),
         *instance
     );
+}
+
+Domain::Preset::SelectedPresetMetadata ProjectInteractor::slicing_preset_metadata(
+    const Domain::SelectionId project_id,
+    const Domain::ConfigContainer& config_container
+) const
+{
+    Domain::Preset::SelectedPresetMetadata metadata{config_container.selected_preset().metadata()};
+    metadata.physical_printer_name =
+        m_physical_printer_interactor.configured_printer_name(project_id, config_container);
+    return metadata;
+}
+
+void ProjectInteractor::on_selected_physical_printer_changed()
+{
+    for (auto& [project_id, project] : m_workbench.projects()) {
+        for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+             project.config_containers())
+        {
+            const Domain::Preset::SelectedPresetMetadata metadata{
+                slicing_preset_metadata(project_id, *config_container)
+            };
+            // Built only for a bed whose name changed: this runs on every selection change.
+            std::optional<Domain::ConfigPack> config;
+            for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
+                 config_container->bed_instances())
+            {
+                if (!m_slicing_interactor.physical_printer_name_changed(
+                        {project_id, bed_instance->id().id},
+                        metadata.physical_printer_name
+                    ))
+                {
+                    continue;
+                }
+                if (!config) {
+                    config.emplace(config_container->build_print_config());
+                }
+                m_slicing_interactor.refresh_physical_printer_name(
+                    project_id,
+                    project.model(),
+                    project.metadata(),
+                    metadata,
+                    *config,
+                    *bed_instance
+                );
+            }
+        }
+    }
+}
+
+void ProjectInteractor::on_selected_physical_printer_updated()
+{
+    on_selected_physical_printer_changed();
 }
 
 void ProjectInteractor::on_post_process_plans_changed()
@@ -933,7 +984,9 @@ void ProjectInteractor::on_post_process_plans_changed()
              project.config_containers())
         {
             const Domain::ConfigPack config{config_container->build_print_config()};
-            const auto& selected_preset = config_container->selected_preset();
+            const Domain::Preset::SelectedPresetMetadata metadata{
+                slicing_preset_metadata(project_id, *config_container)
+            };
             for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
                  config_container->bed_instances())
             {
@@ -941,7 +994,7 @@ void ProjectInteractor::on_post_process_plans_changed()
                     project_id,
                     project.model(),
                     project.metadata(),
-                    selected_preset.metadata(),
+                    metadata,
                     config,
                     *bed_instance
                 );
@@ -966,12 +1019,14 @@ void ProjectInteractor::on_colors_changed(
     if (!config_container)
         return;
 
-    const auto& selected_preset = config_container->selected_preset();
+    const Domain::Preset::SelectedPresetMetadata metadata{
+        slicing_preset_metadata(selected_project_id(), *config_container)
+    };
     for (const auto& bed_instance : config_container->bed_instances()) {
         m_slicing_interactor.update_process(
             project.model(),
             project.metadata(),
-            selected_preset.metadata(),
+            metadata,
             config_container->build_print_config(),
             *bed_instance
         );
@@ -993,12 +1048,14 @@ void ProjectInteractor::on_virtual_extruders_changed(
         return;
     }
 
-    const SelectedPreset& selected_preset = config_container->selected_preset();
+    const Domain::Preset::SelectedPresetMetadata metadata{
+        slicing_preset_metadata(project_id, *config_container)
+    };
     for (const auto& bed_instance : config_container->bed_instances()) {
         m_slicing_interactor.update_process(
             project->model(),
             project->metadata(),
-            selected_preset.metadata(),
+            metadata,
             config_container->build_print_config(),
             *bed_instance
         );
@@ -1123,12 +1180,14 @@ tl::expected<void, std::string> ProjectInteractor::apply_virtual_extruders(
 
     // Dropping the references changed the model, so every bed has to reslice.
     for (const std::unique_ptr<ConfigContainer>& config_container : project->config_containers()) {
-        const SelectedPreset& selected_preset = config_container->selected_preset();
+        const Domain::Preset::SelectedPresetMetadata metadata{
+            slicing_preset_metadata(project_id, *config_container)
+        };
         for (const auto& bed_instance : config_container->bed_instances()) {
             m_slicing_interactor.update_process(
                 project->model(),
                 project->metadata(),
-                selected_preset.metadata(),
+                metadata,
                 config_container->build_print_config(),
                 *bed_instance
             );

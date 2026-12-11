@@ -50,24 +50,21 @@ void set_printer_name(
 }
 
 /**
- * @brief Sets the physical printer placeholder of @p parser to the name of the selected physical
- * printer, empty when no physical printer is selected.
- *
- * A runtime printer stands in for a printer of a loaded 3mf which is not configured here, so it
- * is not a physical printer for the placeholder.
+ * @brief Sets the physical printer placeholder of @p parser to the name of the physical printer
+ * of the selected config container, the same as the custom G-code gets, see
+ * PhysicalPrinter::PhysicalPrinterInteractor::configured_printer_name().
  */
 void set_physical_printer_name(
     Biz::Parser::PlaceholderParser& parser,
     const Biz::ProjectInteractor& project_interactor
 )
 {
-    const PhysicalPrinter::PhysicalPrinterConfig* physical_printer =
-        project_interactor.physical_printer_interactor().selected_physical_printer_data();
     parser.set(
         "physical_printer_preset",
-        physical_printer != nullptr && !physical_printer->is_runtime ?
-            remove_spaces(physical_printer->name) :
-            std::string{}
+        remove_spaces(project_interactor.physical_printer_interactor().configured_printer_name(
+            project_interactor.selected_project_id(),
+            project_interactor.selected_config_container()
+        ))
     );
 }
 

@@ -113,6 +113,7 @@ class ProjectInteractor final :
     public ISlicingInputChangedListener,
     public IColorsChangedListener,
     public IVirtualExtrudersChangedListener,
+    public PhysicalPrinter::IPhysicalPrinterChangedListener,
     public UserAccount::IUserAccountListener,
     public Platform::IAppInstanceMessageContentListener,
     public FileDownloader::IFileDownloaderListener,
@@ -189,6 +190,8 @@ public:
         m_removable_drive_service.add_status_listener(&m_export_destination_interactor);
         m_user_account_interactor.add_listener<UserAccount::IUserAccountListener>(&m_export_destination_interactor);
         m_physical_printer_interactor.add_listener<PhysicalPrinter::IPhysicalPrinterChangedListener>(&m_export_destination_interactor);
+        m_physical_printer_interactor
+            .add_listener<PhysicalPrinter::IPhysicalPrinterChangedListener>(this);
     }
 
     const Domain::Workbench& workbench() const
@@ -428,6 +431,15 @@ public:
      * after the plugins were scanned, and re-pushes the plates whose plan changed.
      */
     void on_post_process_plans_changed();
+
+    /**
+     * @brief The preset metadata which the slicing of the beds of @p config_container gets: the
+     * one of its selected preset with the name of its physical printer.
+     */
+    Domain::Preset::SelectedPresetMetadata slicing_preset_metadata(
+        Domain::SelectionId project_id,
+        const Domain::ConfigContainer& config_container
+    ) const;
 
     PrintModeInteractor& print_mode_interactor()
     {
@@ -852,6 +864,10 @@ private:
         Domain::SelectionId project_id,
         Domain::SelectionId config_container_id
     ) override;
+    // Re-pushes the beds whose physical printer name changed, the custom G-code may use it.
+    void on_selected_physical_printer_changed() override;
+    // A Connect printer can be renamed while it is selected.
+    void on_selected_physical_printer_updated() override;
 
     Domain::SelectionId add_project(Domain::Project&& p, InvokeLaterBag& bag);
     /**

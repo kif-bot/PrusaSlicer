@@ -603,7 +603,8 @@ public:
         const Domain::ModelWipeTower& wipe_tower,
         const std::optional<Domain::CustomGCode::Info>& custom_gcode,
         const std::vector<unsigned>& extruder_candidates,
-        const Domain::PostProcessPlan& post_process_plan
+        const Domain::PostProcessPlan& post_process_plan,
+        bool reads_physical_printer
     );
 
     static Domain::ModelInstancePtrs deep_copy_instances(
