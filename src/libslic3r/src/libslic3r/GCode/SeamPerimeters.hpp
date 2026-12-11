@@ -60,6 +60,8 @@ struct LayerInfo
     double elephant_foot_compensation;
     // XY size compensation applied to the slices of this layer.
     double xy_size_compensation;
+    // The widest external perimeter of the layer.
+    double external_perimeter_width{};
 };
 
 using LayerInfos = std::vector<LayerInfo>;
@@ -120,6 +122,19 @@ PerimeterPoints remove_redundant_points(
     const double tolerance
 );
 
+/**
+ * @brief Classify the common points closer than distance to an overhang of the perimeter as
+ * overhangs.
+ *
+ * Each overhang is extended along the perimeter by extension at both ends. Painted points are
+ * kept. Nothing changes if no common point would be left that is not an overhang.
+ */
+void classify_overhang_neighbourhood(
+    PerimeterPoints& points,
+    const double distance,
+    const double extension
+);
+
 } // namespace Slic3r::Seams::Perimeters::Impl
 
 namespace Slic3r::Seams::Perimeters {
@@ -136,6 +151,9 @@ struct PerimeterParams
     double simplification_epsilon{};
     double smooth_angle_arm_length{};
     double sharp_angle_arm_length{};
+    // Common points closer to an overhang of their perimeter than this multiple of the external
+    // perimeter width rank as overhangs. 0 disables it.
+    double overhang_neighbourhood{};
 };
 
 struct Perimeter

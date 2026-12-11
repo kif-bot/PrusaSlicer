@@ -59,7 +59,19 @@ ObjectLayerPerimeters get_perimeters(
         const std::vector<Geometry::BoundedPolygons> projected{
             Geometry::project_to_geometry(extrusions, params.max_distance)
         };
-        Perimeters::LayerPerimeters perimeters{Perimeters::create_perimeters(projected, layer_infos, painting, params.perimeter)};
+        // Rear and random seams do not avoid the neighbourhood of overhangs.
+        Perimeters::PerimeterParams perimeter_params{params.perimeter};
+        const Domain::SeamPosition seam_position{
+            print_object->config().get<Domain::SeamPosition>("seam_position")
+        };
+        if (seam_position != Domain::SeamPosition::spAligned
+            && seam_position != Domain::SeamPosition::spNearest)
+        {
+            perimeter_params.overhang_neighbourhood = 0.0;
+        }
+        Perimeters::LayerPerimeters perimeters{
+            Perimeters::create_perimeters(projected, layer_infos, painting, perimeter_params)
+        };
 
         throw_if_canceled();
         result.emplace(print_object, std::move(perimeters));
@@ -140,6 +152,7 @@ Params Placer::get_params(const Domain::ConfigView &config) {
     params.convex_visibility_modifier = 1.1;
     params.concave_visibility_modifier = 0.9;
     params.perimeter.overhang_threshold = Slic3r::deg2rad(55.0);
+    params.perimeter.overhang_neighbourhood = 2.0;
     params.perimeter.convex_threshold = Slic3r::deg2rad(10.0);
     params.perimeter.concave_threshold = Slic3r::deg2rad(15.0);
 
@@ -513,6 +526,23 @@ struct NearestCorner {
         const Perimeters::PointType point_type,
         const Perimeters::PointClassification point_classification
     ) const {
+        using Perimeters::PointClassification;
+        using Perimeters::PointType;
+
+        // An overhanging corner, or one next to an overhang, ranks below a common point that does
+        // not overhang: leave it to the nearest point.
+        if (point_type == PointType::common
+            && point_classification == PointClassification::overhang)
+        {
+            for (std::size_t i{0}; i < perimeter.positions.size(); ++i) {
+                if (perimeter.point_types[i] == PointType::common
+                    && perimeter.point_classifications[i] != PointClassification::overhang)
+                {
+                    return std::nullopt;
+                }
+            }
+        }
+
         std::optional<SeamChoice> corner_candidate;
         double min_distance{std::numeric_limits<double>::infinity()};
         for (std::size_t i{0}; i < perimeter.positions.size(); ++i) {

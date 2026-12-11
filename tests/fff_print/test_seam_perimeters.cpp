@@ -563,3 +563,230 @@ TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeter
         CHECK(count == 50);
     }
 }
+
+TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPerimeters]")
+{
+    // A 10 mm square; the edge from (4, 0) to (6, 0) overhangs.
+    using Perimeters::PerimeterPoint;
+    using Perimeters::PointClassification;
+    using Perimeters::PointType;
+    const auto point{
+        [](const double x, const double y, const PointClassification classification)
+        {
+            PerimeterPoint result;
+            result.position       = Vec2d{x, y};
+            result.classification = classification;
+            return result;
+        }
+    };
+    constexpr PointClassification common{PointClassification::common};
+    constexpr PointClassification embedded{PointClassification::embedded};
+    constexpr PointClassification overhang{PointClassification::overhang};
+    Perimeters::PerimeterPoints points{
+        point(0.0, 0.0, common),
+        point(2.8, 0.0, common),
+        point(4.0, 0.0, overhang),
+        point(6.0, 0.0, overhang),
+        point(6.5, 0.0, embedded),
+        point(10.0, 0.0, common),
+        point(10.0, 10.0, common),
+        point(0.0, 10.0, common),
+    };
+
+    SECTION("within the distance")
+    {
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.0);
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == overhang);
+        CHECK(points[5].classification == common);
+        CHECK(points[6].classification == common);
+    }
+    SECTION("within the distance of the extended overhang")
+    {
+        // The overhang extends to (3.55, 0), 0.75 mm from (2.8, 0).
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == overhang);
+        CHECK(points[4].classification == overhang);
+        CHECK(points[5].classification == common);
+    }
+    SECTION("an overhang point on its own")
+    {
+        points[3].classification = common;
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
+        CHECK(points[1].classification == overhang);
+        CHECK(points[3].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("disabled")
+    {
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.0, 0.45);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("painted points keep their classification")
+    {
+        points[1].type = PointType::enforcer;
+        points[4].type = PointType::blocker;
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("no common point left")
+    {
+        // Every common point is near the overhang: there is nowhere to move the seam to.
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 20.0, 0.45);
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+}
+
+namespace {
+
+struct PerimeterStart
+{
+    Vec2d position{Vec2d::Zero()};
+    double z{};
+};
+
+// Start points of the external perimeter loops and of the loops that start overhanging, and the
+// heights of the layers that bridge (print bridge infill or overhanging perimeters).
+std::pair<std::vector<PerimeterStart>, std::vector<double>>
+external_loop_starts(const std::string& gcode, Vec2d& bounding_box_centre)
+{
+    using Biz::GCodeReader::GCodeReader;
+    std::vector<PerimeterStart> starts;
+    std::vector<double> bridge_layers;
+    Vec2d bb_min{Vec2d::Constant(std::numeric_limits<double>::max())};
+    Vec2d bb_max{Vec2d::Constant(std::numeric_limits<double>::lowest())};
+    std::string role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment{line.comment()}; comment.starts_with("TYPE:")) {
+                role = std::string{comment.substr(5)};
+                return;
+            }
+            const bool extruding{line.extruding(self) && line.dist_XY(self) > 0};
+            const bool bridging{role == "Overhang perimeter" || role == "Bridge infill"};
+            if (extruding
+                && bridging
+                && (bridge_layers.empty() || bridge_layers.back() != self.z())) {
+                bridge_layers.push_back(self.z());
+            }
+            if (extruding
+                && (role == "External perimeter"
+                    || role == "Perimeter"
+                    || role == "Overhang perimeter"))
+            {
+                if (role == "External perimeter") {
+                    const Vec2d to{line.new_X(self), line.new_Y(self)};
+                    bb_min = bb_min.cwiseMin(to);
+                    bb_max = bb_max.cwiseMax(to);
+                }
+                // A loop changes its role where it starts and ends overhanging; only a loop
+                // that starts after a travel starts at its seam.
+                if (!in_loop && role != "Perimeter") {
+                    starts.push_back({Vec2d{self.x(), self.y()}, self.z()});
+                }
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || extruding || line.dist_Z(self) != 0) {
+                in_loop = false;
+            }
+        }
+    );
+    bounding_box_centre = (bb_min + bb_max) / 2.0;
+    return {starts, bridge_layers};
+}
+
+} // namespace
+
+TEST_CASE("Seam keeps away from the anchors of a bridge", "[Seams][SeamPerimeters][Integration]")
+{
+    // Two cylinders (r 6 mm, 25 mm high, 30 mm apart) joined by a 6 mm wide slab at z 15..20.
+    // Its first layer bridges the 18.4 mm gap between them.
+    constexpr double radius{6.0};
+    constexpr double distance{30.0};
+    constexpr double step{2.0 * std::numbers::pi / 64};
+    indexed_triangle_set its{Biz::Algorithms::TriangleMesh::its_make_cylinder(radius, 25.0, step)};
+    indexed_triangle_set second{
+        Biz::Algorithms::TriangleMesh::its_make_cylinder(radius, 25.0, step)
+    };
+    for (stl_vertex& vertex : second.vertices) {
+        vertex.x() += float(distance);
+    }
+    Domain::its_merge(its, std::move(second));
+    indexed_triangle_set slab{Biz::Algorithms::TriangleMesh::its_make_cube(distance, 6.0, 5.0)};
+    for (stl_vertex& vertex : slab.vertices) {
+        vertex += Vec3f{0.0f, -3.0f, 15.0f};
+    }
+    Domain::its_merge(its, std::move(slab));
+
+    // The bridge is anchored in the four concave corners where the long sides of the slab meet
+    // the cylinders. In mesh coordinates they are where the lines y = -3 and y = 3 cross the
+    // circles; the outline is symmetric, so the mesh origin is the centre of the bounding box
+    // of the external perimeters shifted by half the distance.
+    const double dx{std::sqrt(radius * radius - 9.0)};
+    const std::vector<Vec2d>
+        anchors{{dx, -3.0}, {dx, 3.0}, {distance - dx, -3.0}, {distance - dx, 3.0}};
+
+    const Domain::SeamPosition seam_position{
+        GENERATE(Domain::SeamPosition::spAligned, Domain::SeamPosition::spNearest)
+    };
+    INFO("seam_position " << int(seam_position));
+
+    Test::TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(1);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("seam_position").set(seam_position);
+
+    Print print;
+    Domain::Model model;
+    Test::init_print({Domain::TriangleMesh{std::move(its)}}, print, model, config);
+    Vec2d centre;
+    const auto [starts, bridge_layers]{external_loop_starts(Test::gcode(print), centre)};
+    const Vec2d origin{centre - Vec2d{distance / 2.0, 0.0}};
+    // The seam placer keeps the seam candidates twice the external perimeter width away from the
+    // overhangs, and so from the anchors of a bridge.
+    const Layer& top_layer{*print.objects().front()->layers().back()};
+    const double min_distance{2.0 * top_layer.regions().front()->flow(frExternalPerimeter).width()};
+    INFO("seams have to be " << min_distance << " mm from the bridge anchors");
+
+    REQUIRE(!bridge_layers.empty());
+    int count{0};
+    int near_anchor{0};
+    double closest{std::numeric_limits<double>::max()};
+    for (const PerimeterStart& start : starts) {
+        if (std::find(bridge_layers.begin(), bridge_layers.end(), start.z) == bridge_layers.end()) {
+            continue;
+        }
+        ++count;
+        double anchor_distance{std::numeric_limits<double>::max()};
+        for (const Vec2d& anchor : anchors) {
+            anchor_distance = std::min(anchor_distance, (start.position - origin - anchor).norm());
+        }
+        closest = std::min(closest, anchor_distance);
+        near_anchor += anchor_distance < min_distance;
+    }
+    INFO(
+        near_anchor
+        << " of "
+        << count
+        << " seams on "
+        << bridge_layers.size()
+        << " bridge layers lie too close to a bridge anchor, closest "
+        << closest
+    );
+    REQUIRE(count > 0);
+    CHECK(near_anchor == 0);
+}
