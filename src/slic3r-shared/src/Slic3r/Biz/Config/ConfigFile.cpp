@@ -82,7 +82,7 @@ nlohmann::ordered_json configuration_file_json(const Domain::ConfigContainer& co
 {
     return configuration_file_json(
         config_container.selected_preset().metadata(),
-        config_container.build_print_config()
+        config_container.build_saved_config()
     );
 }
 
