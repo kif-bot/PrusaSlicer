@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <atomic>
 #include <set>
 #include <tl/expected.hpp>
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -171,6 +172,42 @@ TEST_CASE_METHOD(JobManagerFixture, "JobManager job can be cancelled by starting
     REQUIRE(wait_for_status(JobStatus::Finished, 3s));
     CHECK(stop_requested);
     CHECK(result_recieved);
+}
+
+TEST_CASE("JobManager cancels all jobs and waits for them", "[JobManager]")
+{
+    StdMainThreadDispatcher dispatcher;
+    JobManager job_manager{dispatcher};
+    std::atomic<int> started{0};
+    std::atomic<int> ended{0};
+    const auto job{
+        [&](StopToken stop_token)
+        {
+            ++started;
+            const auto start{high_resolution_clock::now()};
+            while (!stop_token.stop_requested()) {
+                std::this_thread::sleep_for(1ms);
+                if (high_resolution_clock::now() - start > 5s) {
+                    throw std::runtime_error{"Timeout!"};
+                }
+            }
+            ++ended;
+        }
+    };
+    job_manager.create_job("first", job).start();
+    job_manager.create_job("second", job).start();
+    const auto start{high_resolution_clock::now()};
+    while (started < 2 && high_resolution_clock::now() - start < 5s) {
+        std::this_thread::sleep_for(1ms);
+    }
+    REQUIRE(started == 2);
+
+    job_manager.cancel_all_jobs();
+
+    CHECK(ended == 2);
+    CHECK_FALSE(job_manager.has_job("first"));
+    CHECK_FALSE(job_manager.has_job("second"));
+    dispatcher.close();
 }
 
 TEST_CASE_METHOD(JobManagerFixture, "JobManager job can use the dispatcher", "[JobManager]")

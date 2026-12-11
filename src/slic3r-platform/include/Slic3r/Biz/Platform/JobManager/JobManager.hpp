@@ -122,6 +122,21 @@ public:
         m_jobs.erase(name);
     }
 
+    /**
+     * @brief Asks every job to stop, then waits for their threads to finish before returning.
+     *
+     * For the shutdown: a job that ends now still dispatches its result to the main thread, so
+     * call it after the dispatcher is closed when the results must not run.
+     */
+    void cancel_all_jobs()
+    {
+        // All of them first, so that they stop in parallel instead of one after another.
+        for (const auto& [name, job] : m_jobs) {
+            job->cancel();
+        }
+        m_jobs.clear();
+    }
+
     void cancel_jobs_for_project(const Domain::SelectionId project_id)
     {
         std::erase_if(m_jobs, [project_id](const auto& job) {

@@ -848,7 +848,8 @@ DesktopApp::~DesktopApp()
         app_services.preset_updater_controller().shutdown();
         app_services.navigator().shutdown();
     }
-    // Before Biz::Platform::close(), which destroys the job manager and the timer queue.
+    // Before Biz::Platform::close(). It only closes the main thread dispatcher: the job manager
+    // and the timer queue stay until the static platform services are destroyed.
     if (m_plater_module) {
         m_plater_module->shutdown();
     }
@@ -857,6 +858,13 @@ DesktopApp::~DesktopApp()
     }
 
     Biz::Platform::close();
+    // After platform close, so that the results of the stopped jobs are rejected and do not run.
+    // Before the project interactor, the static services and the other statics are destroyed,
+    // which the jobs can use on their threads: e.g. a download batch reads the download folder
+    // from the platform services for each file.
+    if (Biz::Platform::PlatformServices::instance().has_job_manager()) {
+        Biz::Platform::PlatformServices::instance().job_manager().cancel_all_jobs();
+    }
     // After platform close drained and closed the main thread dispatcher: no callback of the
     // import runs any more.
     AppServices::instance().set_legacy_preset_import(nullptr);

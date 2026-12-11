@@ -53,6 +53,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLIConfigValidationTests.cpp
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
             test/Slic3r/App/CLI/CLIPostProcessorTests.cpp
+            test/Slic3r/App/CLI/CLIRuntimeTests.cpp
             test/Slic3r/App/CLI/CLISequentialTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
             test/Slic3r/App/CLI/CLIThumbnailTests.cpp

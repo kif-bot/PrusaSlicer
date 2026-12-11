@@ -92,6 +92,7 @@ private:
      * 2. Mac implementation of AppInstanceMessageHandler needs to call is_another_running to reaquire the lock.
      */ 
     std::unique_ptr<ISingleInstanceChecker> m_single_instance_checker{nullptr};  
+    // Destroyed before the other members: see ~PlatformServices().
     std::unique_ptr<JobManager::JobManager> m_job_manager;
     std::unique_ptr<IAppConfigProvider> m_app_config_provider;
     std::unique_ptr<IAppInstanceMessageHandler> m_app_instance_message_handler;
