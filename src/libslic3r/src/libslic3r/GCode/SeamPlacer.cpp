@@ -213,8 +213,19 @@ const SeamPerimeterChoice &choose_closest_seam(
 std::pair<std::size_t, Vec2d> project_to_extrusion_loop(
     const SeamChoice &seam_choice,
     const Perimeters::Perimeter &perimeter,
-    const AABBTreeLines::LinesDistancer<Linef> &distancer
+    const AABBTreeLines::LinesDistancer<Linef> &distancer,
+    const double max_depth
 ) {
+    const double depth{distancer.distance_from_lines<false>(seam_choice.position)};
+    if (depth > max_depth) {
+        // The loop is not a loop of the wall the seam was chosen on, e.g. the inner loop of one rail
+        // of a U, whose only outer loop goes around the whole U. Moving the seam along the normal by
+        // the whole distance would land in the middle of the loop. Take its point nearest the seam.
+        const auto [_, loop_line_index, loop_point] =
+            distancer.distance_from_lines_extra<false>(seam_choice.position);
+        return {loop_line_index, loop_point};
+    }
+
     const bool is_at_vertex{seam_choice.previous_index == seam_choice.next_index};
     const Vec2d edge{
         perimeter.positions[seam_choice.next_index] -
@@ -224,7 +235,6 @@ std::pair<std::size_t, Vec2d> project_to_extrusion_loop(
             Geometry::get_polygon_normal(perimeter.positions, seam_choice.previous_index, 0.1) :
             Geometry::get_normal(edge)};
 
-    double depth{distancer.distance_from_lines<false>(seam_choice.position)};
     const Vec2d final_position{seam_choice.position - normal * depth};
 
     auto [_, loop_line_index, loop_point] = distancer.distance_from_lines_extra<false>(final_position
@@ -303,8 +313,20 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
     const Linesf loop_lines{to_unscaled_linesf({ExPolygon{loop_polygon}})};
     const AABBTreeLines::LinesDistancer<Linef> distancer{loop_lines};
 
+    // An inner loop of the wall the seam was chosen on lies about one loop width per perimeter inside
+    // its outline. Twice the perimeter count plus one leaves room for the external perimeter, extra
+    // perimeters and variable widths. A loop farther away belongs to another part of the island.
+    // The widest path stands for the loop, the first one may be a narrow end of a variable width loop.
+    double max_loop_width{0.0};
+    for (const ExtrusionPath& path : loop.paths) {
+        max_loop_width = std::max(max_loop_width, double(path.width()));
+    }
+    const int perimeter_count{region->extruder_config_value<int>("perimeters", frPerimeter)};
+    const double max_depth{2.0 * (std::max(perimeter_count, 0) + 1) * max_loop_width};
+    const bool is_far_loop{distancer.distance_from_lines<false>(seam_choice.position) > max_depth};
+
     auto [loop_line_index, loop_point]{
-        project_to_extrusion_loop(seam_choice, perimeter, distancer)};
+        project_to_extrusion_loop(seam_choice, perimeter, distancer, max_depth)};
 
     const Geometry::Direction1D offset_direction{get_direction(flipped, perimeter_polygon, loop)};
 
@@ -327,8 +349,9 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
             return false;
         }};
 
-    // ExtrusionRole::Perimeter is inner perimeter.
-    if (do_staggering) {
+    // ExtrusionRole::Perimeter is inner perimeter. Staggering offsets the seams of the loops of one
+    // wall from each other, it does not apply to a loop far from the seam.
+    if (do_staggering && !is_far_loop) {
         const double depth = (loop_point - seam_choice.position).norm() -
             loop_width / 2.0;
 
@@ -344,7 +367,8 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
 
         if (staggered_point) {
             seam_choice = *staggered_point;
-            std::tie(loop_line_index, loop_point) = project_to_extrusion_loop(seam_choice, perimeter, distancer);
+            std::tie(loop_line_index, loop_point) =
+                project_to_extrusion_loop(seam_choice, perimeter, distancer, max_depth);
         }
     }
 
@@ -400,7 +424,8 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
             const Vec2d start_point_candidate{project_to_extrusion_loop(
                 *outter_scarf_start_point,
                 perimeter,
-                distancer
+                distancer,
+                max_depth
             ).second};
             if ((start_point_candidate - outter_scarf_start_point->position).norm() > 5.0) {
                 return scaled(loop_point);
@@ -451,7 +476,8 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
             const Vec2d start_point_candidate{project_to_extrusion_loop(
                 *inner_scarf_start_point,
                 perimeter,
-                distancer
+                distancer,
+                max_depth
             ).second};
             if ((start_point_candidate - inner_scarf_start_point->position).norm() > 5.0) {
                 return scaled(loop_point);
@@ -461,7 +487,8 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
             const auto [end_point_previous_index, end_point]{project_to_extrusion_loop(
                 inner_scarf_end_point,
                 perimeter,
-                distancer
+                distancer,
+                max_depth
             )};
             if ((end_point - inner_scarf_end_point.position).norm() > 5.0) {
                 return scaled(loop_point);

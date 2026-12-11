@@ -2,8 +2,17 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <libslic3r/GCode/SeamAligned.hpp>
+#include <libslic3r/SlicesToTriangleMesh.hpp>
+#include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
 #include "test_data.hpp"
+#include <algorithm>
+#include <cmath>
 #include <fstream>
+#include <limits>
+#include <map>
+#include <numbers>
+#include <string>
+#include <vector>
 
 using namespace Slic3r;
 using namespace Slic3r::Seams;
@@ -163,4 +172,142 @@ TEST_CASE_METHOD(Test::SeamsFixture, "Calculate visibility", "[Seams][SeamAligne
             }
         }
     }
+}
+
+namespace AlignedTest {
+struct GCodeLoop
+{
+    Vec2d start;
+    std::vector<Vec2d> points;
+};
+
+// The loops of the given extrusion role in the G-code, per layer z.
+std::map<double, std::vector<GCodeLoop>>
+get_loops(const std::string& gcode, const std::string& role)
+{
+    using Biz::GCodeReader::GCodeReader;
+    std::map<double, std::vector<GCodeLoop>> result;
+    std::string current_role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment{line.comment()}; comment.starts_with("TYPE:")) {
+                current_role = std::string{comment.substr(5)};
+                in_loop      = false;
+                return;
+            }
+            const bool extruding{line.extruding(self) && line.dist_XY(self) > 0};
+            if (extruding && current_role == role) {
+                std::vector<GCodeLoop>& loops{result[std::round(self.z() * 100.0) / 100.0]};
+                if (!in_loop) {
+                    const Vec2d start{self.x(), self.y()};
+                    loops.push_back({start, {start}});
+                }
+                loops.back().points.emplace_back(line.new_X(self), line.new_Y(self));
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || extruding) {
+                in_loop = false;
+            }
+        }
+    );
+    return result;
+}
+
+Vec2d get_nearest_point(const std::vector<Vec2d>& polyline, const Vec2d& point)
+{
+    Vec2d result{polyline.front()};
+    double min_distance{std::numeric_limits<double>::max()};
+    for (std::size_t i{1}; i < polyline.size(); ++i) {
+        const Vec2d& a{polyline[i - 1]};
+        const Vec2d ab{polyline[i] - a};
+        const double t{
+            ab.squaredNorm() > 0.0 ?
+                std::clamp((point - a).dot(ab) / ab.squaredNorm(), 0.0, 1.0) :
+                0.0
+        };
+        const Vec2d candidate{a + t * ab};
+        if ((candidate - point).norm() < min_distance) {
+            min_distance = (candidate - point).norm();
+            result       = candidate;
+        }
+    }
+    return result;
+}
+} // namespace AlignedTest
+
+TEST_CASE("Seam of an inner loop far from the outer seam", "[Seams][SeamAligned][Integration]")
+{
+    // A U of two rails (100 x 2.5 mm) joined by a 1 mm end wall, with the inner corners rounded
+    // (r 3 mm). One external perimeter goes around the whole U, while each rail gets an inner
+    // perimeter loop of its own, up to 78 mm away from the outer seam.
+    constexpr double rail{2.5};
+    constexpr double end_wall{1.0};
+    constexpr double radius{3.0};
+    constexpr int arc_segments{8};
+    const auto to_point{[](const double x, const double y) { return Point{scaled(x), scaled(y)}; }};
+    Points u{
+        to_point(0.0, 0.0),
+        to_point(100.0, 0.0),
+        to_point(100.0, 80.0),
+        to_point(0.0, 80.0),
+        to_point(0.0, 80.0 - rail)
+    };
+    for (const double center_y : {80.0 - rail - radius, rail + radius}) {
+        const double start_angle{center_y > 40.0 ? 90.0 : 0.0};
+        for (int i{0}; i <= arc_segments; ++i) {
+            const double angle{(start_angle - 90.0 * i / arc_segments) * std::numbers::pi / 180.0};
+            u.push_back(to_point(
+                100.0 - end_wall - radius + radius * std::cos(angle),
+                center_y + radius * std::sin(angle)
+            ));
+        }
+    }
+    u.push_back(to_point(0.0, rail));
+    const Domain::TriangleMesh mesh{
+        slices_to_mesh({ExPolygons{ExPolygon{Polygon{u}}}}, 0.0, 0.2, 10.0)
+    };
+
+    Test::TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(1);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("seam_position").set(Domain::SeamPosition::spAligned);
+    SECTION("Without staggered inner seams")
+    {
+        config.print.items.opt("staggered_inner_seams").set(false);
+    }
+    SECTION("With staggered inner seams")
+    {
+        config.print.items.opt("staggered_inner_seams").set(true);
+    }
+
+    const std::string gcode{Test::slice({mesh}, config)};
+    const auto outer_loops{AlignedTest::get_loops(gcode, "External perimeter")};
+    const auto inner_loops{AlignedTest::get_loops(gcode, "Perimeter")};
+
+    // On a layer with a single outer loop, the seam of each inner loop should be where the loop comes
+    // nearest to the outer seam.
+    int checked{0};
+    int far{0};
+    double worst{0.0};
+    for (const auto& [z, outer] : outer_loops) {
+        if (outer.size() != 1 || !inner_loops.contains(z)) {
+            continue;
+        }
+        for (const AlignedTest::GCodeLoop& loop : inner_loops.at(z)) {
+            const Vec2d nearest{AlignedTest::get_nearest_point(loop.points, outer.front().start)};
+            const double offset{(loop.start - nearest).norm()};
+            worst = std::max(worst, offset);
+            far += offset > 3.0 ? 1 : 0;
+            ++checked;
+        }
+    }
+    INFO(far << " of " << checked << " inner loop seams are more than 3 mm off, the worst " << worst);
+    REQUIRE(checked > 0);
+    CHECK(far == 0);
 }
