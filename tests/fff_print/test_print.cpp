@@ -696,12 +696,26 @@ TEST_CASE("Apply rejects invalid extruders", "[PrintApply]") {
 namespace {
 
 // The errors of Print::update() for a 20 mm cube, as the error code and the first item key.
-std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(const TestConfig& config)
+// modifier_settings: settings of a modifier that covers the whole cube.
+std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(
+    const TestConfig& config,
+    const std::optional<Domain::VolumeSettings>& modifier_settings = {}
+)
 {
     Print print;
     Domain::Model model;
     // init_print() asserts a valid configuration: it gets the default one, update() this one.
     Slic3r::Test::init_print({TestMesh::cube_20x20x20}, print, model, TestConfig{});
+    if (modifier_settings) {
+        Domain::TriangleMesh modifier{Biz::Algorithms::TriangleMesh::make_cube(100., 100., 100.)};
+        modifier.translate(Vec3f(-50.f, -50.f, -50.f));
+        Domain::ModelVolume* volume{add_volume(
+            model.objects.front(),
+            std::move(modifier),
+            Domain::ModelVolumeType::PARAMETER_MODIFIER
+        )};
+        volume->volume_settings = *modifier_settings;
+    }
     Domain::Bed bed;
     Domain::BedInstance bed_instance{bed};
     bed_instance.model_instances = {model.objects.front()->instances.front()};
@@ -757,6 +771,10 @@ TEST_CASE("Validation skips the widths of features not printed", "[Print]")
         // The minimum shell thickness only adds layers to the top solid layers.
         config.print.items.opt("top_solid_min_thickness").set(0.7);
         CHECK(update_errors(config).empty());
+
+        // A width that gives no flow is still rejected: the G-code header computes its flow.
+        config.print.items.opt("top_infill_extrusion_width").set(FloatOrPercentage{0.05});
+        CHECK(update_errors(config) == expected);
     }
     SECTION("top solid infill in spiral vase")
     {
@@ -784,6 +802,25 @@ TEST_CASE("Validation skips the widths of features not printed", "[Print]")
         // No density: no sparse infill.
         config.print.items.opt("fill_density").set(Percentage{0});
         CHECK(update_errors(config).empty());
+
+        // A width that gives no flow is still rejected: the G-code header computes its flow.
+        config.print.items.opt("infill_extrusion_width").set(FloatOrPercentage{0.05});
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("sparse infill of a modifier")
+    {
+        // The modifier region has its own infill width and density; the object region, 15% dense,
+        // keeps the default width.
+        Domain::VolumeSettings modifier;
+        modifier.overrides.set("infill_extrusion_width", FloatOrPercentage{0.3});
+        modifier.overrides.set("fill_density", Percentage{15});
+        const std::vector expected{
+            std::pair{ErrorCode::InsufficientExtrusionWidth, std::string{"infill_extrusion_width"}}
+        };
+        CHECK(update_errors(config, modifier) == expected);
+
+        modifier.overrides.set("fill_density", Percentage{0});
+        CHECK(update_errors(config, modifier).empty());
     }
     SECTION("solid infill without top and bottom solid layers")
     {
