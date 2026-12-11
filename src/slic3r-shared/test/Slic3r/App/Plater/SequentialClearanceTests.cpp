@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <set>
 #include <utility>
@@ -8,6 +9,8 @@
 #include "Slic3r/App/Plater/SequentialClearance.hpp"
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
 #include "Slic3r/Biz/Platform/PlatformServices.hpp"
@@ -20,10 +23,16 @@ using namespace Slic3r;
 using App::Plater::is_sequential_printer;
 using App::Plater::sequential_clearance_beds;
 using App::Plater::sequential_clearance_shape_around;
+using App::Plater::sequential_gantry_zone_edges;
+using App::Plater::sequential_gantry_zone_owners;
+using App::Plater::sequential_gantry_zones;
+using App::Plater::sequential_gantry_zones_fill;
+using App::Plater::sequential_offset_on_bed;
 using App::Plater::sequential_print_numbers;
 using App::Plater::SequentialClearanceBed;
 using App::Plater::SequentialClearanceCache;
 using App::Plater::SequentialClearanceOther;
+using App::Plater::SequentialPlacedZones;
 using App::Plater::SequentialPrintNumbers;
 
 namespace {
@@ -318,6 +327,384 @@ TEST_CASE_METHOD(
         set_complete_objects(false);
         CHECK(sequential_clearance_beds(*project, {ref(b)}).empty());
     }
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are shown around the moved instances printed before others",
+    "[SequentialClearance]"
+)
+{
+    using Instances = std::vector<const Domain::ModelInstance*>;
+
+    // B is printed before C: B would trap C.
+    CHECK(sequential_clearance_beds(*project, {ref(b)}).front().trapping == Instances{b});
+    // C is printed last.
+    CHECK(sequential_clearance_beds(*project, {ref(c)}).front().trapping.empty());
+    // A is printed before B; C, moved with it, does not count.
+    CHECK(sequential_clearance_beds(*project, {ref(a), ref(c)}).front().trapping == Instances{a});
+    // All instances of an object.
+    CHECK(
+        sequential_clearance_beds(*project, {Domain::ElementRef{a->get_object()->id().id}})
+            .front()
+            .trapping
+        == Instances{a}
+    );
+
+    SECTION("The trapping instances follow the model order")
+    {
+        // C, A and B in this order; C and A move, both printed before B.
+        scene_interactor.reorder_objects(
+            {c->get_object()->id().id, a->get_object()->id().id, b->get_object()->id().id}
+        );
+        CHECK(
+            sequential_clearance_beds(*project, {ref(a), ref(c)}).front().trapping
+            == Instances{c, a}
+        );
+    }
+
+    SECTION("An unprintable moved instance traps nothing")
+    {
+        a->printable = false;
+        CHECK(
+            sequential_clearance_beds(*project, {ref(a), ref(b)}).front().trapping == Instances{b}
+        );
+    }
+
+    SECTION("An instance on another bed is not trapped")
+    {
+        Domain::BedInstance& second_bed = config_container->add_bed_instance();
+        std::erase(first_bed().model_instances, c);
+        second_bed.model_instances = {c};
+        CHECK(sequential_clearance_beds(*project, {ref(b)}).front().trapping.empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are owned by the instances printed before others",
+    "[SequentialClearance]"
+)
+{
+    using Instances = std::vector<const Domain::ModelInstance*>;
+
+    // B moves: A is printed before it, B traps C.
+    CHECK(
+        sequential_gantry_zone_owners(sequential_clearance_beds(*project, {ref(b)}).front())
+        == Instances{a, b}
+    );
+    // A moves: it traps B and C, printed after it.
+    CHECK(
+        sequential_gantry_zone_owners(sequential_clearance_beds(*project, {ref(a)}).front())
+        == Instances{a}
+    );
+    // C moves: A and B are printed before it, C traps nothing.
+    CHECK(
+        sequential_gantry_zone_owners(sequential_clearance_beds(*project, {ref(c)}).front())
+        == Instances{a, b}
+    );
+}
+
+namespace {
+
+// A gantry model with a box slice at 5 mm and a convex slice at 15 mm, on a plate of 250 x 210.
+SequentialClearanceShape gantry_shape()
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const auto rectangle = [](const double x0, const double y0, const double x1, const double y1)
+    {
+        return Domain::Polygon{
+            scaled(Domain::Vec2d{x0, y0}),
+            scaled(Domain::Vec2d{x1, y0}),
+            scaled(Domain::Vec2d{x1, y1}),
+            scaled(Domain::Vec2d{x0, y1})
+        };
+    };
+    return SequentialClearanceShape{
+        .nozzle_polygons = {rectangle(-5., -5., 5., 5.)},
+        .plate           = rectangle(0., 0., 250., 210.),
+        .higher_slices   = {
+            SequentialGantrySlice{
+                  .height   = scaled(5.),
+                  .box      = true,
+                  .polygons = {rectangle(-300., -30., 300., -20.)}
+            },
+            SequentialGantrySlice{
+                  .height   = scaled(15.),
+                  .box      = false,
+                  .polygons = {rectangle(-40., -40., 40., 40.)}
+            }
+        },
+    };
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones of an instance are those of the slices it reaches",
+    "[SequentialClearance]"
+)
+{
+    const SequentialClearanceShape shape = gantry_shape();
+    // The boxes of the fixture are 10 mm tall: above the box slice, below the convex one.
+    const std::vector<Domain::Polygons> zones = sequential_gantry_zones(*a, shape);
+    REQUIRE(zones.size() == 2);
+    CHECK_FALSE(zones[0].empty());
+    CHECK(zones[1].empty());
+
+    SECTION("A tall instance has both")
+    {
+        a->set_scaling_factor(Domain::Vec3d{1., 1., 2.});
+        const std::vector<Domain::Polygons> tall = sequential_gantry_zones(*a, shape);
+        CHECK_FALSE(tall[0].empty());
+        CHECK_FALSE(tall[1].empty());
+    }
+
+    SECTION("A printer without higher slices has none")
+    {
+        CHECK(sequential_gantry_zones(*a, SequentialClearanceShape{.radius = 10.}).empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are computed again only when needed",
+    "[SequentialClearance]"
+)
+{
+    SequentialClearanceCache cache;
+    const SequentialClearanceShape shape = gantry_shape();
+
+    const SequentialClearanceCache::Zones first = cache.gantry_zones(*a, shape);
+    REQUIRE(cache.computations() == 1);
+    REQUIRE(cache.zones_size() == 1);
+    REQUIRE_FALSE(first.empty());
+
+    SECTION("Asking again, or for a moved instance, reuses the zones")
+    {
+        a->set_offset(a->get_offset() + Domain::Vec3d{30., -15., 0.});
+        const SequentialClearanceCache::Zones moved = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 1);
+        CHECK(moved.revision == first.revision);
+        CHECK(moved.slices == first.slices);
+    }
+
+    SECTION("The outline and the zones of an instance are kept apart")
+    {
+        const SequentialClearanceCache::Outline outline = cache.outline(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(outline.revision != first.revision);
+        CHECK(cache.gantry_zones(*a, shape).revision == first.revision);
+    }
+
+    SECTION("A rotation computes them again")
+    {
+        a->set_rotation(Domain::Z, M_PI / 6.);
+        const SequentialClearanceCache::Zones rotated = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(rotated.revision != first.revision);
+        CHECK(rotated.slices != first.slices);
+    }
+
+    SECTION("A Z move computes them again")
+    {
+        // Sunk by 6 mm, the 10 mm box no longer reaches the box slice at 5 mm.
+        a->set_offset(a->get_offset() + Domain::Vec3d{0., 0., -6.});
+        const SequentialClearanceCache::Zones sunk = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(sunk.revision != first.revision);
+        CHECK(sunk.empty());
+    }
+
+    SECTION("A changed part of the object computes them again")
+    {
+        Domain::ModelVolume* volume = a->get_object()->volumes.front();
+        volume->set_scaling_factor(Domain::Vec3d{2., 1., 1.});
+        const SequentialClearanceCache::Zones wider = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        CHECK(wider.revision != first.revision);
+        CHECK(wider.slices != first.slices);
+    }
+
+    SECTION("Copies of an object with a changed part compute them once")
+    {
+        Domain::ModelInstance* copy = a->get_object()->add_instance(*a);
+        copy->set_offset(a->get_offset() + Domain::Vec3d{40., 0., 0.});
+        cache.gantry_zones(*copy, shape);
+        REQUIRE(cache.computations() == 1);
+
+        a->get_object()->volumes.front()->set_scaling_factor(Domain::Vec3d{2., 1., 1.});
+        const SequentialClearanceCache::Zones changed = cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+        // The copy finds the zones of the first instance, computed for the same part.
+        CHECK(cache.gantry_zones(*copy, shape).revision == changed.revision);
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("Another printer computes them again")
+    {
+        SequentialClearanceShape other = shape;
+        other.higher_slices.pop_back();
+        CHECK(cache.gantry_zones(*a, other).slices.size() == 1);
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("A lower instance has no zones")
+    {
+        a->set_scaling_factor(Domain::Vec3d{1., 1., 0.4});
+        CHECK(cache.gantry_zones(*a, shape).empty());
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("Dropped zones are computed again")
+    {
+        cache.retain({b->id().id});
+        CHECK(cache.zones_size() == 0);
+        cache.gantry_zones(*a, shape);
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("Another instance placed in the same way shares the zones")
+    {
+        Domain::ModelInstance* copy = a->get_object()->add_instance(*a);
+        copy->set_offset(a->get_offset() + Domain::Vec3d{40., 0., 0.});
+        const SequentialClearanceCache::Zones shared = cache.gantry_zones(*copy, shape);
+        CHECK(cache.computations() == 1);
+        CHECK(cache.zones_size() == 2);
+        CHECK(shared.revision == first.revision);
+        CHECK(shared.slices == first.slices);
+
+        // Rotated, it has zones of its own; the first instance keeps its zones.
+        copy->set_rotation(Domain::Z, M_PI / 6.);
+        CHECK(cache.gantry_zones(*copy, shape).revision != first.revision);
+        CHECK(cache.computations() == 2);
+        CHECK(cache.gantry_zones(*a, shape).revision == first.revision);
+        CHECK(cache.computations() == 2);
+    }
+
+    SECTION("Another object of the same shape has zones of its own")
+    {
+        // B is a box equal to A, but another object: its mesh may change apart from A's.
+        CHECK(cache.gantry_zones(*b, shape).slices == first.slices);
+        CHECK(cache.computations() == 2);
+    }
+}
+
+namespace {
+
+Domain::Polygon scaled_rectangle(const double x0, const double y0, const double x1, const double y1)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    return Domain::Polygon{
+        scaled(Domain::Vec2d{x0, y0}),
+        scaled(Domain::Vec2d{x1, y0}),
+        scaled(Domain::Vec2d{x1, y1}),
+        scaled(Domain::Vec2d{x0, y1})
+    };
+}
+
+double area_mm2(const Domain::ExPolygons& expolygons)
+{
+    double area = 0.;
+    for (const Domain::ExPolygon& expolygon : expolygons) {
+        area += expolygon.area();
+    }
+    using Biz::Algorithms::Scaling::SCALING_FACTOR;
+    return area * SCALING_FACTOR * SCALING_FACTOR;
+}
+
+bool inside(const Domain::ExPolygons& expolygons, const Domain::Point& point)
+{
+    return Biz::Algorithms::ExPolygon::contains(expolygons, point, false);
+}
+
+} // namespace
+
+TEST_CASE("Sequential gantry zones of a bed share one fill", "[SequentialClearance]")
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const Domain::Polygon plate = scaled_rectangle(0., 0., 250., 210.);
+    // Two slices of an instance: the larger one holds the smaller one.
+    const std::vector<Domain::Polygons> zones{
+        {scaled_rectangle(-20., -20., 20., 20.)},
+        {scaled_rectangle(-10., -10., 10., 10.)},
+    };
+
+    SECTION("Overlapping slices and instances are filled once")
+    {
+        const Domain::ExPolygons fill = sequential_gantry_zones_fill(
+            {
+                SequentialPlacedZones{&zones, Domain::Point{scaled(100.), scaled(100.)}},
+                SequentialPlacedZones{&zones, Domain::Point{scaled(120.), scaled(100.)}},
+            },
+            plate
+        );
+        // 60 x 40: one area, without the overlap counted twice.
+        CHECK(fill.size() == 1);
+        CHECK(std::abs(area_mm2(fill) - 60. * 40.) < 0.01);
+        CHECK(inside(fill, Domain::Point{scaled(110.), scaled(100.)}));
+        CHECK_FALSE(inside(fill, Domain::Point{scaled(145.), scaled(100.)}));
+    }
+
+    SECTION("The fill is clipped by the plate, in the coordinates of the bed")
+    {
+        // An instance in the corner of the bed: a quarter of its zone is on the plate.
+        const Domain::ExPolygons fill = sequential_gantry_zones_fill(
+            {SequentialPlacedZones{&zones, Domain::Point{0, 0}}},
+            plate
+        );
+        CHECK(std::abs(area_mm2(fill) - 20. * 20.) < 0.01);
+        CHECK(inside(fill, Domain::Point{scaled(5.), scaled(5.)}));
+        CHECK_FALSE(inside(fill, Domain::Point{scaled(-5.), scaled(5.)}));
+    }
+
+    SECTION("No instance, no fill")
+    {
+        CHECK(sequential_gantry_zones_fill({}, plate).empty());
+    }
+}
+
+TEST_CASE("Sequential gantry zone edges are clipped by the plate", "[SequentialClearance]")
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const Domain::Polygon plate = scaled_rectangle(0., 0., 250., 210.);
+    const std::vector<Domain::Polygons> zones{{scaled_rectangle(-20., -20., 20., 20.)}};
+    const float half_width = float(scaled(0.5));
+
+    // In the middle of the bed: the whole edge, 1 mm wide, relative to the instance.
+    const Domain::ExPolygons whole = sequential_gantry_zone_edges(
+        SequentialPlacedZones{&zones, Domain::Point{scaled(100.), scaled(100.)}},
+        plate,
+        half_width
+    );
+    CHECK(std::abs(area_mm2(whole) - (41. * 41. - 39. * 39.)) < 0.5);
+    CHECK(inside(whole, Domain::Point{scaled(20.), 0}));
+    CHECK_FALSE(inside(whole, Domain::Point{0, 0}));
+
+    // At the left edge of the bed: the left side of the zone is off the plate.
+    const Domain::ExPolygons clipped = sequential_gantry_zone_edges(
+        SequentialPlacedZones{&zones, Domain::Point{scaled(10.), scaled(100.)}},
+        plate,
+        half_width
+    );
+    CHECK(inside(clipped, Domain::Point{scaled(20.), 0}));
+    CHECK_FALSE(inside(clipped, Domain::Point{scaled(-20.), 0}));
+    CHECK(area_mm2(clipped) < area_mm2(whole));
+}
+
+TEST_CASE_METHOD(
+    SequentialProjectFixture,
+    "Sequential gantry zones are placed relative to the bed of the instance",
+    "[SequentialClearance]"
+)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    Domain::BedInstance& second_bed = config_container->add_bed_instance();
+    second_bed.transformation.set_offset(Domain::Vec3d{300., 0., 0.});
+    a->set_offset(Domain::Vec3d{310., 20., a->get_offset().z()});
+    CHECK(sequential_offset_on_bed(second_bed, *a) == Domain::Point{scaled(10.), scaled(20.)});
+    CHECK(sequential_offset_on_bed(first_bed(), *a) == Domain::Point{scaled(310.), scaled(20.)});
 }
 
 TEST_CASE_METHOD(

@@ -3,6 +3,12 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <numeric>
+
+#include <oneapi/tbb/blocked_range.h>
+#include <oneapi/tbb/concurrent_vector.h>
+#include <oneapi/tbb/parallel_for.h>
+#include <oneapi/tbb/partitioner.h>
 
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
@@ -19,6 +25,37 @@ namespace Slic3r {
 
 using namespace Slic3r::Biz;
 using Biz::Algorithms::Scaling::scaled;
+using Biz::Algorithms::Scaling::unscaled;
+
+namespace {
+
+// Which higher slices of the gantry model the plater draws: all of them, the convex parts of the
+// extruder as well as the boxes of the gantry and the ceiling. `return slice.box;` would draw the
+// boxes only.
+bool draws_gantry_slice(const SequentialGantrySlice& /* slice */)
+{
+    return true;
+}
+
+// The points of @p points that its convex hull is made of: those of the hull, or all of them
+// (without duplicates) when they are too few for a hull, so that none is lost before the hull of
+// all points is taken.
+Domain::Points extreme_points(Domain::Points points)
+{
+    Domain::Polygon hull = Algorithms::Geometry::convex_hull(points);
+    if (!hull.points.empty()) {
+        return std::move(hull.points);
+    }
+    std::ranges::sort(
+        points,
+        [](const Domain::Point& a, const Domain::Point& b)
+        { return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y()); }
+    );
+    points.erase(std::unique(points.begin(), points.end()), points.end());
+    return points;
+}
+
+} // namespace
 
 std::vector<const Domain::ModelInstance*>
 sequential_print_order(const Domain::Model& model, const Domain::BedInstance& bed)
@@ -48,7 +85,24 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
         .radius = items.opt("extruder_clearance_radius").get<double>(),
     };
     if (!shape.nozzle_polygons.empty()) {
-        shape.plate = sequential_printer_geometry(config).plate;
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        shape.plate                                = geometry.plate;
+        // The slices of the check above its nozzle level, the lowest convex height. A height with
+        // a convex slice is convex for the check, also when it has a box slice too.
+        const auto nozzle_height = geometry.convex_heights.begin();
+        for (const auto& [height, polygons] : geometry.extruder_slices) {
+            if (nozzle_height != geometry.convex_heights.end() && height == *nozzle_height) {
+                continue;
+            }
+            SequentialGantrySlice slice{
+                .height   = height,
+                .box      = !geometry.convex_heights.contains(height),
+                .polygons = polygons,
+            };
+            if (draws_gantry_slice(slice)) {
+                shape.higher_slices.push_back(std::move(slice));
+            }
+        }
     }
     return shape;
 }
@@ -65,15 +119,136 @@ SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialCle
     return reversed;
 }
 
-Domain::Polygon sequential_clearance_hull(const Domain::ModelInstance& instance)
+Domain::Polygon
+sequential_clearance_hull(const Domain::ModelInstance& instance, const Domain::coord_t height)
 {
-    // As sequential_objects_to_print() builds the hull at the height of the nozzle slice: in the
-    // instance coordinates without the offset, where the bed is at -offset.z().
+    // As sequential_objects_to_print() builds the hull at the height of a slice: in the instance
+    // coordinates without the offset, where the bed is at -offset.z().
     return Algorithms::TriangleMesh::its_convex_hull_2d_above(
         instance.get_object()->raw_mesh().its,
         instance.get_matrix_no_offset().cast<float>(),
-        float(-instance.get_offset().z())
+        float(unscaled(height) - instance.get_offset().z())
     );
+}
+
+std::vector<Domain::Polygon> sequential_clearance_hulls(
+    const Domain::ModelInstance& instance,
+    const std::vector<Domain::coord_t>& heights,
+    const std::size_t range_size
+)
+{
+    if (!std::ranges::is_sorted(heights)) {
+        // The bands need ascending planes: compute in that order, return in the given one.
+        std::vector<std::size_t> order(heights.size());
+        std::iota(order.begin(), order.end(), std::size_t{0});
+        std::ranges::stable_sort(order, {}, [&](const std::size_t i) { return heights[i]; });
+        std::vector<Domain::coord_t> sorted;
+        for (const std::size_t i : order) {
+            sorted.push_back(heights[i]);
+        }
+        std::vector<Domain::Polygon> sorted_hulls =
+            sequential_clearance_hulls(instance, sorted, range_size);
+        std::vector<Domain::Polygon> hulls(heights.size());
+        for (std::size_t k = 0; k < order.size(); ++k) {
+            hulls[order[k]] = std::move(sorted_hulls[k]);
+        }
+        return hulls;
+    }
+
+    const std::size_t count = heights.size();
+    if (count == 0) {
+        return {};
+    }
+    // As sequential_clearance_hull() and its_convex_hull_2d_above(): the same transformation and
+    // the same planes, in floats.
+    const Domain::TriangleMesh mesh     = instance.get_object()->raw_mesh();
+    const auto& its                     = mesh.its;
+    const Domain::Transform3f transform = instance.get_matrix_no_offset().cast<float>();
+    std::vector<float> planes(count);
+    for (std::size_t k = 0; k < count; ++k) {
+        planes[k] = float(unscaled(heights[k]) - instance.get_offset().z());
+    }
+
+    // For each range of triangles: the hull of the vertices of each band (at or above the plane k
+    // and below the plane k + 1), and the hull of the crossings of the edges with each plane.
+    struct Hulls
+    {
+        std::vector<Domain::Points> bands;
+        std::vector<Domain::Points> crossings;
+    };
+
+    tbb::concurrent_vector<Hulls> parts;
+    const auto collect = [&](const tbb::blocked_range<std::size_t>& range)
+    {
+        std::vector<Domain::Points> bands(count);
+        std::vector<Domain::Points> crossings(count);
+        for (std::size_t i = range.begin(); i < range.end(); ++i) {
+            const auto& triangle          = its.indices[i];
+            const Domain::Vec3f points[3] = {
+                transform * its.vertices[triangle[0]],
+                transform * its.vertices[triangle[1]],
+                transform * its.vertices[triangle[2]]
+            };
+            int previous = 2;
+            for (int edge = 0; edge < 3; ++edge) {
+                const Domain::Vec3f& p1 = points[previous];
+                const Domain::Vec3f& p2 = points[edge];
+                std::size_t band        = 0;
+                for (std::size_t k = 0; k < count; ++k) {
+                    const float z = planes[k];
+                    if ((p1.z() < z && p2.z() > z) || (p2.z() < z && p1.z() > z)) {
+                        const float t = (z - p1.z()) / (p2.z() - p1.z());
+                        crossings[k].emplace_back(
+                            scaled<Domain::coord_t>(p1.x() + (p2.x() - p1.x()) * t),
+                            scaled<Domain::coord_t>(p1.y() + (p2.y() - p1.y()) * t)
+                        );
+                    }
+                    if (p2.z() >= z) {
+                        band = k + 1;
+                    }
+                }
+                if (band > 0) {
+                    bands[band - 1].emplace_back(
+                        scaled<Domain::coord_t>(p2.x()),
+                        scaled<Domain::coord_t>(p2.y())
+                    );
+                }
+                previous = edge;
+            }
+        }
+        Hulls hulls;
+        for (std::size_t k = 0; k < count; ++k) {
+            hulls.bands.push_back(extreme_points(std::move(bands[k])));
+            hulls.crossings.push_back(extreme_points(std::move(crossings[k])));
+        }
+        parts.push_back(std::move(hulls));
+    };
+    if (range_size == 0) {
+        tbb::parallel_for(tbb::blocked_range<std::size_t>(0, its.indices.size()), collect);
+    } else {
+        tbb::parallel_for(
+            tbb::blocked_range<std::size_t>(0, its.indices.size(), range_size),
+            collect,
+            tbb::simple_partitioner{}
+        );
+    }
+
+    // From the highest plane down: the vertices at or above a plane are those of its band and of
+    // the bands above it, whose extreme points are already known.
+    std::vector<Domain::Polygon> hulls(count);
+    Domain::Points vertices;
+    for (std::size_t k = count; k-- > 0;) {
+        for (const Hulls& part : parts) {
+            vertices.insert(vertices.end(), part.bands[k].begin(), part.bands[k].end());
+        }
+        vertices              = extreme_points(std::move(vertices));
+        Domain::Points points = vertices;
+        for (const Hulls& part : parts) {
+            points.insert(points.end(), part.crossings[k].begin(), part.crossings[k].end());
+        }
+        hulls[k] = Algorithms::Geometry::convex_hull(std::move(points));
+    }
+    return hulls;
 }
 
 Domain::Polygons
@@ -140,6 +315,34 @@ sequential_clearance_outline(const Domain::Polygon& hull, const SequentialCleara
         sums.emplace_back(Algorithms::Geometry::convex_hull(std::move(points)));
     }
     return Algorithms::ClipperUtils::union_(sums);
+}
+
+Domain::Polygons sequential_gantry_zone(
+    const Domain::Polygon& hull,
+    const SequentialGantrySlice& slice,
+    const Domain::Polygon& plate
+)
+{
+    if (hull.points.empty() || slice.polygons.empty()) {
+        return {};
+    }
+
+    // The check prepares the hull of each slice in the same way, whatever its height, so the slice
+    // is given to calc_NozzleUnreachableZone() as the only one, at the height of the nozzle, with
+    // its type.
+    Sequential::PrinterGeometry printer_geometry;
+    printer_geometry.plate = plate;
+    (slice.box ? printer_geometry.box_heights : printer_geometry.convex_heights).insert(0);
+    printer_geometry.extruder_slices = {{0, slice.polygons}};
+    try {
+        const Sequential::SolverConfiguration solver_configuration(printer_geometry);
+        const std::vector<Domain::Polygon> zone =
+            Sequential::calc_NozzleUnreachableZone(solver_configuration, printer_geometry, hull);
+        return Algorithms::ClipperUtils::union_(Domain::Polygons(zone.begin(), zone.end()));
+    } catch (const Sequential::ObjectTooLargeException&) {
+        // The check rejects the object; the nozzle-level outline shows the zone of its hull.
+    }
+    return {};
 }
 
 } // namespace Slic3r

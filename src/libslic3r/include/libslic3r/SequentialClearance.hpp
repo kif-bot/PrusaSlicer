@@ -1,6 +1,7 @@
 #ifndef libslic3r_SequentialClearance_hpp_
 #define libslic3r_SequentialClearance_hpp_
 
+#include <cstddef>
 #include <vector>
 
 #include "Slic3r/Domain/Polygon.hpp"
@@ -30,6 +31,32 @@ std::vector<const Domain::ModelInstance*>
 sequential_print_order(const Domain::Model& model, const Domain::BedInstance& bed);
 
 /**
+ * @brief A slice of the gantry model of the printer above the level of the nozzle, as the
+ * collision check of sequential printing uses it.
+ */
+struct SequentialGantrySlice
+{
+    /**
+     * @brief The height of the slice above the nozzle (scaled).
+     */
+    Domain::coord_t height{0};
+
+    /**
+     * @brief A box that moves along an axis (gantry, carriage, ceiling): the check sweeps the
+     * bounding box of the object by the bounding box of each polygon. Otherwise a convex part of
+     * the extruder, swept by the polygons themselves.
+     */
+    bool box{false};
+
+    /**
+     * @brief The polygons of the slice, relative to the nozzle (scaled).
+     */
+    std::vector<Domain::Polygon> polygons;
+
+    bool operator==(const SequentialGantrySlice& other) const = default;
+};
+
+/**
  * @brief What the clearance outline of sequential printing adds around an object.
  */
 struct SequentialClearanceShape
@@ -44,6 +71,13 @@ struct SequentialClearanceShape
      * @brief The plate of the printer as the solver sees it (scaled), with a gantry model.
      */
     Domain::Polygon plate;
+
+    /**
+     * @brief The slices of the gantry model above the nozzle level, from the lowest one, that
+     * the plater draws (see sequential_clearance_shape()). Empty when the printer has no gantry
+     * model.
+     */
+    std::vector<SequentialGantrySlice> higher_slices;
 
     /**
      * @brief `extruder_clearance_radius` in millimetres, used when the printer has no gantry model.
@@ -61,6 +95,7 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
 
 /**
  * @brief The clearance shape seen from the other side: the nozzle slice turned by 180 degrees.
+ * The higher slices are kept as they are.
  *
  * The outline of @p shape around an object is where an object printed after it may not be. The
  * outline of the reversed shape around an object is where an object printed before it may not be.
@@ -69,13 +104,37 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
 SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialClearanceShape& shape);
 
 /**
- * @brief The convex hull of the part of @p instance above the bed, as the collision check sees it
- * at the height of the nozzle (scaled).
+ * @brief The convex hull of the part of @p instance above @p height over the bed, as the
+ * collision check sees it at the slice of the extruder at that height (scaled). By default the
+ * height of the nozzle.
  *
  * The hull is in the orientation of the bed, relative to the XY offset of the instance: moving
- * the instance in XY moves the hull without changing it.
+ * the instance in XY moves the hull without changing it. Empty when the instance does not reach
+ * @p height.
  */
-Domain::Polygon sequential_clearance_hull(const Domain::ModelInstance& instance);
+Domain::Polygon
+sequential_clearance_hull(const Domain::ModelInstance& instance, Domain::coord_t height = 0);
+
+/**
+ * @brief sequential_clearance_hull() at each of @p heights, from one pass over the mesh.
+ *
+ * Each hull is the hull of the points of sequential_clearance_hull() at its height (the vertices
+ * at or above the height and the crossings of the edges with it), but each vertex is sorted in the
+ * hull of one band of heights only, so the cost is about that of one hull, not one per height.
+ *
+ * It is equal to sequential_clearance_hull(), except on meshes of a few triangles: that one takes
+ * the hull of each range of triangles first, and loses a range with fewer than three distinct
+ * points (its_convex_hull_2d_above()), while this one keeps them.
+ *
+ * @param heights Scaled, in any order: the hulls are in the same order.
+ * @param range_size 0: the triangles are split into ranges as TBB decides. Otherwise ranges of at
+ * most this many triangles, so that tests can cover ranges with fewer than three distinct points.
+ */
+std::vector<Domain::Polygon> sequential_clearance_hulls(
+    const Domain::ModelInstance& instance,
+    const std::vector<Domain::coord_t>& heights,
+    std::size_t range_size = 0
+);
 
 /**
  * @brief The clearance outline around an object with the hull @p hull (see
@@ -93,6 +152,26 @@ Domain::Polygon sequential_clearance_hull(const Domain::ModelInstance& instance)
  */
 Domain::Polygons
 sequential_clearance_outline(const Domain::Polygon& hull, const SequentialClearanceShape& shape);
+
+/**
+ * @brief The zone of the slice @p slice of the gantry model around an object whose part above the
+ * height of the slice has the hull @p hull (see sequential_clearance_hull()), in the coordinates
+ * of @p hull, as the collision check builds it.
+ *
+ * The hull is decimated as the check decimates it and swept by the polygons of the slice (by their
+ * bounding boxes for a box slice). An object printed after this one conflicts with it when the
+ * decimated hull of that object at the height of the nozzle overlaps the zone: while that object
+ * is printed, this part of the extruder or gantry passes over the printed object.
+ *
+ * @param plate The plate of the printer as the solver sees it (SequentialClearanceShape::plate).
+ * @return Empty for an empty hull (an object that does not reach the slice), and for a hull that the
+ * check rejects as too large: the check then reports that instead of a conflict.
+ */
+Domain::Polygons sequential_gantry_zone(
+    const Domain::Polygon& hull,
+    const SequentialGantrySlice& slice,
+    const Domain::Polygon& plate
+);
 
 } // namespace Slic3r
 
