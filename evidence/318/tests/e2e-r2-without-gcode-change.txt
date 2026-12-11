@@ -1,0 +1,63 @@
+Filters: [Scarf]
+Randomness seeded to: 879577419
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+No move leaves a scarf loop below the layer height
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:656
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:702: FAILED:
+  CHECK( self.z() >= *extrusion_layer_z - EPSILON )
+with expansion:
+  2.602999926f >= 2.8998999999999997
+with messages:
+  seam gap -0.2 mm, wipe 0
+  line G28 X0  ; home X axis starts at z 2.603 after a layer at z 2.9
+
+-------------------------------------------------------------------------------
+No move leaves a scarf loop below the layer height
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:656
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:702: FAILED:
+  CHECK( self.z() >= *extrusion_layer_z - EPSILON )
+with expansion:
+  0.202999994f >= 0.49990000000000001
+with messages:
+  seam gap -0.2 mm, wipe 1
+  line G1 X90.028 Y92.957 E.00007 starts at z 0.203 after a layer at z 0.5
+
+tests/fff_print/test_gcode.cpp:702: FAILED:
+  CHECK( self.z() >= *extrusion_layer_z - EPSILON )
+with expansion:
+  0.503000021f >= 0.79990000000000006
+with messages:
+  seam gap -0.2 mm, wipe 1
+  line G1 X90.028 Y92.957 E.00007 starts at z 0.503 after a layer at z 0.8
+
+tests/fff_print/test_gcode.cpp:702: FAILED:
+  CHECK( self.z() >= *extrusion_layer_z - EPSILON )
+with expansion:
+  2.602999926f >= 2.8998999999999997
+with messages:
+  seam gap -0.2 mm, wipe 1
+  line G1 X90.033 Y92.958 E.0001 starts at z 2.603 after a layer at z 2.9
+
+tests/fff_print/test_gcode.cpp:702: FAILED:
+  CHECK( self.z() >= *extrusion_layer_z - EPSILON )
+with expansion:
+  2.602999926f >= 2.8998999999999997
+with messages:
+  seam gap -0.2 mm, wipe 1
+  line G28 X0  ; home X axis starts at z 2.603 after a layer at z 2.9
+
+===============================================================================
+test cases:  14 |  13 passed | 1 failed
+assertions: 468 | 463 passed | 5 failed
+

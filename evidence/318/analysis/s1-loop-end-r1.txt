@@ -1,0 +1,162 @@
+#### gn_p2_w0 before (master)
+gn_p2_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8688  G1 F11999.966
+  8689  G1 X139.235 Y106.061 Z4.801 E.00003
+  8690  G1 X139.254 Y106.137 Z5 E.00265
+  8691  G1 E-.7 F2700
+  8692  G1 X132.098 Y97.903 Z5.19 F21000
+#### gn_p2_w0 r1 head 8c372ab2ab
+gn_p2_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8711  G1 F11999.966
+  8712  G1 X139.235 Y106.061 Z4.801 E.00003
+  8713  G1 X139.254 Y106.137 Z4.802 E.00003
+  8714  G1 E-.7 F2700
+  8715  G1 Z5 F720
+  8716  G1 X132.098 Y97.903 Z5.19 F21000
+#### gn_p3_w0 before (master)
+gn_p3_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8730  G1 F11999.966
+  8731  G1 X139.235 Y106.061 Z4.801 E.00003
+  8732  G1 X139.254 Y106.137 Z5 E.00265
+  8733  G1 E-.7 F2700
+  8734  G1 X135.937 Y101.882 Z5.094 F21000
+#### gn_p3_w0 r1 head 8c372ab2ab
+gn_p3_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8752  G1 F11999.966
+  8753  G1 X139.235 Y106.061 Z4.801 E.00003
+  8754  G1 X139.254 Y106.137 Z4.802 E.00003
+  8755  G1 E-.7 F2700
+  8756  G1 Z5 F720
+  8757  G1 X135.937 Y101.882 Z5.094 F21000
+#### gn_p2_w1 before (master)
+gn_p2_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8990  G1 F11999.966
+  8991  G1 X139.235 Y106.061 Z4.801 E.00003
+  8992  G1 X139.254 Y106.137 Z5 E.00265
+  8993  G1 E-.56 F2700
+  8994  ;WIPE_START
+  8995  G1 F16800
+  8996  G1 X138.901 Y106.983 E-.14
+  8997  ;WIPE_END
+  8998  G1 X132.098 Y97.903 Z5.198 F21000
+#### gn_p2_w1 r1 head 8c372ab2ab
+gn_p2_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 49
+   line 2723 at z 0.202 (layer 0.40): G1 X138.901 Y106.983 E-.14
+   line 3232 at z 0.402 (layer 0.60): G1 X138.901 Y106.983 E-.14
+   line 3739 at z 0.602 (layer 0.80): G1 X138.901 Y106.983 E-.14
+  9013  G1 F11999.966
+  9014  G1 X139.235 Y106.061 Z4.801 E.00003
+  9015  G1 X139.254 Y106.137 Z4.802 E.00003
+  9016  G1 E-.56 F2700
+  9017  ;WIPE_START
+  9018  G1 F16800
+  9019  G1 X138.901 Y106.983 E-.14
+  9020  ;WIPE_END
+  9021  G1 Z5 F720
+  9022  G1 X132.098 Y97.903 Z5.198 F21000
+#### gn_p3_w1 before (master)
+gn_p3_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8965  G1 F11999.966
+  8966  G1 X139.235 Y106.061 Z4.801 E.00003
+  8967  G1 X139.254 Y106.137 Z5 E.00265
+  8968  G1 E-.56 F2700
+  8969  ;WIPE_START
+  8970  G1 F16800
+  8971  G1 X138.901 Y106.983 E-.14
+  8972  ;WIPE_END
+  8973  G1 X135.937 Y101.882 Z5.103 F21000
+#### gn_p3_w1 r1 head 8c372ab2ab
+gn_p3_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 49
+   line 2741 at z 0.202 (layer 0.40): G1 X138.901 Y106.983 E-.14
+   line 3259 at z 0.402 (layer 0.60): G1 X138.901 Y106.983 E-.14
+   line 3774 at z 0.602 (layer 0.80): G1 X138.901 Y106.983 E-.14
+  8989  G1 F11999.966
+  8990  G1 X139.235 Y106.061 Z4.801 E.00003
+  8991  G1 X139.254 Y106.137 Z4.802 E.00003
+  8992  G1 E-.56 F2700
+  8993  ;WIPE_START
+  8994  G1 F16800
+  8995  G1 X138.901 Y106.983 E-.14
+  8996  ;WIPE_END
+  8997  G1 Z5 F720
+  8998  G1 X135.937 Y101.882 Z5.103 F21000
+#### gp_p2_w0 before (master)
+gp_p2_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8475  G1 X133.505 Y122.076 E.00181
+  8476  G1 X132.902 Y122.479 E.0009
+  8477  G1 X132.332 Y122.821 E.0225
+  8478  G1 E-.7 F2700
+  8479  G1 X137.097 Y117.098 Z5.13 F21000
+#### gp_p2_w0 r1 head 8c372ab2ab
+gp_p2_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8475  G1 X133.505 Y122.076 E.00181
+  8476  G1 X132.902 Y122.479 E.0009
+  8477  G1 X132.332 Y122.821 E.00007
+  8478  G1 E-.7 F2700
+  8479  G1 X137.097 Y117.098 Z5.13 F21000
+#### gp_p3_w0 before (master)
+gp_p3_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8509  G1 X133.505 Y122.076 E.00181
+  8510  G1 X132.902 Y122.479 E.0009
+  8511  G1 X132.332 Y122.821 E.0225
+  8512  G1 E-.7 F2700
+  8513  G1 X135.937 Y101.882 Z5.371 F21000
+#### gp_p3_w0 r1 head 8c372ab2ab
+gp_p3_w0.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8509  G1 X133.505 Y122.076 E.00181
+  8510  G1 X132.902 Y122.479 E.0009
+  8511  G1 X132.332 Y122.821 E.00007
+  8512  G1 E-.7 F2700
+  8513  G1 X135.937 Y101.882 Z5.371 F21000
+#### gp_p2_w1 before (master)
+gp_p2_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8788  G1 X133.505 Y122.076 E.00181
+  8789  G1 X132.902 Y122.479 E.0009
+  8790  G1 X132.332 Y122.821 E.0225
+  8791  G1 E-.56 F2700
+  8792  ;WIPE_START
+  8793  G1 F16800
+  8794  G1 X132.28 Y122.852 E-.00924
+  8795  G1 X131.641 Y123.193 E-.11058
+  8796  G1 X131.521 Y123.25 E-.02018
+  8797  ;WIPE_END
+  8798  G1 X137.097 Y117.098 Z5.145 F21000
+#### gp_p2_w1 r1 head 8c372ab2ab
+gp_p2_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8788  G1 X133.505 Y122.076 E.00181
+  8789  G1 X132.902 Y122.479 E.0009
+  8790  G1 X132.332 Y122.821 E.00007
+  8791  G1 E-.56 F2700
+  8792  ;WIPE_START
+  8793  G1 F16800
+  8794  G1 X132.28 Y122.852 E-.00924
+  8795  G1 X131.641 Y123.193 E-.11058
+  8796  G1 X131.521 Y123.25 E-.02018
+  8797  ;WIPE_END
+  8798  G1 X137.097 Y117.098 Z5.145 F21000
+#### gp_p3_w1 before (master)
+gp_p3_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8793  G1 X133.505 Y122.076 E.00181
+  8794  G1 X132.902 Y122.479 E.0009
+  8795  G1 X132.332 Y122.821 E.0225
+  8796  G1 E-.56 F2700
+  8797  ;WIPE_START
+  8798  G1 F16800
+  8799  G1 X132.28 Y122.852 E-.00924
+  8800  G1 X131.641 Y123.193 E-.11058
+  8801  G1 X131.521 Y123.25 E-.02018
+  8802  ;WIPE_END
+  8803  G1 X135.937 Y101.882 Z5.381 F21000
+#### gp_p3_w1 r1 head 8c372ab2ab
+gp_p3_w1.gcode: XY moves (travel or wipe) starting below the layer Z: 0
+  8793  G1 X133.505 Y122.076 E.00181
+  8794  G1 X132.902 Y122.479 E.0009
+  8795  G1 X132.332 Y122.821 E.00007
+  8796  G1 E-.56 F2700
+  8797  ;WIPE_START
+  8798  G1 F16800
+  8799  G1 X132.28 Y122.852 E-.00924
+  8800  G1 X131.641 Y123.193 E-.11058
+  8801  G1 X131.521 Y123.25 E-.02018
+  8802  ;WIPE_END
+  8803  G1 X135.937 Y101.882 Z5.381 F21000

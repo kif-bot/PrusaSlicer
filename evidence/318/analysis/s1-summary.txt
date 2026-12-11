@@ -1,0 +1,8 @@
+gn_p2_w0 master_vs_r1=505 master_vs_r2=0 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
+gn_p3_w0 master_vs_r1=519 master_vs_r2=0 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
+gn_p2_w1 master_vs_r1=541 master_vs_r2=0 low_xy_master=0 low_xy_r1=49 low_xy_r2=0
+gn_p3_w1 master_vs_r1=546 master_vs_r2=0 low_xy_master=0 low_xy_r1=49 low_xy_r2=0
+gp_p2_w0 master_vs_r1=108 master_vs_r2=108 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
+gp_p3_w0 master_vs_r1=108 master_vs_r2=108 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
+gp_p2_w1 master_vs_r1=102 master_vs_r2=102 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
+gp_p3_w1 master_vs_r1=106 master_vs_r2=106 low_xy_master=0 low_xy_r1=0 low_xy_r2=0
