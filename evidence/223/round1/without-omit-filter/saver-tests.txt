@@ -1,0 +1,28 @@
+Filters: [PresetSaver]
+Randomness seeded to: 1167440689
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A preset inheriting from a system preset which is not evaluated keeps its
+overrides disabled
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetSaverTests.cpp:240
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetSaverTests.cpp:272: FAILED:
+  CHECK_FALSE( values.contains("retract_length_toolchange") )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/PresetSaverTests.cpp:275: FAILED:
+  CHECK( values.size() == 2 )
+with expansion:
+  3 == 2
+
+===============================================================================
+test cases:  4 |  3 passed | 1 failed
+assertions: 63 | 61 passed | 2 failed
+

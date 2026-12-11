@@ -1,7 +1,9 @@
 # #223: a disabled filament override is enabled again after saving
 
-Fixed by commit `bc118b9672` ("Preset: Keep a disabled override disabled after saving a preset")
-on branch `epic/24-223-disabled-override-saved`, based on master `c951518897`.
+Fixed on branch `epic/24-223-disabled-override-saved` (PR #861), based on master `c951518897`:
+- `bc118b9672` "Preset: Keep a disabled override disabled after saving a preset";
+- `05d6165b88` "Preset: Leave the overrides kept out of a save out of its nil values" (review round 1, see
+  below).
 
 ## Reproducer
 
@@ -43,3 +45,28 @@ against the system preset diffs the overrides symmetrically, so an override the 
 enables and the user disabled is in the diff, and its value was stored. Loading enables an override
 for any stored value. The saver now stores a nil value for such an override: nil replaces the
 inherited value and does not enable the override (the 2.x importer already wrote nil for this case).
+
+## Review round 1 (`round1/`, head `05d6165b88`)
+
+- **The omit set in the fallback.** The nil values of the unconditional-inherits fallback were
+  stored also for an override kept out of the save in the unsaved changes dialog. They are now
+  stored by `IO::store_disabled_system_overrides()`, which leaves out the omitted items.
+  - New test in `PresetSaverTests.cpp`: "A preset inheriting from a system preset which is not
+    evaluated keeps its overrides disabled". It covers a disabled override set by a system variant
+    (nil), an enabled override (kept), an omitted override, one only a user preset sets, and one
+    no preset sets (none stored).
+- **Saving a saved preset again.** New PresetInteractor test "A disabled override of a saved
+  material preset stays disabled until it is enabled again":
+  1. save the XL PLA material with the override disabled;
+  2. save it again unchanged: it stays disabled;
+  3. enable the override with the system value and save: it is stored enabled with that value.
+  
+  Each step is checked as selected and as evaluated from the saved file.
+- **Runs.** `job.sh` builds the head with the omit filter removed, which is the behaviour of
+  `bc118b9672`, then restores it.
+  - `round1/without-omit-filter/saver-tests.txt`: the new saver test fails (2 assertions, the
+    omitted override gets a nil).
+  - `round1/without-omit-filter/interactor-tests.txt`: the interactor tests pass. The re-save test
+    pins behaviour `bc118b9672` already has.
+  - `round1/after/`: on the head, the saver tests (63 assertions), the three interactor tests (57)
+    and the importer tests (1151) pass, and the full ctest passes 22/22.
