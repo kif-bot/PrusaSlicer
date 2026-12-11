@@ -1,0 +1,5 @@
+Filters: "A physical printer which cannot be stored is reported and stays as stored"
+Randomness seeded to: 634845012
+===============================================================================
+All tests passed (22 assertions in 1 test case)
+

@@ -1,12 +1,31 @@
 # #639: a physical printer which cannot be saved looks saved and reverts after a restart
 
-Fix: PR branch `fix/639-physical-printer-save-errors`, head `e9990ad957`: commits `2f3827820b`
-(report a printer which cannot be saved or removed) and `e9990ad957` (keep a printer file until
-its printer is stored under its uuid), on fork master `c951518897`. Linux, Release.
+Fix: PR branch `fix/639-physical-printer-save-errors`, final head `6b132be7a4` on fork master
+`c951518897`. Linux, Release, build dir `build`. Commits:
 
-- **before**: fork master `20de9d92f5`.
-- **after**: GUI run on the fix on the same base `20de9d92f5` (`8aa703dd27`, `db548b0752`; the code
-  is the same as on the head). Unit tests and the full `ctest`: on the head `e9990ad957`.
+1. `2f3827820b` report a printer which cannot be saved or removed;
+2. `e9990ad957` keep a printer file until its printer is stored under its uuid;
+3. `8d4aa9dd35` delete a kept printer file before its printer is changed or removed;
+4. `76ea0c182c` name the outcome of a printer save, test a migration which cannot be saved;
+5. `6b132be7a4` test that a change which cannot be written keeps the printer in a file.
+
+On the final head: focused tests pass (storage 202 assertions in 16 test cases, interactor 22,
+migration 11, HwConfigMutation 177; nothing skipped, not run as root), and the full `ctest` with
+`SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` passes 22/22 suites (`r2/head/`).
+
+All runs, in order:
+
+| folder | code | purpose |
+|---|---|---|
+| `before/` | fork master `20de9d92f5`, the base when the PR was opened (tests of commit 1 and 2, checks of the result left out) | GUI and tests fail on master |
+| `after/` | GUI: `db548b0752` on `20de9d92f5` (storage, interactor and dialogs equal `e9990ad957`); tests and `ctest`: `e9990ad957` | commits 1 and 2 |
+| `r1/pre-r1` | tests of `76ea0c182c` on the storage of `e9990ad957` | the tests of commit 3 fail without it |
+| `r1/no-keepgiven` | `76ea0c182c` without the `KeepGiven` branch | the `KeepGiven` test fails without it |
+| `r1/head` | `76ea0c182c` | focused tests, `ctest` 22/22 |
+| `r2/no-step1` | `6b132be7a4` without step 1 of a change | the test of commit 5 fails without it |
+| `r2/head` | `6b132be7a4`, the final head | focused tests, `ctest` 22/22 |
+
+The sections below describe the runs in this order.
 
 ## GUI, steps of #639
 
@@ -70,7 +89,7 @@ interactor 19 assertions, HwConfigMutation 177 assertions; nothing skipped, not 
 Full `ctest` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` on the head `e9990ad957`: 22/22 suites pass
 (`after/ctest-summary.txt`).
 
-## Review round 1 (head `76ea0c182c`)
+## Kept printer files, `KeepGiven`, JSON message (commits 3 and 4, runs `r1/`)
 
 Two commits on top of `e9990ad957`:
 
@@ -113,3 +132,18 @@ root. Full `ctest` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` on the head: 22/22 
 The GUI flows were not run again: the dialogs only changed how they tell a canceled save from a
 stored printer (an enum instead of a bool), and the messages of a failed write now read "The file
 <path> cannot be written." where the writer failed, instead of repeating it.
+
+## A change which cannot be written keeps the printer in a file (commit 5, runs `r2/`)
+
+Step 1 of a change of a printer that has a kept file: write the printer as it is held to
+`<uuid>.json` before the kept file is deleted. The new section "the change cannot be written once the
+copy is deleted" of "A kept differently named printer file goes with a change or a removal of its
+printer" covers it. A file size limit leaves room for the printer as it is held, but not for the
+change.
+
+- **no-step1**: the final head without step 1 (`r2/scripts/variant-no-step1.diff`). Only that
+  section fails: `<uuid>.json` does not exist and the reloaded storage has no printer, so the printer
+  would be lost (`r2/no-step1/storage-tests.txt`, 1 of 16 test cases, 2 assertions).
+- **head**: the final head `6b132be7a4`. Focused tests pass: storage 202 assertions in 16 test cases,
+  interactor 22, migration 11, HwConfigMutation 177. The full `ctest` passes 22/22
+  (`r2/head/ctest-summary.txt`). Script: `r2/scripts/build-test-r2.sh`.

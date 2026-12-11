@@ -1,0 +1,14 @@
+--- a/src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.cpp
+@@ -491,10 +491,7 @@
+     {
+         // The file of the uuid may not hold the printer yet (it could not be written at the
+         // start), so the printer is written there before, and is not lost when a step fails.
+-        written = save_one(previous->second);
+-        if (written) {
+-            written = delete_other_files_of(stored.uuid);
+-        }
++        written = delete_other_files_of(stored.uuid);
+     }
+     if (written) {
+         written = save_one(stored);

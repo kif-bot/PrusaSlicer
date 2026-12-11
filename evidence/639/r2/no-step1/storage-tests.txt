@@ -1,0 +1,29 @@
+Filters: [PhysicalPrinterStorage]
+Randomness seeded to: 448203815
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A kept differently named printer file goes with a change or a removal of its
+printer
+  the change cannot be written once the copy is deleted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:437
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:449: FAILED:
+  CHECK( fs::exists(canonical) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:451: FAILED:
+  REQUIRE( reloaded.all_printers().contains(UUID) )
+with expansion:
+  false
+
+===============================================================================
+test cases:  16 |  15 passed | 1 failed
+assertions: 201 | 199 passed | 2 failed
+

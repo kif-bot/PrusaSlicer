@@ -1,0 +1,5 @@
+Filters: [PhysicalPrinterStorage]
+Randomness seeded to: 2229877265
+===============================================================================
+All tests passed (202 assertions in 16 test cases)
+
