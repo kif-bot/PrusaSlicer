@@ -1,0 +1,95 @@
+--- head/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp
++++ master-adapted/src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp
+@@ -1,7 +1,6 @@
+ #include <cerrno>
+ #include <fstream>
+ #include <iterator>
+-#include <map>
+ #include <optional>
+ #include <set>
+ 
+@@ -430,7 +429,7 @@
+ 
+     // What the star of the material selection dialog does.
+     Slic3r::App::AppSettingsAdvanced settings;
+-    settings.toggle_material_favorite_preset(nozzle_04.root_id);
++    settings.toggle_material_favorite_preset(nozzle_04.id);
+ 
+     select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.6 HF");
+     const Slic3r::Biz::Preset::PresetItem nozzle_06 =
+@@ -438,8 +437,7 @@
+ 
+     // Two variants of one preset, Prusament PLA @COREONE HF0.4 and HF0.6.
+     REQUIRE(nozzle_06.id != nozzle_04.id);
+-    CHECK(nozzle_06.root_id == nozzle_04.root_id);
+-    CHECK(settings.contains_material_favorite_preset(nozzle_06.root_id));
++    CHECK(settings.contains_material_favorite_preset(nozzle_06.id));
+     // Stored as the preset itself, not as the variant for the nozzle it was starred with.
+     CHECK(settings.material_favorite_presets == std::set<std::string>{"Prusament PLA"});
+ }
+@@ -450,16 +448,9 @@
+     "[PresetInteractor][preset]"
+ )
+ {
+-    const std::map<std::string, std::string> root_ids =
+-        project_interactor.preset_interactor().material_variant_root_ids();
+-    // Prusament PLA @COREONE 0.4 and its high flow variant, Prusament PLA @COREONE HF0.4.
+-    CHECK(root_ids.at("SrLL/Kb3S3O12Ml5heVQng") == "Prusament PLA");
+-    CHECK(root_ids.at("8au3ClJGTQ27ArVbVNVF6Q") == "Prusament PLA");
+-    CHECK_FALSE(root_ids.contains("Prusament PLA"));
+-
++    // Master: nothing maps a stored favorite at startup, the settings keep what was stored.
+     Slic3r::App::AppSettingsAdvanced settings;
+     settings.material_favorite_presets = {"8au3ClJGTQ27ArVbVNVF6Q", "not a known preset"};
+-    settings.use_root_ids_for_material_favorites(root_ids);
+     CHECK(
+         settings.material_favorite_presets
+         == std::set<std::string>{"Prusament PLA", "not a known preset"}
+@@ -491,19 +482,18 @@
+ 
+     const Slic3r::Biz::Preset::PresetItem user = material_item(preset_interactor, "test material");
+     REQUIRE(user.origin == Slic3r::Domain::Preset::PresetOrigin::User);
+-    REQUIRE(!user.root_id.empty());
+-    CHECK(user.root_id != prusament.root_id);
++    REQUIRE(!user.id.empty());
++    CHECK(user.id != prusament.id);
+ 
+     Slic3r::App::AppSettingsAdvanced settings;
+-    settings.toggle_material_favorite_preset(user.root_id);
++    settings.toggle_material_favorite_preset(user.id);
+ 
+     preset_interactor.load_preset_bundle(bundle_paths);
+-    settings.use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
+     select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+     const Slic3r::Biz::Preset::PresetItem reloaded =
+         material_item(preset_interactor, "test material");
+-    CHECK(reloaded.root_id == user.root_id);
+-    CHECK(settings.contains_material_favorite_preset(reloaded.root_id));
++    CHECK(reloaded.id == user.id);
++    CHECK(settings.contains_material_favorite_preset(reloaded.id));
+ }
+ 
+ 
+--- head/src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp
++++ master-adapted/src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp
+@@ -123,19 +123,11 @@
+ 
+ TEST_CASE("AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root")
+ {
++    // Master: there is no mapping, the stored ids stay as they are.
+     AppSettingsAdvanced settings;
+     settings.material_favorite_presets = {"variant-hf", "variant-std", "root-b", "unknown"};
+-    settings.use_root_ids_for_material_favorites({
+-        {"variant-hf", "root-a"},
+-        {"variant-std", "root-a"},
+-        {"variant-b", "root-b"},
+-    });
+     CHECK(
+         settings.material_favorite_presets
+         == AppSettingsAdvanced::MaterialFavoritePresets{"root-a", "root-b", "unknown"}
+     );
+-
+-    // A star removed with the root id is gone for every variant.
+-    settings.toggle_material_favorite_preset("root-a");
+-    CHECK_FALSE(settings.contains_material_favorite_preset("root-a"));
+ }

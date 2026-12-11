@@ -1,0 +1,87 @@
+=== A favorite material stays a favorite when the nozzle changes
+Filters: "A favorite material stays a favorite when the nozzle changes"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A favorite material stays a favorite when the nozzle changes
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:417
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:440: FAILED:
+  CHECK( settings.contains_material_favorite_preset(nozzle_06.id) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:442: FAILED:
+  CHECK( settings.material_favorite_presets == std::set<std::string>{"Prusament PLA"} )
+with expansion:
+  { "8au3ClJGTQ27ArVbVNVF6Q" }
+  ==
+  { "Prusament PLA" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 7 passed | 2 failed
+
+exit=42 : A favorite material stays a favorite when the nozzle changes
+=== A favorite material of an earlier version is stored by its root id
+Filters: "A favorite material of an earlier version is stored by its root id"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A favorite material of an earlier version is stored by its root id
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:445
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:454: FAILED:
+  CHECK( settings.material_favorite_presets == std::set<std::string>{"Prusament PLA", "not a known preset"} )
+with expansion:
+  { "8au3ClJGTQ27ArVbVNVF6Q", "not a known preset" }
+  ==
+  { "Prusament PLA", "not a known preset" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit=42 : A favorite material of an earlier version is stored by its root id
+=== A favorite user material stays a favorite after the presets are loaded again
+Filters: "A favorite user material stays a favorite after the presets are loaded again"
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+exit=0 : A favorite user material stays a favorite after the presets are loaded again
+=== AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root
+Filters: "AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+AppSettingsAdvanced: a favorite material variant of an earlier version becomes
+                     its root
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:124
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:129: FAILED:
+  CHECK( settings.material_favorite_presets == AppSettingsAdvanced::MaterialFavoritePresets{"root-a", "root-b", "unknown"} )
+with expansion:
+  { "root-b", "unknown", "variant-hf", "variant-std" }
+  ==
+  { "root-a", "root-b", "unknown" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
+exit=42 : AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root

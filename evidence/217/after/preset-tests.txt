@@ -1,0 +1,4 @@
+Filters: [preset]
+===============================================================================
+All tests passed (5325 assertions in 50 test cases)
+
