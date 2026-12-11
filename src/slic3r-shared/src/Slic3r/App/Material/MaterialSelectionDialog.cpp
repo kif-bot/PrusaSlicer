@@ -32,7 +32,7 @@ static bool is_favorite(const Biz::Preset::PresetItem& preset_item)
     return AppServices::instance()
         .app_config()
         .app_settings_advanced()
-        .contains_material_favorite_preset(preset_item.id);
+        .contains_material_favorite_preset(preset_item.root_id);
 }
 
 MaterialSelectionDialog::ProjectContext& MaterialSelectionDialog::context()
@@ -399,7 +399,7 @@ void MaterialSelectionDialog::create_page_presets()
                 AppServices::instance()
                     .app_config()
                     .app_settings_advanced()
-                    .toggle_material_favorite_preset(preset_item.id);
+                    .toggle_material_favorite_preset(preset_item.root_id);
                 m_material_filter->invalidate();
                 if (!is_favorite(preset_item) && m_only_favorites_button->checked()) {
                     on_list_selection_changed(m_preset_list->selected_index());

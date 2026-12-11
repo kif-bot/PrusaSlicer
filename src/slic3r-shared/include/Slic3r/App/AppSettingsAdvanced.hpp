@@ -21,6 +21,10 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
      * favorites; a favorite which one of them made has none.
      */
     using PrinterFavoriteConfigIds = std::map<std::string, std::string>;
+    /**
+     * @brief Ids of the favorite material presets: the id of the root of the preset, so that it
+     * is a favorite with each of its variants (for each nozzle, say).
+     */
     using MaterialFavoritePresets = std::set<std::string>;
     using RecentProjects          = std::vector<std::string>;
     using PinnedDialogs           = std::map<std::string, Yoga::DialogGeometry>;
@@ -38,12 +42,23 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
      * favorite in, empty when it is not known.
      */
     std::string printer_favorite_config_id(const std::string& id) const;
-    void toggle_material_favorite_preset(const std::string& id);
+    /**
+     * @brief Makes the material preset with the root id @p root_id a favorite, or no longer a
+     * favorite.
+     */
+    void toggle_material_favorite_preset(const std::string& root_id);
+    /**
+     * @brief Replaces each favorite material preset which is the id of a variant in
+     * @p variant_root_ids (a favorite of an earlier version) by the id of its root. An id which
+     * is not there is kept as it is.
+     */
+    void
+    use_root_ids_for_material_favorites(const std::map<std::string, std::string>& variant_root_ids);
     void push_recent_project(const std::string& recent_project);
 
     bool
     contains_printer_favorite_preset(const std::string& id, const std::string& hw_config_id) const;
-    bool contains_material_favorite_preset(const std::string& id) const;
+    bool contains_material_favorite_preset(const std::string& root_id) const;
 
     std::optional<Yoga::DialogGeometry> dialog_geometry(const std::string& name) const override;
     void set_dialog_geometry(const std::string& name, const Yoga::DialogGeometry& geometry) override;

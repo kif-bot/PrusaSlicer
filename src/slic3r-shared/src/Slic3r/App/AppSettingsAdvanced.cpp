@@ -127,13 +127,25 @@ std::string AppSettingsAdvanced::printer_favorite_config_id(const std::string& i
     return it == printer_favorite_config_ids.end() ? std::string{} : it->second;
 }
 
-void AppSettingsAdvanced::toggle_material_favorite_preset(const std::string& id)
+void AppSettingsAdvanced::toggle_material_favorite_preset(const std::string& root_id)
 {
-    if (material_favorite_presets.contains(id)) {
-        material_favorite_presets.erase(id);
+    if (material_favorite_presets.contains(root_id)) {
+        material_favorite_presets.erase(root_id);
     } else {
-        material_favorite_presets.insert(id);
+        material_favorite_presets.insert(root_id);
     }
+}
+
+void AppSettingsAdvanced::use_root_ids_for_material_favorites(
+    const std::map<std::string, std::string>& variant_root_ids
+)
+{
+    MaterialFavoritePresets favorites;
+    for (const std::string& id : material_favorite_presets) {
+        const auto it = variant_root_ids.find(id);
+        favorites.insert(it == variant_root_ids.end() ? id : it->second);
+    }
+    material_favorite_presets = std::move(favorites);
 }
 
 void AppSettingsAdvanced::push_recent_project(const std::string& recent_project)
@@ -169,9 +181,9 @@ bool AppSettingsAdvanced::contains_printer_favorite_preset(
     return printer_favorite_presets.contains(id);
 }
 
-bool AppSettingsAdvanced::contains_material_favorite_preset(const std::string& id) const
+bool AppSettingsAdvanced::contains_material_favorite_preset(const std::string& root_id) const
 {
-    return material_favorite_presets.contains(id);
+    return material_favorite_presets.contains(root_id);
 }
 
 std::optional<Yoga::DialogGeometry> AppSettingsAdvanced::dialog_geometry(const std::string& name) const
