@@ -91,6 +91,9 @@ extern const std::vector<std::vector<Slic3r::Polygon> > SEQ_UNREACHABLE_POLYGON_
 /*----------------------------------------------------------------*/
 
 Rational scaleDown_CoordinateForSequentialSolver(coord_t x);
+// As above, for a coordinate in 64 bits: a scheduled position plus the shift of its object, which
+// need not fit coord_t.
+Rational scaleDown_CoordinateForSequentialSolver(int64_t x);
     
 void scaleDown_PolygonForSequentialSolver(const Slic3r::Polygon &polygon,
 					  Slic3r::Polygon       &scaled_polygon);
@@ -112,6 +115,16 @@ void scaleUp_PositionForSlicer(coord_t         scale_factor,
 			       const Rational &position_Y,			       
 			       coord_t        &scaled_position_X,
 			       coord_t        &scaled_position_Y);    
+
+// As scaleUp_PositionForSlicer() above, the same truncation of the rational position, with the
+// result kept in 64 bits: a position of an object moved by an ObjectShift can leave coord_t before
+// the shift is taken back.
+void scaleUp_PositionForSlicer(
+    const Rational& position_X,
+    const Rational& position_Y,
+    int64_t& scaled_position_X,
+    int64_t& scaled_position_Y
+);
 
 void scaleUp_PositionForSlicer(double   position_X,
 			       double   position_Y,
@@ -180,7 +193,25 @@ bool check_PolygonUnreachableZoneRange(
     const Slic3r::Polygon& polygon,
     const std::vector<Slic3r::Polygon>& extruder_polygons
 );
-    
+
+// A shift of an object by a whole number of steps of the solver (multiples of
+// SEQ_SLICER_SCALE_FACTOR). It is kept in 64 bits: rounded to a step, the center of an object close
+// to an end of the range of coord_t can leave that range.
+struct ObjectShift
+{
+    int64_t x = 0;
+    int64_t y = 0;
+
+    bool operator==(const ObjectShift&) const = default;
+};
+
+// The center of the bounding box of the polygons of the object, rounded to the nearest multiple of
+// SEQ_SLICER_SCALE_FACTOR; zero for an object without polygons.
+ObjectShift calc_ObjectCenterShift(const ObjectToPrint& object_to_print);
+// The object with its polygons moved by -shift, computed in 64 bits. Throws
+// ObjectOutOfRangeException with the id of the object when a moved vertex leaves coord_t.
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const ObjectShift& shift);
+
 void decimate_PolygonForSequentialSolver(const SolverConfiguration &solver_configuration,
 					 const Slic3r::Polygon     &polygon,
 					 Slic3r::Polygon           &scale_down_polygon,
@@ -334,6 +365,35 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			      bool                                        extra_safety);
+
+// As prepare_ExtruderPolygons(). An object that it rejects because its unreachable zones leave
+// SEQ_CLIPPER_MAX_COORDINATE where it is (ObjectOutOfRangeException) is prepared again moved by
+// -calc_ObjectCenterShift(), a whole number of steps of the solver: exactly as that mesh translated
+// by the shift, whose bounding box is centred on its origin within half a step. Returns the shift:
+// zero for any other object, which is prepared exactly as by prepare_ExtruderPolygons().
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+);
+// With the references of every level, see prepare_PolygonForSequentialSolver().
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& convex_level_references,
+    std::vector<std::vector<Slic3r::Polygon>>& box_level_references,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+);
 
 void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
 			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,

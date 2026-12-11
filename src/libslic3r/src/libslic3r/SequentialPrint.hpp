@@ -65,6 +65,12 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
 );
 
 /**
+ * @brief The name of the ModelObject of the instance of @p model whose id is @p instance_id, as
+ * the ids of sequential_objects_to_print(); empty when no instance has that id.
+ */
+std::string sequential_object_name(const Domain::Model& model, int instance_id);
+
+/**
  * @brief Checks whether the extruder hits an already printed object when the printable instances
  * of @p model are printed one after another, in the order of the model, at their current position.
  *
@@ -72,7 +78,9 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
  * @return The names of the objects in conflict: the first one is hit while the second one is
  * printed. Nothing when the instances can be printed sequentially.
  * @throws std::exception When the check cannot be done, e.g. for an object larger than the bed
- * (`Sequential::ObjectTooLargeException`).
+ * (`Sequential::ObjectTooLargeException`), or for an object out of the range of the check
+ * (`Sequential::ObjectOutOfRangeException`): with the extruder and gantry it is larger than that
+ * range, or its offset does not fit it.
  */
 std::optional<std::pair<std::string, std::string>>
 check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config);

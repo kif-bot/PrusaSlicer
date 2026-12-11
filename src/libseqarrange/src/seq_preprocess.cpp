@@ -369,6 +369,15 @@ Rational scaleDown_CoordinateForSequentialSolver(coord_t x)
 }
 
 
+Rational scaleDown_CoordinateForSequentialSolver(int64_t x)
+{
+    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
+    scale_down_x.normalize();
+
+    return scale_down_x;
+}
+
+
 void scaleDown_PolygonForSequentialSolver(const Slic3r::Polygon &polygon,
 					  Slic3r::Polygon       &scale_down_polygon)
 {
@@ -520,6 +529,18 @@ void scaleUp_PositionForSlicer(coord_t        scale_factor,
 {
     scaled_position_X = (position_X.normalize() * scale_factor).as_int64();
     scaled_position_Y = (position_Y.normalize() * scale_factor).as_int64();
+}
+
+
+void scaleUp_PositionForSlicer(
+    const Rational& position_X,
+    const Rational& position_Y,
+    int64_t& scaled_position_X,
+    int64_t& scaled_position_Y
+)
+{
+    scaled_position_X = (position_X.normalize() * SEQ_SLICER_SCALE_FACTOR).as_int64();
+    scaled_position_Y = (position_Y.normalize() * SEQ_SLICER_SCALE_FACTOR).as_int64();
 }
 
 
@@ -766,6 +787,143 @@ bool check_PolygonUnreachableZoneRange(
         }
     }
     return true;
+}
+
+ObjectShift calc_ObjectCenterShift(const ObjectToPrint& object_to_print)
+{
+    int64_t min_x = std::numeric_limits<int64_t>::max();
+    int64_t min_y = std::numeric_limits<int64_t>::max();
+    int64_t max_x = std::numeric_limits<int64_t>::min();
+    int64_t max_y = std::numeric_limits<int64_t>::min();
+    for (const auto& [height, polygon] : object_to_print.pgns_at_height) {
+        for (const Point& point : polygon.points) {
+            min_x = std::min<int64_t>(min_x, point.x());
+            min_y = std::min<int64_t>(min_y, point.y());
+            max_x = std::max<int64_t>(max_x, point.x());
+            max_y = std::max<int64_t>(max_y, point.y());
+        }
+    }
+    if (min_x > max_x) {
+        return ObjectShift{};
+    }
+    // In 64 bits: the rounded center of an object close to an end of the range of coord_t can
+    // leave it (2147.46 mm rounds to 2147.5 mm).
+    const auto round_to_step = [](const int64_t value)
+    {
+        const int64_t half  = SEQ_SLICER_SCALE_FACTOR / 2;
+        const int64_t steps = value >= 0 ?
+            (value + half) / SEQ_SLICER_SCALE_FACTOR :
+            -((half - value) / SEQ_SLICER_SCALE_FACTOR);
+        return steps * SEQ_SLICER_SCALE_FACTOR;
+    };
+    return ObjectShift{round_to_step((min_x + max_x) / 2), round_to_step((min_y + max_y) / 2)};
+}
+
+ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const ObjectShift& shift)
+{
+    // A plain translation by whole steps of the solver, so that the solver prepares the moved
+    // object exactly as that translated mesh (the decimation, its growth and the truncation toward
+    // zero depend on where the polygon is). Subtracted in 64 bits and checked before the vertex is
+    // stored back as coord_t.
+    const auto shift_coordinate = [&](const coord_t coordinate, const int64_t by)
+    {
+        const int64_t shifted = int64_t{coordinate} - by;
+        if (shifted < std::numeric_limits<coord_t>::min()
+            || shifted > std::numeric_limits<coord_t>::max())
+        {
+            throw ObjectOutOfRangeException(object_to_print.id);
+        }
+        return coord_t(shifted);
+    };
+    ObjectToPrint shifted = object_to_print;
+    for (auto& [height, polygon] : shifted.pgns_at_height) {
+        for (Point& point : polygon.points) {
+            point =
+                Point(shift_coordinate(point.x(), shift.x), shift_coordinate(point.y(), shift.y));
+        }
+    }
+    return shifted;
+}
+
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& convex_level_references,
+    std::vector<std::vector<Slic3r::Polygon>>& box_level_references,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+)
+{
+    const std::size_t convex_count = convex_level_polygons.size();
+    const std::size_t box_count    = box_level_polygons.size();
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            convex_level_references,
+            box_level_references,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            extra_safety
+        );
+        return ObjectShift{};
+    } catch (const ObjectOutOfRangeException&) {
+        // Only an object rejected where it is gets moved; the levels it prepared are dropped.
+        convex_level_polygons.resize(convex_count);
+        box_level_polygons.resize(box_count);
+        convex_level_references.resize(convex_count);
+        box_level_references.resize(box_count);
+        extruder_convex_level_polygons.resize(convex_count);
+        extruder_box_level_polygons.resize(box_count);
+    }
+    const ObjectShift shift = calc_ObjectCenterShift(object_to_print);
+    prepare_ExtruderPolygons(
+        solver_configuration,
+        printer_geometry,
+        shift_ObjectToPrint(object_to_print, shift),
+        convex_level_polygons,
+        box_level_polygons,
+        convex_level_references,
+        box_level_references,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        extra_safety
+    );
+    return shift;
+}
+
+ObjectShift prepare_ExtruderPolygonsAboutCenter(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    std::vector<Slic3r::Polygon>& convex_level_polygons,
+    std::vector<Slic3r::Polygon>& box_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_convex_level_polygons,
+    std::vector<std::vector<Slic3r::Polygon>>& extruder_box_level_polygons,
+    bool extra_safety
+)
+{
+    std::vector<std::vector<Slic3r::Polygon>> convex_level_references(convex_level_polygons.size());
+    std::vector<std::vector<Slic3r::Polygon>> box_level_references(box_level_polygons.size());
+    return prepare_ExtruderPolygonsAboutCenter(
+        solver_configuration,
+        printer_geometry,
+        object_to_print,
+        convex_level_polygons,
+        box_level_polygons,
+        convex_level_references,
+        box_level_references,
+        extruder_convex_level_polygons,
+        extruder_box_level_polygons,
+        extra_safety
+    );
 }
 
 // Whether polygon contains all points of original_polygon.
@@ -1346,12 +1504,19 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 	{
 	    // The unreachable zones add the extruder slices to the polygon in coordinates that must
 	    // stay within the range of the 32-bit Clipper; checked on the polygon as given, before any
-	    // hull or decimation, and on the polygon of the solver below.
+	    // hull or decimation, and on the polygon of the solver below. Out of the range where it is
+	    // either way, the object can be prepared again about its center, see
+	    // prepare_ExtruderPolygonsAboutCenter(); a polygon larger than the plate is too large
+	    // wherever it is (the polygon of the solver contains it).
 	    std::map<coord_t, std::vector<Polygon> >::const_iterator range_slice = printer_geometry.extruder_slices.find(height);
 	    if (range_slice != printer_geometry.extruder_slices.end()
 		&& !check_PolygonUnreachableZoneRange(polygon, range_slice->second))
 	    {
-		throw ObjectTooLargeException("OBJECT TOO LARGE");
+		if (!check_PolygonSizeFitToPlate(solver_configuration, SEQ_SLICER_SCALE_FACTOR, polygon))
+		{
+		    throw ObjectTooLargeException("OBJECT TOO LARGE");
+		}
+		throw ObjectOutOfRangeException(object_to_print.id);
 	    }
 
 	    Polygon decimated_polygon;
@@ -1375,7 +1540,7 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 	    if (range_slice != printer_geometry.extruder_slices.end()
 		&& !check_PolygonUnreachableZoneRange(decimated_polygon, range_slice->second))
 	    {
-		throw ObjectTooLargeException("OBJECT TOO LARGE");
+		throw ObjectOutOfRangeException(object_to_print.id);
 	    }
 
 	    if (printer_geometry.convex_heights.find(height) != printer_geometry.convex_heights.end())
@@ -1633,39 +1798,7 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 
 bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration, const Slic3r::Polygon &polygon)
 {
-    BoundingBox polygon_box = get_extents(polygon);
-
-    if (solver_configuration.plate_bounding_polygon.points.size() == 0)
-    {
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (solver_configuration.plate_bounding_box.max.x() - solver_configuration.plate_bounding_box.min.x()))
-	{
-	    return false;
-	}
-	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (solver_configuration.plate_bounding_box.max.y() - solver_configuration.plate_bounding_box.min.y()))
-	{
-	    return false;
-	}
-    }
-    else
-    {
-	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
-
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (plate_box.max.x() - plate_box.min.x()))
-	{
-	    return false;
-	}
-	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (plate_box.max.y() - plate_box.min.y()))
-	{
-	    return false;
-	}
-    }
-    return true;
+    return check_PolygonSizeFitToPlate(solver_configuration, 1, polygon);
 }
 
 bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configuration, coord_t x, coord_t y, const Slic3r::Polygon &polygon)
@@ -1703,39 +1836,18 @@ bool check_PolygonPositionWithinPlate(const SolverConfiguration &solver_configur
 
 bool check_PolygonSizeFitToPlate(const SolverConfiguration &solver_configuration, coord_t scale_factor, const Slic3r::Polygon &polygon)
 {
-    BoundingBox polygon_box = get_extents(polygon);
+    // The extents in 64 bits: those of a polygon spanning coord_t do not fit it.
+    const BoundingBox polygon_box = get_extents(polygon);
+    const BoundingBox plate_box   = solver_configuration.plate_bounding_polygon.points.empty() ?
+          solver_configuration.plate_bounding_box :
+          get_extents(solver_configuration.plate_bounding_polygon);
 
-    if (solver_configuration.plate_bounding_polygon.points.size() == 0)
-    {
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (solver_configuration.plate_bounding_box.max.x() - solver_configuration.plate_bounding_box.min.x()) * scale_factor)
-	{
-	    return false;
-	}    
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (solver_configuration.plate_bounding_box.max.y() - solver_configuration.plate_bounding_box.min.y()) * scale_factor)
-	{
-	    return false;
-	}
-    }
-    else
-    {
-	BoundingBox plate_box = get_extents(solver_configuration.plate_bounding_polygon);
+    const int64_t polygon_width  = int64_t{polygon_box.max.x()} - polygon_box.min.x();
+    const int64_t polygon_height = int64_t{polygon_box.max.y()} - polygon_box.min.y();
+    const int64_t plate_width    = (int64_t{plate_box.max.x()} - plate_box.min.x()) * scale_factor;
+    const int64_t plate_height   = (int64_t{plate_box.max.y()} - plate_box.min.y()) * scale_factor;
 
-	coord_t x_size = polygon_box.max.x() - polygon_box.min.x();
-	if (x_size > (plate_box.max.x() - plate_box.min.x()) * scale_factor)
-	{
-	    return false;
-	}
-	
-	coord_t y_size = polygon_box.max.y() - polygon_box.min.y();
-	if (y_size > (plate_box.max.y() - plate_box.min.y()) * scale_factor)
-	{
-	    return false;
-	}
-    }    
-
-    return true;    
+    return polygon_width <= plate_width && polygon_height <= plate_height;
 }
 
 

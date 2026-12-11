@@ -68,6 +68,8 @@ struct Box
     bool printable{true};
     // Size in X when set, otherwise size.
     double length{0.};
+    // How far the mesh lies from the origin of its object in X.
+    double mesh_x{0.};
 };
 
 // One object per box with its instances, all at the same place (as loaded, before arrange).
@@ -77,13 +79,12 @@ Domain::Model make_model(const std::vector<Box>& boxes)
     for (const Box& box : boxes) {
         Domain::ModelObject* object = model.add_object();
         object->name                = box.name;
-        add_volume(
-            object,
-            Domain::TriangleMesh{
-                Biz::Algorithms::TriangleMesh::
-                    its_make_cube(box.length > 0. ? box.length : box.size, box.size, box.height)
-            }
-        );
+        auto its                    = Biz::Algorithms::TriangleMesh::
+            its_make_cube(box.length > 0. ? box.length : box.size, box.size, box.height);
+        for (auto& vertex : its.vertices) {
+            vertex.x() += float(box.mesh_x);
+        }
+        add_volume(object, Domain::TriangleMesh{std::move(its)});
         for (int i = 0; i < box.instances; ++i) {
             Domain::ModelInstance* instance = object->add_instance();
             instance->set_offset(Vec3d{100., 100., 0.});
@@ -438,6 +439,64 @@ TEST_CASE_METHOD(
                 CHECK(box.max.y() <= 210. + 1e-3);
             }
         }
+        check_printable_in_order(model, result, config);
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential arrange of a glued group far from its origin that can share a bed only rotated",
+    "[SequentialArrange]"
+)
+{
+    // As above, with the meshes 1100 mm from the origin of their object: their zones leave the
+    // range of the coordinates where they are, so the arrange solves them about their center.
+    const TestConfig config   = generic_printer({250., 210.});
+    const Domain::Model model = make_model({
+        {"Bar", 2., 20., 2, true, 249., 1100.},
+        {"Small", 5.},
+    });
+
+    // Every instance within the bed, as arranged.
+    const auto check_within_bed{
+        [&](const SequentialArrangeResult& result)
+        {
+            for (std::size_t bed = 0; bed < result.bed_count; ++bed) {
+                for (const Domain::BoundingBox2d& box : footprints(model, result, bed)) {
+                    CHECK(box.min.x() >= -1e-3);
+                    CHECK(box.min.y() >= -1e-3);
+                    CHECK(box.max.x() <= 250. + 1e-3);
+                    CHECK(box.max.y() <= 210. + 1e-3);
+                }
+            }
+        }
+    };
+
+    SECTION("Without rotations, each bar goes alone on a bed of its own after the small box")
+    {
+        const SequentialArrangeResult result = arrange(model, config);
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        CHECK(result.bed_count == 3);
+        CHECK(print_order(model, result, 0) == std::vector<std::string>{"Small"});
+        CHECK(print_order(model, result, 1) == std::vector<std::string>{"Bar"});
+        CHECK(print_order(model, result, 2) == std::vector<std::string>{"Bar"});
+        check_within_bed(result);
+        check_printable_in_order(model, result, config);
+    }
+
+    SECTION("With rotations, the group is rotated")
+    {
+        const SequentialArrangeResult result = arrange(model, config, {.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 3);
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            if (find_instance(model, placement.instance_id)->get_object()->name == "Bar") {
+                CHECK(std::abs(placement.rotation) > 1e-3);
+            } else {
+                CHECK(placement.rotation == 0.);
+            }
+        }
+        check_within_bed(result);
         check_printable_in_order(model, result, config);
     }
 }

@@ -1155,6 +1155,12 @@ void ArrangeInteractor::arrange_sequential(
                             SequentialArrangeError::ObjectTooLarge
                         );
                         break;
+                    case SequentialArrangeStatus::ObjectOutOfRange:
+                        notify_sequential_arrange_out_of_range(
+                            project_id,
+                            result.out_of_range_instance_id
+                        );
+                        break;
                     case SequentialArrangeStatus::OutsideBed:
                         notify_sequential_arrange_failed(
                             project_id,
@@ -1407,6 +1413,28 @@ void ArrangeInteractor::notify_sequential_arrange_failed(
 {
     invoke_listeners<IArrangeEventsListener>(
         [&](auto* listener) { listener->on_sequential_arrange_failed(project_id, error); }
+    );
+}
+
+void ArrangeInteractor::notify_sequential_arrange_out_of_range(
+    const SelectionId project_id,
+    const std::optional<std::size_t> instance_id
+)
+{
+    const Domain::Project* project{m_workbench.find_project_by_id(project_id)};
+    const Domain::ModelInstance* instance{
+        project != nullptr && instance_id.has_value() ?
+            project->find_instance_by_id(*instance_id) :
+            nullptr
+    };
+    if (instance == nullptr || instance->get_object()->name.empty()) {
+        notify_sequential_arrange_failed(project_id, SequentialArrangeError::ObjectOutOfRange);
+        return;
+    }
+    const std::string& object_name{instance->get_object()->name};
+    invoke_listeners<IArrangeEventsListener>(
+        [&](auto* listener)
+        { listener->on_sequential_arrange_object_out_of_range(project_id, object_name); }
     );
 }
 

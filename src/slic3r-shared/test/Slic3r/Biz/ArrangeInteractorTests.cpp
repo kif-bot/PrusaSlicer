@@ -363,12 +363,21 @@ struct SequentialArrangeEventsListener : Biz::IArrangeEventsListener
         errors.push_back(error);
     }
 
+    void on_sequential_arrange_object_out_of_range(
+        Domain::SelectionId,
+        const std::string& object_name
+    ) override
+    {
+        out_of_range_objects.push_back(object_name);
+    }
+
     void on_sequential_arrange_kept_other_printers(Domain::SelectionId) override
     {
         ++kept_other_printers;
     }
 
     std::vector<Biz::SequentialArrangeError> errors;
+    std::vector<std::string> out_of_range_objects;
     int kept_other_printers{0};
 };
 
@@ -851,6 +860,47 @@ TEST_CASE_METHOD(
     CHECK_FALSE(applied);
     CHECK(huge->get_offset().isApprox(offset_before));
     CHECK(config_container->bed_instances().size() == beds_before);
+}
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
+    "Sequential arrange names an object out of the coordinate range",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    // A 1000 mm bed of a printer without gantry data: the generic gantry spans the bed on both
+    // sides of the nozzle. A 300 mm box taller than the clearance height fits the bed, but with
+    // the gantry it leaves the range of coordinates of the solver, among other objects.
+    {
+        Domain::Preset::SelectedPreset& preset{config_container->mutable_selected_preset()};
+        Domain::ConfigPack config{preset.config()};
+        auto& fdm{std::get<Domain::ConfigPackFDM>(config)};
+        fdm.printer.items.opt("printer_model").set(std::string{});
+        fdm.printer.items.opt("printer_notes").set(std::string{});
+        fdm.printer.items.opt("bed_shape")
+            .set(std::vector<Domain::Vec2d>{{0., 0.}, {1000., 0.}, {1000., 1000.}, {0., 1000.}});
+        fdm.printer.items.opt("extruder_clearance_height").set(20.);
+        preset = Domain::Preset::SelectedPreset::make(preset.metadata(), config);
+    }
+    add_cube(0.5);
+    const Domain::ElementRefs refs{scene_interactor.new_object_from_mesh(
+        Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::make_cube(300., 300., 30.)},
+        "Wide"
+    )};
+    REQUIRE(refs.size() == 1);
+    const Domain::ModelInstance* wide{
+        project->find_instance_by_id(refs.front().object_id, refs.front().instance_id)
+    };
+    REQUIRE(wide);
+    add_cube(0.5);
+    const Domain::Vec3d offset_before{wide->get_offset()};
+
+    arrange_all();
+
+    CHECK(sequential_listener.out_of_range_objects == std::vector<std::string>{"Wide"});
+    CHECK(sequential_listener.errors.empty());
+    CHECK_FALSE(applied);
+    CHECK(wide->get_offset().isApprox(offset_before));
 }
 
 TEST_CASE_METHOD(
