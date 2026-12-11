@@ -1,0 +1,4 @@
+base: 150 layers, 0 tool changes, skirt E per tool: T0:3639.98
+head: 150 layers, 0 tool changes, skirt E per tool: T0:3639.98
+layers with another skirt tool: 0
+other differences: 0

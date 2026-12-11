@@ -1,0 +1,1422 @@
+Filters: "*the skirt above the first layer uses the support material/raft/skirt extruder"
+Randomness seeded to: 185514668
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+With support, the skirt above the first layer uses the support material/raft/
+skirt extruder
+  The skirt extruder takes the whole skirt on the layers it prints
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:825
+...............................................................................
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 1
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 2
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 3
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 4
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 5
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 6
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 7
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 8
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 9
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 10
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 11
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 12
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 13
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 14
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 15
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 16
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 17
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 18
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 19
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 20
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 21
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 22
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 23
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 24
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 25
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 26
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 27
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 28
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 29
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 30
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 31
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 32
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 33
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 34
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 35
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 36
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 37
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 38
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 39
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 40
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 41
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 42
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 43
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 44
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 45
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 46
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 47
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 48
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 49
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 50
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 51
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 52
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 53
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 54
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 55
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 56
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 57
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 58
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 59
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 60
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 61
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 62
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 63
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 64
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 65
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 0 }
+with message:
+  layer 66
+
+-------------------------------------------------------------------------------
+With support, the skirt above the first layer uses the support material/raft/
+skirt extruder
+  The skirt extruder takes the whole skirt on the layers it prints
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:825
+...............................................................................
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 1
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 2
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 3
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 4
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 5
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 6
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 7
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 8
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 9
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 10
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 11
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 12
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 13
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 14
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 15
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 16
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 17
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 18
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 19
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 20
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 21
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 22
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 23
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 24
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 25
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 26
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 27
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 28
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 29
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 30
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 31
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 32
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 33
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 34
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 35
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 36
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 37
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 38
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 39
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 40
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 41
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 42
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 43
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 44
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 45
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 46
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 47
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 48
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 49
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 50
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 51
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 52
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 53
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 54
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 55
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 56
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 57
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 58
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 59
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 60
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 61
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 62
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 63
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 64
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 65
+
+tests/fff_print/test_multi.cpp:847: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{skirt_tool} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 66
+
+-------------------------------------------------------------------------------
+With support, the skirt above the first layer uses the support material/raft/
+skirt extruder
+  The first object decides when the objects differ
+  Support on the first object
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:896
+...............................................................................
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 1
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 2
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 3
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 4
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 5
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 6
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 7
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 8
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 9
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 10
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 11
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 12
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 13
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 14
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 15
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 16
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 17
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 18
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 19
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 20
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 21
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 22
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 23
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 24
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 25
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 26
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 27
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 28
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 29
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 30
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 31
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 32
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 33
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 34
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 35
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 36
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 37
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 38
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 39
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 40
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 41
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 42
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 43
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 44
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 45
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 46
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 47
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 48
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 49
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 50
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 51
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 52
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 53
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 54
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 55
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 56
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 57
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 58
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 59
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 60
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 61
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 62
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 63
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 64
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 65
+
+tests/fff_print/test_multi.cpp:906: FAILED:
+  CHECK( tools.skirt[layer] == std::set<int>{1} )
+with expansion:
+  { 0, 1 } == { 1 }
+with message:
+  layer 66
+
+===============================================================================
+test cases:    1 |   0 passed |   1 failed
+assertions: 1027 | 829 passed | 198 failed
+
