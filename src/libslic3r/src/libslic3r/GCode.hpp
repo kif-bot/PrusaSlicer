@@ -303,8 +303,14 @@ private:
         const std::string_view description,
         const double speed,
         const Biz::Slicing::ExtrudeConfig& config,
-        const std::size_t wipe_offset = 0
+        const std::size_t wipe_offset = 0,
+        // The speed is the small perimeter speed of the region printing the path.
+        const bool is_small_perimeter = false
     );
+    // The region whose speeds apply to the path, nullptr for the region printing the path.
+    // See split_extrusions_by_speed_regions().
+    const PrintRegion* speed_region(const ExtrusionAttributes& path_attributes) const;
+    const Biz::Slicing::ExtrudeConfig& speed_region_config(const PrintRegion& region);
     std::string extrude_skirt(
         GCode::SmoothPath smooth_path,
         const ExtrusionFlow& extrusion_flow_override,
@@ -555,6 +561,8 @@ private:
     const Layer*                        m_layer;
     // m_layer is an object layer and it is being printed over raft surface.
     bool                                m_object_layer_over_raft;
+    // Configs of the regions whose speeds apply to parts of the extrusions of other regions, see speed_region().
+    std::unordered_map<const PrintRegion*, Biz::Slicing::ExtrudeConfig> m_speed_region_configs;
     std::map<unsigned, double>          m_volumetric_speed;
     // Support for the extrusion role markers. Which marker is active?
     Slic3r::Domain::GCodeExtrusionRole m_last_extrusion_role;
