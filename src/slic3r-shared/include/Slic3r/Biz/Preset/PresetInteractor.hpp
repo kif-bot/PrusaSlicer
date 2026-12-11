@@ -70,6 +70,11 @@ class PresetInteractor;
 struct PresetItem
 {
     std::string id;
+    /**
+     * @brief Id of the root of the preset, the same for all its variants (for each nozzle, say).
+     * Equal to id for a preset without variants and for a printer configuration.
+     */
+    std::string root_id;
     std::string name;
     std::string hw_printer_config_id;
     std::string hw_printer_config_name;

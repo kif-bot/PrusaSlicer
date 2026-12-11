@@ -1469,6 +1469,7 @@ std::tuple<const std::string&, const std::string&> sort_key(const PresetItem& it
 void emplace_item(
     std::vector<PresetItem>& items,
     const std::string& id,
+    const std::string& root_id,
     std::string name,
     Domain::Preset::PresetOrigin origin,
     const std::string& hw_config_id,
@@ -1478,6 +1479,7 @@ void emplace_item(
 {
     items.emplace_back(
         id,
+        root_id.empty() ? id : root_id,
         std::move(name),
         hw_config_id,
         hw_config_name,
@@ -2058,6 +2060,7 @@ void PresetInteractor::initialize_config_container_with_default(Domain::ConfigCo
         emplace_item(
             items,
             p.preset.id,
+            p.preset.root_id,
             p.preset.name,
             p.preset.origin,
             p.hw_config.id,
@@ -3065,6 +3068,7 @@ std::optional<size_t> set_items(
         emplace_item(
             items,
             item.id,
+            item.root_id,
             std::string{item.short_name()},
             item.origin,
             hw_config_id,
@@ -3284,6 +3288,7 @@ bool PresetInteractor::fill_printer_configs(bool no_data_update, ListenerInvokeL
         emplace_item(
             items,
             hw_config.id,
+            hw_config.id,
             name,
             hw_config_runtime ? PresetOrigin::Runtime : PresetOrigin::System,
             hw_config.id,
@@ -3350,6 +3355,7 @@ void PresetInteractor::fill_printer_presets(bool no_data_update, ListenerInvokeL
         emplace_item(
             items,
             printer.id,
+            printer.root_id,
             printer.name,
             printer.origin,
             hw_config.id,

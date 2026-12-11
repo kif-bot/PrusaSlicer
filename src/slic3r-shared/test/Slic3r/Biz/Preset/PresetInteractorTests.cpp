@@ -20,6 +20,7 @@
 #include "Slic3r/TestUtils/ScopedRenameFailure.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
+#include "Slic3r/App/AppSettingsAdvanced.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
@@ -377,6 +378,69 @@ TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Preset Interactor Tests", "[Pr
         INFO(preset_interactor.current_printer_config().name);
         REQUIRE(user_preset != nullptr);
     }
+}
+
+
+namespace {
+
+/**
+ * @brief Selects the printer configuration @p name of the printer configurations of
+ * @p preset_interactor.
+ */
+void select_printer_config_by_name(
+    Slic3r::Biz::Preset::PresetInteractor& preset_interactor,
+    const std::string& name
+)
+{
+    const auto* config = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [&name](const auto& item) { return item.hw_printer_config_name == name; }
+    );
+    REQUIRE(config != nullptr);
+    preset_interactor.select_printer_config(config->hw_printer_config_id);
+    REQUIRE(preset_interactor.current_printer_config().name == name);
+}
+
+/** @brief A copy of the material item @p name of the first slot. */
+Slic3r::Biz::Preset::PresetItem material_item(
+    const Slic3r::Biz::Preset::PresetInteractor& preset_interactor,
+    const std::string& name
+)
+{
+    const auto* item = find_by_name(preset_interactor.material_presets().at(0).items(), name);
+    REQUIRE(item != nullptr);
+    return *item;
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A favorite material stays a favorite when the nozzle changes",
+    "[PresetInteractor][preset]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+    const Slic3r::Biz::Preset::PresetItem nozzle_04 =
+        material_item(preset_interactor, "Prusament PLA");
+
+    // What the star of the material selection dialog does.
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.toggle_material_favorite_preset(nozzle_04.root_id);
+
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.6 HF");
+    const Slic3r::Biz::Preset::PresetItem nozzle_06 =
+        material_item(preset_interactor, "Prusament PLA");
+
+    // Two variants of one preset, Prusament PLA @COREONE HF0.4 and HF0.6.
+    REQUIRE(nozzle_06.id != nozzle_04.id);
+    CHECK(nozzle_06.root_id == nozzle_04.root_id);
+    CHECK(settings.contains_material_favorite_preset(nozzle_06.root_id));
+    // Stored as the preset itself, not as the variant for the nozzle it was starred with.
+    CHECK(settings.material_favorite_presets == std::set<std::string>{"Prusament PLA"});
 }
 
 
