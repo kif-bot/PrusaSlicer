@@ -271,6 +271,18 @@ config_box_to_values(const Domain::ConfigBox& cfg, const KeySet& items_to_includ
 
 namespace Slic3r::Biz::Preset::IO {
 
+void store_disabled_overrides(
+    Domain::Preset::PresetValueMap& values,
+    const Domain::ConfigBox& source,
+    const KeySet& keys
+)
+{
+    for (const auto& item : source.overrides.all_items()) {
+        if (keys.contains(item.name()) && !source.overrides.get(item.name()).has_value())
+            values[item.name()] = std::monostate{};
+    }
+}
+
 void keep_applying_where_replaced(
     Domain::Preset::RootPresetNode& saved,
     const Domain::Preset::RootPresetNode& replaced

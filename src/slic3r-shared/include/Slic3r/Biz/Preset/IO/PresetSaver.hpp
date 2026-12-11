@@ -51,6 +51,17 @@ config_box_to_values(const Domain::ConfigBox& cfg, const KeySet& items_to_omit);
 
 struct BundlePaths;
 
+/**
+ * @brief Stores a nil value in @p values for each override of @p source named in @p keys which is
+ * disabled. Loading enables an override for any value stored for it, while a nil value keeps it
+ * disabled also where the inherited preset enables it.
+ */
+void store_disabled_overrides(
+    Domain::Preset::PresetValueMap& values,
+    const Domain::ConfigBox& source,
+    const KeySet& keys
+);
+
 template <typename FdmConfig, typename SlaConfig>
 Domain::Preset::RootPresetNode transform_for_saving(
     const Domain::Preset::EvaluatedPreset<FdmConfig, SlaConfig>& source,
@@ -115,6 +126,8 @@ Domain::Preset::RootPresetNode transform_for_saving(
     );
 
     main.values = Details::config_box_to_values(source.config_box(), items_to_include);
+    // An override the system preset enables and the source does not.
+    store_disabled_overrides(main.values, source_cb, items_to_include);
 
     ret.variants.emplace_back(main);
 

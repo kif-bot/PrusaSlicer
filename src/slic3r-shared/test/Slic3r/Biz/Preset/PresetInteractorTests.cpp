@@ -1654,3 +1654,182 @@ TEST_CASE_METHOD(
         CHECK(find_by_name(preset_interactor.print_presets().items(), "Known") != nullptr);
     }
 }
+
+namespace {
+
+/**
+ * @brief The name of the first override of @p box which is enabled, or disabled, as @p enabled says,
+ * and which is not one of @p other_than.
+ */
+std::optional<std::string> find_override(
+    const Slic3r::Domain::ConfigBox& box,
+    bool enabled,
+    const std::set<std::string>& other_than = {}
+)
+{
+    for (const auto& item : box.overrides.all_items()) {
+        if (box.overrides.get(item.name()).has_value() == enabled
+            && !other_than.contains(item.name()))
+            return item.name();
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+// Fork issue #223: an override the system preset enables and the user disabled was enabled again
+// by saving, as the saved file stored its value, and a stored value enables an override.
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "A disabled override of a material preset stays disabled after saving",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.starts_with("Prusa XL 0.4"); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+
+    const auto material_box = [](const Slic3r::Biz::Preset::PresetInteractor& interactor)
+        -> const Slic3r::Domain::ConfigBox&
+    { return interactor.selected_printer_preset().materials.at(0).config_box(); };
+    INFO(preset_interactor.selected_printer_preset().materials.at(0).name);
+    // An override the system preset enables (e.g. the travel lift of a PLA), one it does not enable
+    // and the user enables, and one the user enables and disables again (the system preset does not
+    // enable it either, e.g. ASA).
+    const auto enabled_by_system = find_override(material_box(preset_interactor), true);
+    const auto enabled_by_user   = find_override(material_box(preset_interactor), false);
+    REQUIRE(enabled_by_system.has_value());
+    REQUIRE(enabled_by_user.has_value());
+    const auto toggled_by_user =
+        find_override(material_box(preset_interactor), false, {*enabled_by_user});
+    REQUIRE(toggled_by_user.has_value());
+    INFO(*enabled_by_system << ", " << *enabled_by_user << ", " << *toggled_by_user);
+
+    const auto set_override = [&](const std::string& key, bool enable)
+    {
+        const Slic3r::Domain::ConfigItem item = *material_box(preset_interactor).find(key).item;
+        preset_interactor.set_item_override(item, enable, 0);
+    };
+    set_override(*enabled_by_system, false);
+    set_override(*enabled_by_user, true);
+    set_override(*toggled_by_user, true);
+    set_override(*toggled_by_user, false);
+    const SelectedState before{preset_interactor.selected_printer_preset()};
+    const auto& before_box = before.preset.materials.at(0).config_box();
+    REQUIRE_FALSE(before_box.overrides.get(*enabled_by_system).has_value());
+    REQUIRE(before_box.overrides.get(*enabled_by_user).has_value());
+    REQUIRE_FALSE(before_box.overrides.get(*toggled_by_user).has_value());
+
+    preset_dialog_manager.new_name = "material A";
+    preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmMaterial, 0);
+    REQUIRE(preset_dialog_manager.save_errors.empty());
+
+    const SelectedState after{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(after.material_names.at(0)) == "material A");
+    // The presets as evaluated from the saved file.
+    const auto& evaluated =
+        preset_interactor
+            .get_material_preset(
+                after.preset.hw_config.id,
+                after.printer_id,
+                after.print_id,
+                0,
+                after.material_ids.at(0)
+            )
+            .first.get();
+    for (const auto* box : {&after.preset.materials.at(0).config_box(), &evaluated.config_box()}) {
+        CHECK_FALSE(box->overrides.get(*enabled_by_system).has_value());
+        CHECK(box->overrides.get(*enabled_by_user).has_value());
+        CHECK_FALSE(box->overrides.get(*toggled_by_user).has_value());
+        CHECK(diff_keys(*box, before_box).empty());
+    }
+}
+
+// Fork issue #223: the same for a material preset whose system preset does not apply to the values
+// it is saved with (here the layer height), so the saved preset inherits from it unconditionally.
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "A disabled override of an SLA material preset stays disabled after saving for another layer "
+    "height",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.find("SL1S") != std::string::npos; }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+    REQUIRE(
+        preset_interactor.selected_printer_preset().technology()
+        == Slic3r::Domain::PrinterTechnology::SLA
+    );
+
+    // A material whose system preset for the layer height enables an override, e.g. the support
+    // pillar diameter.
+    std::optional<std::string> material_id;
+    std::optional<std::string> key;
+    {
+        const auto& selected = preset_interactor.selected_printer_preset();
+        for (const auto& [material, is_runtime] : preset_interactor.get_material_presets(
+                 selected.hw_config.id,
+                 selected.printer.id,
+                 selected.print.id,
+                 0
+             ))
+        {
+            key = find_override(material.get().config_box(), true);
+            if (key.has_value()) {
+                material_id = material.get().id;
+                break;
+            }
+        }
+    }
+    REQUIRE(material_id.has_value());
+    preset_interactor.select_material_preset(0, *material_id);
+    const auto material_box = [](const Slic3r::Biz::Preset::PresetInteractor& interactor)
+        -> const Slic3r::Domain::ConfigBox&
+    { return interactor.selected_printer_preset().materials.at(0).config_box(); };
+    INFO(preset_interactor.selected_printer_preset().materials.at(0).name << ", " << *key);
+    REQUIRE(material_box(preset_interactor).overrides.get(*key).has_value());
+    const Slic3r::Domain::ConfigItem item = *material_box(preset_interactor).find(*key).item;
+    preset_interactor.set_item_override(item, false, 0);
+    // No system material preset applies to this layer height.
+    set_print_layer_height(preset_interactor, 0.04);
+    const SelectedState before{preset_interactor.selected_printer_preset()};
+    const auto& before_box = before.preset.materials.at(0).config_box();
+    REQUIRE_FALSE(before_box.overrides.get(*key).has_value());
+
+    preset_dialog_manager.new_name = "print A";
+    preset_dialog_manager.print_tool_names_provider =
+        [&](const auto& original, const auto& required)
+    { return suggested_names(preset_interactor, original, required, "print A"); };
+    preset_interactor.save_user_tool_print_presets();
+    REQUIRE(preset_dialog_manager.save_errors.empty());
+
+    const SelectedState after{preset_interactor.selected_printer_preset()};
+    REQUIRE(Slic3r::Domain::Preset::short_name(after.print_name) == "print A");
+    // The material preset was saved with the print preset.
+    REQUIRE(after.material_ids.at(0) != before.material_ids.at(0));
+    const auto& evaluated =
+        preset_interactor
+            .get_material_preset(
+                after.preset.hw_config.id,
+                after.printer_id,
+                after.print_id,
+                0,
+                after.material_ids.at(0)
+            )
+            .first.get();
+    for (const auto* box : {&after.preset.materials.at(0).config_box(), &evaluated.config_box()}) {
+        CHECK_FALSE(box->overrides.get(*key).has_value());
+        CHECK(diff_keys(*box, before_box).empty());
+    }
+}
