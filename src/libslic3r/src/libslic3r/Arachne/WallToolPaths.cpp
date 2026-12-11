@@ -406,7 +406,12 @@ void removeSmallAreas(Polygons &thiss, const double min_area_size, const bool re
     thiss.resize(new_end-thiss.begin());
 }
 
-void removeColinearEdges(Polygon &poly, const double max_deviation_angle)
+// Removes the vertices where the outline turns by less than max_deviation_angle. A vertex that continues the outline
+// forward is kept if it lies further than max_deviation_distance from the line through its neighbours, so that
+// a long, gently curved edge does not collapse to a few long chords. The bound applies to each removal against the
+// neighbours at that time, not to the result: later passes can remove those neighbours, so on an unevenly curved
+// edge the final chords can deviate somewhat more than max_deviation_distance, though still less than without it.
+void removeColinearEdges(Polygon &poly, const double max_deviation_angle, const coord_t max_deviation_distance)
 {
     // TODO: Can be made more efficient (for example, use pointer-types for process-/skip-indices, so we can swap them without copy).
     size_t num_removed_in_iteration = 0;
@@ -450,8 +455,13 @@ void removeColinearEdges(Polygon &poly, const double max_deviation_angle)
                 if (angle >= float(M_PI)) { angle -= float(M_PI); }                    // map [pi : 2 * pi] to [0 : pi]
 
                 // Check if the angle is within limits for the point to 'make sense', given the maximum deviation.
-                // If the angle indicates near-parallel segments ignore the point 'pt'
-                if (angle > max_deviation_angle && angle < M_PI - max_deviation_angle) {
+                // If the angle indicates near-parallel segments ignore the point 'pt', unless the outline continues
+                // forward through 'pt' and the chord from 'prev' to 'next' would pass further from it than the
+                // maximum deviation distance. A near spike, where the outline turns back, is removed as before.
+                const bool continues_forward = (pt - prev).cast<double>().dot((next - pt).cast<double>()) > 0.;
+                if ((angle > max_deviation_angle && angle < M_PI - max_deviation_angle)
+                    || (continues_forward
+                        && Algorithms::Line::distance_to_infinite(Line{prev, next}, pt) > double(max_deviation_distance))) {
                     new_path.points.push_back(pt);
                 } else if (point_idx != (pathlen - 1)) {
                     // Skip the next point, since the current one was removed:
@@ -470,10 +480,10 @@ void removeColinearEdges(Polygon &poly, const double max_deviation_angle)
     } while (num_removed_in_iteration > 0);
 }
 
-void removeColinearEdges(Polygons &thiss, const double max_deviation_angle = 0.0005)
+void removeColinearEdges(Polygons &thiss, const double max_deviation_angle, const coord_t max_deviation_distance)
 {
     for (int p = 0; p < int(thiss.size()); p++) {
-        removeColinearEdges(thiss[p], max_deviation_angle);
+        removeColinearEdges(thiss[p], max_deviation_angle, max_deviation_distance);
         if (thiss[p].size() < 3) {
             thiss.erase(thiss.begin() + p);
             p--;
@@ -500,7 +510,7 @@ const std::vector<VariableWidthLines> &WallToolPaths::generate()
     simplify(prepared_outline, smallest_segment, allowed_distance);
     fixSelfIntersections(epsilon_offset, prepared_outline);
     removeDegenerateVerts(prepared_outline);
-    removeColinearEdges(prepared_outline, 0.005);
+    removeColinearEdges(prepared_outline, 0.005, allowed_distance);
     // Removing collinear edges may introduce self intersections, so we need to fix them again
     fixSelfIntersections(epsilon_offset, prepared_outline);
     removeDegenerateVerts(prepared_outline);
