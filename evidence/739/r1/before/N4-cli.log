@@ -1,0 +1,65 @@
+Filters: "CLI names an object whose mesh is beyond the coordinate range of the sequential check"
+Randomness seeded to: 3135921052
+File exported to /tmp/slic3r-cli-test-d2d5-1b7f/cubes.3mf
+File exported to /tmp/slic3r-cli-test-f462-dbe0/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-d2d5-1b7f/out/print.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI names an object whose mesh is beyond the coordinate range of the sequential
+check
+  As a warning, by name
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:733
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:739: FAILED:
+  CHECK( run.errors.find(warning) != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  run.errors := ""
+
+File exported to /tmp/slic3r-cli-test-2d74-2c3f/cubes.3mf
+File exported to /tmp/slic3r-cli-test-5bed-d62a/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2d74-2c3f/out/print.gcode
+-------------------------------------------------------------------------------
+CLI names an object whose mesh is beyond the coordinate range of the sequential
+check
+  With --fail-on-sequential-collision, the run fails as for a collision
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:742
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:746: FAILED:
+  CHECK( run.exit_code == App::CLI::exit_code_sequential_collision )
+with expansion:
+  0 == 3
+with message:
+  run.errors := ""
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:747: FAILED:
+  CHECK( run.output_files.empty() )
+with expansion:
+  false
+with message:
+  run.errors := ""
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:748: FAILED:
+  CHECK( run.errors.find(warning) != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  run.errors := ""
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 24 | 20 passed | 4 failed
+

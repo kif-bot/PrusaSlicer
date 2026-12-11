@@ -39,3 +39,7 @@ Branch `epic/7-739-range-hardening`, five commits on master `a7338c879c`:
 Two sections had commas in their names, which the section filter of the "before" run did not match. They were renamed for the "after" run. Their "before" results are in `before/fff-SequentialPrint-all.log`.
 
 The full ctest of the head is in `after/ctest-summary.log`.
+
+## Round r1 (review r1 of #892)
+
+Tests only: see `r1/README.md`. Round 0 left the instance-height check untested on the ground that it "would need a mesh over 2147 mm tall". That was wrong, since such a prism is cheap. It is now tested by `An instance taller than coord_t is reported by name`, which fails on the base and passes on the head.

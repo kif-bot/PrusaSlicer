@@ -1,0 +1,50 @@
+Filters: "The check moves an object about its center exactly when the arrangement does"
+Randomness seeded to: 2156883183
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A 20 mm square at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3789
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 145, moved 56, of which in the band 2
+
+0.157 s: A 20 mm square at the convex levels
+0.157 s: The check moves an object about its center exactly when the arrangement does
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A round object of 200 mm and 128 vertices at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3803
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 267, moved 84, of which in the band 14
+
+1.273 s: A round object of 200 mm and 128 vertices at the convex levels
+1.273 s: The check moves an object about its center exactly when the arrangement does
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A tall 100 mm square at every level including the box levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3818
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 180, moved 121, of which in the band 5
+
+0.684 s: A tall 100 mm square at every level including the box levels
+0.684 s: The check moves an object about its center exactly when the arrangement does
+===============================================================================
+All tests passed (3420 assertions in 1 test case)
+
+
+real	0m2.120s
+user	0m2.071s
+sys	0m0.006s

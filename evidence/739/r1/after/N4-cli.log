@@ -1,0 +1,10 @@
+Filters: "CLI names an object whose mesh is beyond the coordinate range of the sequential check"
+Randomness seeded to: 1719052435
+File exported to /tmp/slic3r-cli-test-9c08-0937/cubes.3mf
+File exported to /tmp/slic3r-cli-test-b820-29c0/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-9c08-0937/out/print.gcode
+File exported to /tmp/slic3r-cli-test-6fb3-a401/cubes.3mf
+File exported to /tmp/slic3r-cli-test-5759-268b/cube.3mf
+===============================================================================
+All tests passed (24 assertions in 1 test case)
+

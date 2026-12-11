@@ -1,0 +1,62 @@
+Filters: "The check moves an object about its center exactly when the arrangement does"
+Randomness seeded to: 3255109678
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A tall 100 mm square at every level including the box levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3818
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723000000 (0x2b181ac0)
+with message:
+  far edge at 773 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723100000 (0x2b19a160)
+with message:
+  far edge at 773.1 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723200000 (0x2b1b2800)
+with message:
+  far edge at 773.2 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723300000 (0x2b1caea0)
+with message:
+  far edge at 773.3 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723400000 (0x2b1e3540)
+with message:
+  far edge at 773.4 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 180, moved 121, of which in the band 5
+
+0.379 s: A tall 100 mm square at every level including the box levels
+0.379 s: The check moves an object about its center exactly when the arrangement does
+===============================================================================
+test cases:    1 |    0 passed | 1 failed
+assertions: 1206 | 1201 passed | 5 failed
+
+
+real	0m0.382s
+user	0m0.378s
+sys	0m0.003s

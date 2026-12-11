@@ -1,0 +1,41 @@
+Filters: "The check moves an object about its center exactly when the arrangement does"
+Randomness seeded to: 3037045417
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A 20 mm square at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3789
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 994500000 (0x3b46dda0)
+with message:
+  far edge at 1004.5 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 994600000 (0x3b486440)
+with message:
+  far edge at 1004.6 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 145, moved 56, of which in the band 2
+
+0.117 s: A 20 mm square at the convex levels
+0.117 s: The check moves an object about its center exactly when the arrangement does
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 808 | 806 passed | 2 failed
+
+
+real	0m0.120s
+user	0m0.118s
+sys	0m0.002s

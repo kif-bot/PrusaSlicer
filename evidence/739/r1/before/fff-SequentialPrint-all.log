@@ -1,0 +1,92 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 1272737193
+[2026-12-11 18:52:34.357] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-11 18:52:35.367] [error] [Print.cpp:1709] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-11 18:52:36.096] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-11 18:52:36.744] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Print reports a sequential collision as a warning
+  A check that cannot be done for the range of the coordinates
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_collision.cpp:478
+...............................................................................
+
+tests/fff_print/test_sequential_collision.cpp:502: FAILED:
+  CHECK( std::holds_alternative<std::monostate>(unnamed.front().payload) )
+with expansion:
+  false
+
+[2026-12-11 18:52:36.936] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:848
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:886: warning:
+  first free step right 530, left 651, up 370, down 729
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  A mesh beyond coord_t is reported by name and not wrapped
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1094
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1102: FAILED:
+explicitly with message:
+  The check did not fail
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  An instance taller than coord_t is reported by name
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1118
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1126: FAILED:
+explicitly with message:
+  The check did not fail
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  An object far from its origin is rotated so that its position fits coord_t
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1160
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1176: FAILED:
+  CHECK( std::abs(placement.rotation) > 1e-3 )
+with expansion:
+  0.0 > 0.001
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  The spacing grows an outline far from its origin within the range
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1198
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1219: FAILED:
+  CHECK( edge_result.status == SequentialArrangeStatus::ObjectOutOfRange )
+with expansion:
+  0 == 3
+
+tests/fff_print/test_sequential_clearance.cpp:1220: FAILED:
+  CHECK( edge_result.out_of_range_instance_id == std::optional<std::size_t>{id_of(edge, 0)} )
+with expansion:
+  {?} == {?}
+
+===============================================================================
+test cases:   31 |   29 passed | 2 failed
+assertions: 8426 | 8420 passed | 6 failed
+

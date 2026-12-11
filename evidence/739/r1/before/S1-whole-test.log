@@ -1,0 +1,198 @@
+Filters: "The check moves an object about its center exactly when the arrangement does"
+Randomness seeded to: 262984700
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A 20 mm square at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3789
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 994500000 (0x3b46dda0)
+with message:
+  far edge at 1004.5 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 994600000 (0x3b486440)
+with message:
+  far edge at 1004.6 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 145, moved 56, of which in the band 2
+
+0.097 s: A 20 mm square at the convex levels
+0.097 s: The check moves an object about its center exactly when the arrangement does
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A round object of 200 mm and 128 vertices at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3803
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 901700000 (0x35bed9a0)
+with message:
+  far edge at 1001.7 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 901800000 (0x35c06040)
+with message:
+  far edge at 1001.8 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 901900000 (0x35c1e6e0)
+with message:
+  far edge at 1001.9 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902000000 (0x35c36d80)
+with message:
+  far edge at 1002 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902100000 (0x35c4f420)
+with message:
+  far edge at 1002.1 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902200000 (0x35c67ac0)
+with message:
+  far edge at 1002.2 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902300000 (0x35c80160)
+with message:
+  far edge at 1002.3 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902400000 (0x35c98800)
+with message:
+  far edge at 1002.4 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902500000 (0x35cb0ea0)
+with message:
+  far edge at 1002.5 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902600000 (0x35cc9540)
+with message:
+  far edge at 1002.6 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902700000 (0x35ce1be0)
+with message:
+  far edge at 1002.7 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902800000 (0x35cfa280)
+with message:
+  far edge at 1002.8 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 902900000 (0x35d12920)
+with message:
+  far edge at 1002.9 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 903000000 (0x35d2afc0)
+with message:
+  far edge at 1003 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 267, moved 84, of which in the band 14
+
+0.716 s: A round object of 200 mm and 128 vertices at the convex levels
+0.716 s: The check moves an object about its center exactly when the arrangement does
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A tall 100 mm square at every level including the box levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3818
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723000000 (0x2b181ac0)
+with message:
+  far edge at 773 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723100000 (0x2b19a160)
+with message:
+  far edge at 773.1 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723200000 (0x2b1b2800)
+with message:
+  far edge at 773.2 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723300000 (0x2b1caea0)
+with message:
+  far edge at 773.3 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3749: FAILED:
+  CHECK( check->x == arrange->x )
+with expansion:
+  0 == 723400000 (0x2b1e3540)
+with message:
+  far edge at 773.4 mm
+
+src/libseqarrange/test/seq_test_interface.cpp:3775: warning:
+  in place 180, moved 121, of which in the band 5
+
+0.331 s: A tall 100 mm square at every level including the box levels
+0.331 s: The check moves an object about its center exactly when the arrangement does
+===============================================================================
+test cases:    1 |    0 passed |  1 failed
+assertions: 3420 | 3399 passed | 21 failed
+
+
+real	0m1.147s
+user	0m1.143s
+sys	0m0.003s
