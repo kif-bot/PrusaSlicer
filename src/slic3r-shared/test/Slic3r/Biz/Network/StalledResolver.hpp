@@ -11,12 +11,19 @@ namespace Tests {
 inline constexpr const char* STALLED_HOST = "stalled-resolver.test";
 
 /**
+ * @brief A host name that the system resolver resolves to 127.0.0.1, through the test seam of
+ * StalledResolverScope. libcurl resolves it on its resolver threads, unlike an address.
+ */
+inline constexpr const char* LOOPBACK_HOST = "loopback-resolver.test";
+
+/**
  * @brief Makes the system resolver stall for STALLED_HOST, as with an unreachable DNS server.
  *
  * Test seam: the test executable replaces getaddrinfo(), which libcurl's threaded resolver calls.
  * A resolution of STALLED_HOST blocks until the scope ends or max_stall passes, then fails with
- * EAI_NONAME. Any other name is resolved by the system. Without a scope, STALLED_HOST fails at
- * once. Only Linux builds with glibc have the seam, see supported().
+ * EAI_NONAME. LOOPBACK_HOST resolves to 127.0.0.1, any other name is resolved by the system.
+ * Without a scope, STALLED_HOST fails at once. Only Linux builds with glibc have the seam, see
+ * supported().
  */
 class StalledResolverScope
 {

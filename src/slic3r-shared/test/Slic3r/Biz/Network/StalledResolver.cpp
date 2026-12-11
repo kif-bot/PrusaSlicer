@@ -83,7 +83,7 @@ std::size_t StalledResolverScope::stalled_count() const
 #ifdef SLIC3R_TEST_STALLED_RESOLVER
 
 // Replaces the getaddrinfo() of the C library for the whole test executable. Every name but
-// STALLED_HOST goes to the real one.
+// STALLED_HOST goes to the real one, LOOPBACK_HOST as 127.0.0.1.
 extern "C" int getaddrinfo(
     const char* node,
     const char* service,
@@ -108,7 +108,17 @@ extern "C" int getaddrinfo(
         int (*)(const char*, const char*, const struct addrinfo*, struct addrinfo**);
     static const GetAddrInfo real =
         reinterpret_cast<GetAddrInfo>(::dlsym(RTLD_NEXT, "getaddrinfo"));
-    return real != nullptr ? real(node, service, hints, result) : EAI_SYSTEM;
+    if (real == nullptr) {
+        return EAI_SYSTEM;
+    }
+    if (node != nullptr && std::strcmp(node, Tests::LOOPBACK_HOST) == 0) {
+        // An IPv4 address: no IPv6 lookup answers, as with a host that has only an A record.
+        if (hints != nullptr && hints->ai_family == AF_INET6) {
+            return EAI_NONAME;
+        }
+        return real("127.0.0.1", service, hints, result);
+    }
+    return real(node, service, hints, result);
 }
 
 #endif // SLIC3R_TEST_STALLED_RESOLVER
