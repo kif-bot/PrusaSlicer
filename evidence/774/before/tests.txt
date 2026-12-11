@@ -1,0 +1,41 @@
+[FAIL rc=42] Legacy configuration of PrusaSlicer 2.x with a key new in PrusaSlicer 3.0 is migrated from 2.x
+    src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:1012: FAILED:
+      CHECK( fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(10.5) )
+      with expansion:
+        0.0 == Approx( 10.5 )
+    src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:1021: FAILED:
+      CHECK( fdm.print.items.opt("first_layer_infill_speed") .get<Domain::FloatOrPercentage>() .float_value() == Catch::Approx(0.0) )
+      with expansion:
+        37.0 == Approx( 0.0 )
+    src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:1028: FAILED:
+      REQUIRE( infill != nullptr )
+      with expansion:
+        nullptr != nullptr
+[PASS] Legacy configuration without a generator line and with a key new in PrusaSlicer 3.0 is of 3.0
+[FAIL rc=42] Legacy configuration of PrusaSlicer 2.x keeps the values of its keys new in PrusaSlicer 3.0
+    src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:1121: FAILED:
+      CHECK( fdm.print.items.opt("brim_type").get<Domain::EnumWrapper>().get_string() == "no_brim" )
+      with expansion:
+        "outer_only" == "no_brim"
+    src/slic3r-shared/test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp:1138: FAILED:
+      REQUIRE( issue != nullptr )
+      with expansion:
+        nullptr != nullptr
+[PASS] Legacy brim width of 0 in a 3.0 configuration is reported as the width
+[PASS] Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.x
+[PASS] Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together
+[PASS] Legacy configuration of PrusaSlicer 2.x marked as written by PrusaSlicer 3.0 is refused
+[PASS] Legacy import of PrusaSlicer 2.x only refuses a configuration of PrusaSlicer 3.0
+[PASS] Import Config refuses G-code of PrusaSlicer 3.0
+[FAIL rc=42] CLI slices a configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times
+    src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:791: FAILED:
+      CHECK( errors.text().find( "check: first_layer_solid_infill_speed = 30 -> first_layer_solid_infill_speed = 30. " "The configuration says in its first line that PrusaSlicer 2.x wrote it, but " "PrusaSlicer 2.x did not have this option." ) != std::string::npos )
+      with expansion:
+        18446744073709551615 (0xffffffffffffffff)
+        !=
+        18446744073709551615 (0xffffffffffffffff)
+    src/slic3r-app-cli/test/Slic3r/App/CLI/CLILegacyConfigTests.cpp:800: FAILED:
+      CHECK( actual.at("filament_change_time") == "10.5" )
+      with expansion:
+        "0" == "10.5"
+[PASS] CLI refuses a PrusaSlicer 2.x configuration marked as written by PrusaSlicer 3.0

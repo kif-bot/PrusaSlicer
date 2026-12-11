@@ -1,0 +1,11 @@
+[PASS] Legacy configuration of PrusaSlicer 2.x with a key new in PrusaSlicer 3.0 is migrated from 2.x
+[PASS] Legacy configuration without a generator line and with a key new in PrusaSlicer 3.0 is of 3.0
+[PASS] Legacy configuration of PrusaSlicer 2.x keeps the values of its keys new in PrusaSlicer 3.0
+[PASS] Legacy brim width of 0 in a 3.0 configuration is reported as the width
+[PASS] Configuration block of PrusaSlicer 3.0 G-code is not migrated from 2.x
+[PASS] Legacy configurations of PrusaSlicer 2.x and 3.0 are not loaded together
+[PASS] Legacy configuration of PrusaSlicer 2.x marked as written by PrusaSlicer 3.0 is refused
+[PASS] Legacy import of PrusaSlicer 2.x only refuses a configuration of PrusaSlicer 3.0
+[PASS] Import Config refuses G-code of PrusaSlicer 3.0
+[PASS] CLI slices a configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times
+[PASS] CLI refuses a PrusaSlicer 2.x configuration marked as written by PrusaSlicer 3.0
