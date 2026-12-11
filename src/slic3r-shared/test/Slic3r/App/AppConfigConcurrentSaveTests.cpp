@@ -455,6 +455,113 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "A start without the lock for another reason copies a damaged file and does not move it",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file = dir.settings_file();
+    save_then_damage(file);
+    const fs::path lock_file = file.string() + ".lock";
+
+    std::unique_ptr<AppConfig> starting;
+    SECTION("The lock file cannot be opened")
+    {
+        // A folder in place of the lock file, which the first save created.
+        fs::remove(lock_file);
+        fs::create_directories(lock_file);
+        starting = AppConfig::create_app_config(file.string());
+        // A save cannot take the lock either: the change stays unsaved.
+        CHECK_FALSE(starting->save_if_changed());
+        CHECK(read_file(file) == damaged_settings);
+        fs::remove(lock_file);
+    }
+    SECTION("The link of the settings cannot be followed")
+    {
+        const Tests::LockAttemptScope hook{
+            []() { return Tests::LockError::other; },
+            Tests::LockAttemptScope::Operation::ResolveLink
+        };
+        starting = AppConfig::create_app_config(file.string());
+    }
+    SECTION("The file system has no locks")
+    {
+        const Tests::LockAttemptScope hook{[]() { return Tests::LockError::unsupported; }};
+        starting = AppConfig::create_app_config(file.string());
+    }
+
+    const Slic3r::App::AppConfigLoadReport& report = starting->load_report();
+    CHECK(report.file_state == FileState::RestoredFromBackup);
+    CHECK_FALSE(report.saving_disabled);
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    REQUIRE(report.kept_copies.size() == 1);
+    CHECK(read_file(dir.path() / report.kept_copies[0]) == damaged_settings);
+    // Copied, not moved.
+    CHECK(read_file(file) == damaged_settings);
+
+    // The first save which gets the lock writes the settings over it.
+    REQUIRE(starting->save_if_changed());
+    starting.reset();
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config(file.string());
+    CHECK(restarted->load_report().empty());
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+}
+
+#ifndef _WIN32
+TEST_CASE(
+    "A start locks the settings file which a link points to",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path shared = dir.path() / "shared" / "PrusaSlicer.json";
+    fs::create_directories(shared.parent_path());
+    {
+        const std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config(shared.string());
+        app_config->set<bool>("show_splash_screen", false);
+        REQUIRE(app_config->save());
+    }
+    // The settings file of the profile is a link to the shared one.
+    const fs::path file = dir.path() / "profile" / "PrusaSlicer.json";
+    fs::create_directories(file.parent_path());
+    fs::create_symlink(shared, file);
+
+    int attempts = 0;
+    const Tests::LockAttemptScope count{
+        [&attempts]()
+        {
+            ++attempts;
+            return 0;
+        }
+    };
+    std::unique_ptr<AppConfig> starting;
+    SECTION("Another instance holds the lock of the shared file: the start waits for it")
+    {
+        const LockResult other = Slic3r::Biz::Utils::FileLock::
+            acquire(shared.string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        attempts         = 0;
+        const auto start = std::chrono::steady_clock::now();
+        starting         = AppConfig::create_app_config(file.string());
+        CHECK(std::chrono::steady_clock::now() - start >= std::chrono::milliseconds{400});
+        CHECK(attempts > 1);
+    }
+    SECTION("A lock beside the link is not the lock of the settings")
+    {
+        const LockResult other =
+            Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        attempts = 0;
+        starting = AppConfig::create_app_config(file.string());
+        CHECK(attempts == 1);
+    }
+    CHECK(starting->load_report().empty());
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    CHECK(fs::is_symlink(file));
+}
+#endif
+
+TEST_CASE(
     "A start which finds the settings locked loads a good settings file",
     "[AppConfig][ConcurrentSave][Recovery]"
 )
