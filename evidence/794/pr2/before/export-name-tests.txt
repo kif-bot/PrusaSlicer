@@ -1,0 +1,96 @@
+Filters: [ResultExport]
+Randomness seeded to: 1925402535
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The custom G-code gets the physical printer name of the output file name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp:227
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp:171: FAILED:
+  REQUIRE( status_listener.status_events.back().status_code == Biz::Slicing::StatusCode::Finished )
+with expansion:
+  Invalid data == Finished
+with messages:
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Invalid data, clear_errors: 1, , errors_to_append: [4],
+  clear_warnings: 1, warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Updating, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: }
+  {code: Modified, clear_errors: 1, , errors_to_append: [], clear_warnings: 1,
+  warnings_to_append: [], clear_progress: 1, progress: }
+  {code: Running, clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (0%, 1)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (10%, 12)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (20%, 5)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (30%, 6)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (45%, 7)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (65%, 8)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (69%, 13)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (70%, 9)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (89%, 11)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (88%, 3)}
+  {code: , clear_errors: 0, , errors_to_append: [], clear_warnings: 0,
+  warnings_to_append: [], clear_progress: 0, progress: (90%, 4)}
+  {code: Invalid data, clear_errors: 0, , errors_to_append: [40],
+  clear_warnings: 0, warnings_to_append: [], clear_progress: 1, progress: }
+
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp:240: FAILED:
+  CHECK( fixture.slice_selected_bed("; PP ") == "; PP <Office MK4 printer>" )
+due to unexpected exception with message:
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+===============================================================================
+test cases:  14 |  13 passed | 1 failed
+assertions: 142 | 140 passed | 2 failed
+

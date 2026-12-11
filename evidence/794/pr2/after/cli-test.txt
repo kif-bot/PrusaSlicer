@@ -1,0 +1,6 @@
+Filters: "CLI fills the preset name placeholders of the custom G-code"
+Randomness seeded to: 770752965
+Slicing result exported to 
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
