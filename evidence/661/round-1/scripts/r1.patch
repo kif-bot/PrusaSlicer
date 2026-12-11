@@ -1,0 +1,365 @@
+diff --git a/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp b/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp
+index 573872a847..6cfd3fa040 100644
+--- a/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp
++++ b/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp
+@@ -4,9 +4,11 @@
+ #include "Slic3r/App/Init.hpp"
+ #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
+ #include "Slic3r/Biz/Platform/PlatformServices.hpp"
++#include "Slic3r/Biz/ProjectInteractor.hpp"
+ 
+ #include <atomic>
+ #include <chrono>
++#include <memory>
+ #include <thread>
+ 
+ using namespace Slic3r;
+@@ -29,18 +31,34 @@ bool wait_until(Predicate predicate)
+     }
+     return true;
+ }
++
++// Owned by the project interactor: tells when the interactor destroys it.
++class ObservedUndoProvider : public Biz::NoopUndoProvider
++{
++public:
++    explicit ObservedUndoProvider(std::atomic<bool>& alive) : m_alive{alive} { m_alive = true; }
++    ~ObservedUndoProvider() override { m_alive = false; }
++
++private:
++    std::atomic<bool>& m_alive;
++};
+ } // namespace
+ 
+ // A job can use the project interactor and the workbench of the runtime on its thread, e.g.
+ // through the access token of an upload. The runtime must stop and join its jobs before it
+-// destroys them.
++// destroys them. The workbench outlives the project interactor.
+ TEST_CASE("The CLI runtime stops and joins its jobs when it is destroyed", "[CLIRuntime]")
+ {
+     std::atomic<bool> started{false};
+     std::atomic<bool> ended{false};
++    std::atomic<bool> interactor_alive{false};
++    std::atomic<bool> interactor_alive_at_stop{false};
+     {
+         const App::InitParams params;
+         App::CLI::CLIRuntime runtime{params};
++        runtime.project_interactor().set_undo_provider(
++            std::make_unique<ObservedUndoProvider>(interactor_alive)
++        );
+         PlatformServices::instance()
+             .job_manager()
+             .create_job(
+@@ -49,6 +67,7 @@ TEST_CASE("The CLI runtime stops and joins its jobs when it is destroyed", "[CLI
+                 {
+                     started = true;
+                     wait_until([&]() { return stop_token.stop_requested(); });
++                    interactor_alive_at_stop = interactor_alive.load();
+                     ended = true;
+                 }
+             )
+@@ -56,6 +75,9 @@ TEST_CASE("The CLI runtime stops and joins its jobs when it is destroyed", "[CLI
+         REQUIRE(wait_until([&]() { return started.load(); }));
+     }
+     CHECK(ended);
++    // Stopped before the project interactor was destroyed.
++    CHECK(interactor_alive_at_stop);
++    CHECK_FALSE(interactor_alive);
+ 
+     // Without the stop in the teardown the job still runs: end it here.
+     PlatformServices::instance().job_manager().cancel_job(JOB_NAME);
+diff --git a/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp b/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
+index efe443eade..2ecc40fe36 100644
+--- a/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
++++ b/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
+@@ -858,6 +858,12 @@ DesktopApp::~DesktopApp()
+     }
+ 
+     Biz::Platform::close();
++    // Again after the teardown above and the drain of the dispatcher, which may change settings:
++    // when Windows ends the session, wx ends the process with exit() after it destroys the
++    // application, without a return to main(). Before the jobs are joined, which can take a while,
++    // so that a session end which does not wait for the join still has the settings and the logs.
++    AppServices::instance().save_before_exit();
++    flush_logs();
+     // After platform close, so that the results of the stopped jobs are rejected and do not run.
+     // Before the project interactor, the static services and the other statics are destroyed,
+     // which the jobs can use on their threads: e.g. a download batch reads the download folder
+@@ -868,9 +874,7 @@ DesktopApp::~DesktopApp()
+     // After platform close drained and closed the main thread dispatcher: no callback of the
+     // import runs any more.
+     AppServices::instance().set_legacy_preset_import(nullptr);
+-    // Again after the teardown, which may change settings: when Windows ends the session, wx
+-    // ends the process with exit() after it destroys the application, without a return to main().
+-    AppServices::instance().save_before_exit();
++    // What the stopped jobs logged.
+     flush_logs();
+ }
+ 
+diff --git a/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp b/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
+index 29d26b1707..eedd46bc99 100644
+--- a/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
++++ b/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
+@@ -3,6 +3,9 @@
+ #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
+ #include <jthread/JThread.hpp>
+ #include <map>
++#include <memory>
++#include <string>
++#include <utility>
+ #include "Slic3r/Biz/Platform/WithListeners.hpp"
+ #include "Slic3r/Biz/Platform/JobManager/IJobManagerStatusChangedListener.hpp"
+ #include "Slic3r/Biz/Platform/JobManager/Job.hpp"
+@@ -127,14 +130,21 @@ public:
+      *
+      * For the shutdown: a job that ends now still dispatches its result to the main thread, so
+      * call it after the dispatcher is closed when the results must not run.
++     *
++     * It covers the jobs that exist when it is called. The manager stays open: a job created
++     * later, also by the destruction of a job, runs until it ends or until the manager is
++     * destroyed, so the shutdown must not create jobs after this call.
+      */
+     void cancel_all_jobs()
+     {
++        // Out of m_jobs before they are destroyed: what a job owns may call back into the manager
++        // when it is destroyed (cancel_job(), create_job()), and finds a consistent map.
++        std::map<std::string, std::unique_ptr<JobBase>> jobs{std::exchange(m_jobs, {})};
+         // All of them first, so that they stop in parallel instead of one after another.
+-        for (const auto& [name, job] : m_jobs) {
++        for (const auto& [name, job] : jobs) {
+             job->cancel();
+         }
+-        m_jobs.clear();
++        jobs.clear();
+     }
+ 
+     void cancel_jobs_for_project(const Domain::SelectionId project_id)
+diff --git a/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp b/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
+index 0c63f5762a..c8ef62e745 100644
+--- a/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
++++ b/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
+@@ -1,6 +1,11 @@
+ #include <catch2/catch_test_macros.hpp>
+ #include <atomic>
++#include <functional>
++#include <memory>
+ #include <set>
++#include <string>
++#include <thread>
++#include <vector>
+ #include <tl/expected.hpp>
+ #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+ #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
+@@ -210,6 +215,81 @@ TEST_CASE("JobManager cancels all jobs and waits for them", "[JobManager]")
+     dispatcher.close();
+ }
+ 
++namespace {
++// Calls a function when it is destroyed, like an owner that cancels its job in its destructor.
++struct CallOnDestroy
++{
++    explicit CallOnDestroy(std::function<void()> function) : function{std::move(function)} {}
++    ~CallOnDestroy() { function(); }
++    std::function<void()> function;
++};
++} // namespace
++
++// What a job owns may call back into the manager when it is destroyed, e.g. BackupStore cancels
++// its job when the store goes away.
++TEST_CASE("JobManager cancels all jobs whose destruction calls back into it", "[JobManager]")
++{
++    StdMainThreadDispatcher dispatcher;
++    JobManager job_manager{dispatcher};
++    std::atomic<int> started{0};
++    std::atomic<int> ended{0};
++    std::vector<std::string> seen_jobs;
++    const auto wait_for_stop{
++        [&](const StopToken& stop_token)
++        {
++            ++started;
++            const auto start{high_resolution_clock::now()};
++            while (!stop_token.stop_requested() && high_resolution_clock::now() - start < 5s) {
++                std::this_thread::sleep_for(1ms);
++            }
++            ++ended;
++        }
++    };
++    // Each job owns an object that cancels the other job when it is destroyed.
++    const auto cancel_on_destroy{
++        [&](const std::string& other)
++        {
++            return std::make_shared<CallOnDestroy>(
++                [&, other]()
++                {
++                    if (job_manager.has_job(other)) {
++                        seen_jobs.push_back(other);
++                    }
++                    job_manager.cancel_job(other);
++                }
++            );
++        }
++    };
++    job_manager
++        .create_job(
++            "first",
++            [&, owned = cancel_on_destroy("second")](StopToken stop_token)
++            { wait_for_stop(stop_token); }
++        )
++        .start();
++    job_manager
++        .create_job(
++            "second",
++            [&, owned = cancel_on_destroy("first")](StopToken stop_token)
++            { wait_for_stop(stop_token); }
++        )
++        .start();
++    const auto start{high_resolution_clock::now()};
++    while (started < 2 && high_resolution_clock::now() - start < 5s) {
++        std::this_thread::sleep_for(1ms);
++    }
++    REQUIRE(started == 2);
++
++    job_manager.cancel_all_jobs();
++
++    CHECK(ended == 2);
++    // The jobs were out of the manager while they were destroyed.
++    CHECK(seen_jobs.empty());
++    CHECK_FALSE(job_manager.has_job("first"));
++    CHECK_FALSE(job_manager.has_job("second"));
++    dispatcher.close();
++}
++
+ TEST_CASE_METHOD(JobManagerFixture, "JobManager job can use the dispatcher", "[JobManager]")
+ {
+     std::size_t event_recieved{0};
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/FileDownloader/FileDownloaderJob.cpp b/src/slic3r-shared/src/Slic3r/Biz/FileDownloader/FileDownloaderJob.cpp
+index 3cf08c1d47..8db0739c7e 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/FileDownloader/FileDownloaderJob.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/FileDownloader/FileDownloaderJob.cpp
+@@ -147,8 +147,15 @@ FileDownloaderJobData perform_job(
+         throw FileDownloadFailed{""};
+     }
+ 
+-    auto retry_fn = [](Network::IHttp::Retry retry, bool& cancel)
++    // The HTTP layer asks it before it starts the transfer: a stopped job does not start one.
++    // libcurl calls no progress callback while it connects, which can take up to the connect
++    // timeout.
++    auto retry_fn = [stop_token](Network::IHttp::Retry retry, bool& cancel)
+     {
++        if (stop_token.stop_requested()) {
++            cancel = true;
++            return;
++        }
+         SPDLOG_INFO(
+             "Downloader retry attempt {}:{} ms to next attempt",
+             retry.attempt,
+diff --git a/src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp b/src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
+index bd99b4835d..dd035ca267 100644
+--- a/src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
++++ b/src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
+@@ -1,8 +1,20 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <Slic3r/App/Platform/StdMainThreadDispatcher.hpp>
+ #include <Slic3r/Biz/FileDownloader/FileDownloaderJob.hpp>
++#include <Slic3r/Biz/Network/MockHttp.hpp>
++#include <Slic3r/Biz/Network/MockHttpFactory.hpp>
++#include <Slic3r/TestUtils/TestTempDir.hpp>
++
++#include <boost/filesystem/operations.hpp>
++
++#include <atomic>
++#include <memory>
++#include <string>
++#include <vector>
+ 
+ using namespace Slic3r::Biz::FileDownloader;
++using namespace Slic3r::Biz;
+ 
+ TEST_CASE("sanitize_filename keeps plain names")
+ {
+@@ -51,3 +63,61 @@ TEST_CASE("sanitize_filename prefixes Windows reserved device names")
+     CHECK(sanitize_filename("CONSOLE.stl") == "CONSOLE.stl");
+     CHECK(sanitize_filename(".NUL") == ".NUL");
+ }
++
++// A stopped job must not start a transfer: libcurl calls no progress callback while it connects,
++// so the stop would only come with the connection or the connect timeout. The HTTP layer asks the
++// retry callback before it starts, as HttpCurl::perform_sync() does.
++TEST_CASE("A stopped download does not start its transfer", "[FileDownloader]")
++{
++    Tests::TestTempDir dest_folder;
++    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
++    bool transfer_started{false};
++    std::vector<std::unique_ptr<trompeloeil::expectation>> expectations;
++    Network::configure_http_factory_with_mock();
++    Network::MockHttpProvider::get().set_create_fn(
++        [&](Network::IHttp::RequestMethod method,
++            const std::string& url,
++            Network::IHttp::RetryFn retry_fn)
++        {
++            auto http = std::make_unique<Network::MockHttp>(method, url, std::move(retry_fn));
++            expectations.push_back(NAMED_ALLOW_CALL(*http, size_limit_mock(trompeloeil::_)));
++            expectations.push_back(NAMED_ALLOW_CALL(*http, restrict_redirects_mock(trompeloeil::_)));
++            expectations.push_back(NAMED_ALLOW_CALL(*http, set_range_mock(trompeloeil::_)));
++            http->set_perform_override_fn(
++                [&](Network::MockHttp* performed, const Network::HttpRetryOpt&)
++                {
++                    if (performed->invoke_retry()) {
++                        // HttpCurl reports a cancelled request through the progress callback.
++                        performed->invoke_progress(0, 0);
++                        return;
++                    }
++                    transfer_started = true;
++                    performed->invoke_complete("model", 200);
++                }
++            );
++            return http;
++        }
++    );
++
++    JThread::StopSource stop_source{std::make_unique<std::atomic<bool>>(true)};
++    FileDownloaderJobInput input;
++    input.file_name = "model.3mf";
++    input.file_url  = "https://example.com/model.3mf";
++    FileDownloaderJobData data{std::move(input), 1, dest_folder.path(), 0.0, 1.0, 1, nullptr};
++    Platform::JobManager::ProgressTracker progress{
++        dispatcher, [](Platform::JobManager::Progress) {}
++    };
++    // As the job manager does before it runs a job.
++    progress.set_status_unsafe(Slic3r::Domain::JobStatus::Started);
++
++    CHECK_THROWS_AS(
++        perform_job(JThread::StopToken{stop_source}, dispatcher, progress, std::move(data)),
++        FileDownloadFailed
++    );
++    CHECK_FALSE(transfer_started);
++    // Neither the file nor its temporary file is left.
++    CHECK(boost::filesystem::is_empty(dest_folder.path()));
++
++    Network::MockHttpProvider::get().set_create_fn(nullptr);
++    dispatcher.close();
++}
+diff --git a/src/slic3r-shared/test/Slic3r/Biz/Network/MockHttp.hpp b/src/slic3r-shared/test/Slic3r/Biz/Network/MockHttp.hpp
+index 3954237c9a..ed59029afe 100644
+--- a/src/slic3r-shared/test/Slic3r/Biz/Network/MockHttp.hpp
++++ b/src/slic3r-shared/test/Slic3r/Biz/Network/MockHttp.hpp
+@@ -83,6 +83,18 @@ public:
+         return cancel;
+     }
+ 
++    /**
++     * @brief Calls the retry callback as HttpCurl::perform_sync() does before the first attempt.
++     * @return The cancel flag the callback produced (false when no callback is set).
++     */
++    bool invoke_retry()
++    {
++        bool cancel = false;
++        if (retryfn)
++            retryfn(Retry{1, 0, true}, cancel);
++        return cancel;
++    }
++
+     MAKE_MOCK1(timeout_connection_mock, void(long));
+ 
+     IHttp& timeout_connection(long t) override

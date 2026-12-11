@@ -1,0 +1,6 @@
+Filters: "The CLI runtime stops and joins its jobs when it is destroyed"
+Randomness seeded to: 1676385506
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit code: 0

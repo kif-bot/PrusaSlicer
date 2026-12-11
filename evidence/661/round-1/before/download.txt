@@ -1,0 +1,32 @@
+Filters: "A stopped download does not start its transfer"
+Randomness seeded to: 53125522
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A stopped download does not start its transfer
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:70
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:113: FAILED:
+  CHECK_THROWS_AS( perform_job(JThread::StopToken{stop_source}, dispatcher, progress, std::move(data)), FileDownloadFailed )
+because no exception was thrown where one was expected:
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:117: FAILED:
+  CHECK_FALSE( transfer_started )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:119: FAILED:
+  CHECK( boost::filesystem::is_empty(dest_folder.path()) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+
+exit code: 42

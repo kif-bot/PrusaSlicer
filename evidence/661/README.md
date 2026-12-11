@@ -36,3 +36,6 @@ All are deterministic: each job waits for its stop request, so the order does no
 - `scripts/job2.sh` ran the CLI before/after, the tests on the head, the desktop exit and ctest.
 - `scripts/gui-exit.sh` runs the desktop exit check.
 - `DEPS_PREFIX` is the install prefix of the dependency bundle.
+
+## Review round 1
+See [`round-1`](round-1/README.md): `cancel_all_jobs()` destroys the jobs outside the map, a stopped download does not start its transfer, the final save comes before the join, and the CLI test pins the order.

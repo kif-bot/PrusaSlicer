@@ -1,0 +1,3 @@
+[2026-12-11 12:55:51.079] [warning] [ServiceConfig.cpp:162] Invalid Prusa Connect on-premise server URL ''.
+[2026-12-11 12:55:51.105] [warning] [DesktopApp.cpp:313] Failure to change wxWidgets appearance
+[2026-12-11 12:55:51.905] [error] [MatDbClient.cpp:238] Cannot open matdb.zip

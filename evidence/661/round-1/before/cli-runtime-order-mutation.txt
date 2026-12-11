@@ -1,0 +1,23 @@
+Filters: "The CLI runtime stops and joins its jobs when it is destroyed"
+Randomness seeded to: 3505498593
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The CLI runtime stops and joins its jobs when it is destroyed
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp:50
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp:79: FAILED:
+  CHECK( interactor_alive_at_stop )
+with expansion:
+  0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+exit code: 42

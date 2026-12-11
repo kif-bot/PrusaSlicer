@@ -1,0 +1,6 @@
+Filters: "A stopped download does not start its transfer"
+Randomness seeded to: 3048304289
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+exit code: 0

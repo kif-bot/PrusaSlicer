@@ -1,0 +1,4 @@
+1/1 Test #16: slic3r-shared-tests ..............   Passed  299.02 sec
+100% tests passed, 0 tests failed out of 1
+Total Test time (real) = 299.02 sec
+ctest exit code: 0

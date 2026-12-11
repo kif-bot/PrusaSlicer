@@ -1,0 +1,65 @@
+Filters: "A stopped download does not start its transfer"
+Randomness seeded to: 1212777030
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A stopped download does not start its transfer
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:70
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:111: FAILED:
+  CHECK_THROWS_AS( perform_job(JThread::StopToken{stop_source}, dispatcher, progress, std::move(data)), FileDownloadFailed )
+because no exception was thrown where one was expected:
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:115: FAILED:
+  CHECK_FALSE( transfer_started )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:117: FAILED:
+  CHECK( boost::filesystem::is_empty(dest_folder.path()) )
+with expansion:
+  false
+
+Assertion failed at ProgressTracker.cpp:40: Slic3r::Biz::Platform::JobManager::ProgressTracker::set(Slic3r::Domain::Percentage)::<lambda()>:
+    ASSERT(progress->status == Domain::JobStatus::Started);
+    Where:
+        progress->status           => enum Slic3r::Domain::JobStatus: 0
+        Domain::JobStatus::Started => enum Slic3r::Domain::JobStatus: 1
+
+Stack trace:
+# 1 Slic3r::Biz::Platform::MoveOnlyFunction::Model<Slic3r::Biz::Platform::JobManager::ProgressTracker::set(Slic3r::Domain::Percentage)::{lambda()#1}>::invoke() [clone .cold]
+      at slic3r-shared-tests:?
+# 2 Slic3r::App::Platform::StdMainThreadDispatcher::process_queue(std::vector<Slic3r::Biz::Platform::MoveOnlyFunction>&, std::mutex&)
+      at slic3r-shared-tests:?
+# 3 Slic3r::App::Platform::StdMainThreadDispatcher::dispatch_enqueued()
+      at slic3r-shared-tests:?
+# 4 CATCH2_INTERNAL_TEST_11()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 6 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 7 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 8 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 9 Catch::Session::run()
+      at slic3r-shared-tests:?
+#10 main
+      at slic3r-shared-tests:?
+
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:117: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 7 | 3 passed | 4 failed
+
+exit code: 134

@@ -1,0 +1,19 @@
+--- a/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIRuntime.cpp
++++ b/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIRuntime.cpp
+@@ -417,13 +417,13 @@
+     }
+     // After the close, so that the results of the stopped jobs are rejected and do not run. Before
+     // the project interactor and the workbench are destroyed, which jobs can use on their threads.
++    // Unregisters from the project interactor first.
++    m_post_processing.reset();
++    m_project_interactor.reset();
+     PlatformServices& platform_services = PlatformServices::instance();
+     if (platform_services.has_job_manager()) {
+         platform_services.job_manager().cancel_all_jobs();
+     }
+-    // Unregisters from the project interactor first.
+-    m_post_processing.reset();
+-    m_project_interactor.reset();
+     m_thumbnail_image_generator.stop_renderer();
+ }
+ 

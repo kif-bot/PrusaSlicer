@@ -1,0 +1,24 @@
+free(): double free detected in tcache 2
+Filters: "JobManager cancels all jobs whose destruction calls back into it"
+Randomness seeded to: 3858346457
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-platform-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+JobManager cancels all jobs whose destruction calls back into it
+-------------------------------------------------------------------------------
+src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:230
+...............................................................................
+
+src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp:230: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+exit code: 134
