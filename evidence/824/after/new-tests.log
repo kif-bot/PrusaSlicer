@@ -1,0 +1,6 @@
+Filters: "Sequential check keeps a clearance for a tip or an edge exactly at a slice height","Sequential clearance outline grows a tip or an edge by the clearance radius"
+Randomness seeded to: 3362951379
+===============================================================================
+All tests passed (40 assertions in 2 test cases)
+
+exit 0

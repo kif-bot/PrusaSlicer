@@ -1,0 +1,152 @@
+Filters: "Sequential check keeps a clearance for a tip or an edge exactly at a slice height","Sequential clearance outline grows a tip or an edge by the clearance radius"
+Randomness seeded to: 820360848
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check keeps a clearance for a tip or an edge exactly at a slice
+height
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_gantry_zones.cpp:626
+...............................................................................
+
+tests/fff_print/test_sequential_gantry_zones.cpp:689: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  pyramid of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:706: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 1
+with message:
+  pyramid of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( overlaps(polygon_mm(probe_footprint, probe_position - tall_position), zone) )
+with expansion:
+  false
+with message:
+  pyramid of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:689: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  pyramid of 23 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:706: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 1
+with message:
+  pyramid of 23 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( overlaps(polygon_mm(probe_footprint, probe_position - tall_position), zone) )
+with expansion:
+  false
+with message:
+  pyramid of 23 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:689: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  wedge of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:706: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 2
+with message:
+  wedge of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( overlaps(polygon_mm(probe_footprint, probe_position - tall_position), zone) )
+with expansion:
+  false
+with message:
+  wedge of 2 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:689: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  wedge of 23 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:706: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 2
+with message:
+  wedge of 23 mm
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( overlaps(polygon_mm(probe_footprint, probe_position - tall_position), zone) )
+with expansion:
+  false
+with message:
+  wedge of 23 mm
+
+-------------------------------------------------------------------------------
+Sequential clearance outline grows a tip or an edge by the clearance radius
+  A point
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:269
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:275: FAILED:
+  CHECK( box.min.x() == Approx(-5.).margin(0.1) )
+with expansion:
+  0.0 == Approx( -5.0 )
+
+tests/fff_print/test_sequential_clearance.cpp:276: FAILED:
+  CHECK( box.max.y() == Approx(15.).margin(0.1) )
+with expansion:
+  0.0 == Approx( 15.0 )
+
+tests/fff_print/test_sequential_clearance.cpp:277: FAILED:
+  CHECK( area_mm2(outline) == Approx(3.14159265358979323846 * 100.).epsilon(0.03) )
+with expansion:
+  0.0 == Approx( 314.15926535897932581 )
+
+-------------------------------------------------------------------------------
+Sequential clearance outline grows a tip or an edge by the clearance radius
+  A segment
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:279
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:286: FAILED:
+  CHECK( box.min.x() == Approx(-10.).margin(0.1) )
+with expansion:
+  0.0 == Approx( -10.0 )
+
+tests/fff_print/test_sequential_clearance.cpp:287: FAILED:
+  CHECK( box.max.x() == Approx(30.).margin(0.1) )
+with expansion:
+  0.0 == Approx( 30.0 )
+
+tests/fff_print/test_sequential_clearance.cpp:288: FAILED:
+  CHECK( box.max.y() == Approx(10.).margin(0.1) )
+with expansion:
+  0.0 == Approx( 10.0 )
+
+tests/fff_print/test_sequential_clearance.cpp:289: FAILED:
+  CHECK( area_mm2(outline) == Approx(20. * 20. + 3.14159265358979323846 * 100.).epsilon(0.02) )
+with expansion:
+  0.0 == Approx( 714.15926535897938265 )
+
+===============================================================================
+test cases:  2 |  0 passed |  2 failed
+assertions: 40 | 21 passed | 19 failed
+
+exit 42
