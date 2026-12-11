@@ -322,7 +322,8 @@
         },
         "tools": {
           "type": "array",
-          "items": {"$ref": "#/$defs/tool-config-template"}
+          "items": {"$ref": "#/$defs/tool-config-template"},
+          "minItems": 1
         },
         "feeders": {
           "type": "array",
@@ -341,7 +342,7 @@
           }
         }
       },
-      "required": ["kind", "id", "printer", "name"]
+      "required": ["kind", "id", "printer", "name", "tools"]
     }
   },
   "oneOf": [

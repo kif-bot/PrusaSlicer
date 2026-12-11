@@ -76,8 +76,10 @@ TEST_CASE("Load HW Config of a vendor without features", "[preset]")
         CHECK(result.info.features.sheet.empty());
         CHECK(result.info.features.presets.material.empty());
         CHECK(result.defs.at(PrinterTechnology::FFF).printers.size() == 1);
+        CHECK(result.defs.at(PrinterTechnology::FFF).tools.size() == 1);
         CHECK(result.defs.at(PrinterTechnology::FFF).sheets.size() == 1);
-        CHECK(result.printer_configs.size() == 1);
+        REQUIRE(result.printer_configs.size() == 1);
+        CHECK(result.printer_configs[0].tools.size() == 1);
     }
 
     SECTION("Vendor info only")

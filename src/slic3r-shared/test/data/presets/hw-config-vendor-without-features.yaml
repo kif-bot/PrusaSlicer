@@ -1,3 +1,4 @@
+# Loader fixture: a minimal bundle whose vendor document has no `features`.
 kind: vendor
 id: 'third-party-fff'
 name: 'Third Party FFF'
@@ -11,6 +12,11 @@ model:
   model: 'TP1'
   base_model: 'TP1'
 ---
+kind: tool
+technology: FFF
+id: 'nozzle'
+name: 'Nozzle'
+---
 kind: sheet
 id: 'smooth'
 name: 'Smooth sheet'
@@ -20,3 +26,5 @@ kind: printer_config
 id: 'tp1'
 name: 'Third Party One'
 printer: 'TP1'
+tools:
+  - tool: 'nozzle'
