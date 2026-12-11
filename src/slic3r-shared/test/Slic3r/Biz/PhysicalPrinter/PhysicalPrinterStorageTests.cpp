@@ -434,6 +434,23 @@ TEST_CASE_METHOD(
         REQUIRE(reloaded.all_printers().contains(UUID));
         CHECK(reloaded.all_printers().at(UUID).host == "edited.local");
     }
+    SECTION("the change cannot be written once the copy is deleted")
+    {
+        const std::string long_host(1000, 'h');
+        {
+            // Room for the printer as it is held, not for the change.
+            const Tests::ScopedFileSizeLimit limit(written(*storage, UUID).size() + 100);
+            CHECK_FALSE(storage->save_or_create(with_host(*storage, long_host)).has_value());
+        }
+        CHECK(storage->all_printers().at(UUID).host == "copy.local");
+        // The printer was written to the file of its uuid before the copy was deleted, so it is
+        // still in a file.
+        CHECK_FALSE(fs::exists(copy));
+        CHECK(fs::exists(canonical));
+        const PhysicalPrinterStorage reloaded{dir};
+        REQUIRE(reloaded.all_printers().contains(UUID));
+        CHECK(reloaded.all_printers().at(UUID).host == "copy.local");
+    }
     SECTION("the printer is removed while the copy cannot be deleted")
     {
         if (::geteuid() == 0) {
