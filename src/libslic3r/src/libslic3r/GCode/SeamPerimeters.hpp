@@ -84,6 +84,9 @@ struct PerimeterPoint {
     PointType type{PointType::common};
     PointClassification classification{PointClassification::common};
     AngleType angle_type{AngleType::smooth};
+    // Where an overhanging (bridge) extrusion path starts or ends. Such a path starts up to an
+    // extrusion width past the edge of the layer below.
+    bool is_overhang_path_end{false};
 };
 
 using PerimeterPoints = std::vector<PerimeterPoint>;
@@ -126,13 +129,19 @@ PerimeterPoints remove_redundant_points(
  * @brief Classify the common points closer than distance to an overhang of the perimeter as
  * overhangs.
  *
- * Each overhang is extended along the perimeter by extension at both ends. Painted points are
- * kept. Nothing changes if no common point would be left that is not an overhang.
+ * The end of an overhanging extrusion path (is_overhang_path_end) can lie up to an extrusion
+ * width past the edge of the layer below. From such an end, the overhang is extended back along
+ * the perimeter to the point where the perimeter leaves the layer below, by max_extension at
+ * most. Overhang points found by their angle overhang themselves and are not extended. Painted
+ * points are kept. Nothing changes if no common point would be left that is not an overhang.
+ *
+ * @param previous_layer Distancer of the slices of the layer below (signed, positive outside).
  */
 void classify_overhang_neighbourhood(
     PerimeterPoints& points,
     const double distance,
-    const double extension
+    const double max_extension,
+    const std::optional<Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>>& previous_layer
 );
 
 } // namespace Slic3r::Seams::Perimeters::Impl

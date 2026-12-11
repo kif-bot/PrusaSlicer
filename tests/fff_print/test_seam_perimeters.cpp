@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <libslic3r/GCode/SeamGeometry.hpp>
+#include <libslic3r/GCode/SeamPlacer.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <libslic3r/Print.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
@@ -564,64 +565,121 @@ TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeter
     }
 }
 
+namespace {
+
+// The lines of a counter-clockwise rectangle, as the slices of a layer below.
+std::optional<Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>>
+layer_below(const Vec2d& min, const Vec2d& max)
+{
+    const std::vector<Vec2d> corners{min, {max.x(), min.y()}, max, {min.x(), max.y()}};
+    Linesf lines;
+    for (std::size_t i{0}; i < corners.size(); ++i) {
+        lines.emplace_back(corners[i], corners[(i + 1) % corners.size()]);
+    }
+    return Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>{std::move(lines)};
+}
+
+Perimeters::PerimeterPoint perimeter_point(
+    const double x,
+    const double y,
+    const Perimeters::PointClassification classification,
+    const bool is_overhang_path_end = false
+)
+{
+    Perimeters::PerimeterPoint result;
+    result.position             = Vec2d{x, y};
+    result.classification       = classification;
+    result.is_overhang_path_end = is_overhang_path_end;
+    return result;
+}
+
+} // namespace
+
 TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPerimeters]")
 {
-    // A 10 mm square; the edge from (4, 0) to (6, 0) overhangs.
-    using Perimeters::PerimeterPoint;
+    // A 10 mm square; the edge from (4, 0) to (6, 0) overhangs. The layer below ends at
+    // x = 3.55, so the perimeter leaves it there.
     using Perimeters::PointClassification;
     using Perimeters::PointType;
-    const auto point{
-        [](const double x, const double y, const PointClassification classification)
-        {
-            PerimeterPoint result;
-            result.position       = Vec2d{x, y};
-            result.classification = classification;
-            return result;
-        }
-    };
     constexpr PointClassification common{PointClassification::common};
     constexpr PointClassification embedded{PointClassification::embedded};
     constexpr PointClassification overhang{PointClassification::overhang};
+    const bool path_end{GENERATE(false, true)};
+    INFO("the overhang points end an overhanging extrusion path: " << path_end);
     Perimeters::PerimeterPoints points{
-        point(0.0, 0.0, common),
-        point(2.8, 0.0, common),
-        point(4.0, 0.0, overhang),
-        point(6.0, 0.0, overhang),
-        point(6.5, 0.0, embedded),
-        point(10.0, 0.0, common),
-        point(10.0, 10.0, common),
-        point(0.0, 10.0, common),
+        perimeter_point(0.0, 0.0, common),
+        perimeter_point(2.8, 0.0, common),
+        perimeter_point(4.0, 0.0, overhang, path_end),
+        perimeter_point(6.0, 0.0, overhang, path_end),
+        perimeter_point(6.5, 0.0, embedded),
+        perimeter_point(10.0, 0.0, common),
+        perimeter_point(10.0, 10.0, common),
+        perimeter_point(0.0, 10.0, common),
     };
+    const auto below{layer_below({-5.0, -5.0}, {3.55, 15.0})};
 
     SECTION("within the distance")
     {
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.0);
+        // (2.8, 0) is 1.2 mm from the overhanging point, but only 0.75 mm from where the
+        // perimeter leaves the layer below: penalised only from the end of an overhanging path.
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
         CHECK(points[0].classification == common);
-        CHECK(points[1].classification == common);
+        CHECK(points[1].classification == (path_end ? overhang : common));
         CHECK(points[4].classification == overhang);
         CHECK(points[5].classification == common);
         CHECK(points[6].classification == common);
     }
-    SECTION("within the distance of the extended overhang")
+    SECTION("measured from where the perimeter leaves the layer below")
     {
-        // The overhang extends to (3.55, 0), 0.75 mm from (2.8, 0).
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
-        CHECK(points[0].classification == common);
-        CHECK(points[1].classification == overhang);
+        // The layer below ends at x = 3.9, 1.1 mm from (2.8, 0).
+        Perimeters::Impl::classify_overhang_neighbourhood(
+            points,
+            0.9,
+            0.45,
+            layer_below({-5.0, -5.0}, {3.9, 15.0})
+        );
+        CHECK(points[1].classification == common);
         CHECK(points[4].classification == overhang);
-        CHECK(points[5].classification == common);
+    }
+    SECTION("extended by max_extension at most")
+    {
+        // The layer below ends at x = 2: the overhang is extended to x = 3.55 only.
+        Perimeters::Impl::classify_overhang_neighbourhood(
+            points,
+            0.9,
+            0.45,
+            layer_below({-5.0, -5.0}, {2.0, 15.0})
+        );
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == (path_end ? overhang : common));
+    }
+    SECTION("without a layer below")
+    {
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, std::nullopt);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == overhang);
     }
     SECTION("an overhang point on its own")
     {
         points[3].classification = common;
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
-        CHECK(points[1].classification == overhang);
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[1].classification == (path_end ? overhang : common));
         CHECK(points[3].classification == common);
         CHECK(points[4].classification == embedded);
     }
+    SECTION("an overhang across the start of the loop")
+    {
+        std::rotate(points.begin(), points.begin() + 3, points.end());
+        // Now (6, 0), (6.5, 0), (10, 0), (10, 10), (0, 10), (0, 0), (2.8, 0), (4, 0).
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[1].classification == overhang);
+        CHECK(points[2].classification == common);
+        CHECK(points[5].classification == common);
+        CHECK(points[6].classification == (path_end ? overhang : common));
+    }
     SECTION("disabled")
     {
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.0, 0.45);
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.0, 0.45, below);
         CHECK(points[1].classification == common);
         CHECK(points[4].classification == embedded);
     }
@@ -629,17 +687,90 @@ TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPe
     {
         points[1].type = PointType::enforcer;
         points[4].type = PointType::blocker;
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45);
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
         CHECK(points[1].classification == common);
         CHECK(points[4].classification == embedded);
     }
     SECTION("no common point left")
     {
         // Every common point is near the overhang: there is nowhere to move the seam to.
-        Perimeters::Impl::classify_overhang_neighbourhood(points, 20.0, 0.45);
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 20.0, 0.45, below);
         CHECK(points[0].classification == common);
         CHECK(points[1].classification == common);
         CHECK(points[4].classification == embedded);
+    }
+    SECTION("the whole loop overhangs")
+    {
+        for (Perimeters::PerimeterPoint& point : points) {
+            point.classification = overhang;
+        }
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        for (const Perimeters::PerimeterPoint& point : points) {
+            CHECK(point.classification == overhang);
+        }
+    }
+}
+
+TEST_CASE("Overhang neighbourhood of a loop of three points", "[Seams][SeamPerimeters]")
+{
+    using Perimeters::PointClassification;
+    Perimeters::PerimeterPoints points{
+        perimeter_point(0.0, 0.0, PointClassification::overhang, true),
+        perimeter_point(10.0, 0.0, PointClassification::common),
+        perimeter_point(5.0, 5.0, PointClassification::common),
+    };
+    // The layer below ends at x = -1, out of the reach of the extension.
+    Perimeters::Impl::
+        classify_overhang_neighbourhood(points, 8.0, 0.45, layer_below({-5.0, -5.0}, {-1.0, 15.0}));
+    CHECK(points[0].classification == PointClassification::overhang);
+    CHECK(points[1].classification == PointClassification::common);
+    CHECK(points[2].classification == PointClassification::overhang);
+}
+
+TEST_CASE("Nearest corner skips a corner next to an overhang", "[Seams][SeamPerimeters]")
+{
+    using Perimeters::AngleType;
+    using Perimeters::PointClassification;
+    using Perimeters::PointType;
+    // A square with a convex corner at (0, 0) that ranks as an overhang, and smooth common points
+    // on its sides.
+    const auto perimeter{
+        [](const PointClassification side_classification)
+        {
+            std::vector<Vec2d> positions{{0.0, 0.0}, {5.0, 0.0}, {5.0, 5.0}, {0.0, 5.0}};
+            return Perimeters::Perimeter{
+                0.2,
+                1,
+                false,
+                std::move(positions),
+                std::vector<double>(4, 0.0),
+                std::vector<PointType>(4, PointType::common),
+                {PointClassification::overhang,
+                 side_classification,
+                 side_classification,
+                 side_classification},
+                {AngleType::convex, AngleType::smooth, AngleType::smooth, AngleType::smooth}
+            };
+        }
+    };
+    const Seams::NearestCorner nearest_corner{Vec2d{0.0, 0.0}};
+
+    SECTION("a supported common point exists")
+    {
+        const Perimeters::Perimeter square{perimeter(PointClassification::common)};
+        CHECK(!nearest_corner(square, PointType::common, PointClassification::overhang));
+        // The nearest point takes over.
+        CHECK(!Seams::maybe_choose_seam_point(square, nearest_corner));
+    }
+    SECTION("every common point overhangs")
+    {
+        const Perimeters::Perimeter square{perimeter(PointClassification::overhang)};
+        const std::optional<SeamChoice> choice{
+            Seams::maybe_choose_seam_point(square, nearest_corner)
+        };
+        REQUIRE(choice);
+        CHECK(choice->previous_index == 0);
+        CHECK(choice->next_index == 0);
     }
 }
 
