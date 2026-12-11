@@ -6,6 +6,9 @@
 #include <utility>
 #include <vector>
 
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Domain/Polygon.hpp"
+#include "Slic3r/Domain/TriangleMesh.hpp"
 #include "libseqarrange/seq_interface.hpp"
 #include "libslic3r/SequentialArrange.hpp"
 
@@ -39,6 +42,43 @@ Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& c
 std::vector<Domain::Polygon> sequential_gantry_nozzle_polygons(
     const std::string& printer_model,
     const std::string& printer_notes
+);
+
+/**
+ * @brief The outline of the sequential check from the points of an object above an extruder slice
+ * height: their convex hull.
+ *
+ * Fewer than 3 distinct points have no convex hull: a tip or an edge of the object that lies
+ * exactly at the height. The outline is then those points (1 or 2, sorted), so that the check
+ * keeps a clearance around them as around any other outline instead of dropping them. Empty only
+ * for no points.
+ */
+Domain::Polygon sequential_outline(Domain::Points points);
+
+/**
+ * @brief The outline of the sequential check of a mesh, transformed by @p transform, above @p z:
+ * its_convex_hull_2d_above(), or the points it has no hull for, as sequential_outline().
+ *
+ * Empty only when no point of the mesh is at or above @p z.
+ */
+Domain::Polygon sequential_outline_above(
+    const indexed_triangle_set& its,
+    const Domain::Transform3f& transform,
+    float z
+);
+
+/**
+ * @brief @p outline (see sequential_outline()) grown by @p delta, as offset() grows a polygon.
+ *
+ * An outline of 1 or 2 points is grown as an open path, which offset() drops as a closed polygon:
+ * a disk or a stadium for @p join_type jtRound, otherwise the square or rectangle around them.
+ * Empty for an empty outline or a @p delta that is not positive.
+ */
+Domain::Polygons offset_sequential_outline(
+    const Domain::Polygon& outline,
+    float delta,
+    ClipperLib::JoinType join_type = Biz::Algorithms::ClipperUtils::DefaultJoinType,
+    double limit                   = Biz::Algorithms::ClipperUtils::DefaultMiterLimit
 );
 
 /**

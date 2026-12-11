@@ -150,7 +150,9 @@ SequentialArrangeResult sequential_arrange(
             for (auto& [height, polygon] : object.pgns_at_height) {
                 polygon.rotate(rotation);
                 if (options.spacing > 0. && !polygon.empty()) {
-                    const Polygons grown{offset(polygon, float(scaled(options.spacing / 2.)))};
+                    const Polygons grown{
+                        offset_sequential_outline(polygon, float(scaled(options.spacing / 2.)))
+                    };
                     if (!grown.empty()) {
                         polygon = grown.front();
                     }
