@@ -1,0 +1,5 @@
+Filters: "Seam of an inner loop of the same wall"
+Randomness seeded to: 3217115781
+===============================================================================
+All tests passed (208 assertions in 1 test case)
+

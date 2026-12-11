@@ -1,0 +1,126 @@
+Filters: [Seams]
+Randomness seeded to: 3183411908
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Seam benchmarks
+-------------------------------------------------------------------------------
+tests/fff_print/benchmark_seams.cpp:11
+...............................................................................
+
+benchmark name                       samples       iterations    est run time
+                                     mean          low mean      high mean
+                                     std dev       low std dev   high std dev
+-------------------------------------------------------------------------------
+Create extrusions benchy                       100             1    84.6731 ms 
+                                        868.143 us    852.472 us    916.128 us 
+                                        125.827 us    38.9879 us    269.361 us 
+                                                                               
+Create shells benchy                           100             1    58.5942 ms 
+                                        801.426 us    795.138 us    808.109 us 
+                                         33.188 us    28.9826 us    38.8512 us 
+                                                                               
+Get layer infos benchy                         100             1    576.883 ms 
+                                        6.04216 ms    5.99595 ms    6.09005 ms 
+                                        239.874 us    216.127 us    268.515 us 
+                                                                               
+Create perimeters benchy                       100             1      1.6292 s 
+                                        16.0789 ms    15.9837 ms    16.1858 ms 
+                                        516.345 us    440.334 us    625.935 us 
+                                                                               
+Generate aligned seam benchy                   100             1      1.5009 s 
+                                        14.9033 ms    14.8099 ms    15.0349 ms 
+                                        561.355 us    426.765 us    787.562 us 
+                                                                               
+Visibility constructor                         100             1     10.3508 s 
+                                        107.467 ms     107.08 ms    107.891 ms 
+                                        2.05446 ms    1.81151 ms    2.39076 ms 
+                                                                               
+Generate rear seam benchy                      100             1    521.111 ms 
+                                        5.73431 ms     5.6977 ms    5.79771 ms 
+                                        238.729 us    160.969 us    429.577 us 
+                                                                               
+Generate random seam benchy                    100             1    183.154 ms 
+                                        2.28753 ms     2.2753 ms     2.3116 ms 
+                                        84.3927 us    51.0307 us    159.903 us 
+                                                                               
+Init seam placer aligned                       100             1     15.0227 s 
+                                         146.95 ms    146.394 ms    147.573 ms 
+                                        2.99494 ms    2.65679 ms    3.36868 ms 
+                                                                               
+
+-------------------------------------------------------------------------------
+Seam benchmarks
+  Place seam
+-------------------------------------------------------------------------------
+tests/fff_print/benchmark_seams.cpp:111
+...............................................................................
+
+benchmark name                       samples       iterations    est run time
+                                     mean          low mean      high mean
+                                     std dev       low std dev   high std dev
+-------------------------------------------------------------------------------
+Place seam benchy                              100             1     1.07084 s 
+                                        10.5968 ms    10.5515 ms    10.6608 ms 
+                                        271.469 us    215.105 us    384.404 us 
+                                                                               
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:277
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:340: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  Arachne: 34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:277
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:340: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  Arachne: 34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:277
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:340: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  Classic: 34 of 68 inner loop seams are more than 3 mm off, the worst 53.4258
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:277
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:340: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  Classic: 34 of 68 inner loop seams are more than 3 mm off, the worst 53.4258
+
+===============================================================================
+test cases:  45 |  44 passed | 1 failed
+assertions: 427 | 423 passed | 4 failed
+

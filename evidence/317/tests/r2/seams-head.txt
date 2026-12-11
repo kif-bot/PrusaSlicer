@@ -1,0 +1,73 @@
+Filters: [Seams]
+Randomness seeded to: 3759407111
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Seam benchmarks
+-------------------------------------------------------------------------------
+tests/fff_print/benchmark_seams.cpp:11
+...............................................................................
+
+benchmark name                       samples       iterations    est run time
+                                     mean          low mean      high mean
+                                     std dev       low std dev   high std dev
+-------------------------------------------------------------------------------
+Create extrusions benchy                       100             1    322.885 ms 
+                                        2.91928 ms    2.85287 ms    2.98951 ms 
+                                        346.949 us    304.178 us    427.789 us 
+                                                                               
+Create shells benchy                           100             1    128.344 ms 
+                                        1.64653 ms    1.60496 ms    1.67919 ms 
+                                        186.495 us    148.292 us    229.994 us 
+                                                                               
+Get layer infos benchy                         100             1     1.21485 s 
+                                        12.9836 ms    12.6283 ms    13.4735 ms 
+                                        2.11839 ms    1.63923 ms    3.04264 ms 
+                                                                               
+Create perimeters benchy                       100             1     4.96043 s 
+                                        50.2487 ms    49.3729 ms    51.2577 ms 
+                                        4.78112 ms    4.12431 ms    5.68679 ms 
+                                                                               
+Generate aligned seam benchy                   100             1     4.25573 s 
+                                        43.2823 ms    42.5164 ms    44.1066 ms 
+                                        4.03829 ms    3.50315 ms    4.75414 ms 
+                                                                               
+Visibility constructor                         100             1     26.9852 s 
+                                        270.524 ms    266.764 ms    273.971 ms 
+                                        18.3789 ms    15.9658 ms    21.5072 ms 
+                                                                               
+Generate rear seam benchy                      100             1    886.696 ms 
+                                        9.19458 ms    9.01583 ms    9.42654 ms 
+                                        1.02766 ms    752.507 us    1.67465 ms 
+                                                                               
+Generate random seam benchy                    100             1    350.776 ms 
+                                        4.19471 ms    4.04216 ms    4.56081 ms 
+                                        1.12717 ms    412.721 us    2.07727 ms 
+                                                                               
+Init seam placer aligned                       100             1     35.5986 s 
+                                        410.148 ms    395.367 ms    435.547 ms 
+                                        96.1162 ms    65.6329 ms    140.963 ms 
+                                                                               
+
+-------------------------------------------------------------------------------
+Seam benchmarks
+  Place seam
+-------------------------------------------------------------------------------
+tests/fff_print/benchmark_seams.cpp:111
+...............................................................................
+
+benchmark name                       samples       iterations    est run time
+                                     mean          low mean      high mean
+                                     std dev       low std dev   high std dev
+-------------------------------------------------------------------------------
+Place seam benchy                              100             1     2.28656 s 
+                                        22.6974 ms    22.6162 ms    22.8491 ms 
+                                        548.079 us    319.181 us    884.271 us 
+                                                                               
+
+===============================================================================
+All tests passed (427 assertions in 45 test cases)
+

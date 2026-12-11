@@ -1,0 +1,24 @@
+box_h30_classic: identical (19321 lines)
+box_h30_stag_classic: identical (19321 lines)
+cup_h30_classic: identical (73326 lines)
+cup_h30_stag_classic: identical (73614 lines)
+i166_classic: identical (103178 lines)
+i167_classic: identical (20196 lines)
+i167_stag_classic: identical (20196 lines)
+i169_classic: DIFFERS, 6328 changed lines, 1 loop starts moved, 0 layers with a different loop list
+    roles moved: External perimeter; layers 0.2..0.2
+    moved by: min 0.28 max 0.28 mm; loop distance from the nearest other external seam: min 53.34 max 53.34 mm; external loops on those layers: [2]
+lidbox_h30_classic: identical (20205 lines)
+lidbox_h30_p5_classic: identical (23834 lines)
+rbox_r6_h30_classic: identical (39067 lines)
+rbox_r6_h30_stag_classic: identical (39096 lines)
+urail_fillet1_classic: identical (16532 lines)
+urail_fillet3_classic: DIFFERS, 14267 changed lines, 50 loop starts moved, 0 layers with a different loop list
+    roles moved: Perimeter; layers 0.2..10.0
+    moved by: min 53.06 max 53.46 mm; loop distance from the nearest other external seam: min 75.64 max 76.40 mm; external loops on those layers: [1]
+urail_fillet3_stag_classic: DIFFERS, 14267 changed lines, 50 loop starts moved, 0 layers with a different loop list
+    roles moved: Perimeter; layers 0.2..10.0
+    moved by: min 53.06 max 53.46 mm; loop distance from the nearest other external seam: min 75.64 max 76.40 mm; external loops on those layers: [1]
+urail_sharp_classic: DIFFERS, 11454 changed lines, 49 loop starts moved, 0 layers with a different loop list
+    roles moved: Perimeter; layers 0.4..10.0
+    moved by: min 0.37 max 0.37 mm; loop distance from the nearest other external seam: min 75.79 max 75.86 mm; external loops on those layers: [1]

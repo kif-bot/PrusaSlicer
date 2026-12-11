@@ -1,0 +1,567 @@
+Filters: "Seam of an inner loop of the same wall"
+Randomness seeded to: 1071744188
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Seam of an inner loop of the same wall
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:343
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.00114384385297949 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0.00114384 mm from the loop point nearest the
+  outer seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.00060722664434181 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0.000607227 mm from the loop point nearest the
+  outer seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.00114269056381239 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0.00114269 mm from the loop point nearest the
+  outer seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Arachne, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+-------------------------------------------------------------------------------
+Seam of an inner loop of the same wall
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:343
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.00060722664434181 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0.000607227 mm from the loop point nearest the
+  outer seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.06052899144614343 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0.060529 mm from the loop point nearest the
+  outer seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+tests/fff_print/test_seam_aligned.cpp:378: FAILED:
+  CHECK( offset > 0.2 )
+with expansion:
+  0.0 > 0.20000000000000001
+with message:
+  Classic, staggered: inner seam 0 mm from the loop point nearest the outer
+  seam
+
+===============================================================================
+test cases:   1 |   0 passed |  1 failed
+assertions: 208 | 140 passed | 68 failed
+

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """#317 corpus compare: G-code of the base commit against the head, per file.
 The generator time stamp is ignored and random metadata ids (UUIDs) are masked. Fuzzy skin output differs from run to run
-by design, so a file whose only differences are on fuzzy skin layers is reported as such.
+by design; fuzz317.py separates that noise from changes of the fix.
 For a file that differs, the perimeter loops are paired by layer, role and order, and every loop whose
-start (seam) moved is listed with the distance it moved and its distance from the external seam of
-the layer (the depth that SeamPlacer projects over)."""
+start (seam) moved is listed with the distance it moved and its distance from the nearest start of
+another external loop on the layer. That approximates the depth SeamPlacer projects over; the outline
+whose seam a loop takes is not visible in the G-code."""
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gcode
@@ -65,13 +66,15 @@ def compare(base, head):
             sa, sb = (a[0].x0, a[0].y0), (b[0].x0, b[0].y0)
             d = math.hypot(sa[0] - sb[0], sa[1] - sb[1])
             if d > 1e-3:
-                depth = min((dist_to_loop(a, (e[0].x0, e[0].y0)) for e in exts), default=float("nan"))
+                # Distance from the loop to the nearest start of another external loop of the layer: for an
+                # external loop its own start does not count (that would always give 0).
+                depth = min((dist_to_loop(a, (e[0].x0, e[0].y0)) for e in exts if e is not a), default=float("nan"))
                 moved.append((z, a[0].role, d, depth, len(exts)))
     print("%s: DIFFERS, %d changed lines, %d loop starts moved, %d layers with a different loop list" % (name, nd, len(moved), unpaired))
     if moved:
         roles = sorted(set(m[1] for m in moved))
         print("    roles moved: %s; layers %s..%s" % (", ".join(roles), min(m[0] for m in moved), max(m[0] for m in moved)))
-        print("    moved by: min %.2f max %.2f mm; loop distance from the external seam: min %.2f max %.2f mm; external loops on those layers: %s" % (
+        print("    moved by: min %.2f max %.2f mm; loop distance from the nearest other external seam: min %.2f max %.2f mm; external loops on those layers: %s" % (
             min(m[2] for m in moved), max(m[2] for m in moved), min(m[3] for m in moved), max(m[3] for m in moved), sorted(set(m[4] for m in moved))))
 
 base_dir, head_dir = sys.argv[1], sys.argv[2]

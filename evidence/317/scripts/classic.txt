@@ -1,0 +1,16 @@
+box_h30.stl box_h30_classic core --perimeter-generator classic
+box_h30.stl box_h30_stag_classic core --perimeter-generator classic --staggered-inner-seams
+rbox_r6_h30.stl rbox_r6_h30_classic core --perimeter-generator classic
+rbox_r6_h30.stl rbox_r6_h30_stag_classic core --perimeter-generator classic --staggered-inner-seams
+cup_h30.stl cup_h30_classic core --perimeter-generator classic
+cup_h30.stl cup_h30_stag_classic core --perimeter-generator classic --staggered-inner-seams
+lidbox_h30.stl lidbox_h30_classic core --perimeter-generator classic
+lidbox_h30.stl lidbox_h30_p5_classic core --perimeter-generator classic --perimeters 5
+urail_fillet3.0.stl urail_fillet3_classic core --perimeter-generator classic
+urail_fillet3.0.stl urail_fillet3_stag_classic core --perimeter-generator classic --staggered-inner-seams
+urail_fillet1.0.stl urail_fillet1_classic core --perimeter-generator classic
+urail_r2.5_t1.0.stl urail_sharp_classic core --perimeter-generator classic
+i166.3mf i166_classic proj --perimeter-generator classic
+i167.3mf i167_classic proj --perimeter-generator classic
+i167.3mf i167_stag_classic proj --perimeter-generator classic --staggered-inner-seams
+i169.3mf i169_classic proj --perimeter-generator classic
