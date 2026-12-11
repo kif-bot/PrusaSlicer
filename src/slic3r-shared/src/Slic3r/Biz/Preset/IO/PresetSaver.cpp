@@ -283,6 +283,37 @@ void store_disabled_overrides(
     }
 }
 
+namespace {
+
+void insert_value_keys(const Domain::Preset::PresetNode& node, KeySet& keys)
+{
+    for (const auto& [key, value] : node.values)
+        keys.insert(key);
+    for (const auto& variant : node.variants)
+        insert_value_keys(variant, keys);
+}
+
+} // namespace
+
+void store_disabled_system_overrides(
+    Domain::Preset::PresetValueMap& values,
+    const Domain::ConfigBox& source,
+    const Domain::Preset::Presets& presets,
+    const KeySet& items_to_omit
+)
+{
+    KeySet keys;
+    for (const auto& root : presets) {
+        if (root.origin == Domain::Preset::PresetOrigin::System)
+            insert_value_keys(root, keys);
+    }
+    std::erase_if(
+        keys,
+        [&items_to_omit](const std::string& key) { return items_to_omit.contains(key); }
+    );
+    store_disabled_overrides(values, source, keys);
+}
+
 void keep_applying_where_replaced(
     Domain::Preset::RootPresetNode& saved,
     const Domain::Preset::RootPresetNode& replaced

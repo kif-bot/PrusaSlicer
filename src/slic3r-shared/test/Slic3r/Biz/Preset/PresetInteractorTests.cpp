@@ -1750,6 +1750,90 @@ TEST_CASE_METHOD(
     }
 }
 
+// Fork issue #223: a saved user preset stores a disabled override as nil, saving it again keeps it
+// disabled, and enabling the override again stores its value.
+TEST_CASE_METHOD(
+    BundledProfilesInteractorFixture,
+    "A disabled override of a saved material preset stays disabled until it is enabled again",
+    "[PresetInteractor][preset][SaveInvariant]"
+)
+{
+    using Slic3r::Domain::Preset::PresetKind;
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto* printer     = find_if<Slic3r::Biz::Preset::PresetItem>(
+        preset_interactor.printer_configs().items(),
+        [](const auto& item) { return item.name.starts_with("Prusa XL 0.4"); }
+    );
+    REQUIRE(printer != nullptr);
+    preset_interactor.select_printer_config(printer->hw_printer_config_id);
+
+    const auto material_box = [](const Slic3r::Biz::Preset::PresetInteractor& interactor)
+        -> const Slic3r::Domain::ConfigBox&
+    { return interactor.selected_printer_preset().materials.at(0).config_box(); };
+    // An override the system preset enables, and its value there.
+    const auto key = find_override(material_box(preset_interactor), true);
+    REQUIRE(key.has_value());
+    INFO(preset_interactor.selected_printer_preset().materials.at(0).name << ", " << *key);
+    const Slic3r::Domain::ConfigValue system_value =
+        material_box(preset_interactor).find(*key).item->value();
+    const auto set_override = [&](bool enable)
+    {
+        const Slic3r::Domain::ConfigItem item = *material_box(preset_interactor).find(*key).item;
+        preset_interactor.set_item_override(item, enable, 0);
+    };
+    // Saves the selected material preset as "material A", and checks it as selected after saving
+    // and as evaluated from the saved file against the configuration before saving.
+    const auto save_and_check = [&](bool enabled)
+    {
+        const SelectedState before{preset_interactor.selected_printer_preset()};
+        const auto& before_box = before.preset.materials.at(0).config_box();
+        REQUIRE(before_box.overrides.get(*key).has_value() == enabled);
+        preset_dialog_manager.new_name = "material A";
+        preset_interactor.save_user_preset(PresetKind::FdmMaterial, 0);
+        REQUIRE(preset_dialog_manager.save_errors.empty());
+
+        const SelectedState after{preset_interactor.selected_printer_preset()};
+        REQUIRE(Slic3r::Domain::Preset::short_name(after.material_names.at(0)) == "material A");
+        const auto& evaluated =
+            preset_interactor
+                .get_material_preset(
+                    after.preset.hw_config.id,
+                    after.printer_id,
+                    after.print_id,
+                    0,
+                    after.material_ids.at(0)
+                )
+                .first.get();
+        CHECK(evaluated.origin == Slic3r::Domain::Preset::PresetOrigin::User);
+        for (const auto* box :
+             {&after.preset.materials.at(0).config_box(), &evaluated.config_box()})
+        {
+            const auto value = box->overrides.get(*key);
+            CHECK(value.has_value() == enabled);
+            if (enabled && value.has_value())
+                CHECK(value->value() == system_value);
+            CHECK(diff_keys(*box, before_box).empty());
+        }
+    };
+
+    set_override(false);
+    INFO("saved from the system preset");
+    save_and_check(false);
+    INFO("saved again unchanged");
+    save_and_check(false);
+    // The user enables the override again, with the value of the system preset.
+    set_override(true);
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Filament,
+        0,
+        *key,
+        [&system_value](auto& item) { item.set(system_value); }
+    );
+    INFO("saved with the override enabled again");
+    save_and_check(true);
+}
+
 // Fork issue #223: the same for a material preset whose system preset does not apply to the values
 // it is saved with (here the layer height), so the saved preset inherits from it unconditionally.
 TEST_CASE_METHOD(

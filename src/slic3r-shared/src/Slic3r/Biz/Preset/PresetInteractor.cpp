@@ -1264,33 +1264,6 @@ bool contains_system_preset(
         );
 }
 
-void insert_value_keys(const Domain::Preset::PresetNode& node, KeySet& keys)
-{
-    for (const auto& [key, value] : node.values)
-        keys.insert(key);
-    for (const auto& variant : node.variants)
-        insert_value_keys(variant, keys);
-}
-
-/**
- * @brief The keys which the system presets of @p kind set a value for, in any of their variants.
- */
-KeySet system_preset_value_keys(
-    const Domain::Preset::PresetCollection& presets,
-    Domain::Preset::PresetKind kind
-)
-{
-    KeySet keys;
-    const auto it = presets.find(kind);
-    if (it == presets.end())
-        return keys;
-    for (const auto& root : it->second) {
-        if (root.origin == Domain::Preset::PresetOrigin::System)
-            insert_value_keys(root, keys);
-    }
-    return keys;
-}
-
 template <typename FdmConfigT, typename SlaConfigT>
 std::vector<std::string> save_preset(
     const IO::BundlePaths& paths,
@@ -1368,12 +1341,12 @@ std::vector<std::string> save_preset(
         const auto& system_presets = bundle.vendor_bundles.at(vendor_id).presets;
         if (contains_system_preset(system_presets, t.kind, based_id)) {
             saved.variants.front().unconditional_inherits = {based_id};
-            // The system preset is not evaluated, so it is not known which overrides it enables:
-            // keep disabled each override a system preset may enable.
-            IO::store_disabled_overrides(
+            // It is not known which overrides the system preset enables.
+            IO::store_disabled_system_overrides(
                 saved.variants.front().values,
                 t.config_box(),
-                system_preset_value_keys(system_presets, t.kind)
+                system_presets.at(t.kind),
+                item_names_to_omit
             );
         }
     }

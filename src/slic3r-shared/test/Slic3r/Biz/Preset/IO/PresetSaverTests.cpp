@@ -3,11 +3,13 @@
 #include "Slic3r/Biz/Expr/Eval.hpp"
 #include "Slic3r/Biz/Expr/Parser.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetSaver.hpp"
+#include "Slic3r/Domain/ConfigBoxesFDM.hpp"
 
 #include <boost/variant/get.hpp>
 
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace {
@@ -230,4 +232,45 @@ TEST_CASE("A saved preset applies also where the replaced one applied", "[Preset
         CHECK(holds(*condition, at_013));
         CHECK_FALSE(holds(*condition, at_017));
     }
+}
+
+// Fork issue #223: a preset saved to inherit from a system preset which is not evaluated stores nil
+// for each disabled override a system preset may enable, so that it stays disabled when loaded,
+// except for the overrides left out of the save.
+TEST_CASE(
+    "A preset inheriting from a system preset which is not evaluated keeps its overrides disabled",
+    "[PresetSaver]"
+)
+{
+    using namespace Slic3r::Domain::Preset;
+    using Slic3r::Biz::Preset::IO::store_disabled_system_overrides;
+
+    Slic3r::Domain::FilamentSettings source;
+    source.overrides.set("deretract_speed", 25.);
+
+    RootPresetNode system;
+    system.origin = PresetOrigin::System;
+    system.values = {{"retract_length_toolchange", 1.}, {"deretract_speed", 30.}};
+    PresetNode variant;
+    variant.values = {{"retract_lift", 0.2}};
+    system.variants.push_back(variant);
+    RootPresetNode user;
+    user.origin = PresetOrigin::User;
+    user.values = {{"retract_speed", 40.}};
+
+    // The values the saver stores for the source: its enabled override.
+    PresetValueMap values{{"deretract_speed", 25.}};
+    store_disabled_system_overrides(values, source, {system, user}, {"retract_length_toolchange"});
+
+    // A disabled override a variant of a system preset sets.
+    REQUIRE(values.contains("retract_lift"));
+    CHECK(std::holds_alternative<std::monostate>(values.at("retract_lift")));
+    // An enabled override keeps its value.
+    CHECK(values.at("deretract_speed") == PresetValue{25.});
+    // Not stored: an override left out of the save, one only a user preset sets, and one no preset
+    // sets.
+    CHECK_FALSE(values.contains("retract_length_toolchange"));
+    CHECK_FALSE(values.contains("retract_speed"));
+    CHECK_FALSE(values.contains("retract_before_travel"));
+    CHECK(values.size() == 2);
 }
