@@ -1952,6 +1952,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessSamplesTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessBenchmark.cpp
             test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
             test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp
             test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp
@@ -2036,6 +2037,16 @@ if(SLIC3R_BUILD_TESTS)
     add_test(NAME slic3r-shared-tests
             COMMAND slic3r-shared-tests ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    # The benchmarks of the G-code post-processing, hidden from the test run above. The sizes
+    # come from the environment, see test/Slic3r/Biz/Slicing/PostProcessBenchmark.cpp.
+    add_custom_target(post-processor-benchmark
+            COMMAND slic3r-shared-tests "[post_processor_benchmark]" --durations yes
+            DEPENDS slic3r-shared-tests
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            USES_TERMINAL
+            VERBATIM
     )
 
     if (WIN32)
