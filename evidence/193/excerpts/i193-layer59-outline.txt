@@ -1,0 +1,30 @@
+# i193-layer59: ;TYPE and tool lines in order (line numbers in the excerpt files)
+## base
+23:;TYPE:Skirt/Brim
+66:;TYPE:Support material interface
+181:T0
+196:;TYPE:Support material
+228:;TYPE:Perimeter
+347:;TYPE:External perimeter
+486:;TYPE:Internal infill
+508:;TYPE:Solid infill
+534:;TYPE:Internal infill
+696:;TYPE:Perimeter
+743:;TYPE:External perimeter
+797:;TYPE:Internal infill
+821:;TYPE:Solid infill
+852:;TYPE:Internal infill
+## head
+135:T0
+149:;TYPE:Skirt/Brim
+191:;TYPE:Support material
+224:;TYPE:Perimeter
+343:;TYPE:External perimeter
+482:;TYPE:Internal infill
+504:;TYPE:Solid infill
+530:;TYPE:Internal infill
+692:;TYPE:Perimeter
+739:;TYPE:External perimeter
+793:;TYPE:Internal infill
+817:;TYPE:Solid infill
+848:;TYPE:Internal infill

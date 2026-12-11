@@ -1,0 +1,20 @@
+# t2h-sup2-layer5: ;TYPE and tool lines in order (line numbers in the excerpt files)
+## base
+21:;TYPE:Skirt/Brim
+59:;TYPE:Perimeter
+69:;TYPE:External perimeter
+88:;TYPE:Internal infill
+160:T0
+174:;TYPE:Skirt/Brim
+215:;TYPE:Perimeter
+224:;TYPE:External perimeter
+241:;TYPE:Internal infill
+## head
+21:;TYPE:Skirt/Brim
+88:;TYPE:Perimeter
+98:;TYPE:External perimeter
+115:;TYPE:Internal infill
+188:T0
+203:;TYPE:Perimeter
+213:;TYPE:External perimeter
+230:;TYPE:Internal infill

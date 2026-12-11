@@ -69,4 +69,9 @@ Changed projects, every difference:
   keeps one loop per extruder (the predictive preheat lines on layer 0 move, see
   `changed-layers.txt`). 101 tool changes on base and head.
 
+## Single-layer excerpts (review r1 N5)
+`excerpts/` holds one changed layer, base and head, cut from the corpus G-code from its `;LAYER_CHANGE` to the next one, and an outline with the `;TYPE` and tool lines of each (line numbers in the excerpt files).
+- `i193-layer59-{base,head}.gcode` (0-based layer 59 of the issue's project, Z 12, draft shield). Base: the layer continues with T1 (PLA) from layer 58, prints the skirt (excerpt lines 23-65), the support interface (`;TYPE:Support material interface`, line 66), then `T0` (line 181), the support and the object. Head: the support interface comes first, continuing the role of layer 58, so its `;TYPE` line is not repeated (lines 1-134), then `T0` (line 135) and the skirt in ASA (line 149), then the same support and object regions.
+- `t2h-sup2-layer5-{base,head}.gcode` (layer 5 of `t2h-sup2`, skirt extruder 2 = T1, both boxes printing). Base: one skirt loop with T1 (line 21), the T1 box, `T0` (line 160), the second skirt loop with T0 (line 174), the T0 box. Head: both skirt loops with T1 (lines 21-87), the T1 box, `T0` (line 188), the T0 box without a skirt. One tool change on both.
+
 No hardware print test (`needs-print-test`).
