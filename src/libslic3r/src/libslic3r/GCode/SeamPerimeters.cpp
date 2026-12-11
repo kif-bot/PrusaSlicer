@@ -502,16 +502,20 @@ Perimeter Perimeter::create(
     }
     std::vector<Vec2d> points;
     // Undo the elephant foot and the XY size compensation, so that the points lie on the model
-    // surface, where the painting is looked up.
+    // surface, where the painting is looked up. The walls of negative volumes are not grown by
+    // a positive XY size compensation, so their points end up that far off the surface; that
+    // only shifts the candidates, which are projected onto the extrusion loop later.
     const double compensation{
         layer_info.elephant_foot_compensation - layer_info.xy_size_compensation
     };
     if (compensation != 0.0) {
         const Polygons uncompensated{offset(polygon, scaled(compensation))};
-        if (uncompensated.empty()) {
-            points = Geometry::unscaled(polygon.points);
-        } else {
+        if (uncompensated.size() == 1) {
             points = Geometry::unscaled(uncompensated.front().points);
+        } else {
+            // Vanished, or split into parts that the compensation fused into one loop. No single
+            // part follows the whole loop, so keep the polygon as sliced.
+            points = Geometry::unscaled(polygon.points);
         }
     } else {
         points = Geometry::unscaled(polygon.points);

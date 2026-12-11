@@ -13,6 +13,7 @@
 #include <Slic3r/Biz/Algorithms/TriangleSelector.hpp>
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
 #include <Slic3r/Domain/ConfigBoxesFDM.hpp>
+#include <Slic3r/Domain/TriangleMesh.hpp>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -20,6 +21,7 @@
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "test_data.hpp"
@@ -267,9 +269,126 @@ TEST_CASE("Offset along perimeter forward respects stop condition", "[Seams][Sea
 
 namespace {
 
-// Start points of the external perimeter loops in the G-code, as angles in degrees around the
-// centre of the bounding box of all external perimeters.
-std::vector<double> external_perimeter_start_angles(const std::string& gcode)
+Perimeters::PerimeterParams perimeter_params()
+{
+    // The values of Seams::Placer::get_params().
+    Perimeters::PerimeterParams params;
+    params.oversampling_max_distance = 0.2;
+    params.embedding_threshold       = 0.5;
+    params.overhang_threshold        = Slic3r::deg2rad(55.0);
+    params.convex_threshold          = Slic3r::deg2rad(10.0);
+    params.concave_threshold         = Slic3r::deg2rad(15.0);
+    params.painting_radius           = 0.05;
+    params.simplification_epsilon    = 0.001;
+    params.smooth_angle_arm_length   = 0.5;
+    params.sharp_angle_arm_length    = 0.25;
+    return params;
+}
+
+// Perimeter::create() of the outline given in mm, sliced with the given compensations.
+Perimeters::Perimeter create_perimeter(
+    const std::vector<Vec2d>& outline,
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
+    const Polygon polygon{Seams::Geometry::scaled(outline)};
+    Linesf lines;
+    for (std::size_t i{0}; i < outline.size(); ++i) {
+        lines.emplace_back(outline[i], outline[(i + 1) % outline.size()]);
+    }
+    const Perimeters::LayerInfo layer_info{
+        Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>{std::move(lines)},
+        std::nullopt,
+        0,
+        0.2,
+        0.2,
+        elephant_foot_compensation,
+        xy_size_compensation
+    };
+    const Seams::ModelInfo::Painting painting{Transform3d::Identity(), {}};
+    return Perimeters::Perimeter::create(polygon, {}, painting, layer_info, perimeter_params());
+}
+
+std::pair<Vec2d, Vec2d> bounding_box(const std::vector<Vec2d>& positions)
+{
+    Vec2d min{Vec2d::Constant(std::numeric_limits<double>::max())};
+    Vec2d max{Vec2d::Constant(std::numeric_limits<double>::lowest())};
+    for (const Vec2d& position : positions) {
+        min = min.cwiseMin(position);
+        max = max.cwiseMax(position);
+    }
+    return {min, max};
+}
+
+} // namespace
+
+TEST_CASE("Perimeter undoes the XY size compensation", "[Seams][SeamPerimeters]")
+{
+    // A 5 mm square as sliced: grown by the XY size compensation, shrunk by the elephant foot.
+    // The perimeter is built on the model surface, so it moves back by both.
+    const double elephant_foot_compensation{GENERATE(0.0, 0.2)};
+    const double xy_size_compensation{GENERATE(0.15, -0.1)};
+    INFO("elefant_foot_compensation " << elephant_foot_compensation);
+    INFO("xy_size_compensation " << xy_size_compensation);
+    const double grow{elephant_foot_compensation - xy_size_compensation};
+
+    std::vector<Vec2d> square{{0.0, 0.0}, {5.0, 0.0}, {5.0, 5.0}, {0.0, 5.0}};
+    SECTION("contour")
+    {
+        const auto [min, max]{bounding_box(
+            create_perimeter(square, elephant_foot_compensation, xy_size_compensation).positions
+        )};
+        CHECK(min.x() == Approx(-grow).margin(1e-3));
+        CHECK(max.x() == Approx(5.0 + grow).margin(1e-3));
+    }
+    SECTION("hole")
+    {
+        // A hole is clockwise; the material around it grows, so the hole shrinks.
+        std::reverse(square.begin(), square.end());
+        const Perimeters::Perimeter perimeter{
+            create_perimeter(square, elephant_foot_compensation, xy_size_compensation)
+        };
+        CHECK(perimeter.is_hole);
+        const auto [min, max]{bounding_box(perimeter.positions)};
+        CHECK(min.x() == Approx(grow).margin(1e-3));
+        CHECK(max.x() == Approx(5.0 - grow).margin(1e-3));
+    }
+}
+
+TEST_CASE("Perimeter keeps a loop that the XY size compensation fused", "[Seams][SeamPerimeters]")
+{
+    // Two 5 mm squares 1 mm apart, fused into one loop by a 0.2 mm neck. Undoing a 0.15 mm
+    // compensation splits them again; the perimeter has to follow the whole loop, not one part.
+    const std::vector<Vec2d> fused{
+        {0.0, 0.0},
+        {5.0, 0.0},
+        {5.0, 2.4},
+        {6.0, 2.4},
+        {6.0, 0.0},
+        {11.0, 0.0},
+        {11.0, 5.0},
+        {6.0, 5.0},
+        {6.0, 2.6},
+        {5.0, 2.6},
+        {5.0, 5.0},
+        {0.0, 5.0}
+    };
+    const auto [min, max]{bounding_box(create_perimeter(fused, 0.0, 0.15).positions)};
+    CHECK(min.x() < 1.0);
+    CHECK(max.x() > 10.0);
+}
+
+namespace {
+
+struct LoopStart
+{
+    double angle{}; // Degrees around the centre of all external perimeters, 0 is +X.
+    double radius{}; // Distance from that centre.
+};
+
+// Start points of the external perimeter loops in the G-code.
+std::vector<LoopStart> external_perimeter_starts(const std::string& gcode)
 {
     using Biz::GCodeReader::GCodeReader;
     std::vector<Vec2d> starts;
@@ -301,33 +420,32 @@ std::vector<double> external_perimeter_start_angles(const std::string& gcode)
         }
     );
     const Vec2d centre{(bb_min + bb_max) / 2.0};
-    std::vector<double> result;
+    std::vector<LoopStart> result;
     for (const Vec2d& start : starts) {
+        const Vec2d offset{start - centre};
         result.push_back(
-            std::atan2(start.y() - centre.y(), start.x() - centre.x()) * 180.0 / std::numbers::pi
+            {std::atan2(offset.y(), offset.x()) * 180.0 / std::numbers::pi, offset.norm()}
         );
     }
     return result;
 }
 
-} // namespace
-
-TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeters][Integration]")
+// Angle from the direction to the angle, in degrees, -180 to 180.
+double angle_from(const double angle, const double direction)
 {
-    // A cylinder with a seam enforcer painted on the side facets that face +X.
-    constexpr double radius{10.0};
-    constexpr int facets{64};
-    const Domain::TriangleMesh mesh{Biz::Algorithms::TriangleMesh::its_make_cylinder(
-        radius,
-        10.0,
-        2.0 * std::numbers::pi / facets
-    )};
+    return std::remainder(angle - direction, 360.0);
+}
 
-    const double elephant_foot_compensation{GENERATE(0.0, 0.2)};
-    const double xy_size_compensation{GENERATE(0.0, 0.15, -0.1)};
-    INFO("elefant_foot_compensation " << elephant_foot_compensation);
-    INFO("xy_size_compensation " << xy_size_compensation);
-
+// Slices the mesh with a seam enforcer painted on the side facets that lie in the given direction
+// (in degrees, within 7°) and closer to the centre than max_radius.
+std::vector<LoopStart> slice_painted(
+    const indexed_triangle_set& its,
+    const double direction,
+    const float max_radius,
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
     Test::TestConfig config;
     config.print.items.opt("perimeters").set(2);
     config.print.items.opt("fill_density").set(Domain::Percentage{0});
@@ -344,17 +462,25 @@ TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeter
     Domain::Model model;
     Domain::ModelObject* object{model.add_object()};
     object->name += "object.stl";
-    Domain::ModelVolume& volume{*Biz::Algorithms::ModelObject::add_volume(object, mesh)};
-    const indexed_triangle_set& its{volume.mesh().its};
+    Domain::ModelVolume& volume{*Biz::Algorithms::ModelObject::add_volume(
+        object,
+        Domain::TriangleMesh{indexed_triangle_set{its}}
+    )};
+    const indexed_triangle_set& volume_its{volume.mesh().its};
     Biz::Algorithms::TriangleSelector selector{volume.mesh()};
     int painted{0};
-    for (std::size_t facet{0}; facet < its.indices.size(); ++facet) {
-        const Vec3f& a{its.vertices[its.indices[facet][0]]};
-        const Vec3f& b{its.vertices[its.indices[facet][1]]};
-        const Vec3f& c{its.vertices[its.indices[facet][2]]};
+    for (std::size_t facet{0}; facet < volume_its.indices.size(); ++facet) {
+        const Vec3f& a{volume_its.vertices[volume_its.indices[facet][0]]};
+        const Vec3f& b{volume_its.vertices[volume_its.indices[facet][1]]};
+        const Vec3f& c{volume_its.vertices[volume_its.indices[facet][2]]};
         const Vec3f normal{(b - a).cross(c - a).normalized()};
+        const Vec3f centroid{(a + b + c) / 3.0f};
+        const double centroid_angle{
+            std::atan2(centroid.y(), centroid.x()) * 180.0 / std::numbers::pi
+        };
         if (std::abs(normal.z()) < 0.1f
-            && std::abs(std::atan2(normal.y(), normal.x())) < 7.0 * std::numbers::pi / 180.0)
+            && centroid.head<2>().norm() < max_radius
+            && std::abs(angle_from(centroid_angle, direction)) < 7.0)
         {
             selector.set_facet(int(facet), Domain::TriangleSelector::TriangleStateType::ENFORCER);
             ++painted;
@@ -364,21 +490,76 @@ TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeter
     volume.seam_facets.set_data(selector.serialize());
     object->add_instance();
     Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    return external_perimeter_starts(Test::gcode(print));
+}
 
-    const std::vector<double> angles{external_perimeter_start_angles(Test::gcode(print))};
-    REQUIRE(angles.size() == 50);
+// Counts the starts closer to the centre than max_radius that are more than 10° off the
+// painted strip in the given direction.
+int count_off_paint(
+    const std::vector<LoopStart>& starts,
+    const double direction,
+    const double max_radius,
+    int& count
+)
+{
+    count = 0;
     int off_paint{0};
     double worst{0.0};
-    for (const double angle : angles) {
-        worst = std::max(worst, std::abs(angle));
-        off_paint += std::abs(angle) > 10.0;
+    for (const LoopStart& start : starts) {
+        if (start.radius > max_radius) {
+            continue;
+        }
+        ++count;
+        const double off{std::abs(angle_from(start.angle, direction))};
+        worst = std::max(worst, off);
+        off_paint += off > 10.0;
     }
-    INFO(
-        off_paint
-        << " of "
-        << angles.size()
-        << " seams are off the painted strip, worst angle "
-        << worst
+    UNSCOPED_INFO(
+        off_paint << " of " << count << " seams are off the painted strip, worst " << worst << " deg"
     );
-    CHECK(off_paint == 0);
+    return off_paint;
+}
+
+} // namespace
+
+TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeters][Integration]")
+{
+    constexpr double height{10.0};
+    constexpr double step{2.0 * std::numbers::pi / 64};
+    const double elephant_foot_compensation{GENERATE(0.0, 0.2)};
+    const double xy_size_compensation{GENERATE(0.0, 0.15, -0.1)};
+    INFO("elefant_foot_compensation " << elephant_foot_compensation);
+    INFO("xy_size_compensation " << xy_size_compensation);
+    int count{0};
+
+    SECTION("cylinder")
+    {
+        const std::vector<LoopStart> starts{slice_painted(
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(10.0, height, step),
+            0.0,
+            20.0f,
+            elephant_foot_compensation,
+            xy_size_compensation
+        )};
+        CHECK(count_off_paint(starts, 0.0, 20.0, count) == 0);
+        CHECK(count == 50);
+    }
+    SECTION("bore")
+    {
+        // A tube: the bore is an inverted r4 cylinder inside an r10 one. Only the bore wall is
+        // painted, at +Y; its loops are the starts within 7 mm of the centre.
+        indexed_triangle_set tube{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(10.0, height, step)
+        };
+        indexed_triangle_set bore{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(4.0, height, step)
+        };
+        Domain::its_flip_triangles(bore);
+        Domain::its_merge(tube, std::move(bore));
+        const std::vector<LoopStart> starts{
+            slice_painted(tube, 90.0, 7.0f, elephant_foot_compensation, xy_size_compensation)
+        };
+        CHECK(count_off_paint(starts, 90.0, 7.0, count) == 0);
+        CHECK(count == 50);
+    }
 }
