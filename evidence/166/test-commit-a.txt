@@ -1,0 +1,8 @@
+# commit a4d6c81101 alone: all fff_print tests, then [SpeedModifier]
+===============================================================================
+All tests passed (376147 assertions in 278 test cases)
+
+Randomness seeded to: 2434266904
+===============================================================================
+All tests passed (83 assertions in 7 test cases)
+

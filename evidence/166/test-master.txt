@@ -1,0 +1,413 @@
+# master 28e1fe1444 + the new tests (and the SpeedRegions/ExtrusionEntity declarations they need, without the fix): [SpeedModifier], 3 runs
+==> run 1
+Filters: [SpeedModifier]
+Randomness seeded to: 1336341313
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 0
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 1
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A modifier with speed-type options only does not split the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets external_perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets gap_fill_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets enable_dynamic_overhang_speeds
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_0
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_1
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_2
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_3
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its small perimeter speed
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  6 == 0
+with message:
+  box speed 41, modifier speed 11
+
+-------------------------------------------------------------------------------
+Changing a speed of a modifier updates the speeds of the walls
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  3 == 0
+with message:
+  box speed 41, modifier speed 17
+
+-------------------------------------------------------------------------------
+Dynamic overhang speeds of a speed modifier
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( tagged_paths_with_overhang_data > 0 )
+with expansion:
+  0 > 0
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its infill speeds
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  27 == 0
+with message:
+  box speed 53, modifier speed 23
+
+  CHECK( wrong == 0 )
+with expansion:
+  68 == 0
+with message:
+  box speed 37, modifier speed 14
+
+===============================================================================
+test cases:  8 |  2 passed |  6 failed
+assertions: 90 | 75 passed | 15 failed
+
+==> run 2
+Filters: [SpeedModifier]
+Randomness seeded to: 716648304
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 0
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 1
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A modifier with speed-type options only does not split the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets external_perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets gap_fill_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets enable_dynamic_overhang_speeds
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_0
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_1
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_2
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_3
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its small perimeter speed
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  6 == 0
+with message:
+  box speed 41, modifier speed 11
+
+-------------------------------------------------------------------------------
+Changing a speed of a modifier updates the speeds of the walls
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  3 == 0
+with message:
+  box speed 41, modifier speed 17
+
+-------------------------------------------------------------------------------
+Dynamic overhang speeds of a speed modifier
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( tagged_paths_with_overhang_data > 0 )
+with expansion:
+  0 > 0
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its infill speeds
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  27 == 0
+with message:
+  box speed 53, modifier speed 23
+
+  CHECK( wrong == 0 )
+with expansion:
+  68 == 0
+with message:
+  box speed 37, modifier speed 14
+
+===============================================================================
+test cases:  8 |  2 passed |  6 failed
+assertions: 90 | 75 passed | 15 failed
+
+==> run 3
+Filters: [SpeedModifier]
+Randomness seeded to: 2477031114
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 0
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A speed modifier does not cut the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_perimeters_inside == 0 )
+with expansion:
+  6 == 0
+with messages:
+  perimeter generator 1
+  external perimeter extrusions inside the box, along the modifier border: 6
+
+-------------------------------------------------------------------------------
+A modifier with speed-type options only does not split the perimeters
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets external_perimeter_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets gap_fill_speed
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets enable_dynamic_overhang_speeds
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_0
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_1
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_2
+
+  CHECK( external_loops == row.external_loops )
+with expansion:
+  2 == 1
+with message:
+  modifier sets overhang_speed_3
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its small perimeter speed
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  6 == 0
+with message:
+  box speed 41, modifier speed 11
+
+-------------------------------------------------------------------------------
+Changing a speed of a modifier updates the speeds of the walls
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  3 == 0
+with message:
+  box speed 41, modifier speed 17
+
+-------------------------------------------------------------------------------
+Dynamic overhang speeds of a speed modifier
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( tagged_paths_with_overhang_data > 0 )
+with expansion:
+  0 > 0
+
+-------------------------------------------------------------------------------
+A speed modifier keeps its infill speeds
+-------------------------------------------------------------------------------
+...............................................................................
+
+  CHECK( wrong == 0 )
+with expansion:
+  27 == 0
+with message:
+  box speed 53, modifier speed 23
+
+  CHECK( wrong == 0 )
+with expansion:
+  68 == 0
+with message:
+  box speed 37, modifier speed 14
+
+===============================================================================
+test cases:  8 |  2 passed |  6 failed
+assertions: 90 | 75 passed | 15 failed
+
+==> Done.

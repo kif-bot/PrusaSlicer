@@ -1,0 +1,32 @@
+## master c15ffa8c86 vs head 3f9a03ef7c: byte comparison (header time stamp, config_id and UUIDs ignored)
+i167               IDENTICAL 20571 20571
+i168               IDENTICAL 257433 257433
+i168-noper         IDENTICAL 244856 244856
+i168-onlyper       IDENTICAL 249986 249986
+i169               IDENTICAL 7273 7273
+i170-range         IDENTICAL 20206 20206
+i170-vlh           IDENTICAL 44468 44468
+i170-vlh-range     IDENTICAL 38830 38830
+g-density          IDENTICAL 20442 20442
+i171               IDENTICAL 596662 596662
+i172               IDENTICAL 155087 155087
+i173-nofuzzy_bed1  IDENTICAL 333201 333201
+i173-nofuzzy_bed2  IDENTICAL 347205 347205
+
+## second runs
+i171               master-1 vs master-2 IDENTICAL 596662 596662
+i171               head-1 vs head-2     IDENTICAL 596662 596662
+i171               master-2 vs head-2   IDENTICAL 596662 596662
+i172               master-1 vs master-2 IDENTICAL 155087 155087
+i172               head-1 vs head-2     IDENTICAL 155087 155087
+i172               master-2 vs head-2   IDENTICAL 155087 155087
+i173-nofuzzy_bed1  master-1 vs master-2 IDENTICAL 333201 333201
+i173-nofuzzy_bed1  head-1 vs head-2     IDENTICAL 333201 333201
+i173-nofuzzy_bed1  master-2 vs head-2   IDENTICAL 333201 333201
+i173-nofuzzy_bed2  master-1 vs master-2 IDENTICAL 347205 347205
+i173-nofuzzy_bed2  head-1 vs head-2     IDENTICAL 347205 347205
+i173-nofuzzy_bed2  master-2 vs head-2   IDENTICAL 347205 347205
+
+## i173 (painted fuzzy skin, random)
+i173_bed1 bytes    DIFFERENT 901963 901356
+i173_bed2 bytes    DIFFERENT 753976 753351

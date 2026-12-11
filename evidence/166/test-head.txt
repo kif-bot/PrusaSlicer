@@ -1,0 +1,16 @@
+# head 3f9a03ef7c (on master c15ffa8c86): [SpeedModifier], 3 runs
+==> run 1
+Randomness seeded to: 1886935468
+===============================================================================
+All tests passed (98 assertions in 9 test cases)
+
+==> run 2
+Randomness seeded to: 1906339212
+===============================================================================
+All tests passed (98 assertions in 9 test cases)
+
+==> run 3
+Randomness seeded to: 3382822812
+===============================================================================
+All tests passed (98 assertions in 9 test cases)
+

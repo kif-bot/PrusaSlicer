@@ -1,0 +1,33 @@
+# Mutation check on head db5cacc95d (scripts/mutation.sh): each mutation of extrude_smooth_path, then the two small perimeter tests; then reverted.
+==> mutation A: a tagged path is printed with the config of the island, not of its region
+3682:            const double path_speed =
+3683-                is_small_perimeter ? region_small_perimeter_speed(*region) : speed;
+### A small perimeter of a speed modifier is not faster than the walls of the modifier
+  CHECK( wrong == 0 )
+with expansion:
+  9 == 0
+  box speed 41, modifier speed 17
+  CHECK( wrong == 0 )
+with expansion:
+  9 == 0
+  box speed 31, modifier speed 13
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
+### A speed modifier keeps its small perimeter speed
+All tests passed (4 assertions in 1 test case)
+==> mutation B: a tagged small loop gets the small perimeter speed of the island, not of its region
+### A small perimeter of a speed modifier is not faster than the walls of the modifier
+All tests passed (8 assertions in 1 test case)
+### A speed modifier keeps its small perimeter speed
+  REQUIRE( box.max.x() - box.min.x() > 7. )
+with expansion:
+  6.7779998779296875 > 7.0
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+==> reverted
+GCode.cpp restored
+### A small perimeter of a speed modifier is not faster than the walls of the modifier
+All tests passed (8 assertions in 1 test case)
+### A speed modifier keeps its small perimeter speed
+All tests passed (4 assertions in 1 test case)
+==> All done.

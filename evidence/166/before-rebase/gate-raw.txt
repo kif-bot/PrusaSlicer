@@ -1,0 +1,41 @@
+## master 28e1fe1444 vs head d7e6b54ae1: byte comparison (header time stamp, config_id and UUIDs ignored)
+i167             IDENTICAL 20570 20570
+i168             IDENTICAL 257432 257432
+i168-noper       IDENTICAL 244855 244855
+i168-onlyper     IDENTICAL 249985 249985
+i169             IDENTICAL 7272 7272
+i170-range       IDENTICAL 20205 20205
+i170-vlh         IDENTICAL 44467 44467
+i170-vlh-range   IDENTICAL 38829 38829
+g-density        IDENTICAL 20441 20441
+
+## i173-nofuzzy (two beds): master runs, head runs, master vs head
+bed1 master-1 vs master-2          IDENTICAL 333200 333200
+bed1 head-1 vs head-2              IDENTICAL 333200 333200
+bed1 master-1 vs head-1            IDENTICAL 333200 333200
+bed1 master-1 vs master tcache=0   IDENTICAL 333200 333200
+bed1 master-1 vs master arena=1    IDENTICAL 333200 333200
+bed1 master-1 vs head-1, labels by name IDENTICAL 333198 333198
+bed1 master-1 vs head-1, per layer and role SAME per layer and role: 2577 keys, 0 differ
+bed2 master-1 vs master-2          DIFFERENT 347204 347204
+bed2 head-1 vs head-2              IDENTICAL 347204 347204
+bed2 master-1 vs head-1            IDENTICAL 347204 347204
+bed2 master-1 vs master tcache=0   DIFFERENT 347204 347204
+bed2 master-1 vs master arena=1    IDENTICAL 347204 347204
+bed2 master-1 vs head-1, labels by name IDENTICAL 347196 347196
+bed2 master-1 vs head-1, per layer and role SAME per layer and role: 145 keys, 0 differ
+
+## i171, i172: per layer and role (length G2/G3-aware, E, length per feed rate)
+i171 corpus vs out-master-2: SAME per layer and role: 2258 keys, 0 differ
+i171 corpus vs out-head-1: SAME per layer and role: 2258 keys, 0 differ
+i171 corpus vs out-head-2: SAME per layer and role: 2258 keys, 0 differ
+i172 corpus vs out-master-2: SAME per layer and role: 181 keys, 0 differ
+i172 corpus vs out-head-1: SAME per layer and role: 181 keys, 0 differ
+i172 corpus vs out-head-2: SAME per layer and role: 181 keys, 0 differ
+
+## i173-nofuzzy bed 2 on master alone: what differs between runs
+master-1 vs out-master-2, labels by name: DIFFERENT 347196 347196 first difference at filtered line 346803 
+
+master-1 vs out-master-tc0, labels by name: DIFFERENT 347196 347196 first difference at filtered line 346803 
+
+(the only remaining line is the order of objects_info, i.e. the label order)

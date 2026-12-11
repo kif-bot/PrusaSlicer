@@ -1,0 +1,13 @@
+# head 3f9a03ef7c: the tests of #207, #212 and #784
+## The max volumetric speed limits the flow including the extrusion multiplier
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+
+## The small perimeter speed does not speed up a slower perimeter
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
+## Scenario: With soluble support only the overhangs reached by the support are not bridged
+===============================================================================
+All tests passed (20 assertions in 1 test case)
+
