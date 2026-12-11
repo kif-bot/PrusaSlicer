@@ -1,0 +1,295 @@
+Filters: "Scenario: An open Arachne line does not end in the air over a gap"
+Randomness seeded to: 243894926
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1864
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+       Then: with support, the middle wall runs out over the gap
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1870
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1872: PASSED:
+  REQUIRE( with_support.longest_tail > 2. )
+with expansion:
+  4.28896700836806755 > 2.0
+with messages:
+  with support: longest tail 4.28897 mm, open lines 7.55006 mm supported and 4.
+  28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+  without support: longest tail 4.28897 mm, open lines 7.55006 mm supported and
+  4.28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1864
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+       Then: without support, its tail is cut back to about an extrusion width
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1874
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1876: FAILED:
+  CHECK( without.longest_tail < 0.6 )
+with expansion:
+  4.28896700836806755 < 0.59999999999999998
+with messages:
+  with support: longest tail 4.28897 mm, open lines 7.55006 mm supported and 4.
+  28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+  without support: longest tail 4.28897 mm, open lines 7.55006 mm supported and
+  4.28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1864
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the
+             gap
+       Then: the supported parts of the lines and the loops bridging the gap
+             stay
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1878
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1880: PASSED:
+  CHECK( std::abs(without.open_supported - with_support.open_supported) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 4.28897 mm, open lines 7.55006 mm supported and 4.
+  28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+  without support: longest tail 4.28897 mm, open lines 7.55006 mm supported and
+  4.28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+
+./tests/fff_print/test_perimeters.cpp:1881: PASSED:
+  CHECK( std::abs(without.loop_overhang - with_support.loop_overhang) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 4.28897 mm, open lines 7.55006 mm supported and 4.
+  28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+  without support: longest tail 4.28897 mm, open lines 7.55006 mm supported and
+  4.28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+
+./tests/fff_print/test_perimeters.cpp:1882: PASSED:
+  CHECK( without.loop_overhang > 2. * 0.9 * 10. )
+with expansion:
+  19.21858780100174968 > 18.0
+with messages:
+  with support: longest tail 4.28897 mm, open lines 7.55006 mm supported and 4.
+  28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+  without support: longest tail 4.28897 mm, open lines 7.55006 mm supported and
+  4.28897 mm overhanging, loops 19.2186 mm overhanging
+    line: supported 7.55006 mm x -12.3501..-4.8 overhang 4.28897 mm x -4.8..-0.
+  511032
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide, whose middle wall reaches both posts
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1885
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: a bar 1.3 mm wide, whose middle wall reaches both posts
+       Then: the middle wall still bridges the gap
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1891
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1893: PASSED:
+  CHECK( without.open_overhang > 0.9 * 10. )
+with expansion:
+  9.59999999999999964 > 9.0
+with messages:
+  with support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+  without support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+
+./tests/fff_print/test_perimeters.cpp:1894: PASSED:
+  CHECK( std::abs(without.open_overhang - with_support.open_overhang) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+  without support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+
+./tests/fff_print/test_perimeters.cpp:1895: PASSED:
+  CHECK( std::abs(without.open_supported - with_support.open_supported) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+  without support: longest tail 0 mm, open lines 15.1 mm supported and 9.6 mm
+  overhanging, loops 19.2 mm overhanging
+    line: supported 7.55 mm x -12.35..-4.8 overhang 9.6 mm x -4.8..4.8
+  supported 7.55 mm x 4.8..12.35
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: the classic perimeter generator
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1898
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_perimeters.cpp:1797: PASSED:
+  REQUIRE( it_layer != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+-------------------------------------------------------------------------------
+Scenario: An open Arachne line does not end in the air over a gap
+      Given: the classic perimeter generator
+       Then: its perimeters are the same with and without support
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1909
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1911: PASSED:
+  CHECK( std::abs(without.open_supported - with_support.open_supported) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+  without support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+
+./tests/fff_print/test_perimeters.cpp:1912: PASSED:
+  CHECK( std::abs(without.open_overhang - with_support.open_overhang) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+  without support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+
+./tests/fff_print/test_perimeters.cpp:1913: PASSED:
+  CHECK( std::abs(without.loop_overhang - with_support.loop_overhang) < 0.01 )
+with expansion:
+  0.0 < 0.01
+with messages:
+  with support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+  without support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+
+./tests/fff_print/test_perimeters.cpp:1914: PASSED:
+  CHECK( without.loop_overhang > 2. * 0.9 * 10. )
+with expansion:
+  19.20272491937391379 > 18.0
+with messages:
+  with support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+  without support: longest tail 0 mm, open lines 0 mm supported and 0 mm
+  overhanging, loops 19.2027 mm overhanging
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 22 | 21 passed | 1 failed
+

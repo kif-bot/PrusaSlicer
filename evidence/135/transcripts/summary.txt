@@ -1,0 +1,25 @@
+build (fix) ok
+reproducer (fix) rc=0 (expect 0)
+invalidation test (fix) rc=0 (expect 0)
+[Perimeters] rc=0 =============================================================================== All tests passed (546 assertions in 20 test cases)  
+[Bridging] rc=0 =============================================================================== All tests passed (234 assertions in 15 test cases)  
+[Seams] rc=0 =============================================================================== All tests passed (427 assertions in 45 test cases)  
+[SupportMaterial] rc=0 =============================================================================== All tests passed (203 assertions in 19 test cases)  
+[ExtrusionEntity] rc=0 =============================================================================== All tests passed (92 assertions in 6 test cases)  
+[PrintApply] rc=0 =============================================================================== All tests passed (60 assertions in 11 test cases)  
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+reproducer (master) rc=42 (expect non-zero)
+invalidation test (master) rc=42 (expect non-zero)
+rebuild (fix restored) rc=0
+i135-arachne-support: own/own master 5.47 g 29m 12s | fix 5.47 g 29m 12s | 6 differing lines
+i135-arachne: own/own master 4.97 g 26m 24s | fix 4.96 g 26m 23s | 434 differing lines
+i135-classic: own/own master 4.81 g 24m 38s | fix 4.81 g 24m 38s | 6 differing lines
+i140-Prusa2.7.0bridgeissue: own/own master  g  | fix  g  | 0 differing lines
+i141-extra_perimeters_on_overhangs: xl rc=0/xl rc=0 master 16.97, 0.00 g 52m 14s | fix 16.97, 0.00 g 52m 14s | 6 differing lines
+i142-Overhang_Flower: xl rc=0/xl rc=0 master 13.77, 0.00 g 55m 34s | fix 13.77, 0.00 g 55m 34s | 6 differing lines
+i143-perimetersAndBridges: xl rc=0/xl rc=0 master 9.24, 0.00 g 30m 18s | fix 9.24, 0.00 g 30m 18s | 6 differing lines
+i146-bugreport-stand-prusa: xl rc=0/xl rc=0 master 48.96, 0.00 g 2h 41m 42s | fix 48.96, 0.00 g 2h 41m 42s | 6 differing lines
+i150-PolyPearl_Tower: xl rc=0/xl rc=0 master 9.59, 0.00 g 1h 5m 31s | fix 9.59, 0.00 g 1h 5m 31s | 6 differing lines
+i153-Overhang: own/own master 1.16 g 11m 2s | fix 1.16 g 11m 2s | 6 differing lines
+i162-DetectThinWalls: xl rc=0/xl rc=0 master 0.47, 0.00 g 2m 51s | fix 0.47, 0.00 g 2m 51s | 6 differing lines
+==> Done.

@@ -1,0 +1,72 @@
+== tails i135-arachne master
+  z=3.4: end (59.25,37.23) in air, 1.44 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (52.62,59.96) in air, 1.44 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (28.59,50.25) in air, 1.44 mm from the layer below, overhang tail 4.50 mm
+open ends in air: 3, overhang tails at them 13.5 mm; longest: 4.50 mm at z 3.4, 4.50 mm at z 3.4, 4.50 mm at z 3.4
+== tails i135-arachne fix
+  z=3.4: end (60.78,40.98) in air, 0.75 mm from the layer below, overhang tail 0.45 mm
+  z=3.4: end (48.88,61.50) in air, 0.75 mm from the layer below, overhang tail 0.45 mm
+  z=3.4: end (30.21,53.95) in air, 0.75 mm from the layer below, overhang tail 0.45 mm
+open ends in air: 3, overhang tails at them 1.3 mm; longest: 0.45 mm at z 3.4, 0.45 mm at z 3.4, 0.45 mm at z 3.4
+== tails i135-classic master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i135-classic fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i135-arachne-support master
+  z=3.4: end (59.25,37.23) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (52.62,59.96) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (28.59,50.25) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+open ends in air: 3, overhang tails at them 13.5 mm; longest: 4.50 mm at z 3.4, 4.50 mm at z 3.4, 4.50 mm at z 3.4
+== tails i135-arachne-support fix
+  z=3.4: end (59.25,37.23) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (52.62,59.96) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+  z=3.4: end (28.59,50.25) in air, 1.08 mm from the layer below, overhang tail 4.50 mm
+open ends in air: 3, overhang tails at them 13.5 mm; longest: 4.50 mm at z 3.4, 4.50 mm at z 3.4, 4.50 mm at z 3.4
+== tails i140-Prusa2.7.0bridgeissue master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i140-Prusa2.7.0bridgeissue fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i141-extra_perimeters_on_overhangs master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i141-extra_perimeters_on_overhangs fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i142-Overhang_Flower master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i142-Overhang_Flower fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i143-perimetersAndBridges master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i143-perimetersAndBridges fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i146-bugreport-stand-prusa master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i146-bugreport-stand-prusa fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i150-PolyPearl_Tower master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i150-PolyPearl_Tower fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i153-Overhang master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i153-Overhang fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i162-DetectThinWalls master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i162-DetectThinWalls fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== roles i135-arachne
+  Overhang perimeter               master      185.7  fix      173.6  diff     -12.1
+== roles i135-arachne-support
+  Support material                 master     2145.5  fix     2145.5  diff      +0.0
+  Support material interface       master      756.6  fix      756.6  diff      +0.0
+== roles i135-classic
+== roles i140-Prusa2.7.0bridgeissue
+== roles i141-extra_perimeters_on_overhangs
+== roles i142-Overhang_Flower
+== roles i143-perimetersAndBridges
+== roles i146-bugreport-stand-prusa
+== roles i150-PolyPearl_Tower
+== roles i153-Overhang
+  Support material                 master      855.7  fix      855.7  diff      +0.0
+  Support material interface       master      318.2  fix      318.2  diff      +0.0
+== roles i162-DetectThinWalls

@@ -1,4 +1,4 @@
-# plot135.py TOOLS GCODE MODEL OUT
+# plot135.py TOOLS GCODE MODEL OUT [BUILD]
 import sys, numpy as np, xml.etree.ElementTree as ET, trimesh, shapely, math
 sys.path.insert(0, sys.argv[1]); import gcodeparse as gp
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
@@ -31,5 +31,6 @@ for row, (cx, cy) in enumerate(boxes):
         ax.set_xlim(cx-6, cx+6); ax.set_ylim(cy-6, cy+6); ax.set_aspect('equal'); ax.grid(alpha=.3)
         ax.set_title(f'layer z={z}: G-code; grey fill = model slice of layer below (z {zlo}); dashed = this layer outline (z {zsl})', fontsize=9)
         ax.legend(fontsize=8, loc='lower left')
-fig.suptitle('#135 Bridges_fail on master (one filament): two ring gaps, layers 17 and 18', fontsize=12)
+build = sys.argv[5] if len(sys.argv) > 5 else 'master'
+fig.suptitle(f'#135 Bridges_fail on {build} (one filament): two ring gaps, layers 17 and 18', fontsize=12)
 fig.savefig(sys.argv[4], bbox_inches='tight')

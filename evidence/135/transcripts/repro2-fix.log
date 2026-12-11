@@ -1,0 +1,47 @@
+Filters: "Switching the automatic support recomputes the perimeters only if it keeps the overhang tails"
+Randomness seeded to: 2158885187
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Switching the automatic support recomputes the perimeters only if it keeps the
+overhang tails
+-------------------------------------------------------------------------------
+./tests/fff_print/test_perimeters.cpp:1919
+...............................................................................
+
+./tests/fff_print/test_perimeters.cpp:1934: PASSED:
+  REQUIRE( object.is_step_done(posPerimeters) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:1945: PASSED:
+  CHECK( apply(Domain::SupportMode::None, 0) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:1947: PASSED:
+  CHECK( !apply(Domain::SupportMode::Everywhere, 0) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:1949: PASSED:
+  CHECK( apply(Domain::SupportMode::Everywhere, 3) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:1951: PASSED:
+  CHECK( apply(Domain::SupportMode::None, 3) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:1953: PASSED:
+  CHECK( !apply(Domain::SupportMode::EnforcersOnly, 0) )
+with expansion:
+  true
+
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
