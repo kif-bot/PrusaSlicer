@@ -128,6 +128,15 @@ public:
      * unless everything they hold was loaded. When a copy cannot be made, the settings are not saved
      * at all. Settings this version does not know (stored by a newer or an older version, in any
      * section) are kept and saved back unchanged.
+     *
+     * Another instance may save the same settings meanwhile, see save(). The files are read, and
+     * a settings file which could not be loaded is moved aside, under the lock which save() takes
+     * (on the file a link points to, + ".lock"), so that the file which is moved is the one which
+     * was read. It waits for another instance which holds the lock up to
+     * Biz::Utils::lock_budget() of a periodic save (0.5 s), and releases the lock before it
+     * returns. Without the lock (another instance keeps it, the lock file cannot be opened, the
+     * link cannot be followed, or the file system has no locks), such a file is copied instead
+     * of moved, and stays until the first save writes the settings over it.
      */
     static std::unique_ptr<AppConfig> create_app_config(const std::string& filename);
 

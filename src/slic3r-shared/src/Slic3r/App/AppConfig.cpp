@@ -1069,9 +1069,9 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
     // Another instance may save the settings meanwhile. The files are read, and a file which
     // could not be loaded is moved aside, under the lock of its saves: so the file which is moved
     // is the one which was read, and not a good one which the other instance has just written.
-    // The lock is released before this function returns, before this instance saves.
+    // The lock is released as soon as the files are read and kept, before anything else runs.
     std::string lock_failure;
-    const std::optional<Biz::Utils::FileLock> lock = lock_settings_for_startup(path, lock_failure);
+    std::optional<Biz::Utils::FileLock> lock = lock_settings_for_startup(path, lock_failure);
     boost::system::error_code error;
     const fs::file_status status = fs::status(path, error);
     const bool file_exists       = fs::exists(status);
@@ -1083,6 +1083,7 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
         SPDLOG_ERROR("The settings path {} is not a file, the settings are not saved.", filename);
         app_config->m_load_report.file_state      = FileState::Unreadable;
         app_config->m_load_report.saving_disabled = true;
+        lock.reset();
         AppConfig::handle_legacy_config(*app_config);
         return app_config;
     }
@@ -1169,6 +1170,8 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
         // that only a change is written over the file it may save meanwhile.
         app_config->m_saved_content = app_config->serialize();
     }
+    // The files are read and kept: nothing after this runs under the lock.
+    lock.reset();
 
     AppConfig::handle_legacy_config(*app_config);
     if (!all_kept) {
