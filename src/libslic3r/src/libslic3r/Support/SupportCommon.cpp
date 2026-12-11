@@ -126,22 +126,53 @@ void remove_bridges_from_contacts(
     }
     // remove the entire bridges and only support the unsupported edges
     //FIXME the brided regions are already collected as layerm.bridged. Use it?
-    for (const Surface &surface : layerm.fill_surfaces())
-        if (surface.surface_type == stBottomBridge && surface.bridge_angle >= 0.0)
-            Algorithms::Polygon::append(bridges, surface.expolygon);
+    // The edges of the bridges that neither rest on the layer below nor run along the bridging direction: there the bridge
+    // extrusions start and end in the air, held only by the perimeters of this layer. The support is kept under a band
+    // along them. A bridge over a plate standing on the support has all its edges in the air. The BridgeDetector used to
+    // report these edges; detect_bridging_direction(), which replaced it in LayerRegion::process_external_surfaces(),
+    // does not, so they are computed here.
+    Polylines unsupported_edges;
+    {
+        const Flow bridging_flow = layerm.bridging_flow(frInfill);
+        const Polygons lower_grown_slices =
+            expand(lower_layer.lslices, float(bridging_flow.scaled_width()));
+        // An edge of a mesh is often a tiny fraction of a degree off the bridging direction taken from another edge.
+        // The bridge extrusions run along such an edge, none starts on it. An edge close to the bridging direction is
+        // taken as parallel if it does not cross a single extrusion spacing over its length. A steeper edge, for
+        // example a short segment of a curved edge, always gets the band.
+        const auto runs_along_bridge =
+            [&bridging_flow](const Line& line, const double bridge_direction)
+        {
+            double diff = std::abs(line.direction() - bridge_direction);
+            diff        = std::min(diff, PI - diff);
+            return diff < PI / 36. /* 5 degrees */
+                && line.length() * std::sin(diff) < double(bridging_flow.scaled_spacing());
+        };
+        for (const Surface& surface : layerm.fill_surfaces())
+            if (surface.surface_type == stBottomBridge && surface.bridge_angle >= 0.0) {
+                Algorithms::Polygon::append(bridges, surface.expolygon);
+                const double bridge_direction = std::fmod(surface.bridge_angle, PI);
+                for (const Line& line : Algorithms::Polyline::to_lines(diff_pl(
+                         Algorithms::ExPolygon::to_polylines(surface.expolygon),
+                         lower_grown_slices
+                     )))
+                    if (!runs_along_bridge(line, bridge_direction))
+                        unsupported_edges.emplace_back(line.a, line.b);
+            }
+    }
     //FIXME add the gap filled areas. Extrude the gaps with a bridge flow?
     // Remove the unsupported ends of the bridges from the bridged areas.
     //FIXME add supports at regular intervals to support long bridges!
     bridges = diff(bridges,
             // Offset unsupported edges into polygons.
-            offset(layerm.unsupported_bridge_edges(), scale_(SUPPORT_MATERIAL_MARGIN), SUPPORT_SURFACES_OFFSET_PARAMETERS));
+            offset(unsupported_edges, scale_(SUPPORT_MATERIAL_MARGIN), SUPPORT_SURFACES_OFFSET_PARAMETERS));
     // Remove bridged areas from the supported areas.
     contact_polygons = diff(contact_polygons, bridges, ApplySafetyOffset::Yes);
 
     #ifdef SLIC3R_DEBUG
         static int iRun = 0;
         SVG::export_expolygons(debug_out_path("support-top-contacts-remove-bridges-run%d.svg", iRun ++),
-            { { { union_ex(offset(layerm.unsupported_bridge_edges(), scale_(SUPPORT_MATERIAL_MARGIN), SUPPORT_SURFACES_OFFSET_PARAMETERS)) }, { "unsupported_bridge_edges", "orange", 0.5f } },
+            { { { union_ex(offset(unsupported_edges, scale_(SUPPORT_MATERIAL_MARGIN), SUPPORT_SURFACES_OFFSET_PARAMETERS)) }, { "unsupported_bridge_edges", "orange", 0.5f } },
               { { union_ex(contact_polygons) },            { "contact_polygons",           "blue",   0.5f } },
               { { union_ex(bridges) },                     { "bridges",                    "red",    "black", "", scaled<coord_t>(0.1f), 0.5f } } });
     #endif /* SLIC3R_DEBUG */
