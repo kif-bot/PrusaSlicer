@@ -1,6 +1,7 @@
 #include <cerrno>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <set>
 
@@ -441,6 +442,68 @@ TEST_CASE_METHOD(
     CHECK(settings.contains_material_favorite_preset(nozzle_06.root_id));
     // Stored as the preset itself, not as the variant for the nozzle it was starred with.
     CHECK(settings.material_favorite_presets == std::set<std::string>{"Prusament PLA"});
+}
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A favorite material of an earlier version is stored by its root id",
+    "[PresetInteractor][preset]"
+)
+{
+    const std::map<std::string, std::string> root_ids =
+        project_interactor.preset_interactor().material_variant_root_ids();
+    // Prusament PLA @COREONE 0.4 and its high flow variant, Prusament PLA @COREONE HF0.4.
+    CHECK(root_ids.at("SrLL/Kb3S3O12Ml5heVQng") == "Prusament PLA");
+    CHECK(root_ids.at("8au3ClJGTQ27ArVbVNVF6Q") == "Prusament PLA");
+    CHECK_FALSE(root_ids.contains("Prusament PLA"));
+
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.material_favorite_presets = {"8au3ClJGTQ27ArVbVNVF6Q", "not a known preset"};
+    settings.use_root_ids_for_material_favorites(root_ids);
+    CHECK(
+        settings.material_favorite_presets
+        == std::set<std::string>{"Prusament PLA", "not a known preset"}
+    );
+}
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A favorite user material stays a favorite after the presets are loaded again",
+    "[PresetInteractor][preset]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor        = project_interactor.preset_interactor();
+    preset_dialog_manager.new_name = "test material";
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+
+    const Slic3r::Biz::Preset::PresetItem prusament =
+        material_item(preset_interactor, "Prusament PLA");
+    preset_interactor.select_material_preset(0, prusament.id);
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Filament,
+        0,
+        "filament_notes",
+        [](Slic3r::Domain::ConfigItem& item) { item.set(std::string{"user preset"}); }
+    );
+    preset_interactor.save_user_preset(Slic3r::Domain::Preset::PresetKind::FdmMaterial, 0);
+    REQUIRE(preset_dialog_manager.save_errors.empty());
+
+    const Slic3r::Biz::Preset::PresetItem user = material_item(preset_interactor, "test material");
+    REQUIRE(user.origin == Slic3r::Domain::Preset::PresetOrigin::User);
+    REQUIRE(!user.root_id.empty());
+    CHECK(user.root_id != prusament.root_id);
+
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.toggle_material_favorite_preset(user.root_id);
+
+    preset_interactor.load_preset_bundle(bundle_paths);
+    settings.use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+    const Slic3r::Biz::Preset::PresetItem reloaded =
+        material_item(preset_interactor, "test material");
+    CHECK(reloaded.root_id == user.root_id);
+    CHECK(settings.contains_material_favorite_preset(reloaded.root_id));
 }
 
 

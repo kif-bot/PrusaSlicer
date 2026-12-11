@@ -120,3 +120,22 @@ TEST_CASE("AppSettingsAdvanced: unreadable printer configurations of the favorit
     CHECK(loaded.printer_favorite_presets.contains("printer"));
     CHECK(loaded.printer_favorite_config_ids.empty());
 }
+
+TEST_CASE("AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root")
+{
+    AppSettingsAdvanced settings;
+    settings.material_favorite_presets = {"variant-hf", "variant-std", "root-b", "unknown"};
+    settings.use_root_ids_for_material_favorites({
+        {"variant-hf", "root-a"},
+        {"variant-std", "root-a"},
+        {"variant-b", "root-b"},
+    });
+    CHECK(
+        settings.material_favorite_presets
+        == AppSettingsAdvanced::MaterialFavoritePresets{"root-a", "root-b", "unknown"}
+    );
+
+    // A star removed with the root id is gone for every variant.
+    settings.toggle_material_favorite_preset("root-a");
+    CHECK_FALSE(settings.contains_material_favorite_preset("root-a"));
+}

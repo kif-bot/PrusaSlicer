@@ -249,6 +249,12 @@ public:
     }
 
     /**
+     * @brief Id of the root of each variant of the loaded material presets, system and user ones,
+     * by the id of the variant. A root and a variant without an id are not in it.
+     */
+    std::map<std::string, std::string> material_variant_root_ids() const;
+
+    /**
      * @brief Reads the presets stored by save_user_preset_state(), which the first project then
      * gets when it is created, before its listeners know it (e.g. the first undo snapshot): the
      * stored printer configuration and printer preset with their defaults, as a new project

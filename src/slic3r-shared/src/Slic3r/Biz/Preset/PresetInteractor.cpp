@@ -427,7 +427,47 @@ log_once(const boost::filesystem::path& path, const std::string& message, std::s
     }
 }
 
+/**
+ * @brief Adds the id of each variant of @p node, at any depth, to @p root_ids with @p root_id.
+ */
+void add_variant_root_ids(
+    const Domain::Preset::PresetNode& node,
+    const std::string& root_id,
+    std::map<std::string, std::string>& root_ids
+)
+{
+    for (const Domain::Preset::PresetNode& variant : node.variants) {
+        if (!variant.id.empty() && variant.id != root_id) {
+            root_ids.emplace(variant.id, root_id);
+        }
+        add_variant_root_ids(variant, root_id, root_ids);
+    }
+}
+
 } // namespace
+
+std::map<std::string, std::string> PresetInteractor::material_variant_root_ids() const
+{
+    using Domain::Preset::PresetKind;
+    std::map<std::string, std::string> root_ids;
+    if (!m_workbench.has_preset_bundle()) {
+        return root_ids;
+    }
+    for (const auto& vendor_bundle :
+         m_workbench.preset_bundle().vendor_bundles | std::views::values)
+    {
+        for (const PresetKind kind : {PresetKind::FdmMaterial, PresetKind::SlaMaterial}) {
+            const auto it = vendor_bundle.presets.find(kind);
+            if (it == vendor_bundle.presets.end()) {
+                continue;
+            }
+            for (const Domain::Preset::RootPresetNode& root : it->second) {
+                add_variant_root_ids(root, root.id, root_ids);
+            }
+        }
+    }
+    return root_ids;
+}
 
 void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
 {

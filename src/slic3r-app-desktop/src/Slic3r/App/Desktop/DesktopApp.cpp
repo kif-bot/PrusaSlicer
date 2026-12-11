@@ -653,6 +653,12 @@ void DesktopApp::finish_init()
         return;
     }
 
+    // Earlier versions stored a favorite material by the id of the variant for the nozzle
+    // selected then: it is a favorite with all its variants now.
+    app_services.app_config().app_settings_advanced().use_root_ids_for_material_favorites(
+        preset_interactor.material_variant_root_ids()
+    );
+
     m_project_interactor->matdb_interactor().init_client();
 
     if (m_splash_screen)

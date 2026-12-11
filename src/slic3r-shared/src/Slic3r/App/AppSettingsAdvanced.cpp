@@ -136,6 +136,18 @@ void AppSettingsAdvanced::toggle_material_favorite_preset(const std::string& roo
     }
 }
 
+void AppSettingsAdvanced::use_root_ids_for_material_favorites(
+    const std::map<std::string, std::string>& variant_root_ids
+)
+{
+    MaterialFavoritePresets favorites;
+    for (const std::string& id : material_favorite_presets) {
+        const auto it = variant_root_ids.find(id);
+        favorites.insert(it == variant_root_ids.end() ? id : it->second);
+    }
+    material_favorite_presets = std::move(favorites);
+}
+
 void AppSettingsAdvanced::push_recent_project(const std::string& recent_project)
 {
     constexpr size_t MaxRecentProjects = 15;
