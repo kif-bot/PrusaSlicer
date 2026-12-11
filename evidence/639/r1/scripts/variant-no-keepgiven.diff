@@ -1,0 +1,13 @@
+--- a/src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorage.cpp
+@@ -501,9 +501,7 @@
+     }
+     if (!written) {
+         SPDLOG_ERROR("Physical printer {} is not saved: {}", stored.uuid, written.error());
+-        if (on_failure == OnSaveFailure::KeepGiven) {
+-            m_map[stored.uuid] = std::move(stored);
+-        }
++        static_cast<void>(on_failure);
+         return tl::unexpected(written.error());
+     }
+     const std::string uuid = stored.uuid;

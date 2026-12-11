@@ -1,0 +1,112 @@
+Filters: [PhysicalPrinterStorage]
+Randomness seeded to: 423790468
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A kept differently named printer file goes with a change or a removal of its
+printer
+  the printer is removed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:416
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:421: FAILED:
+  CHECK_FALSE( fs::exists(copy) )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:423: FAILED:
+  CHECK_FALSE( reloaded.all_printers().contains(UUID) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A kept differently named printer file goes with a change or a removal of its
+printer
+  the printer is changed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:425
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:431: FAILED:
+  CHECK_FALSE( fs::exists(copy) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A kept differently named printer file goes with a change or a removal of its
+printer
+  the printer is removed while the copy cannot be deleted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:437
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:446: FAILED:
+  CHECK_FALSE( removed.has_value() )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:450: FAILED:
+  CHECK( storage->all_printers().contains(UUID) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:455: FAILED:
+  CHECK_FALSE( fs::exists(copy) )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:457: FAILED:
+  CHECK_FALSE( reloaded.all_printers().contains(UUID) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A change of a printer whose differently named copy cannot be deleted is
+reported
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:461
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:487: FAILED:
+  CHECK_FALSE( saved.has_value() )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:492: FAILED:
+  CHECK( storage->all_printers().at(UUID).host == loaded_host )
+with expansion:
+  "edited.local" == "copy.local"
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:499: FAILED:
+  CHECK_FALSE( fs::exists(copy) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A printer which cannot be converted to JSON is reported without its data
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:533
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:547: FAILED:
+  CHECK( saved.error().find("json.exception") == std::string::npos )
+with expansion:
+  135
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:548: FAILED:
+  CHECK( saved.error().find("A7") == std::string::npos )
+with expansion:
+  199
+  ==
+  18446744073709551615 (0xffffffffffffffff)
+
+===============================================================================
+test cases:  16 |  13 passed |  3 failed
+assertions: 186 | 174 passed | 12 failed
+

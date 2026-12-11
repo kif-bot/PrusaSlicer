@@ -69,3 +69,47 @@ Outputs: `before/*-tests.txt`, `after/*-tests.txt` (storage 121 assertions in 12
 interactor 19 assertions, HwConfigMutation 177 assertions; nothing skipped, not run as root).
 Full `ctest` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` on the head `e9990ad957`: 22/22 suites pass
 (`after/ctest-summary.txt`).
+
+## Review round 1 (head `76ea0c182c`)
+
+Two commits on top of `e9990ad957`:
+
+- `8d4aa9dd35`: a file not named by the uuid of its printer which is kept at the start (its
+  `<uuid>.json` could not be written, or it could not be deleted) is remembered. A removal deletes it
+  before `<uuid>.json` and reports a file which cannot be deleted. A change first writes the printer
+  as it is held to `<uuid>.json`, then deletes the kept file, then writes the change. If any step
+  fails, the reason is returned and the previous printer stays. Also: a fixed message when the
+  printer cannot be converted to JSON, and the #566 wording of the comments.
+- `76ea0c182c`: `create_or_save_physical_printer()` returns `Stored` or `Canceled` instead of a
+  bool. The interactor tests use a data directory of their own (not the source tree). A test of a
+  migrated printer whose file is read-only.
+
+Runs (`scripts/build-test-r1.sh`, `scripts/variant-r1.sh`, Linux, Release, build dir `build`):
+
+- **pre-r1**: the storage files of `e9990ad957` (`scripts/variant-pre-r1.diff`, applied to the
+  head), with the new tests.
+- **no-keepgiven**: the head without the `OnSaveFailure::KeepGiven` branch of `save_or_create()`
+  (`scripts/variant-no-keepgiven.diff`).
+- **head**: `76ea0c182c`.
+
+| test | pre-r1 | no-keepgiven | head |
+|---|---|---|---|
+| A kept differently named printer file goes with a change or a removal of its printer: removed | fails: the copy stays, the printer is back at the next start | passes | passes |
+| same: changed | fails: the copy with the old settings stays beside `<uuid>.json` | passes | passes |
+| same: removed while the copy cannot be deleted (read-only folder) | fails: success reported, the printer leaves memory, the copy stays | passes | passes |
+| A change of a printer whose differently named copy cannot be deleted is reported (in-place write, read-only folder) | fails: success reported, the copy stays | passes | passes |
+| A migrated printer whose file cannot be written is held as migrated (`KeepGiven`) | passes (the branch is older) | fails: memory has the previous host | passes |
+| A printer which cannot be converted to JSON is reported without its data | fails: the message of the library, quoting the byte | passes | passes |
+| Interactor: a migrated physical printer whose file cannot be written is used as migrated | passes | passes | passes |
+
+The interactor migration test checks the printer list and the file. It does not see what the storage
+holds in memory, so it passes without the `KeepGiven` branch too; the storage test covers that branch.
+
+Outputs: `r1/<run>/*-tests.txt`. On the head: storage 188 assertions in 16 test cases, interactor
+22 assertions, migration 11 assertions, HwConfigMutation 177 assertions; nothing skipped, not run as
+root. Full `ctest` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1` on the head: 22/22 suites pass
+(`r1/head/ctest-summary.txt`).
+
+The GUI flows were not run again: the dialogs only changed how they tell a canceled save from a
+stored printer (an enum instead of a bool), and the messages of a failed write now read "The file
+<path> cannot be written." where the writer failed, instead of repeating it.

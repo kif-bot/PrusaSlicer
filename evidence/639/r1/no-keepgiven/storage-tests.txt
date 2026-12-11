@@ -1,0 +1,22 @@
+Filters: [PhysicalPrinterStorage]
+Randomness seeded to: 4107514306
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A migrated printer whose file cannot be written is held as migrated
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:505
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:529: FAILED:
+  CHECK( storage.all_printers().at(UUID).host == "migrated.local" )
+with expansion:
+  "previous.local" == "migrated.local"
+
+===============================================================================
+test cases:  16 |  15 passed | 1 failed
+assertions: 188 | 187 passed | 1 failed
+

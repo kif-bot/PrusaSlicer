@@ -1,0 +1,5 @@
+Filters: "A migrated physical printer whose file cannot be written is used as migrated"
+Randomness seeded to: 2377700840
+===============================================================================
+All tests passed (11 assertions in 1 test case)
+
