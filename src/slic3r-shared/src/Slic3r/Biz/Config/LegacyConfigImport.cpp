@@ -689,8 +689,10 @@ LegacyConfigImport import_legacy_configs(
             inexact_numbers[key] = cfg.opt_serialize(legacy_key);
     }
 
-    // The keys of PrusaSlicer 3.0 of a configuration of 2.x, whose values the migration kept.
+    // The keys of PrusaSlicer 3.0 of a configuration of 2.x, whose values the migration kept, and
+    // those whose values the migration derived from the options of 2.x.
     std::vector<std::string> kept_keys_of_3_0;
+    std::set<std::string> derived_keys_of_3_0;
     const auto kept_of_3_0 = [&kept_keys_of_3_0](const std::string& key) {
         return std::ranges::find(kept_keys_of_3_0, key) != kept_keys_of_3_0.end();
     };
@@ -703,12 +705,24 @@ LegacyConfigImport import_legacy_configs(
     if (!written_by_3_0) {
         // A configuration of PrusaSlicer 2.x with keys of 3.0 (its generator line is of 2.x): their
         // values are kept, the migration does not replace them with the values it derives
-        // (filament_change_time from the load and unload times, ...).
+        // (filament_change_time from the load and unload times, ...). The keys of 3.0 are options
+        // of FFF printers.
         Slic3rLegacy::DynamicPrintConfig kept;
+        std::map<std::string, std::string> before_migration;
+        for (const std::string& key : keys_new_in_3_0())
+            if (cfg.has(key))
+                before_migration[key] = cfg.opt_serialize(key);
         for (const std::string& key : recorder.keys())
-            if (keys_new_in_3_0().count(key) > 0 && !recorder.invalid(key) && cfg.has(key))
+            if (!is_sla && keys_new_in_3_0().count(key) > 0 && !recorder.invalid(key)
+                && cfg.has(key))
                 kept.set_key_value(key, cfg.option(key)->clone());
         Slic3rLegacy::handle_legacy_project_loaded(cfg, generator_version);
+        for (const std::string& key : keys_new_in_3_0()) {
+            const auto before = before_migration.find(key);
+            if (cfg.has(key)
+                && (before == before_migration.end() || before->second != cfg.opt_serialize(key)))
+                derived_keys_of_3_0.insert(key);
+        }
         cfg.apply(kept);
         kept_keys_of_3_0 = kept.keys();
     }
@@ -724,7 +738,17 @@ LegacyConfigImport import_legacy_configs(
         Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
 
         if (recorder.invalid(key)) {
-            add_issue(Kind::Invalid, key, value, "The value cannot be read, the default is used.");
+            if (derived_keys_of_3_0.count(key) > 0)
+                add_issue(
+                    Kind::Invalid, key, value,
+                    "The value cannot be read, the value derived from the options of PrusaSlicer "
+                    "2.x is used.",
+                    key, cfg.opt_serialize(key)
+                );
+            else
+                add_issue(
+                    Kind::Invalid, key, value, "The value cannot be read, the default is used."
+                );
             continue;
         }
         if (const auto it = substituted.find(legacy_key); it != substituted.end()) {
@@ -732,15 +756,17 @@ LegacyConfigImport import_legacy_configs(
             continue;
         }
         if (kept_of_3_0(key)) {
-            add_issue(
-                Kind::Check, key, value,
+            std::string reason{
                 // TRN A line of the report of an imported configuration, about an option of
                 // PrusaSlicer 3.0.
                 _u8L("The configuration says in its first line that PrusaSlicer 2.x wrote it, but "
                      "PrusaSlicer 2.x did not have this option. The configuration is migrated from "
-                     "PrusaSlicer 2.x, and this value is kept."),
-                key, cfg.opt_serialize(key)
-            );
+                     "PrusaSlicer 2.x, and this value is kept.")
+            };
+            if (const auto inexact = inexact_numbers.find(key); inexact != inexact_numbers.end())
+                reason +=
+                    " Not a number as written by PrusaSlicer 2.x. Read as " + inexact->second + ".";
+            add_issue(Kind::Check, key, value, std::move(reason), key, cfg.opt_serialize(key));
             continue;
         }
         if (key == "avoid_crossing_perimeters_max_detour" && percent_detour) {
@@ -790,7 +816,8 @@ LegacyConfigImport import_legacy_configs(
             continue;
         }
         if (legacy_key == "first_layer_infill_speed"
-            && kept_of_3_0("first_layer_solid_infill_speed")) {
+            && kept_of_3_0("first_layer_solid_infill_speed")
+            && !is_legacy_default(legacy_key, legacy_value)) {
             // The migration moves it to first_layer_solid_infill_speed, whose value of the file is
             // kept.
             add_issue(

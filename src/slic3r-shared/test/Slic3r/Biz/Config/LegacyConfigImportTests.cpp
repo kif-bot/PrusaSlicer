@@ -41,9 +41,9 @@ namespace {
 class TempIni
 {
 public:
-    explicit TempIni(const std::string& content)
+    explicit TempIni(const std::string& content, const std::string& extension = ".ini")
     {
-        m_path = fs::temp_directory_path() / fs::unique_path("legacy-%%%%-%%%%.ini");
+        m_path = fs::temp_directory_path() / fs::unique_path("legacy-%%%%-%%%%" + extension);
         boost::nowide::ofstream file(m_path.string(), std::ios::binary);
         file << content;
     }
@@ -1168,6 +1168,201 @@ TEST_CASE(
         CAPTURE(line);
         CHECK(derived_block.find("\n" + std::string{line} + "\n") != std::string::npos);
     }
+}
+
+TEST_CASE(
+    "Legacy configuration of PrusaSlicer 2.x with an unreadable key new in PrusaSlicer 3.0",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: the value the migration derives is used, and the report names it.
+    const TempIni ini{fixture_with("legacy_2_9_7_mk4s_e2e.ini", {{"filament_change_time", "abc"}})};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    CHECK(fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(10.5));
+    const Biz::LegacyImportIssue* issue{find_issue(imported.report, "filament_change_time")};
+    REQUIRE(issue != nullptr);
+    CHECK(issue->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    CHECK(issue->new_key == "filament_change_time");
+    CHECK(issue->new_value == "10.5");
+    CHECK(issue->reason.find("derived from the options of PrusaSlicer 2.x") != std::string::npos);
+
+    // Not derived without RAMMING_EXTRA: the default is used.
+    const TempIni ramming{
+        fixture_with("legacy_2_9_7_mk4s_e2e.ini", {{"filament_ramming_initial_delay", "abc"}})
+    };
+    const Biz::LegacyConfigImport ramming_imported{Biz::import_legacy_config_file(ramming.path())};
+    INFO(describe(ramming_imported.report));
+    const Biz::LegacyImportIssue* delay{
+        find_issue(ramming_imported.report, "filament_ramming_initial_delay")
+    };
+    REQUIRE(delay != nullptr);
+    CHECK(delay->kind == Biz::LegacyImportIssue::Kind::Invalid);
+    CHECK(delay->reason == "The value cannot be read, the default is used.");
+}
+
+TEST_CASE(
+    "Legacy configuration of PrusaSlicer 2.x keeps a key new in PrusaSlicer 3.0 as it was read",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: a percent, and a number with extra text (reported as such).
+    const TempIni percent{
+        fixture_with("legacy_2_9_7_mk4s_e2e.ini", {{"first_layer_solid_infill_speed", "50%"}})
+    };
+    const Biz::LegacyConfigImport percent_imported{Biz::import_legacy_config_file(percent.path())};
+    INFO(describe(percent_imported.report));
+    const std::string block{Biz::serialize_as_legacy_config(
+        percent_imported.config, Test::create_dummy_hw_config(1, 0.4)
+    )};
+    CHECK(block.find("\nfirst_layer_solid_infill_speed = 50%\n") != std::string::npos);
+    const Biz::LegacyImportIssue* kept{
+        find_issue(percent_imported.report, "first_layer_solid_infill_speed")
+    };
+    REQUIRE(kept != nullptr);
+    CHECK(kept->kind == Biz::LegacyImportIssue::Kind::Check);
+    CHECK(kept->new_value == "50%");
+
+    const TempIni inexact{
+        fixture_with("legacy_2_9_7_mk4s_e2e.ini", {{"filament_change_time", "5 s"}})
+    };
+    const Biz::LegacyConfigImport inexact_imported{Biz::import_legacy_config_file(inexact.path())};
+    INFO(describe(inexact_imported.report));
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(inexact_imported.config)};
+    CHECK(fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(5.0));
+    const Biz::LegacyImportIssue* change_time{
+        find_issue(inexact_imported.report, "filament_change_time")
+    };
+    REQUIRE(change_time != nullptr);
+    CHECK(change_time->kind == Biz::LegacyImportIssue::Kind::Check);
+    CHECK(change_time->reason.find("this value is kept") != std::string::npos);
+    CHECK(
+        change_time->reason.find("Not a number as written by PrusaSlicer 2.x. Read as 5.")
+        != std::string::npos
+    );
+}
+
+TEST_CASE(
+    "Legacy configuration of an XL of PrusaSlicer 2.x keeps its keys new in PrusaSlicer 3.0",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: the migration derives 4.5 s and the stuck filament detection for the XL.
+    const std::string xl_notes{"PRINTER_VENDOR_PRUSA3D\\nPRINTER_MODEL_XL"};
+    const TempIni kept{fixture_with(
+        "legacy_2_9_7_mk4s_full.ini",
+        {{"printer_notes", xl_notes},
+         {"filament_change_time", "6"},
+         {"stuck_filament_detection", "0"}}
+    )};
+    const TempIni derived{
+        fixture_with("legacy_2_9_7_mk4s_full.ini", {{"printer_notes", xl_notes}})
+    };
+    const auto block_of = [](const TempIni& ini) {
+        return Biz::serialize_as_legacy_config(
+            Biz::import_legacy_config_file(ini.path()).config, Test::create_dummy_hw_config(1, 0.4)
+        );
+    };
+    const std::string kept_block{block_of(kept)};
+    CHECK(kept_block.find("\nfilament_change_time = 6\n") != std::string::npos);
+    CHECK(kept_block.find("\nstuck_filament_detection = 0\n") != std::string::npos);
+    const std::string derived_block{block_of(derived)};
+    CHECK(derived_block.find("\nfilament_change_time = 4.5\n") != std::string::npos);
+    CHECK(derived_block.find("\nstuck_filament_detection = 1\n") != std::string::npos);
+}
+
+TEST_CASE(
+    "Legacy G-code of PrusaSlicer 2.x with a key new in PrusaSlicer 3.0 is migrated from 2.x",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: the configuration block of a G-code, as File > Import > Import Config loads
+    // it.
+    std::string gcode{"; generated by PrusaSlicer 2.9.7 on 2026-12-01 at 10:00:00 UTC\n"};
+    gcode += "G28\n\n; prusaslicer_config = begin\n";
+    for (const std::string& line : read_lines("legacy_2_9_7_mk4s_e2e.ini"))
+        if (!line.empty() && !line.starts_with("#"))
+            gcode += "; " + line + "\n";
+    gcode += "; first_layer_solid_infill_speed = 30\n; prusaslicer_config = end\n";
+    const TempIni file{gcode, ".gcode"};
+    std::optional<Biz::LegacyConfigImport> imported;
+    REQUIRE_NOTHROW(
+        imported.emplace(
+            Biz::import_legacy_config_files({file.path()}, Biz::LegacyConfigWriters::Only2x)
+        )
+    );
+    INFO(describe(imported->report));
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported->config)};
+    CHECK(fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(10.5));
+    CHECK(
+        fdm.print.items.opt("first_layer_solid_infill_speed")
+            .get<Domain::FloatOrPercentage>()
+            .float_value()
+        == Catch::Approx(30.0)
+    );
+    const Biz::LegacyImportIssue* kept{
+        find_issue(imported->report, "first_layer_solid_infill_speed")
+    };
+    REQUIRE(kept != nullptr);
+    CHECK(kept->kind == Biz::LegacyImportIssue::Kind::Check);
+}
+
+TEST_CASE(
+    "Legacy configuration without a version of PrusaSlicer in its first line is told apart by keys",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: a first line that is not a generator line of PrusaSlicer with a version
+    // (another slicer, or no version) is no generator line: a key new in 3.0 decides, as before.
+    const std::string first_line{GENERATE(
+        std::string{"# generated by PrusaSlicer on 2026-01-01 at 12:00:00 UTC"},
+        std::string{"# generated by SuperSlicer 2.5.59 on 2026-01-01 at 12:00:00 UTC"}
+    )};
+    CAPTURE(first_line);
+    std::vector<std::string> lines{read_lines("legacy_2_9_7_mk4s_e2e.ini")};
+    REQUIRE(lines.front().starts_with("# generated by PrusaSlicer 2.9.7 "));
+    lines.front() = first_line;
+    lines.push_back("first_layer_solid_infill_speed = 30");
+    const std::string content{join_lines(lines)};
+    const TempIni ini{content};
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported.config)};
+    const Domain::ConfigPackFDM defaults;
+    CHECK(
+        fdm.printer.items.opt("filament_change_time").get<double>()
+        == Catch::Approx(defaults.printer.items.opt("filament_change_time").get<double>())
+    );
+    CHECK_THROWS_AS(
+        Biz::import_legacy_config_files({ini.path()}, Biz::LegacyConfigWriters::Only2x),
+        Biz::LegacyConfigWrittenBy3_0
+    );
+    CHECK(Biz::is_written_by_prusaslicer_3(content));
+}
+
+TEST_CASE(
+    "Legacy configuration of PrusaSlicer 2.x with a key new in PrusaSlicer 3.0 reports no default",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: a 2.x first_layer_infill_speed of the default (0) is not reported as
+    // dropped next to the first_layer_solid_infill_speed of the file.
+    const TempIni ini{
+        fixture_with("legacy_2_9_7_mk4s_full.ini", {{"first_layer_solid_infill_speed", "30"}})
+    };
+    const Biz::LegacyConfigImport imported{Biz::import_legacy_config_file(ini.path())};
+    INFO(describe(imported.report));
+    CHECK(find_issue(imported.report, "first_layer_infill_speed") == nullptr);
+    REQUIRE(find_issue(imported.report, "first_layer_solid_infill_speed") != nullptr);
+
+    // An SLA configuration does not keep the options of FFF printers new in 3.0.
+    const TempIni sla{fixture_with("legacy_2_9_7_sl1s_full.ini", {{"filament_change_time", "5"}})};
+    const Biz::LegacyConfigImport sla_imported{Biz::import_legacy_config_file(sla.path())};
+    INFO(describe(sla_imported.report));
+    const Biz::LegacyImportIssue* change_time{
+        find_issue(sla_imported.report, "filament_change_time")
+    };
+    CHECK((change_time == nullptr || change_time->kind != Biz::LegacyImportIssue::Kind::Check));
 }
 
 TEST_CASE("Legacy configuration is told apart from the JSON configuration", "[config][legacy_import]")
