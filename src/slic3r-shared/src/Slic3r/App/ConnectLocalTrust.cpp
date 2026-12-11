@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Network/ServerTrustStore.hpp"
 #include "Slic3r/Biz/Network/ServiceConfig.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/Log.hpp"
 
 #include <boost/filesystem/operations.hpp>
@@ -13,6 +14,7 @@
 
 #include <iterator>
 #include <optional>
+#include <stdexcept>
 
 namespace Slic3r::App::ConnectLocalTrust {
 
@@ -33,25 +35,34 @@ std::optional<std::string> read_file(const boost::filesystem::path& path)
     return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 }
 
+/**
+ * @brief Replaces the file atomically, so that a failed write (a full disk) keeps the previous file,
+ * except for a file written in place (see Biz::Utils::write_file_atomically_with(), #566).
+ */
 bool write_file(const std::string& path, const std::string& contents)
 {
-    const boost::filesystem::path target(path);
-    const boost::filesystem::path temp = target.string() + ".tmp";
-    {
-        boost::nowide::ofstream file(temp.string(), std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
+    std::string failure;
+    try {
+        const std::error_code error = Biz::Utils::write_file_atomically_with(
+            boost::filesystem::path(path),
+            [&contents](const boost::filesystem::path& file_path)
+            {
+                boost::nowide::ofstream file(file_path.string(), std::ios::binary);
+                file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+                file.close();
+                if (file.fail()) {
+                    throw std::runtime_error("The file could not be written");
+                }
+            }
+        );
+        if (error) {
+            failure = error.message();
         }
-        file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
-        if (!file) {
-            return false;
-        }
+    } catch (const std::exception& e) {
+        failure = e.what();
     }
-    boost::system::error_code ec;
-    boost::filesystem::rename(temp, target, ec);
-    if (ec) {
-        SPDLOG_ERROR("Could not store the Connect Local certificate {}: {}", path, ec.message());
-        boost::filesystem::remove(temp, ec);
+    if (!failure.empty()) {
+        SPDLOG_ERROR("Could not store the Connect Local certificate {}: {}", path, failure);
         return false;
     }
     return true;

@@ -1250,7 +1250,8 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
     project_interactor.slicing_interactor().update_process(
         project.model(),
         project.metadata(),
-        config_container.selected_preset().metadata(),
+        project_interactor
+            .slicing_preset_metadata(project_interactor.selected_project_id(), config_container),
         config_container.build_print_config(),
         *bed_instance
     );

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <string>
 #include <boost/functional/hash.hpp>
 
 #include <Slic3r/Domain/SelectionId.hpp>
@@ -159,6 +160,31 @@ public:
         const Domain::BedInstance& bed
     );
 
+    /**
+     * @brief Whether an existing process of a bed was last updated with another physical printer
+     * name than @p physical_printer_name, see refresh_physical_printer_name().
+     */
+    bool physical_printer_name_changed(
+        const Domain::SlicingId& id,
+        const std::string& physical_printer_name
+    ) const;
+
+    /**
+     * @brief Updates an existing process of a bed of a project like update_process() if the
+     * physical printer name of @p preset_metadata differs from the one it was last updated with
+     * and a custom G-code template of @p config uses it. Otherwise only remembers the name: as in
+     * PrusaSlicer 2.x (prusa3d/PrusaSlicer#8800), another physical printer of the same printer
+     * preset keeps the result and does not stop the slicing.
+     */
+    void refresh_physical_printer_name(
+        Domain::SelectionId project_id,
+        Domain::Model& model,
+        const Domain::ProjectMetadata& project_metadata,
+        const Domain::Preset::SelectedPresetMetadata& preset_metadata,
+        const Domain::ConfigPack& config,
+        const Domain::BedInstance& bed
+    );
+
     /* Blocks the UI thread if the process is running! */
     void remove_bed(const Domain::SelectionId bed_instance_id);
     void slice_bed(
@@ -239,6 +265,8 @@ private:
     std::shared_ptr<const IPostProcessPlanResolver> m_post_process_plan_resolver;
     // The plan each process was last updated with.
     std::map<Domain::SlicingId, Domain::PostProcessPlan> m_post_process_plans;
+    // The physical printer name each process was last updated with.
+    std::map<Domain::SlicingId, std::string> m_physical_printer_names;
 
     // Keep the threads last to be destroyed first.
     std::map<Domain::SlicingId, BackgroundProcess> m_processes;

@@ -727,6 +727,25 @@ const PhysicalPrinterConfig* PhysicalPrinterInteractor::selected_physical_printe
     return index ? &m_observable_list.at(*index) : nullptr;
 }
 
+std::string PhysicalPrinterInteractor::configured_printer_name(
+    const Domain::SelectionId project_id,
+    const Domain::ConfigContainer& config_container
+) const
+{
+    const PhysicalPrinterConfig* printer = nullptr;
+    if (project_id == m_current_project_id && config_container.id().id == m_current_container_id) {
+        printer = selected_physical_printer_data();
+    } else if (std::optional<size_t> index =
+                   find_index(config_container.physical_printer_selection().uuid);
+               index
+               && can_be_selected_at(*index)
+               && is_printer_compatible(*index, config_container.selected_preset().hw_config))
+    {
+        printer = &m_observable_list.at(*index);
+    }
+    return printer != nullptr && !printer->is_runtime ? printer->name : std::string{};
+}
+
 bool PhysicalPrinterInteractor::is_printer_compatible(
     size_t index,
     const Domain::Preset::HwPrinterConfig& config

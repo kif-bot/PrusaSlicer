@@ -2,6 +2,7 @@
 #include <Slic3r/Biz/Slicing/SlicingInteractor.hpp>
 #include <Slic3r/Biz/Platform/PlatformServices.hpp>
 #include "Slic3r/Assert.hpp"
+#include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/SLAResult.hpp"
 #include "libslic3r/I18N.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -182,6 +183,48 @@ void SlicingInteractor::refresh_post_process_plan(
     update_process(id, model, project_metadata, preset_metadata, config, bed, std::move(plan));
 }
 
+bool SlicingInteractor::physical_printer_name_changed(
+    const SlicingId& id,
+    const std::string& physical_printer_name
+) const
+{
+    if (!m_processes.contains(id)) {
+        return false;
+    }
+    const auto it{m_physical_printer_names.find(id)};
+    return it == m_physical_printer_names.end() || it->second != physical_printer_name;
+}
+
+void SlicingInteractor::refresh_physical_printer_name(
+    const Domain::SelectionId project_id,
+    Domain::Model& model,
+    const ProjectMetadata& project_metadata,
+    const SelectedPresetMetadata& preset_metadata,
+    const ConfigPack& config,
+    const Domain::BedInstance& bed
+)
+{
+    const SlicingId id{project_id, bed.id().id};
+    if (!physical_printer_name_changed(id, preset_metadata.physical_printer_name)) {
+        return;
+    }
+    const auto* config_fdm{std::get_if<Domain::ConfigPackFDM>(&config)};
+    if (config_fdm == nullptr || !CustomGCodeUtils::reads_physical_printer(*config_fdm)) {
+        m_physical_printer_names[id] = preset_metadata.physical_printer_name;
+        return;
+    }
+    SPDLOG_TRACE("{}: the physical printer name changed", fmt::streamed(id));
+    update_process(
+        id,
+        model,
+        project_metadata,
+        preset_metadata,
+        config,
+        bed,
+        resolve_post_process_plan(config, preset_metadata.hw_config, bed)
+    );
+}
+
 void SlicingInteractor::update_process(
     const SlicingId id,
     Domain::Model& model,
@@ -194,6 +237,7 @@ void SlicingInteractor::update_process(
 {
     ZoneScoped;
     m_post_process_plans.insert_or_assign(id, post_process_plan);
+    m_physical_printer_names.insert_or_assign(id, preset_metadata.physical_printer_name);
     if (m_processes.contains(id)) {
         SPDLOG_TRACE("{}: update process", fmt::streamed(id));
 
@@ -227,6 +271,7 @@ void SlicingInteractor::remove_bed(const Domain::SelectionId bed_instance_id)
     stop_slicing_bed(id);
     m_processes.erase(id);
     m_post_process_plans.erase(id);
+    m_physical_printer_names.erase(id);
     {
         const LoggingScopeLock lock{m_status_mutex, "slicing statuses"};
         m_statuses.erase(id);

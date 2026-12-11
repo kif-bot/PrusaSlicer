@@ -5,6 +5,8 @@
 #include <map>
 #include <optional>
 
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
@@ -125,11 +127,13 @@ std::vector<SequentialClearanceBed>
 sequential_clearance_beds(const Domain::Project& project, const Domain::ElementRefs& moving)
 {
     std::vector<SequentialClearanceBed> beds;
-    // The places of the instances in the model order.
+    // The instances in the model order, and their places in it.
+    std::vector<const Domain::ModelInstance*> in_model_order;
     std::map<const Domain::ModelInstance*, std::size_t> places;
     for (const Domain::ModelObject* object : project.model().objects) {
         for (const Domain::ModelInstance* instance : object->instances) {
             places.emplace(instance, places.size());
+            in_model_order.push_back(instance);
         }
     }
     for (const auto& config_container : project.config_containers()) {
@@ -152,11 +156,14 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
                     last_moving  = std::max(last_moving, place);
                 }
             }
+            // The place of the last other instance that the bed prints.
+            std::optional<std::size_t> last_other;
             for (const Domain::ModelInstance* instance :
                  sequential_print_order(project.model(), *bed))
             {
                 if (!is_moving(*instance, moving)) {
                     const std::size_t place = places.at(instance);
+                    last_other              = std::max(last_other.value_or(place), place);
                     result.others.push_back(
                         SequentialClearanceOther{
                             .instance       = instance,
@@ -164,6 +171,16 @@ sequential_clearance_beds(const Domain::Project& project, const Domain::ElementR
                             .printed_after  = first_moving.has_value() && place > *first_moving,
                         }
                     );
+                }
+            }
+            if (last_other.has_value()) {
+                for (const Domain::ModelInstance* instance : in_model_order) {
+                    if (places.at(instance) < *last_other
+                        && is_moving_printable(*instance, moving)
+                        && is_on(*bed, instance))
+                    {
+                        result.trapping.push_back(instance);
+                    }
                 }
             }
         }
@@ -242,10 +259,129 @@ const SequentialClearanceCache::Outline& SequentialClearanceCache::
     return it->second.outline;
 }
 
+std::vector<Domain::Polygons> sequential_gantry_zones(
+    const Domain::ModelInstance& instance,
+    const SequentialClearanceShape& shape
+)
+{
+    std::vector<Domain::coord_t> heights;
+    for (const SequentialGantrySlice& slice : shape.higher_slices) {
+        heights.push_back(slice.height);
+    }
+    const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(instance, heights);
+    std::vector<Domain::Polygons> zones;
+    zones.reserve(shape.higher_slices.size());
+    for (std::size_t i = 0; i < shape.higher_slices.size(); ++i) {
+        zones.push_back(sequential_gantry_zone(hulls[i], shape.higher_slices[i], shape.plate));
+    }
+    return zones;
+}
+
+std::vector<const Domain::ModelInstance*>
+sequential_gantry_zone_owners(const SequentialClearanceBed& bed)
+{
+    std::vector<const Domain::ModelInstance*> owners;
+    for (const SequentialClearanceOther& other : bed.others) {
+        if (other.printed_before) {
+            owners.push_back(other.instance);
+        }
+    }
+    owners.insert(owners.end(), bed.trapping.begin(), bed.trapping.end());
+    return owners;
+}
+
+Domain::Point
+sequential_offset_on_bed(const Domain::BedInstance& bed, const Domain::ModelInstance& instance)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    const Domain::Vec3d offset = instance.get_offset() - bed.transformation.get_offset();
+    return Domain::Point{scaled(offset.x()), scaled(offset.y())};
+}
+
+Domain::ExPolygons sequential_gantry_zones_fill(
+    const std::vector<SequentialPlacedZones>& placed,
+    const Domain::Polygon& plate
+)
+{
+    Domain::Polygons polygons;
+    for (const SequentialPlacedZones& zones : placed) {
+        for (const Domain::Polygons& zone : *zones.zones) {
+            for (Domain::Polygon polygon : zone) {
+                for (Domain::Point& point : polygon.points) {
+                    point += zones.offset_on_bed;
+                }
+                polygons.push_back(std::move(polygon));
+            }
+        }
+    }
+    return Biz::Algorithms::ClipperUtils::
+        intersection_ex(Biz::Algorithms::ClipperUtils::union_(polygons), Domain::Polygons{plate});
+}
+
+Domain::ExPolygons sequential_gantry_zone_edges(
+    const SequentialPlacedZones& placed,
+    const Domain::Polygon& plate,
+    const float half_width
+)
+{
+    using namespace Biz::Algorithms::ClipperUtils;
+    // The plate relative to the instance.
+    Domain::Polygon clip = plate;
+    for (Domain::Point& point : clip.points) {
+        point -= placed.offset_on_bed;
+    }
+    Domain::ExPolygons edges;
+    for (const Domain::Polygons& zone : *placed.zones) {
+        Domain::ExPolygons edge = intersection_ex(
+            diff_ex(expand(zone, half_width), shrink(zone, half_width)),
+            Domain::Polygons{clip}
+        );
+        edges.insert(edges.end(), edge.begin(), edge.end());
+    }
+    return edges;
+}
+
+bool SequentialClearanceCache::Zones::empty() const
+{
+    return std::ranges::all_of(slices, [](const Domain::Polygons& zone) { return zone.empty(); });
+}
+
+const SequentialClearanceCache::Zones& SequentialClearanceCache::
+    gantry_zones(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape)
+{
+    Key key = make_key(instance, shape);
+    auto it = m_zone_entries.find(instance.id().id);
+    if (it != m_zone_entries.end() && it->second.key == key) {
+        return it->second.zones;
+    }
+
+    // Another instance of the same object placed in the same way has the same zones.
+    const auto same = std::ranges::find_if(
+        m_zone_entries,
+        [&](const auto& entry)
+        { return entry.first != instance.id().id && entry.second.key == key; }
+    );
+    Zones zones;
+    if (same != m_zone_entries.end()) {
+        zones = same->second.zones;
+    } else {
+        ++m_computations;
+        zones = Zones{sequential_gantry_zones(instance, shape), m_computations};
+    }
+    if (it == m_zone_entries.end()) {
+        it = m_zone_entries.emplace(instance.id().id, ZoneEntry{std::move(key), std::move(zones)})
+                 .first;
+    } else {
+        it->second = ZoneEntry{std::move(key), std::move(zones)};
+    }
+    return it->second.zones;
+}
+
 void SequentialClearanceCache::retain(const std::set<std::size_t>& instance_ids)
 {
-    std::
-        erase_if(m_entries, [&](const auto& entry) { return !instance_ids.contains(entry.first); });
+    const auto dropped = [&](const auto& entry) { return !instance_ids.contains(entry.first); };
+    std::erase_if(m_entries, dropped);
+    std::erase_if(m_zone_entries, dropped);
 }
 
 } // namespace Slic3r::App::Plater

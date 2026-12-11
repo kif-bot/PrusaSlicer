@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/ResultExport/ExportNameParser.hpp"
+#include "Slic3r/Biz/FDMResultCache.hpp"
 #include "Slic3r/Biz/Slicing/TestUtils.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Domain/ConfigContainer.hpp"
@@ -16,8 +17,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <variant>
 #include <vector>
@@ -25,6 +28,20 @@
 using namespace Slic3r;
 
 namespace {
+
+// The status updates of the slicing, so that a failed slicing shows its errors.
+struct StatusUpdateLog : public Biz::Slicing::IStatusListener
+{
+    void
+    on_status_changed(const Biz::Slicing::StatusUpdate status, const Domain::SlicingId) override
+    {
+        std::ostringstream line;
+        line << status;
+        lines.push_back(line.str());
+    }
+
+    std::vector<std::string> lines;
+};
 
 // A project interactor with the test preset bundle and a new project with a cube on its bed.
 struct ExportNameFixture
@@ -38,6 +55,12 @@ struct ExportNameFixture
         );
         project_interactor->preset_interactor().load_preset_bundle(
             Biz::Preset::IO::BundlePaths::make_test_runtime(Tests::get_datadir())
+        );
+        project_interactor->slicing_interactor().add_listener<Biz::Slicing::IStatusListener>(
+            &status_listener
+        );
+        project_interactor->slicing_interactor().add_listener<Biz::Slicing::IStatusListener>(
+            &status_update_log
         );
         project_id = project_interactor->new_project();
         project_interactor->scene_interactor().new_object_from_mesh(
@@ -78,6 +101,88 @@ struct ExportNameFixture
         physical_printers().select_uuid(stored_uuids.back());
     }
 
+    void set_end_gcode(const std::string& gcode)
+    {
+        Domain::ConfigContainer& cc{*workbench.project(project_id).config_containers().front()};
+        Domain::Preset::SelectedPreset& preset{cc.mutable_selected_preset()};
+        REQUIRE(std::holds_alternative<Domain::PrinterSettings>(preset.printer.values));
+        std::get<Domain::PrinterSettings>(preset.printer.values).items.opt("end_gcode").set(gcode);
+    }
+
+    // Passes the edited configuration to the process of the selected bed, as the CLI does.
+    void update_selected_bed_process()
+    {
+        // The test preset bundle evaluates its single-tool printer with every tool override
+        // enabled, which Print::apply() rejects (ToolOverridesInSingleToolPrint). This happens
+        // with or without a selected physical printer. Disable the overrides, the tool then
+        // uses the print values.
+        Domain::ConfigContainer& selected{
+            *workbench.project(project_id).config_containers().front()
+        };
+        for (auto& tool : selected.mutable_selected_preset().tools) {
+            Domain::ConfigOverrides& overrides{tool.config_box().overrides};
+            std::vector<std::string> keys;
+            for (const Domain::ConfigItem& item : overrides.overridden_items()) {
+                keys.push_back(item.name());
+            }
+            for (const std::string& key : keys) {
+                overrides.disable(key);
+            }
+        }
+
+        Domain::Project& project{workbench.project(project_id)};
+        const Domain::ConfigContainer& cc{project_interactor->selected_config_container()};
+        const Domain::BedInstance* bed_instance{project.find_bed_instance_by_id(
+            project_interactor->selected_bed_slicing_id().bed_instance_id
+        )};
+        REQUIRE(bed_instance != nullptr);
+        project_interactor->slicing_interactor().update_process(
+            project.model(),
+            project.metadata(),
+            project_interactor->slicing_preset_metadata(project_id, cc),
+            cc.build_print_config(),
+            *bed_instance
+        );
+    }
+
+    // Slices the selected bed and returns the line of its G-code which starts with @p prefix.
+    std::string slice_selected_bed(const std::string& prefix)
+    {
+        using namespace std::chrono_literals;
+        const Domain::SlicingId id{project_interactor->selected_bed_slicing_id()};
+        status_listener.status_events.clear();
+        project_interactor->slicing_interactor().slice_bed(id);
+        REQUIRE(
+            Test::wait_for_status(
+                dispatcher,
+                status_listener,
+                60s,
+                [](const Test::StatusEvents& events)
+                {
+                    return !events.empty()
+                        && (events.back().status_code == Biz::Slicing::StatusCode::Finished
+                            || events.back().status_code == Biz::Slicing::StatusCode::InvalidData);
+                }
+            )
+        );
+        for (const std::string& line : status_update_log.lines) {
+            UNSCOPED_INFO(line);
+        }
+        REQUIRE(
+            status_listener.status_events.back().status_code == Biz::Slicing::StatusCode::Finished
+        );
+        const std::optional<Biz::FDMResultRef> result{
+            project_interactor->fdm_result_cache().get_result(id)
+        };
+        REQUIRE(result.has_value());
+        const std::string gcode{result->get().const_gcode()->str()};
+        const size_t begin{gcode.find(prefix)};
+        if (begin == std::string::npos) {
+            return {};
+        }
+        return gcode.substr(begin, gcode.find('\n', begin) - begin);
+    }
+
     std::string export_name()
     {
         const std::optional<Biz::ExportNameParser::ExportNameData> data{
@@ -95,6 +200,8 @@ struct ExportNameFixture
     std::unique_ptr<Biz::ProjectInteractor> project_interactor;
     Domain::SelectionId project_id{};
     std::vector<std::string> stored_uuids;
+    Test::StatusListener status_listener;
+    StatusUpdateLog status_update_log;
     // Closes the dispatcher first.
     Tests::ScopedThreadDispatcher thread_dispatcher{dispatcher};
 };
@@ -115,4 +222,32 @@ TEST_CASE(
     // unsaved preset changes which selecting a printer may ask.
     fixture.set_output_filename_format("pp-{physical_printer_preset}-x.gcode");
     CHECK(fixture.export_name() == "pp-OfficeMK4printer-x.gcode");
+}
+
+TEST_CASE(
+    "The custom G-code gets the physical printer name of the output file name",
+    "[ResultExport][PhysicalPrinter][timeout]"
+)
+{
+    ExportNameFixture fixture;
+
+    fixture.select_stored_printer("Office MK4 printer");
+    REQUIRE(fixture.physical_printers().selected_physical_printer_data() != nullptr);
+    // Edited after the printer is selected, see the test above.
+    fixture.set_end_gcode("; PP <{physical_printer_preset}>");
+    fixture.set_output_filename_format("pp-{physical_printer_preset}-x.gcode");
+    fixture.update_selected_bed_process();
+    CHECK(fixture.slice_selected_bed("; PP ") == "; PP <Office MK4 printer>");
+    CHECK(fixture.export_name() == "pp-OfficeMK4printer-x.gcode");
+
+    // The selected printer is renamed and selected again: the presets stay, only the name of the
+    // printer changes, and the G-code is exported again with it.
+    Biz::PhysicalPrinter::PhysicalPrinterConfig printer{
+        *fixture.physical_printers().selected_physical_printer_data()
+    };
+    printer.name = "Home MK4 printer";
+    REQUIRE(fixture.physical_printers().save_physical_printer(printer) == printer.uuid);
+    fixture.physical_printers().select_default();
+    CHECK(fixture.slice_selected_bed("; PP ") == "; PP <Home MK4 printer>");
+    CHECK(fixture.export_name() == "pp-HomeMK4printer-x.gcode");
 }

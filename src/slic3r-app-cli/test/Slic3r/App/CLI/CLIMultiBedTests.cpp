@@ -3123,6 +3123,7 @@ TEST_CASE("CLI fills the preset name placeholders of the custom G-code", "[cli][
     slice_params.config_options.push_back(make_string_option(
         "end_gcode",
         "; PRESET NAMES <{printer_preset}>|<{print_preset}>|<{filament_preset[0]}>"
+        "|<{physical_printer_preset}>"
     ));
     // The output file name gets the printer preset name too, without the spaces. ASCII, so that
     // the test can read the comment.
@@ -3146,9 +3147,14 @@ TEST_CASE("CLI fills the preset name placeholders of the custom G-code", "[cli][
     CHECK_FALSE(printer_name.empty());
     std::erase_if(printer_name, [](const char c) { return c == ' '; });
     CHECK(printer_name + ".gcode" == file_names.front());
-    // The print and material preset names are the profile names of the command line.
+    // The print and material preset names are the profile names of the command line. The CLI
+    // selects no physical printer.
     CHECK(
         line.substr(printer_end)
-        == ">|<" + profile_set.print_profile_name + ">|<" + profile_set.material_profile_name + ">"
+        == ">|<"
+            + profile_set.print_profile_name
+            + ">|<"
+            + profile_set.material_profile_name
+            + ">|<>"
     );
 }

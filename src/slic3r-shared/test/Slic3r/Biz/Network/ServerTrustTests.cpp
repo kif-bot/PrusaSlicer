@@ -1,6 +1,7 @@
 #include "Slic3r/Biz/Network/HttpFactory.hpp"
 #include "Slic3r/App/AppConfig.hpp"
 #include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/ConnectLocalTrust.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Network/HttpCurl.hpp"
 #include "Slic3r/Biz/Network/IHttp.hpp"
@@ -10,7 +11,9 @@
 #include "Slic3r/Biz/Network/ServiceConfig.hpp"
 #include "Slic3r/Biz/Network/Tls.hpp"
 
+#include "Slic3r/Directories.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
 #include "Slic3r/TestUtils/ScopedThreadDispatcher.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -18,8 +21,10 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <thread>
@@ -330,6 +335,80 @@ TEST_CASE("A loaded certificate file is read once, when applied", "[connect-loca
     CHECK(trust->pem == CA_PEM);
     CHECK(trust->accepts_chain({SRV_PEM}, "localhost"));
 }
+
+#ifndef _WIN32
+TEST_CASE("A certificate file which cannot be stored is reported", "[connect-local]")
+{
+    namespace fs = boost::filesystem;
+    const fs::path folder =
+        fs::temp_directory_path() / fs::unique_path("connect-local-trust-%%%%-%%%%");
+    fs::create_directories(folder);
+
+    struct DataDirScope
+    {
+        fs::path folder;
+        std::string previous{Slic3r::data_dir()};
+
+        ~DataDirScope()
+        {
+            Slic3r::set_data_dir(previous);
+            boost::system::error_code ec;
+            fs::remove_all(folder, ec);
+        }
+    } data_dir_scope{folder};
+
+    Slic3r::set_data_dir(folder.string());
+
+    const auto write = [](const fs::path& path, const std::string& content)
+    {
+        boost::nowide::ofstream file(path.string(), std::ios::binary);
+        file << content;
+    };
+    const auto read = [](const fs::path& path)
+    {
+        boost::nowide::ifstream file(path.string(), std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    };
+    const auto entries = [&folder]()
+    {
+        std::vector<std::string> names;
+        for (const fs::directory_entry& entry : fs::directory_iterator(folder)) {
+            names.push_back(entry.path().filename().string());
+        }
+        std::sort(names.begin(), names.end());
+        return names;
+    };
+
+    const fs::path source = folder / "server.pem";
+    write(source, SELF_PEM);
+    // A candidate of an earlier check, which a failed write must not cut.
+    const fs::path candidate =
+        fs::path(Slic3r::App::AppConfig::connect_local_trust_pem_path() + ".candidate");
+    write(candidate, CA_PEM);
+    const std::vector<std::string> names{candidate.filename().string(), source.filename().string()};
+    REQUIRE(entries() == names);
+
+    const std::string server = "https://192.168.1.10:8443";
+    ServerTrust trust;
+    {
+        // Writing more than half of the certificate fails part way, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(SELF_PEM.size() / 2);
+        CHECK_FALSE(
+            Slic3r::App::ConnectLocalTrust::certificate_file_trust(server, source, trust).empty()
+        );
+    }
+    CHECK(trust == ServerTrust{});
+    CHECK(read(candidate) == CA_PEM);
+    // No temporary file is left behind.
+    CHECK(entries() == names);
+
+    CHECK(Slic3r::App::ConnectLocalTrust::certificate_file_trust(server, source, trust).empty());
+    CHECK(trust.kind == ServerTrustKind::Certificate);
+    CHECK(trust.pem == SELF_PEM);
+    CHECK(read(candidate) == SELF_PEM);
+    CHECK(entries() == names);
+}
+#endif
 
 TEST_CASE("A stored trust is dropped when another server is configured", "[connect-local]")
 {
