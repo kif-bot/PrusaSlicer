@@ -4,6 +4,7 @@
 
 #include <boost/filesystem/path.hpp>
 
+#include <functional>
 #include <string>
 
 namespace Tests {
@@ -28,6 +29,32 @@ public:
 
     /// The number of renames which failed so far.
     int failed_renames() const;
+};
+
+/**
+ * @brief Runs @p action once, just before the first rename() into the folder @p folder whose
+ * target file name contains @p name_part, for the lifetime of the object; then that rename goes
+ * on. Lets a test run another writer of a file between the read of the file and its move. The
+ * action runs on the thread of the rename, and renames made by the action itself go on as usual.
+ * An exception of the action is ignored, so a test checks with has_run() and its own state.
+ *
+ * Linux only, through the rename() of the test program, see ScopedRenameFailure.
+ */
+class ScopedBeforeRename final
+{
+public:
+    ScopedBeforeRename(
+        const boost::filesystem::path& folder,
+        std::string name_part,
+        std::function<void()> action
+    );
+    ~ScopedBeforeRename();
+
+    ScopedBeforeRename(const ScopedBeforeRename&)            = delete;
+    ScopedBeforeRename& operator=(const ScopedBeforeRename&) = delete;
+
+    /// Whether the action has run.
+    bool has_run() const;
 };
 
 } // namespace Tests
