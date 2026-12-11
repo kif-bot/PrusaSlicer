@@ -1115,6 +1115,30 @@ TEST_CASE_METHOD(
         }
     }
 
+    SECTION("An instance taller than coord_t is reported by name")
+    {
+        // A 1 mm square prism 2200 mm tall: its height does not fit coord_t.
+        Domain::Model model;
+        add_prism(model, "tall", square_mm(0.5), Vec2d{125., 110.}, 2200.);
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "tall");
+        }
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        try {
+            sequential_arrange_input(instances, geometry);
+            FAIL("The input of the arrange did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(std::size_t(error.object_id) == id_of(model, 0));
+        }
+    }
+
     SECTION("A footprint 1.6 m from its origin is not rotated out of coord_t")
     {
         // A 245 x 10 mm bar centred 1600 mm from its origin in X and Y (2263 mm away). It shares
@@ -1129,9 +1153,8 @@ TEST_CASE_METHOD(
         REQUIRE(result.status == SequentialArrangeStatus::Done);
         REQUIRE(result.placements.size() == 2);
         const Domain::Model placed = placed_model(model, {bar, square_mm(2.5)}, result);
-        if (result.bed_count == 1) {
-            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
-        }
+        REQUIRE(result.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
     }
 
     SECTION("An object far from its origin is rotated so that its position fits coord_t")
@@ -1154,18 +1177,22 @@ TEST_CASE_METHOD(
                 CHECK(std::abs(placement.position.x()) < 2147.);
             }
         }
-        if (rotations.bed_count == 1) {
-            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
-        }
+        REQUIRE(rotations.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
 
-        // Without rotations, it is arranged where its position fits, or reported by name.
+        // Without rotations, it is arranged at the left of the bed, where its position fits.
         const SequentialArrangeResult fixed = arrange(model, SequentialArrangeOptions{});
-        if (fixed.status == SequentialArrangeStatus::Done) {
-            placed_model(model, {box, square_mm(2.5)}, fixed);
-        } else {
-            CHECK(fixed.status == SequentialArrangeStatus::ObjectOutOfRange);
-            CHECK(fixed.out_of_range_instance_id == std::optional<std::size_t>{id_of(model, 0)});
+        REQUIRE(fixed.status == SequentialArrangeStatus::Done);
+        REQUIRE(fixed.placements.size() == 2);
+        REQUIRE(fixed.bed_count == 1);
+        const Domain::Model fixed_placed = placed_model(model, {box, square_mm(2.5)}, fixed);
+        for (const SequentialArrangePlacement& placement : fixed.placements) {
+            if (placement.instance_id == id_of(model, 0)) {
+                CHECK(std::abs(placement.rotation) < 1e-9);
+                CHECK(placement.position.x() < 2147.);
+            }
         }
+        CHECK_FALSE(check_sequential_conflict(fixed_placed, config.get_view()).has_value());
     }
 
     SECTION("The spacing grows an outline far from its origin within the range")
@@ -1181,9 +1208,8 @@ TEST_CASE_METHOD(
         REQUIRE(result.status == SequentialArrangeStatus::Done);
         REQUIRE(result.placements.size() == 2);
         const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, result);
-        if (result.bed_count == 1) {
-            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
-        }
+        REQUIRE(result.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
 
         Domain::Model edge;
         add_prism(edge, "edge box", box_at({2126.5, -10.}, {20., 20.}), Vec2d{125. - 2136.5, 110.});
