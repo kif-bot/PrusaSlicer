@@ -1,0 +1,18 @@
+{
+  "log": [
+    {
+      "answer": "OK",
+      "buttons": [
+        "OK"
+      ],
+      "class": "Slic3r::App::WX::MessageDialog",
+      "error": "No answer was prepared",
+      "expected": false,
+      "kind": "message",
+      "message": "The printer could not be saved: The file <data folder>/physical_printer/2950ee8a-b1bc-4c50-8357-d3df4d13bdc1.json cannot be written: Permission denied",
+      "name": null,
+      "title": "Error"
+    }
+  ],
+  "pending": []
+}

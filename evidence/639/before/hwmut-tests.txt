@@ -1,0 +1,23 @@
+Filters: "A stored physical printer file which cannot be loaded is kept and reported"
+Randomness seeded to: 2189802973
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A stored physical printer file which cannot be loaded is kept and reported
+  the file of the uuid fails the checks and cannot be moved aside
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2336
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/HwConfigMutationTests.cpp:2359: FAILED:
+  REQUIRE( storage.all_printers().contains(STORED_PRINTER_UUID) )
+with expansion:
+  false
+
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 176 | 175 passed | 1 failed
+

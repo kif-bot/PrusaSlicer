@@ -1,0 +1,70 @@
+Filters: [PhysicalPrinterStorage]
+Randomness seeded to: 3172641820
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A printer whose save fails keeps its previous file
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:210
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:228: FAILED:
+  CHECK( storage.all_printers().at(UUID).host == "previous.local" )
+with expansion:
+  "a-longer-name-of-the-host.local"
+  ==
+  "previous.local"
+
+-------------------------------------------------------------------------------
+A printer whose file cannot be written is reported and kept as stored
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:284
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:305: FAILED:
+  CHECK( storage.all_printers().at(UUID).host == "previous.local" )
+with expansion:
+  "saved.local" == "previous.local"
+
+-------------------------------------------------------------------------------
+A new printer which cannot be written to a read-only folder is reported and not
+stored
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:312
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:331: FAILED:
+  CHECK( storage.all_printers().empty() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A printer whose file cannot be deleted is reported and kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:335
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:353: FAILED:
+  CHECK( storage.all_printers().contains(UUID) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A differently named printer file is kept while the file of its uuid cannot be
+written
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:359
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PhysicalPrinter/PhysicalPrinterStorageTests.cpp:376: FAILED:
+  REQUIRE( fs::exists(copy) )
+with expansion:
+  false
+
+===============================================================================
+test cases:  12 |   7 passed | 5 failed
+assertions: 108 | 103 passed | 5 failed
+

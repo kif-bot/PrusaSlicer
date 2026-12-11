@@ -1,0 +1,100 @@
+Filters: "A physical printer which cannot be stored is reported and stays as stored"
+Randomness seeded to: 1412495356
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A physical printer which cannot be stored is reported and stays as stored
+  an edit of a printer whose file is read-only
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:600
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:608: FAILED:
+  CHECK_FALSE( stored )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:609: FAILED:
+  CHECK( listed_name() == "Local printer" )
+with expansion:
+  "Renamed printer" == "Local printer"
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:611: FAILED:
+  CHECK( physical_printers().selected_physical_printer_data()->name == "Local printer" )
+with expansion:
+  "Renamed printer" == "Local printer"
+
+-------------------------------------------------------------------------------
+A physical printer which cannot be stored is reported and stays as stored
+  a new printer in a read-only folder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:617
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:626: FAILED:
+  CHECK( physical_printers().observable_list().size() == count )
+with expansion:
+  2 == 1
+
+-------------------------------------------------------------------------------
+A physical printer which cannot be stored is reported and stays as stored
+  the removal of a printer in a read-only folder
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:628
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:633: FAILED:
+  CHECK( listed_name() == "Local printer" )
+with expansion:
+  "" == "Local printer"
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:634: FAILED:
+  CHECK( physical_printers().selected_uuid() == uuid )
+with expansion:
+  ""
+  ==
+  "7d6cc965-25e4-4903-8552-5078447a8165"
+
+Assertion failed at PhysicalPrinterInteractor.cpp:711: size_t Slic3r::Biz::PhysicalPrinter::PhysicalPrinterInteractor::index_of(const std::string&) const:
+    ASSERT_VAL(find_index(uuid));
+    Where:
+        find_index(uuid) => std::optional<long unsigned int>: nullopt
+
+Stack trace:
+# 1 Slic3r::Biz::PhysicalPrinter::PhysicalPrinterInteractor::index_of(std::string const&) const [clone .cold]
+      at slic3r-shared-tests:?
+# 2 Slic3r::Biz::PhysicalPrinter::PhysicalPrinterInteractor::remove_uuid(std::string const&)
+      at slic3r-shared-tests:?
+# 3 Catch::TestInvokerAsMethod<(anonymous namespace)::CATCH2_INTERNAL_TEST_27>::invoke() const [clone .lto_priv.0]
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 6 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 7 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 8 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 9 main
+      at slic3r-shared-tests:?
+
+-------------------------------------------------------------------------------
+A physical printer which cannot be stored is reported and stays as stored
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:561
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ProjectInteractorTests.cpp:634: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 10 passed | 7 failed
+
