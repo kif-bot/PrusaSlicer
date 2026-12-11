@@ -1404,20 +1404,67 @@ void PrintObject::process_external_surfaces()
         SPDLOG_DEBUG("Collecting surfaces covered with extrusions in parallel - end");
 	}
 
-	for (size_t region_id = 0; region_id < this->num_printing_regions(); ++region_id) {
+    // The solid fill surfaces of the layers below a top surface of a region that ensures the vertical shell
+    // thickness, before any of them is processed. LayerRegion::process_external_surfaces() checks whether a narrow
+    // top surface rests on them, while the layer below is processed in parallel.
+    std::vector<Polygons> solid_surfaces(m_layers.size());
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(1, std::max<size_t>(m_layers.size(), 1)),
+        [this, &solid_surfaces](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++layer_idx) {
+                m_print->throw_if_canceled();
+                const bool has_narrow_top_check = std::any_of(
+                    m_layers[layer_idx]->regions().begin(),
+                    m_layers[layer_idx]->regions().end(),
+                    [](const LayerRegion* layerm)
+                    {
+                        return layerm->fill_surfaces().has(stTop)
+                            && layerm->region().config().get<Domain::EnsureVerticalShellThickness>(
+                                   "ensure_vertical_shell_thickness"
+                               )
+                            != Domain::EnsureVerticalShellThickness::Disabled;
+                    }
+                );
+                if (has_narrow_top_check)
+                    for (const LayerRegion* layerm : m_layers[layer_idx - 1]->regions())
+                        for (const Surface& surface : layerm->fill_surfaces())
+                            if (surface.surface_type != stInternal)
+                                append(
+                                    solid_surfaces[layer_idx - 1],
+                                    Algorithms::ExPolygon::to_polygons(surface.expolygon)
+                                );
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+
+    for (size_t region_id = 0; region_id < this->num_printing_regions(); ++region_id) {
         SPDLOG_DEBUG("Processing external surfaces for region {} in parallel - start", region_id);
         tbb::parallel_for(
             tbb::blocked_range<size_t>(0, m_layers.size()),
-            [this, &surfaces_covered, region_id](const tbb::blocked_range<size_t>& range) {
+            [this, &surfaces_covered, &solid_surfaces, region_id](
+                const tbb::blocked_range<size_t>& range
+            )
+            {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
                 for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx) {
                     m_print->throw_if_canceled();
                     SPDLOG_TRACE("Processing external surface, layer {}", m_layers[layer_idx]->print_z);
-                    m_layers[layer_idx]->get_region(int(region_id))->process_external_surfaces(
-                        // lower layer
-                    	(layer_idx == 0) ? nullptr : m_layers[layer_idx - 1],
-                        // lower layer polygons with density > 0%
-                    	(layer_idx == 0 || surfaces_covered.empty() || surfaces_covered[layer_idx - 1].empty()) ? nullptr : &surfaces_covered[layer_idx - 1]);
+                    m_layers[layer_idx]
+                        ->get_region(int(region_id))
+                        ->process_external_surfaces(
+                            // lower layer
+                            (layer_idx == 0) ? nullptr : m_layers[layer_idx - 1],
+                            // lower layer polygons with density > 0%
+                            (layer_idx == 0
+                             || surfaces_covered.empty()
+                             || surfaces_covered[layer_idx - 1].empty()) ?
+                                nullptr :
+                                &surfaces_covered[layer_idx - 1],
+                            // lower layer solid fill surfaces, before any was processed
+                            (layer_idx == 0) ? nullptr : &solid_surfaces[layer_idx - 1]
+                        );
                 }
             }
         );
@@ -1796,7 +1843,8 @@ void PrintObject::discover_vertical_shells()
                         // Open to remove (filter out) regions narrower than a bit less than an infill extrusion line width.
                         // Such narrow regions are difficult to fill in with a gap fill algorithm (or Arachne), however they are most likely
                         // not needed for print stability / quality.
-                        const float narrow_ensure_vertical_wall_thickness_region_radius = 0.5f * 0.65f * min_perimeter_infill_spacing;
+                        const float narrow_ensure_vertical_wall_thickness_region_radius =
+                            layerm->narrow_vertical_shell_radius();
                         // Then close gaps narrower than 1.2 * line width, such gaps are difficult to fill in with sparse infill,
                         // thus they will be merged into the solid infill.
                         const float narrow_sparse_infill_region_radius                  = 0.5f * 1.2f * min_perimeter_infill_spacing;
