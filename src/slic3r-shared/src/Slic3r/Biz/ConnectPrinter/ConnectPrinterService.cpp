@@ -6,7 +6,6 @@
 #include "Slic3r/Log.hpp"
 
 #include <algorithm>
-#include <thread>
 #include <utility>
 
 namespace Slic3r::Biz::ConnectPrinter {
@@ -17,7 +16,7 @@ ConnectPrinterService::ConnectPrinterService(
 ) :
     m_dispatcher(dispatcher),
     m_user_account_interactor(user_account_interactor),
-    m_favorite_material_service(dispatcher, user_account_interactor)
+    m_favorite_material_service(user_account_interactor)
 {}
 
 ConnectPrinterService::~ConnectPrinterService() = default;
@@ -65,87 +64,58 @@ void ConnectPrinterService::fetch_printer_list(
     std::function<void(Network::IHttp::Progress, bool&)> progress_fn
 )
 {
-    std::thread(
-        [this,
-         generation   = m_session_generation,
-         url          = Network::ServiceConfig::instance().connect_printer_list_url(),
-         access_token = m_user_account_interactor.access_token(),
-         success_fn   = std::move(success_fn),
-         fail_fn      = std::move(fail_fn),
-         retry_fn     = std::move(retry_fn),
-         progress_fn  = std::move(progress_fn)]() mutable
+    const std::string access_token = m_user_account_interactor.access_token();
+    m_requests.start(
+        Network::IHttp::RequestMethod::Get,
+        Network::ServiceConfig::instance().connect_printer_list_url(),
+        [access_token](Network::IHttp& http)
         {
-            std::unique_ptr<Network::IHttp> http =
-                Network::IHttp::create(Network::IHttp::RequestMethod::Get, url, retry_fn);
-
             if (!access_token.empty()) {
-                http->header("Authorization", "Bearer " + access_token);
+                http.header("Authorization", "Bearer " + access_token);
             }
-
-            http->on_complete(
-                [this,
-                 generation,
-                 success_fn = std::move(success_fn)](std::string body, unsigned status)
+        },
+        [this,
+         generation = m_session_generation,
+         access_token,
+         success_fn = std::move(success_fn),
+         fail_fn    = std::move(fail_fn)](Network::HttpRequestJobs::Response response)
+        {
+            if (response.cancelled) {
+                return;
+            }
+            if (response.completed) {
+                SPDLOG_INFO(
+                    "Connect printer list: HTTP {}, {} bytes",
+                    response.http_status,
+                    response.body.size()
+                );
+                if (std::optional<std::vector<ConnectPrinter>> printers =
+                        parse_connect_printer_list(response.body);
+                    printers && generation == m_session_generation)
                 {
-                    SPDLOG_INFO("Connect printer list: HTTP {}, {} bytes", status, body.size());
-                    if (std::optional<std::vector<ConnectPrinter>> printers =
-                            parse_connect_printer_list(body))
-                    {
-                        m_dispatcher.dispatch_on_main_thread(
-                            [this, generation, printers = std::move(*printers)]() mutable
-                            {
-                                if (generation == m_session_generation) {
-                                    apply_printer_list(std::move(printers));
-                                }
-                            }
-                        );
-                    }
-                    if (success_fn) {
-                        success_fn(body);
-                    }
+                    apply_printer_list(std::move(*printers));
                 }
-            );
-
-            http->on_error(
-                [this,
-                 generation,
-                 access_token,
-                 fail_fn = std::move(fail_fn)](std::string body, std::string error, unsigned status)
-                {
-                    SPDLOG_ERROR(
-                        "Connect HTTP request failed. Status: {}, Error: {}",
-                        status,
-                        error
-                    );
-                    if (status == 401) {
-                        m_dispatcher.dispatch_on_main_thread(
-                            [this, generation, access_token]()
-                            {
-                                if (generation == m_session_generation) {
-                                    m_list_refused = true;
-                                    m_user_account_interactor.on_unauthorized(access_token);
-                                }
-                            }
-                        );
-                    }
-                    if (fail_fn) {
-                        fail_fn("Connect HTTP request failed: " + error);
-                    }
+                if (success_fn) {
+                    success_fn(response.body);
                 }
+                return;
+            }
+            SPDLOG_ERROR(
+                "Connect HTTP request failed. Status: {}, Error: {}",
+                response.http_status,
+                response.error
             );
-            http->on_progress(
-                [progress_fn =
-                     std::move(progress_fn)](Network::IHttp::Progress progress, bool& cancel)
-                {
-                    if (progress_fn) {
-                        progress_fn(progress, cancel);
-                    }
-                }
-            );
-
-            http->perform_sync(Network::HttpRetryOpt::default_retry());
-        }
-    ).detach();
+            if (response.http_status == 401 && generation == m_session_generation) {
+                m_list_refused = true;
+                m_user_account_interactor.on_unauthorized(access_token);
+            }
+            if (fail_fn) {
+                fail_fn("Connect HTTP request failed: " + response.error);
+            }
+        },
+        std::move(retry_fn),
+        std::move(progress_fn)
+    );
 }
 
 void ConnectPrinterService::on_user_account_id_success(bool is_refresh, const std::string& username)
