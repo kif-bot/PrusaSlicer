@@ -1,0 +1,50 @@
+Matching test cases:
+  A request stopped while the host name resolves ends at once
+      [HttpCurl][HttpStop]
+  A request stopped while it connects ends at once
+      [HttpCurl][HttpStop]
+  A request stopped in the TLS handshake ends at once
+      [HttpCurl][HttpStop]
+  A request stopped while it waits for the response ends at once
+      [HttpCurl][HttpStop]
+  A request stopped while it waits for the next retry ends at once
+      [HttpCurl][HttpStop]
+  A request stopped before it starts makes no attempt
+      [HttpCurl][HttpStop]
+  A request completes with the body, the status and the headers
+      [HttpCurl]
+  A response with an error status calls the error callback
+      [HttpCurl]
+  A request that exceeds its total timeout fails
+      [HttpCurl]
+  A refused connection is retried, then fails
+      [HttpCurl]
+  A request cancelled by its progress callback is reported as cancelled
+      [HttpCurl]
+  A request cancelled by its retry callback makes no attempt
+      [HttpCurl]
+  A request job delivers the response of the server
+      [HttpRequestJobs]
+  A request job reports a failure with its error and status
+      [HttpRequestJobs]
+  A request job reports a failure without an error message as a failure
+      [HttpRequestJobs]
+  A request job reports a request which its progress callback cancels as
+  cancelled
+      [HttpRequestJobs]
+  A request job reports an exception of the request as a failure
+      [HttpRequestJobs]
+  Destroying the request jobs stops the running request and drops its response
+      [HttpRequestJobs]
+  A request job reports a real request which its progress callback cancels as
+  cancelled
+      [HttpRequestJobs]
+  A request job is stopped at once by cancel_all_jobs() while its host name
+  resolves
+      [HttpRequestJobs][HttpStop]
+  A request job ends at once when its owner is destroyed while the host name
+  resolves
+      [HttpRequestJobs][HttpStop]
+  A download job is stopped at once while its host name resolves
+      [FileDownloader][HttpStop]
+22 matching test cases

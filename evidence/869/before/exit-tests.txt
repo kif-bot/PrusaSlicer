@@ -1,0 +1,21 @@
+Filters: [HttpStop]
+-------------------------------------------------------------------------------
+A request job is stopped at once by cancel_all_jobs() while its host name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:340: FAILED:
+  CHECK( seconds < 1.0 )
+  5.00308288100000009 < 1.0
+-------------------------------------------------------------------------------
+A request job ends at once when its owner is destroyed while the host name
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:381: FAILED:
+  CHECK( seconds < 1.0 )
+  5.0019130340000002 < 1.0
+-------------------------------------------------------------------------------
+A download job is stopped at once while its host name resolves
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp:176: FAILED:
+  CHECK( seconds < 1.0 )
+  5.01440208400000031 < 1.0
+test cases:  3 | 3 failed
+assertions: 12 | 9 passed | 3 failed
