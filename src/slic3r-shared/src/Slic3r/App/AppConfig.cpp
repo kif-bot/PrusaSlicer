@@ -885,6 +885,9 @@ bool may_be_written(const boost::filesystem::path& path)
  * several profiles, say) is never moved: the content of the file it points to is copied, and the
  * link stays, so that the next save repairs the shared file. A file which may not be written (a
  * read-only settings file) is not moved either: it stays where it is, unchanged, and is copied.
+ * @param move Moves the file. Only while the caller holds the lock of the settings, see
+ * lock_settings_for_startup(): otherwise another instance may have saved a good file at @p path
+ * since it was read, and the move would take that file away.
  * @return The file name of the copy, empty when it could not be made.
  */
 std::string keep_copy(const boost::filesystem::path& path, bool move)
@@ -921,6 +924,35 @@ std::string keep_copy(const boost::filesystem::path& path, bool move)
         return name;
     }
     return {};
+}
+
+/**
+ * @brief Locks the settings @p path as write() does, so that the startup reads them, and moves a
+ * file which could not be loaded aside, while no other instance saves them. Waits as long as a
+ * periodic save: another instance saves in milliseconds.
+ * @param failure Set to why there is no lock, for the log.
+ * @return The lock, nullopt when it could not be had.
+ */
+std::optional<Biz::Utils::FileLock>
+lock_settings_for_startup(const boost::filesystem::path& path, std::string& failure)
+{
+    boost::filesystem::path target;
+    if (const std::error_code error = Biz::Utils::resolve_link(path, target)) {
+        failure = "unable to follow the link: " + error.message();
+        return std::nullopt;
+    }
+    const boost::filesystem::path lock_file = lock_path(target);
+    Biz::Utils::FileLock::Step failed_step{};
+    tl::expected<Biz::Utils::FileLock, std::error_code> lock = Biz::Utils::FileLock::acquire(
+        lock_file,
+        Biz::Utils::lock_budget(Biz::Utils::SaveAttempt::Periodic),
+        &failed_step
+    );
+    if (!lock) {
+        failure = Biz::Utils::FileLock::describe_failure(lock_file, lock.error(), failed_step);
+        return std::nullopt;
+    }
+    return std::move(*lock);
 }
 
 } // namespace
@@ -1034,6 +1066,12 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
 
     const fs::path path{filename};
     const fs::path backup{backup_path(path)};
+    // Another instance may save the settings meanwhile. The files are read, and a file which
+    // could not be loaded is moved aside, under the lock of its saves: so the file which is moved
+    // is the one which was read, and not a good one which the other instance has just written.
+    // The lock is released as soon as the files are read and kept, before anything else runs.
+    std::string lock_failure;
+    std::optional<Biz::Utils::FileLock> lock = lock_settings_for_startup(path, lock_failure);
     boost::system::error_code error;
     const fs::file_status status = fs::status(path, error);
     const bool file_exists       = fs::exists(status);
@@ -1045,6 +1083,7 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
         SPDLOG_ERROR("The settings path {} is not a file, the settings are not saved.", filename);
         app_config->m_load_report.file_state      = FileState::Unreadable;
         app_config->m_load_report.saving_disabled = true;
+        lock.reset();
         AppConfig::handle_legacy_config(*app_config);
         return app_config;
     }
@@ -1102,8 +1141,16 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
         app_config->m_saved_content   = app_config->serialize();
         app_config->m_rewrite_pending = true;
         if (file_exists) {
-            // Moved aside, so that the settings written next cannot destroy it.
-            keep(path, true);
+            // Moved aside, so that the settings written next cannot destroy it. Without the lock,
+            // it is copied: it stays until this instance saves the settings over it.
+            if (!lock) {
+                SPDLOG_WARN(
+                    "The settings file {} is copied, not moved aside: {}",
+                    filename,
+                    lock_failure
+                );
+            }
+            keep(path, lock.has_value());
         }
         if (backup_exists
             && (app_config->m_load_report.file_state == FileState::Unreadable
@@ -1123,6 +1170,8 @@ std::unique_ptr<AppConfig> AppConfig::create_app_config(const std::string& filen
         // that only a change is written over the file it may save meanwhile.
         app_config->m_saved_content = app_config->serialize();
     }
+    // The files are read and kept: nothing after this runs under the lock.
+    lock.reset();
 
     AppConfig::handle_legacy_config(*app_config);
     if (!all_kept) {
