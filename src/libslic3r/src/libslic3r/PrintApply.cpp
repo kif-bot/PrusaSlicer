@@ -860,14 +860,19 @@ PlaceholderParser init_placeholder_parser(
 
 
     // set preset IDs to be compatible with legacy printers
-    parser.set("printer_settings_id", metadata.printer.name);
-    parser.set("print_settings_id", metadata.print.name);
-    {
-        std::vector<std::string> names;
-        for (const auto& mm : metadata.materials) {
-            names.push_back(mm.name);
-        }
-        parser.set("filament_settings_id", names);
+    // The *_preset names are their aliases, as in PrusaSlicer 2.x.
+    std::vector<std::string> material_names;
+    for (const auto& mm : metadata.materials) {
+        material_names.push_back(mm.name);
+    }
+    for (const char* key : {"printer_settings_id", "printer_preset"}) {
+        parser.set(key, metadata.printer.name);
+    }
+    for (const char* key : {"print_settings_id", "print_preset"}) {
+        parser.set(key, metadata.print.name);
+    }
+    for (const char* key : {"filament_settings_id", "filament_preset"}) {
+        parser.set(key, material_names);
     }
 
     if (wipe_tower) {
@@ -877,6 +882,24 @@ PlaceholderParser init_placeholder_parser(
     }
 
     return parser;
+}
+
+/**
+ * @brief Whether the preset names set by init_placeholder_parser() differ. They do not come from
+ * the print config, so a change of the config does not tell that they changed.
+ */
+bool preset_names_differ(const PlaceholderParser& current, const PlaceholderParser& next)
+{
+    for (const char* key : {"printer_preset", "print_preset", "filament_preset"}) {
+        const Biz::Parser::IO::Value* current_value{current.config().option(key)};
+        const Biz::Parser::IO::Value* next_value{next.config().option(key)};
+        if ((current_value == nullptr) != (next_value == nullptr)
+            || (current_value != nullptr && !(*current_value == *next_value)))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool get_solid_or_modifier_differ(
@@ -1830,12 +1853,19 @@ Biz::Slicing::UpdateResult Print::apply(
     m_metadata_serializer = serializer;
     m_config = new_print_config;
 
-    m_placeholder_parser = init_placeholder_parser(
+    PlaceholderParser placeholder_parser{init_placeholder_parser(
         Biz::Parser::IO::get_parser_config(new_print_config),
         wipe_tower,
         metadata,
         bed_name
-    );
+    )};
+    // The custom G-code may use the preset names.
+    const InvalidatedSteps preset_names_invalidated_steps{
+        !m_placeholder_parser || preset_names_differ(*m_placeholder_parser, placeholder_parser) ?
+            FDMPrintSteps{psGCodeExport} :
+            FDMPrintSteps{}
+    };
+    m_placeholder_parser = std::move(placeholder_parser);
 
     InvalidatedSteps wipe_tower_invalidated_steps;
     if (can_have_wipe_tower()) {
@@ -1907,6 +1937,7 @@ Biz::Slicing::UpdateResult Print::apply(
          wipe_tower_invalidated_steps,
          custom_gcode_invalidated_steps,
          post_process_invalidated_steps,
+         preset_names_invalidated_steps,
          model_sync_result->invalidated_steps,
          changed_objects_invalidated_steps,
          deleted_objects_invalidated_steps,

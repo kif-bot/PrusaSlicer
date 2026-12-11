@@ -3109,3 +3109,46 @@ TEST_CASE(
     CHECK(box.min.z() == Catch::Approx(0.).margin(1e-3));
     CHECK(box.max.z() == Catch::Approx(40.).margin(1e-3));
 }
+
+TEST_CASE("CLI fills the preset name placeholders of the custom G-code", "[cli][timeout]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    const TestProfileSet& profile_set = resolved_profile_sets().front();
+    App::InitParams slice_params      = make_params(profile_set);
+    slice_params.input.input_files    = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode  = true;
+    slice_params.config_options.push_back(make_string_option(
+        "end_gcode",
+        "; PRESET NAMES <{printer_preset}>|<{print_preset}>|<{filament_preset[0]}>"
+    ));
+    // The output file name gets the printer preset name too, without the spaces. ASCII, so that
+    // the test can read the comment.
+    slice_params.config_options.push_back(make_output_filename_format("{printer_preset}.gcode"));
+    slice_params.misc.output = output_dir.string();
+
+    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    const std::vector<std::string> file_names = list_file_names(output_dir);
+    REQUIRE(file_names.size() == 1);
+    const std::string gcode = read_file(output_dir / file_names.front());
+    const size_t line_begin = gcode.find("; PRESET NAMES <");
+    REQUIRE(line_begin != std::string::npos);
+    const std::string line = gcode.substr(line_begin, gcode.find('\n', line_begin) - line_begin);
+    INFO(line);
+
+    // The printer preset name is not the printer profile name of the command line (that one
+    // names the printer model and the nozzle), it is the one the output file name gets.
+    const size_t printer_end = line.find(">|<");
+    REQUIRE(printer_end != std::string::npos);
+    std::string printer_name = line.substr(16, printer_end - 16);
+    CHECK_FALSE(printer_name.empty());
+    std::erase_if(printer_name, [](const char c) { return c == ' '; });
+    CHECK(printer_name + ".gcode" == file_names.front());
+    // The print and material preset names are the profile names of the command line.
+    CHECK(
+        line.substr(printer_end)
+        == ">|<" + profile_set.print_profile_name + ">|<" + profile_set.material_profile_name + ">"
+    );
+}
