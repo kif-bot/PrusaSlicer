@@ -66,9 +66,25 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
         ),
         .radius = items.opt("extruder_clearance_radius").get<double>(),
     };
-    if (!shape.nozzle_polygons.empty()) {
-        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
-        shape.plate                                = geometry.plate;
+    const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    shape.plate                                = geometry.plate;
+    if (shape.nozzle_polygons.empty()) {
+        // The generic model of the check: its gantry box over the whole bed at the clearance
+        // height. Its lower slices, the nozzle and the box of the clearance radius at 1 mm, are
+        // left to the outline of the clearance radius.
+        const Domain::coord_t height =
+            sequential_generic_gantry_height(items.opt("extruder_clearance_height").get<double>());
+        const auto slice = geometry.extruder_slices.find(height);
+        if (slice != geometry.extruder_slices.end()) {
+            shape.higher_slices.push_back(
+                SequentialGantrySlice{
+                    .height   = height,
+                    .box      = !geometry.convex_heights.contains(height),
+                    .polygons = slice->second,
+                }
+            );
+        }
+    } else {
         // The slices of the check above its nozzle level, the lowest convex height. A height with
         // a convex slice is convex for the check, also when it has a box slice too.
         const auto nozzle_height = geometry.convex_heights.begin();

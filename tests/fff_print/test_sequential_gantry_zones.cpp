@@ -378,9 +378,43 @@ TEST_CASE_METHOD(
         }
     }
 
-    SECTION("A printer without a gantry model has none")
+    SECTION("A printer without a gantry model has the generic box at the clearance height")
     {
-        CHECK(sequential_clearance_shape(printer("UNKNOWN", {250., 220.})).higher_slices.empty());
+        // The generic model of the check: the nozzle at 0, a box of the clearance radius at 1 mm
+        // and a box over the whole bed at extruder_clearance_height (20 mm), its depth twice the
+        // clearance radius (10 mm). Only the last one is drawn as a higher slice.
+        const TestConfig config              = printer("UNKNOWN", {250., 220.});
+        const SequentialClearanceShape shape = sequential_clearance_shape(config);
+        CHECK(shape.nozzle_polygons.empty());
+        CHECK(shape.radius == Approx(10.));
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config.get_view());
+        CHECK(shape.plate == geometry.plate);
+        REQUIRE(shape.higher_slices.size() == 1);
+        const SequentialGantrySlice& slice = shape.higher_slices.front();
+        CHECK(slice.height == scaled(20.));
+        CHECK(slice.box);
+        CHECK(slice.polygons == geometry.extruder_slices.at(scaled(20.)));
+        CHECK(
+            slice.polygons
+            == std::vector<Domain::Polygon>{Domain::Polygon{
+                scaled(Vec2d{-250., -10.}),
+                scaled(Vec2d{250., -10.}),
+                scaled(Vec2d{250., 10.}),
+                scaled(Vec2d{-250., 10.})
+            }}
+        );
+    }
+
+    SECTION("The generic box follows extruder_clearance_height, also at the box of 1 mm")
+    {
+        TestConfig config = printer("UNKNOWN", {250., 220.});
+        config.printer.items.opt("extruder_clearance_height").set(1.);
+        const SequentialClearanceShape shape = sequential_clearance_shape(config);
+        REQUIRE(shape.higher_slices.size() == 1);
+        // Both boxes of the check at that height, as the check sweeps them.
+        CHECK(shape.higher_slices.front().height == scaled(1.));
+        CHECK(shape.higher_slices.front().box);
+        CHECK(shape.higher_slices.front().polygons.size() == 2);
     }
 
     SECTION("The reversed shape keeps them")
@@ -573,6 +607,108 @@ TEST_CASE_METHOD(
 {
     // Lower than every slice, then above each slice in turn (5, 7, 11, 12 and 32 mm).
     check_zones_against_check("MK4S", {250., 210.}, {3., 6., 9., 11.5, 20., 40.});
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential gantry zone of a printer without a gantry model agrees with the collision check",
+    "[SequentialPrint]"
+)
+{
+    // A custom printer has no gantry model: the check uses the generic model with the box over
+    // the whole bed at extruder_clearance_height (20 mm), 20 mm deep (twice the clearance radius
+    // of 10 mm).
+    const Vec2d bed_size{250., 210.};
+    const TestConfig config              = printer("", bed_size);
+    const SequentialClearanceShape shape = sequential_clearance_shape(config);
+    REQUIRE(shape.nozzle_polygons.empty());
+    REQUIRE(shape.higher_slices.size() == 1);
+    CHECK(shape.higher_slices.front().height == scaled(20.));
+    // The tall object near the middle of the bed, its footprint 40 x 35 mm.
+    const Vec2d tall_position{105., 85.};
+
+    const auto conflict = [&](const double tall_height, const Vec2d& probe, const bool tall_first)
+    {
+        Domain::Model model;
+        if (tall_first) {
+            add_prism(model, "tall", tall_footprint, tall_position, tall_height);
+        }
+        add_prism(model, "probe", probe_footprint, tall_position + probe, probe_height);
+        if (!tall_first) {
+            add_prism(model, "tall", tall_footprint, tall_position, tall_height);
+        }
+        return check_sequential_conflict(model, config.get_view()).has_value();
+    };
+
+    // Probes 40 mm left and right of the object, away from its zones at the lower heights (the
+    // outline of the clearance radius, the nozzle and the box of 1 mm), in the band of the box and
+    // below and above it.
+    const Vec2d left_in{-40., 17.5};
+    const Vec2d right_in{80., 17.5};
+    const Vec2d above_out{-40., 60.};
+    const Vec2d below_out{80., -30.};
+
+    for (const double height : {30., 20.}) {
+        // At 20 mm, the top of the object lies exactly at the height of the box.
+        INFO("tall object of " << height << " mm");
+        const TallZones zones = tall_zones(shape, height);
+        REQUIRE(zones.slices.size() == 1);
+        const Domain::Polygons& zone = zones.slices.front();
+        REQUIRE_FALSE(zone.empty());
+        // The bounding box of the footprint (0..40 x 0..35 mm) swept by the box (+-250 x +-10 mm),
+        // a little larger from the decimation of the check.
+        const Domain::BoundingBox2d box = extents_mm(zone);
+        CHECK(box.min.x() == Approx(-250.).margin(0.5));
+        CHECK(box.max.x() == Approx(290.).margin(0.5));
+        CHECK(box.min.y() == Approx(-10.).margin(0.5));
+        CHECK(box.max.y() == Approx(45.).margin(0.5));
+
+        for (const Vec2d& probe : {left_in, right_in}) {
+            INFO("probe at " << probe.x() << ", " << probe.y());
+            CHECK(overlaps(polygon_mm(probe_footprint, probe), zone));
+            CHECK_FALSE(overlaps(polygon_mm(probe_footprint, probe), zones.outline));
+            CHECK(conflict(height, probe, true));
+            // Printed after the probe, the tall object does not trap it.
+            CHECK_FALSE(conflict(height, probe, false));
+        }
+        for (const Vec2d& probe : {above_out, below_out}) {
+            INFO("probe at " << probe.x() << ", " << probe.y());
+            CHECK_FALSE(overlaps(polygon_mm(probe_footprint, probe), zone));
+            CHECK_FALSE(conflict(height, probe, true));
+        }
+
+        // Probes along a line across the band: a probe whose clear distance from the boundary of
+        // the zone is more than the margin conflicts exactly when it overlaps the zone.
+        constexpr double margin = 0.3;
+        std::set<bool> seen;
+        for (int step = 0;; ++step) {
+            const Vec2d relative{-40., -80. + 0.25 * step};
+            if (tall_position.y() + relative.y() > bed_size.y() - 3.) {
+                break;
+            }
+            const bool inside  = overlaps(polygon_mm(square_mm(2.5 - margin), relative), zone);
+            const bool outside = !overlaps(polygon_mm(square_mm(2.5 + margin), relative), zone);
+            // The check is run within 3 mm of a boundary and every 10 mm elsewhere.
+            const bool near_boundary = overlaps(polygon_mm(square_mm(5.5), relative), zone)
+                != overlaps(polygon_mm(square_mm(0.5), relative), zone);
+            if ((!inside && !outside) || (!near_boundary && step % 40 != 0)) {
+                continue;
+            }
+            INFO("probe at " << relative.x() << ", " << relative.y());
+            CHECK(conflict(height, relative, true) == inside);
+            seen.insert(inside);
+        }
+        CHECK(seen.size() == 2);
+    }
+
+    SECTION("An object lower than the clearance height has no zone and traps nothing")
+    {
+        const TallZones zones = tall_zones(shape, 15.);
+        REQUIRE(zones.slices.size() == 1);
+        CHECK(zones.slices.front().empty());
+        CHECK_FALSE(conflict(15., left_in, true));
+        CHECK_FALSE(conflict(15., right_in, true));
+    }
 }
 
 TEST_CASE_METHOD(

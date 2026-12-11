@@ -45,6 +45,13 @@ std::vector<Domain::Polygon> sequential_gantry_nozzle_polygons(
 );
 
 /**
+ * @brief The height of the gantry box that sequential_printer_geometry() puts over the whole bed
+ * for a printer without a gantry model, from its `extruder_clearance_height` in millimetres,
+ * scaled as the solver uses it.
+ */
+Domain::coord_t sequential_generic_gantry_height(double clearance_height);
+
+/**
  * @brief The outline of the sequential check from the points of an object above an extruder slice
  * height: their convex hull.
  *
