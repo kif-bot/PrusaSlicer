@@ -4,9 +4,23 @@
 #include "libslic3r/Point.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <libslic3r/GCode/SeamGeometry.hpp>
 #include <libslic3r/Geometry.hpp>
+#include <libslic3r/Print.hpp>
+#include <Slic3r/Biz/Algorithms/ModelObject.hpp>
+#include <Slic3r/Biz/Algorithms/TriangleMesh.hpp>
+#include <Slic3r/Biz/Algorithms/TriangleSelector.hpp>
+#include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
+#include <Slic3r/Domain/ConfigBoxesFDM.hpp>
+#include <algorithm>
+#include <cmath>
 #include <fstream>
+#include <limits>
+#include <numbers>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include "test_data.hpp"
 
@@ -249,4 +263,122 @@ TEST_CASE("Offset along perimeter forward respects stop condition", "[Seams][Sea
     CHECK((scaled(point) - scaled(Vec2d{1.0, 0.0})).norm() < scaled(EPSILON));
     CHECK(previous_index == 1);
     CHECK(next_index == 1);
+}
+
+namespace {
+
+// Start points of the external perimeter loops in the G-code, as angles in degrees around the
+// centre of the bounding box of all external perimeters.
+std::vector<double> external_perimeter_start_angles(const std::string& gcode)
+{
+    using Biz::GCodeReader::GCodeReader;
+    std::vector<Vec2d> starts;
+    Vec2d bb_min{Vec2d::Constant(std::numeric_limits<double>::max())};
+    Vec2d bb_max{Vec2d::Constant(std::numeric_limits<double>::lowest())};
+    std::string role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment{line.comment()}; comment.starts_with("TYPE:")) {
+                role = std::string{comment.substr(5)};
+                return;
+            }
+            const bool extruding{line.extruding(self) && line.dist_XY(self) > 0};
+            if (extruding && role == "External perimeter") {
+                const Vec2d to{line.new_X(self), line.new_Y(self)};
+                bb_min = bb_min.cwiseMin(to);
+                bb_max = bb_max.cwiseMax(to);
+                if (!in_loop) {
+                    starts.emplace_back(self.x(), self.y());
+                }
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || extruding) {
+                in_loop = false;
+            }
+        }
+    );
+    const Vec2d centre{(bb_min + bb_max) / 2.0};
+    std::vector<double> result;
+    for (const Vec2d& start : starts) {
+        result.push_back(
+            std::atan2(start.y() - centre.y(), start.x() - centre.x()) * 180.0 / std::numbers::pi
+        );
+    }
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeters][Integration]")
+{
+    // A cylinder with a seam enforcer painted on the side facets that face +X.
+    constexpr double radius{10.0};
+    constexpr int facets{64};
+    const Domain::TriangleMesh mesh{Biz::Algorithms::TriangleMesh::its_make_cylinder(
+        radius,
+        10.0,
+        2.0 * std::numbers::pi / facets
+    )};
+
+    const double elephant_foot_compensation{GENERATE(0.0, 0.2)};
+    const double xy_size_compensation{GENERATE(0.0, 0.15, -0.1)};
+    INFO("elefant_foot_compensation " << elephant_foot_compensation);
+    INFO("xy_size_compensation " << xy_size_compensation);
+
+    Test::TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(1);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("seam_position").set(Domain::SeamPosition::spAligned);
+    config.print.items.opt("elefant_foot_compensation").set(elephant_foot_compensation);
+    config.print.items.opt("xy_size_compensation").set(xy_size_compensation);
+
+    Print print;
+    Domain::Model model;
+    Domain::ModelObject* object{model.add_object()};
+    object->name += "object.stl";
+    Domain::ModelVolume& volume{*Biz::Algorithms::ModelObject::add_volume(object, mesh)};
+    const indexed_triangle_set& its{volume.mesh().its};
+    Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+    int painted{0};
+    for (std::size_t facet{0}; facet < its.indices.size(); ++facet) {
+        const Vec3f& a{its.vertices[its.indices[facet][0]]};
+        const Vec3f& b{its.vertices[its.indices[facet][1]]};
+        const Vec3f& c{its.vertices[its.indices[facet][2]]};
+        const Vec3f normal{(b - a).cross(c - a).normalized()};
+        if (std::abs(normal.z()) < 0.1f
+            && std::abs(std::atan2(normal.y(), normal.x())) < 7.0 * std::numbers::pi / 180.0)
+        {
+            selector.set_facet(int(facet), Domain::TriangleSelector::TriangleStateType::ENFORCER);
+            ++painted;
+        }
+    }
+    REQUIRE(painted > 0);
+    volume.seam_facets.set_data(selector.serialize());
+    object->add_instance();
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+
+    const std::vector<double> angles{external_perimeter_start_angles(Test::gcode(print))};
+    REQUIRE(angles.size() == 50);
+    int off_paint{0};
+    double worst{0.0};
+    for (const double angle : angles) {
+        worst = std::max(worst, std::abs(angle));
+        off_paint += std::abs(angle) > 10.0;
+    }
+    INFO(
+        off_paint
+        << " of "
+        << angles.size()
+        << " seams are off the painted strip, worst angle "
+        << worst
+    );
+    CHECK(off_paint == 0);
 }
