@@ -1,0 +1,28 @@
+Filters: [Multi]
+Randomness seeded to: 3904600851
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Walls of a part starting inside another region get a bridge and a solid layer
+under them
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1019
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1059: FAILED:
+  CHECK( covered_area(solid_layer, under_walls, {stInternalSolid}) > 0.9 * under_walls_area )
+with expansion:
+  0.0 > 115200000000000.0
+
+tests/fff_print/test_multi.cpp:1060: FAILED:
+  CHECK( covered_area(bridge_layer, under_walls, {stInternalBridge}) > 0.75 * under_walls_area )
+with expansion:
+  0.0 > 96000000000000.0
+
+===============================================================================
+test cases:   28 |   27 passed | 1 failed
+assertions: 2973 | 2971 passed | 2 failed
+

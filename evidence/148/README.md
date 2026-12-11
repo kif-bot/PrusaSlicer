@@ -143,6 +143,7 @@ My suggestion is (2). It is medium effort (about 2–3 days including tests and 
 **A cheaper surface-level variant:** after `detect_surfaces_type`, assert that the region-1 layer at z 3.0 has `stTop` or `stInternalSolid` under the region-2 footprint.
 
 
+
 ## Fix: one bridge layer plus one solid layer under walls between perimeter extruders
 
 **Commits** (on master a2288ed27b):
@@ -163,27 +164,33 @@ My suggestion is (2). It is medium effort (about 2–3 days including tests and 
 
 All files of this section are under `fix/`:
 - `transcripts/`: the outputs quoted below;
-- `scripts/`: `run148.sh` (the job), `recompute148.py` (the table below), `post148.sh` (walls over air, with the triage scripts in `scripts/`), `gen_mmu.py` (synthetic models);
+- `scripts/`: `run148.sh` (the job of the first round), `run148r1.sh` (the job of the review round: tests on the fix and on master, full ctest), `recompute148.py` (the table below), `post148.sh` (walls over air, with the triage scripts in `scripts/`), `gen_mmu.py` (synthetic models);
 - `models/`: the three synthetic multi-material projects;
 - `images/`: the two pictures below.
 
 ### Tests (Release build, `tests/fff_print/fff_print_tests`)
 
-"Master" is the fix head with only `PrintObject.cpp` taken from master a2288ed27b. The test file is the fix's.
+"Master" is the fix head with only `PrintObject.cpp` taken from master bed1d7bd2c. The test file is the fix's.
 
 | test | master | fix |
 |---|---|---|
 | Walls of a part starting inside another region get a bridge and a solid layer under them (reproducer) | **fails**: 0 % solid under the walls at L-1, 0 % bridge at L-2 | **passes**: 99.9 % solid at L-1, 100 % bridge at L-2, nothing at L-3, under the middle of the part or away from it |
 | A part with the perimeter extruder of the box gets no interface | passes | passes |
+| A part with its own perimeter extruder from the bed to the top gets no interface | passes | passes |
+| With interface shells the walls between regions get no extra interface | passes | passes |
 | A part resting on the top of the box gets no interface | passes | passes |
-| A single material object has no walls between regions | passes | passes |
+| A single material object gets no interface (no walls without modifiers; nothing solid under the walls of a part with another perimeter count) | passes | passes |
 | A modifier with another perimeter count gets no interface | passes | passes |
 
-Fix head:
-- Tags [Shells], [Fill], [Perimeters], [PrintObject] and [Multi] all pass.
-- The full `ctest --test-dir build` reports **100 % tests passed, 0 tests failed out of 22**.
+The guards pass with and without the interface: they show what it leaves alone.
 
-Transcripts: `transcripts/reproducer-{master,fix}.txt`, `guards-{master,fix}.txt`, `tags-fix.txt`, `ctest-fix.txt`.
+Fix head:
+- [Multi] passes (28 test cases, 2973 assertions) and [Shells] passes (17 test cases). With master's `PrintObject.cpp`, [Multi] has exactly one failing test case, the reproducer (2 failed assertions).
+- The full `ctest --test-dir build -j4` reports **100 % tests passed, 0 tests failed out of 22**.
+
+Transcripts: `transcripts/multi-{master,fix}.txt`, `tags-fix.txt`, `ctest-fix.txt`; `reproducer-{master,fix}.txt` are the reproducer alone with its measured areas (`-s`), from the first round against master a2288ed27b (the test and the step are unchanged since).
+
+The slices and the walls-over-air measurements below are from the first round (fix on master a2288ed27b). This round changed only tests and a comment in the step, so they still hold.
 
 ### Slices: master against the fix, filament and time
 
@@ -249,8 +256,11 @@ Tools are G-code tools: T1 is extruder 2, T2 is extruder 3, T4 is extruder 5.
 | | T1 external perimeter / perimeter | 47 % / 49 % | 0 % / 0 % |
 | mmu-funnel, z 4.2 (funnel start) | T2 external perimeter / perimeter | 100 % / 100 %, 13.1 mm | **4 % / 6 %**, 0.37 mm |
 | mmu-funnel, z 5.0–8.2 (slope) | T2 walls | 0 % | 0 % |
+| mmu-funnel, z 4.2–7.0 (slope) | T1 external perimeter (box around the funnel) | 9 % / 13 % / 20 % / 19 % | **0 % / 0 % / 0 % / 2 %** |
+| | T1 perimeter | 11 % / 16 % / 22 % / 30 % | **0 % / 1 % / 1 % / 1 %** |
+| mmu-funnel, z 8.2 (slope ends) | T1 external perimeter / perimeter | 0 % / 31 % | 0 % / 31 % (unchanged, no wall starts there) |
 
-On the slope of `mmu-funnel`, the walls of the funnel already rest on the walls below on master. The fix adds the interface there under the walls of the box, which move out by 0.65 mm a layer. That is most of the +1.84 % of this model.
+On the slope of `mmu-funnel`, the walls of the funnel already rest on the walls below on master. The walls of the box around it do not: they move out by 0.65 mm a layer, over the sparse infill of the box, and 11–30 % of the inner perimeter is over air on master. The fix puts the interface under them (0–2 % over air). That is most of the +1.84 % of this model. At z 8.2, where the funnel stops widening, nothing changes.
 
 Full output: `transcripts/walls-over-air.txt`.
 

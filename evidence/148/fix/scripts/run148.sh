@@ -16,7 +16,9 @@ LAUNCHER=$B/src/slic3r-app-launcher/slic3r-app-launcher
 REPRO="Walls of a part starting inside another region get a bridge and a solid layer under them"
 GUARDS=("A part with the perimeter extruder of the box gets no interface"
         "A part resting on the top of the box gets no interface"
-        "A single material object has no walls between regions"
+        "A part with its own perimeter extruder from the bed to the top gets no interface"
+        "With interface shells the walls between regions get no extra interface"
+        "A single material object gets no interface"
         "A modifier with another perimeter count gets no interface")
 mkdir -p "$LOG" "$OUT" "$T/fix-src"
 S() { echo "$*" | tee -a "$LOG/summary.txt"; }
@@ -73,7 +75,7 @@ CASES=(
   "i148 $M/i148.3mf"                                      # the reported situation: expected to change
   "i148-interface-shells $M/i148.3mf --interface-shells"  # guard: step skipped, identical
   "mmu-funnel $M/mmu-funnel.3mf"                          # synthetic MMU, shallow sloped boundary: changes
-  "mmu-sphere $M/mmu-sphere.3mf"                          # synthetic MMU, sphere inside a box: changes
+  "mmu-sphere $M/mmu-sphere.3mf"                          # synthetic MMU, sphere inside a box: identical to master
   "mmu-columns $M/mmu-columns.3mf"                        # synthetic MMU, vertical boundaries only: identical
   "i135 $M/i135.3mf" "i147 $M/i147.3mf" "i149 $M/i149.3mf" # single material corpus: identical
   "seam_test_object $D/seam_test_object.3mf" "frog_legs $D/frog_legs.obj" "extruder_idler $D/extruder_idler.obj"

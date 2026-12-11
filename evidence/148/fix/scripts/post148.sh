@@ -19,8 +19,8 @@ for l in gp.parse(sys.argv[2]):
 print('bed 1 totals (mm):', {k: round(v) for k, v in sorted(d.items())})
 PY
 done
-# Synthetic MMU models: share of the extruder-3/-4 walls over air at every layer where they change.
+# Synthetic MMU models: share of the walls over air (T2 the part, T1 the box around it) at every layer where they change.
 for c in mmu-funnel mmu-sphere; do for b in master fix; do
   g=$T/out/$b/$c/out.gcode; [ -s "$g" ] || continue; echo "=== $c $b"
-  for z in 4.2 5.0 6.0 7.0 8.2; do $PY "$SC/support148.py" "$SC" "$g" $z 2; done
+  for t in 1 2; do for z in 4.2 5.0 6.0 7.0 8.2; do $PY "$SC/support148.py" "$SC" "$g" $z $t; done; done
 done; done
