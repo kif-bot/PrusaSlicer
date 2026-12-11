@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/Utils/FileLock.hpp"
 #include "Slic3r/TestUtils/BeforeReplaceScope.hpp"
 #include "Slic3r/TestUtils/LockAttemptScope.hpp"
+#include "Slic3r/TestUtils/ScopedRenameFailure.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -19,6 +20,7 @@
 namespace fs = boost::filesystem;
 using Slic3r::App::AppConfig;
 using Slic3r::App::AppServices;
+using FileState = Slic3r::App::AppConfigLoadReport::FileState;
 
 namespace {
 
@@ -55,6 +57,29 @@ std::string read_file(const fs::path& path)
 {
     boost::nowide::ifstream file(path.string(), std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+void write_file(const fs::path& path, const std::string& content)
+{
+    boost::nowide::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
+    file << content;
+}
+
+/** @brief A settings file which was cut short. */
+const std::string damaged_settings = "{\"app_config_settings\": {";
+
+/**
+ * @brief Saves settings with "show_splash_screen" off to @p file and its backup, then damages the
+ * file. The backup stays good.
+ */
+void save_then_damage(const fs::path& file)
+{
+    {
+        const std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config(file.string());
+        app_config->set<bool>("show_splash_screen", false);
+        REQUIRE(app_config->save());
+    }
+    write_file(file, damaged_settings);
 }
 
 using LockResult = tl::expected<Slic3r::Biz::Utils::FileLock, std::error_code>;
@@ -334,4 +359,153 @@ TEST_CASE(
     CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds{1});
     CHECK(attempts == first_attempts);
     CHECK(read_file(file) == saved);
+}
+
+#ifdef __linux__
+TEST_CASE(
+    "A start which moves a damaged settings file aside moves only the file it read",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file = dir.settings_file();
+    // Another instance runs; then the settings file is damaged.
+    {
+        const std::unique_ptr<AppConfig> first_start = AppConfig::create_app_config(file.string());
+        first_start->set<bool>("show_splash_screen", false);
+        REQUIRE(first_start->save());
+    }
+    std::unique_ptr<AppConfig> other = AppConfig::create_app_config(file.string());
+    write_file(file, damaged_settings);
+    other->set<bool>("restore_win_position", false);
+
+    // This instance starts. It has read the damaged file and is about to move it aside, when the
+    // other instance saves its change.
+    std::unique_ptr<AppConfig> starting;
+    {
+        const Tests::ScopedBeforeRename other_saves{
+            dir.path(),
+            ".damaged-",
+            [&other]()
+            {
+                // It may also find the settings locked and keep its change for its next save.
+                other->save();
+            }
+        };
+        starting = AppConfig::create_app_config(file.string());
+        REQUIRE(other_saves.has_run());
+    }
+
+    const Slic3r::App::AppConfigLoadReport& report = starting->load_report();
+    CHECK(report.file_state == FileState::RestoredFromBackup);
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    REQUIRE(report.kept_copies.size() == 1);
+    // What was moved aside is the damaged file this instance read, not the other instance's save.
+    CHECK(read_file(dir.path() / report.kept_copies[0]) == damaged_settings);
+
+    // The periodic saves of both instances.
+    REQUIRE(other->save_if_changed());
+    REQUIRE(starting->save_if_changed());
+    other.reset();
+    starting.reset();
+
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config(file.string());
+    CHECK(restarted->load_report().empty());
+    // The other instance's change stays in the settings.
+    CHECK_FALSE(restarted->get<bool>("restore_win_position"));
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+}
+#endif
+
+TEST_CASE(
+    "A start which cannot lock the settings copies a damaged file and does not move it",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file = dir.settings_file();
+    save_then_damage(file);
+
+    // Another instance holds the lock while this one starts: it saves, or hangs in its save.
+    std::unique_ptr<AppConfig> starting;
+    {
+        const LockResult other =
+            Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+        REQUIRE(other.has_value());
+        const auto start = std::chrono::steady_clock::now();
+        starting         = AppConfig::create_app_config(file.string());
+        CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds{5});
+    }
+
+    const Slic3r::App::AppConfigLoadReport& report = starting->load_report();
+    CHECK(report.file_state == FileState::RestoredFromBackup);
+    CHECK_FALSE(report.saving_disabled);
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    REQUIRE(report.kept_copies.size() == 1);
+    CHECK(read_file(dir.path() / report.kept_copies[0]) == damaged_settings);
+    // Not moved: it may be a good file which the other instance has just saved.
+    CHECK(read_file(file) == damaged_settings);
+
+    // The first save writes the settings over it.
+    REQUIRE(starting->save_if_changed());
+    starting.reset();
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config(file.string());
+    CHECK(restarted->load_report().empty());
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
+}
+
+TEST_CASE(
+    "A start which finds the settings locked loads a good settings file",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file = dir.settings_file();
+    {
+        const std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config(file.string());
+        app_config->set<bool>("show_splash_screen", false);
+        REQUIRE(app_config->save());
+    }
+    const std::string saved = read_file(file);
+
+    const LockResult other =
+        Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+    REQUIRE(other.has_value());
+    const std::unique_ptr<AppConfig> starting = AppConfig::create_app_config(file.string());
+    CHECK(starting->load_report().empty());
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    CHECK(read_file(file) == saved);
+}
+
+TEST_CASE(
+    "A start which moves a damaged settings file aside keeps a copy and tells it",
+    "[AppConfig][ConcurrentSave][Recovery]"
+)
+{
+    TemporaryDir dir;
+    const fs::path file = dir.settings_file();
+    save_then_damage(file);
+
+    std::unique_ptr<AppConfig> starting = AppConfig::create_app_config(file.string());
+    // What the startup dialog tells the user.
+    const Slic3r::App::AppConfigLoadReport& report = starting->load_report();
+    CHECK(report.file_state == FileState::RestoredFromBackup);
+    CHECK_FALSE(report.saving_disabled);
+    CHECK_FALSE(starting->get<bool>("show_splash_screen"));
+    REQUIRE(report.kept_copies.size() == 1);
+    CHECK(read_file(dir.path() / report.kept_copies[0]) == damaged_settings);
+    CHECK_FALSE(fs::exists(file));
+
+    // The startup has released the lock: another instance gets it at once, and this instance's
+    // own first save is not held back by it.
+    {
+        const LockResult other =
+            Slic3r::Biz::Utils::FileLock::acquire(file.string() + ".lock", std::chrono::seconds{0});
+        CHECK(other.has_value());
+    }
+    REQUIRE(starting->save_if_changed());
+    starting.reset();
+    const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config(file.string());
+    CHECK(restarted->load_report().empty());
+    CHECK_FALSE(restarted->get<bool>("show_splash_screen"));
 }
