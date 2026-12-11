@@ -45,9 +45,10 @@ std::vector<Domain::Polygon> sequential_gantry_nozzle_polygons(
 );
 
 /**
- * @brief Whether the printer has a gantry model: an entry of `data/printer_gantries/geometries.json`
- * with slices, matched as in sequential_printer_geometry(). Without one, the check uses its generic
- * model of `extruder_clearance_radius` and `extruder_clearance_height`.
+ * @brief Whether the printer has a gantry model: an entry of
+ * `data/printer_gantries/geometries.json` with slices, matched as in sequential_printer_geometry().
+ * Without one, the check uses its generic model of `extruder_clearance_radius` and
+ * `extruder_clearance_height`.
  */
 bool sequential_printer_has_gantry_model(
     const std::string& printer_model,

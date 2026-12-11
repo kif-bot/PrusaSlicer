@@ -222,8 +222,9 @@ Sequential::PrinterGeometry printer_geometry(
 
     std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
     if (slices.empty()) {
-        // Generic model (no gantry model, see sequential_printer_has_gantry_model()): the nozzle, a box of the clearance radius above it, and a gantry
-        // spanning the whole bed in X at the clearance height.
+        // Generic model (no gantry model, see sequential_printer_has_gantry_model()): the nozzle,
+        // a box of the clearance radius above it, and a gantry spanning the whole bed in X at the
+        // clearance height.
         const coord_t r = scaled(std::max(0.1, clearance_radius));
         const coord_t h = sequential_generic_gantry_height(clearance_height);
         const coord_t bed_x =
