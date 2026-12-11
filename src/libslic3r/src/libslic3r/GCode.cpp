@@ -2065,6 +2065,9 @@ std::string GCodeGenerator::placeholder_parser_process(
         if (auto pos{get_vector<double>(ppi.output_config, "position")}; pos != ppi.position) {
             // Update G-code writer.
             m_writer.update_position({ pos[0], pos[1], pos[2] });
+            // The custom G-code moved the nozzle and reports where to. The travel to the first point of the layer
+            // starts there, the rest of a pending ramping layer change is not needed.
+            this->take_pending_layer_change_move();
             this->last_position = this->gcode_to_point({ pos[0], pos[1] });
         }
 
@@ -2717,10 +2720,7 @@ GCode::Impl::Travels::ElevatedTravelParams get_ramping_layer_change_params(
 }
 
 GCodeGenerator::RampingLayerChange GCodeGenerator::get_ramping_layer_change_gcode(
-    const Vec3d& from,
-    const Vec3d& to,
-    const unsigned extruder_id,
-    const Biz::Slicing::ExtrudeConfig& config
+    const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
 )
 {
     const Polyline xy_path{this->get_layer_change_xy_path(from, to, config)};
@@ -2733,11 +2733,10 @@ GCodeGenerator::RampingLayerChange GCodeGenerator::get_ramping_layer_change_gcod
 }
 
 GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change_gcode(
-    const Polyline& xy_path,
+    const Polyline &xy_path,
     const double initial_elevation,
-    const GCode::Impl::Travels::ElevatedTravelParams& elevation_params
-)
-{
+    const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
+) {
     using namespace GCode::Impl::Travels;
 
     const std::vector<double> ensure_points_at_distances = linspace(
@@ -2762,6 +2761,7 @@ GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change
 
 std::string GCodeGenerator::take_pending_layer_change_move()
 {
+    m_pending_layer_change_first_point.reset();
     return std::exchange(m_pending_layer_change_move, std::string{});
 }
 
@@ -3354,6 +3354,15 @@ LayerResult GCodeGenerator::process_layer(
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
 
+            // A pending ramping layer change ends exactly above this first point. last_position came there through
+            // two truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled
+            // unit off, which would make the travel to the first point take the pending move before the label
+            // change. The exact point is known: take it.
+            const Point first_point_xy{first_point.head<2>()};
+            if (m_pending_layer_change_first_point == first_point_xy) {
+                this->last_position = Point{first_point_xy - shift};
+            }
+
             gcode += this->travel_to_first_position(
                 first_point - to_3d(shift, 0),
                 previous_z,
@@ -3672,6 +3681,7 @@ std::string GCodeGenerator::change_layer(
         };
         gcode += ramp.travel;
         m_pending_layer_change_move = std::move(ramp.last_move);
+        m_pending_layer_change_first_point = *first_point;
 
         this->writer().update_position(to);
         this->last_position = this->gcode_to_point(to.head<2>());

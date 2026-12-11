@@ -240,17 +240,14 @@ private:
     };
 
     RampingLayerChange get_ramping_layer_change_gcode(
-        const Vec3d& from,
-        const Vec3d& to,
-        const unsigned extruder_id,
-        const Biz::Slicing::ExtrudeConfig& config
+        const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
     );
 
     /** @brief Generates ramping travel gcode for layer change. */
     RampingLayerChange generate_ramping_layer_change_gcode(
-        const Polyline& xy_path,
+        const Polyline &xy_path,
         const double initial_elevation,
-        const GCode::Impl::Travels::ElevatedTravelParams& elevation_params
+        const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
     );
 
     /**
@@ -603,6 +600,8 @@ private:
     // first point after a layer G-code which moves it. Any other move takes it first, see
     // take_pending_layer_change_move(). The writer and last_position already are at its end.
     std::string                         m_pending_layer_change_move;
+    // The first point of the layer, in the coordinates of the print, above which m_pending_layer_change_move ends.
+    std::optional<Point>                m_pending_layer_change_first_point;
 
     // This needs to be populated during the layer processing!
     std::unique_ptr<CoolingBuffer>      m_cooling_buffer;

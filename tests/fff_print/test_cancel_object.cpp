@@ -467,16 +467,21 @@ std::size_t entries_outside_object_block(const std::vector<LabelledMove>& moves)
 
 // Simulates a firmware which cancels the object `cancelled`: it skips the moves in its label block, X, Y, Z and E
 // (the Prusa firmware drops G0 to G3 while the current object is cancelled). Returns the number of extrusions which
-// start elsewhere than the G-code expects, i.e. which extrude across the bed.
-std::size_t
-extrusions_from_wrong_position(const std::vector<LabelledMove>& moves, const int cancelled)
+// start elsewhere than the G-code expects, in XY (they extrude across the bed) or, with `check_z`, in Z (too high or
+// into the print).
+std::size_t extrusions_from_wrong_position(
+    const std::vector<LabelledMove>& moves,
+    const int cancelled,
+    const bool check_z = true
+)
 {
     std::size_t count{0};
     Vec3d nozzle{Vec3d::Zero()};
     for (const LabelledMove& move : moves) {
         if (move.label == cancelled)
             continue;
-        if (move.extrudes && (nozzle - move.from).head<2>().norm() > 0.01)
+        const Vec3d error{nozzle - move.from};
+        if (move.extrudes && (check_z ? error.norm() : error.head<2>().norm()) > 0.01)
             ++count;
         // The firmware moves only the axes the line gives.
         for (int axis{0}; axis < 3; ++axis)
@@ -507,6 +512,18 @@ TEST_CASE_METHOD(
     SECTION("Ramping lift")
     {
         config.print.items.opt("wipe").set(false);
+    }
+    SECTION("Ramping lift with avoid crossing perimeters")
+    {
+        // The layer change starts at the origin of the first object, the end of the ramp then differs from the first
+        // point by a rounding error of the scaled coordinates.
+        config.print.items.opt("avoid_crossing_perimeters").set(true);
+    }
+    SECTION("Ramping lift with avoid crossing perimeters and a skirt")
+    {
+        config.print.items.opt("avoid_crossing_perimeters").set(true);
+        config.print.items.opt("skirts").set(1);
+        config.print.items.opt("skirt_height").set(3);
     }
     SECTION("Ramping lift with wipe")
     {
@@ -540,7 +557,10 @@ TEST_CASE_METHOD(
     CHECK(entries_outside_object_block(moves) == 0);
     for (const int cancelled : {0, 1, 2}) {
         INFO("Cancelled object " << cancelled);
-        CHECK(extrusions_from_wrong_position(moves, cancelled) == 0);
+        // Without the ramping lift and without a lift of the travel, the plain layer change (`G1 Z`) stays in the block
+        // of the last object of the previous layer, and the next object starts at the Z of that layer when it is
+        // cancelled. That is not a ramping layer change and not changed here: only XY is checked then.
+        CHECK(extrusions_from_wrong_position(moves, cancelled, ramping_lift) == 0);
     }
 }
 
@@ -587,7 +607,11 @@ TEST_CASE_METHOD(
         for (std::string line; std::getline(lines, line);) {
             if (line.starts_with(";LAYER_CHANGE"))
                 layer_started = true;
-            if (!line.starts_with("G1 "))
+            // Arcs (G2, G3) end at their X and Y as well.
+            if (!(line.starts_with("G0 ")
+                  || line.starts_with("G1 ")
+                  || line.starts_with("G2 ")
+                  || line.starts_with("G3 ")))
                 continue;
             const Vec2d
                 to{word_value(line, 'X', position.x()), word_value(line, 'Y', position.y())};
