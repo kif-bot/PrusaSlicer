@@ -223,8 +223,12 @@ TEST_CASE_METHOD(
     {
         // The write fails part way, as on a full disk or when the application stops.
         const Tests::ScopedFileSizeLimit limit(previous.size() / 2);
-        storage.save_or_create(with_host(storage, "a-longer-name-of-the-host.local"));
+        CHECK_FALSE(
+            storage.save_or_create(with_host(storage, "a-longer-name-of-the-host.local"))
+                .has_value()
+        );
     }
+    CHECK(storage.all_printers().at(UUID).host == "previous.local");
     CHECK(read_file(canonical) == previous);
     CHECK_FALSE(has_temporary_file(dir));
     const PhysicalPrinterStorage reloaded;
@@ -249,6 +253,116 @@ TEST_CASE_METHOD(
     struct stat status;
     REQUIRE(::stat(canonical.c_str(), &status) == 0);
     CHECK((status.st_mode & 07777) == (S_IRUSR | S_IWUSR));
+}
+
+namespace {
+
+/// Gives the owner all permissions on a path again when it goes out of scope.
+struct RestoreOwnerPermissions
+{
+    fs::path path;
+
+    ~RestoreOwnerPermissions()
+    {
+        boost::system::error_code ec;
+        fs::permissions(path, fs::owner_all, ec);
+    }
+};
+
+/// A printer folder of its own, whose permissions a test may take away.
+struct OwnFolderFixture
+{
+    OwnFolderFixture()
+    {
+        fs::create_directories(dir);
+    }
+
+    Tests::TestTempDir temp;
+    const fs::path dir{temp.path() / "physical_printer"};
+    const fs::path canonical{dir / (UUID + ".json")};
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A printer whose file cannot be written is reported and kept as stored",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may write any file.");
+    }
+    const std::string previous{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, previous);
+    PhysicalPrinterStorage storage{dir};
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    // The user made the printer file read-only.
+    const RestoreOwnerPermissions restore{canonical};
+    fs::permissions(canonical, fs::owner_read);
+
+    const auto saved = storage.save_or_create(with_host(storage, "saved.local"));
+    CHECK_FALSE(saved.has_value());
+    if (!saved.has_value()) {
+        CHECK(saved.error().find(canonical.filename().string()) != std::string::npos);
+    }
+    // What is held in memory is what the next start loads.
+    REQUIRE(storage.all_printers().contains(UUID));
+    CHECK(storage.all_printers().at(UUID).host == "previous.local");
+    CHECK(read_file(canonical) == previous);
+    const PhysicalPrinterStorage reloaded{dir};
+    REQUIRE(reloaded.all_printers().contains(UUID));
+    CHECK(reloaded.all_printers().at(UUID).host == "previous.local");
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A new printer which cannot be written to a read-only folder is reported and not stored",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may create files in any folder.");
+    }
+    PhysicalPrinterStorage storage{dir};
+    REQUIRE(storage.all_printers().empty());
+
+    const RestoreOwnerPermissions restore{dir};
+    fs::permissions(dir, fs::owner_read | fs::owner_exe);
+
+    PhysicalPrinterConfig printer;
+    printer.payload  = Slic3r::Biz::PhysicalPrinter::FileSystemExport{false};
+    printer.name     = "New printer";
+    const auto saved = storage.save_or_create(printer);
+    CHECK_FALSE(saved.has_value());
+    CHECK(storage.all_printers().empty());
+    CHECK(fs::is_empty(dir));
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A printer whose file cannot be deleted is reported and kept",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may delete files in any folder.");
+    }
+    const std::string previous{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, previous);
+    PhysicalPrinterStorage storage{dir};
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    const RestoreOwnerPermissions restore{dir};
+    fs::permissions(dir, fs::owner_read | fs::owner_exe);
+
+    const auto removed = storage.remove_one(UUID);
+    CHECK_FALSE(removed.has_value());
+    CHECK(storage.all_printers().contains(UUID));
+    CHECK(read_file(canonical) == previous);
+    const PhysicalPrinterStorage reloaded{dir};
+    CHECK(reloaded.all_printers().contains(UUID));
 }
 #endif
 

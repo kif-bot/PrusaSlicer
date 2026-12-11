@@ -364,7 +364,7 @@ struct PhysicalPrinterFromProjectFixture : public ProjectInteractorFixture
         printer.payload   = FileSystemExport{false};
         printer.name      = name;
         printer.hw_config = hw_config;
-        stored_uuids.push_back(physical_printers().save_physical_printer(printer));
+        stored_uuids.push_back(physical_printers().save_physical_printer(printer).value());
         physical_printers().select_uuid(stored_uuids.back());
         return stored_uuids.back();
     }
@@ -557,6 +557,91 @@ TEST_CASE_METHOD(
     CHECK(physical_printers().selected_physical_printer_data() == nullptr);
 }
 
+#ifndef _WIN32
+TEST_CASE_METHOD(
+    PhysicalPrinterFromProjectFixture,
+    "A physical printer which cannot be stored is reported and stays as stored",
+    "[ProjectInteractor][PhysicalPrinter]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may write any file.");
+    }
+    const std::string uuid = create_stored_printer("Local printer", current_hw_config());
+    REQUIRE(physical_printers().selected_uuid() == uuid);
+    const fs::path dir{Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage::default_dir()};
+    const fs::path file{dir / (uuid + ".json")};
+    REQUIRE(fs::is_regular_file(file));
+
+    // The folder is shared with the other tests: its permissions are restored as they were.
+    struct RestorePermissions
+    {
+        fs::path dir;
+        fs::path file;
+        fs::perms dir_permissions{fs::status(dir).permissions()};
+        fs::perms file_permissions{fs::status(file).permissions()};
+
+        ~RestorePermissions()
+        {
+            boost::system::error_code ec;
+            fs::permissions(dir, dir_permissions, ec);
+            fs::permissions(file, file_permissions, ec);
+        }
+    } restore{dir, file};
+
+    const auto listed_name = [this, &uuid]() -> std::string
+    {
+        const auto& list = physical_printers().observable_list();
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (list.at(i).uuid == uuid) {
+                return list.at(i).name;
+            }
+        }
+        return {};
+    };
+
+    SECTION("an edit of a printer whose file is read-only")
+    {
+        fs::permissions(file, fs::owner_read);
+        PhysicalPrinterConfig edited = *physical_printers().selected_physical_printer_data();
+        edited.name                  = "Renamed printer";
+
+        const auto stored = physical_printers().create_or_save_physical_printer(edited);
+        REQUIRE_FALSE(stored.has_value());
+        CHECK_FALSE(stored.error().empty());
+        CHECK(listed_name() == "Local printer");
+        CHECK(physical_printers().selected_uuid() == uuid);
+        CHECK(physical_printers().selected_physical_printer_data()->name == "Local printer");
+
+        const Slic3r::Biz::PhysicalPrinter::PhysicalPrinterStorage reloaded;
+        REQUIRE(reloaded.all_printers().contains(uuid));
+        CHECK(reloaded.all_printers().at(uuid).name == "Local printer");
+    }
+    SECTION("a new printer in a read-only folder")
+    {
+        fs::permissions(dir, fs::owner_read | fs::owner_exe);
+        const size_t count          = physical_printers().observable_list().size();
+        PhysicalPrinterConfig added = *physical_printers().selected_physical_printer_data();
+        added.uuid.clear();
+        added.name = "Added printer";
+
+        const auto stored = physical_printers().save_physical_printer(added);
+        CHECK_FALSE(stored.has_value());
+        CHECK(physical_printers().observable_list().size() == count);
+    }
+    SECTION("the removal of a printer in a read-only folder")
+    {
+        fs::permissions(dir, fs::owner_read | fs::owner_exe);
+
+        const auto removed = physical_printers().remove_uuid(uuid);
+        CHECK_FALSE(removed.has_value());
+        CHECK(listed_name() == "Local printer");
+        CHECK(physical_printers().selected_uuid() == uuid);
+        CHECK(fs::exists(file));
+    }
+}
+#endif
+
 TEST_CASE_METHOD(
     PhysicalPrinterFromProjectFixture,
     "Saved physical printer is selected only when compatible",
@@ -570,7 +655,7 @@ TEST_CASE_METHOD(
     incompatible.payload   = FileSystemExport{false};
     incompatible.name      = "Office printer";
     incompatible.hw_config = incompatible_hw_config;
-    stored_uuids.push_back(physical_printers().save_physical_printer(incompatible));
+    stored_uuids.push_back(physical_printers().save_physical_printer(incompatible).value());
     CHECK(physical_printers().selected_physical_printer_data() == nullptr);
 
     physical_printers().select_default();
@@ -579,7 +664,7 @@ TEST_CASE_METHOD(
     PhysicalPrinterConfig compatible = incompatible;
     compatible.name      = "Local printer";
     compatible.hw_config = current_hw_config();
-    stored_uuids.push_back(physical_printers().save_physical_printer(compatible));
+    stored_uuids.push_back(physical_printers().save_physical_printer(compatible).value());
 
     const std::string hw_config_name = current_hw_config().name;
     physical_printers().select_default();
@@ -876,7 +961,7 @@ TEST_CASE_METHOD(
     printer.payload            = FileSystemExport{false};
     printer.name               = "Imported printer";
     printer.hw_config          = current_hw_config();
-    const std::string imported = other.save_or_create(printer).uuid;
+    const std::string imported = other.save_or_create(printer).value();
     stored_uuids.push_back(imported);
     REQUIRE_FALSE(listed(imported));
 
@@ -914,7 +999,7 @@ TEST_CASE_METHOD(
     printer.payload            = FileSystemExport{false};
     printer.name               = "Imported printer";
     printer.hw_config          = current_hw_config();
-    const std::string imported = other.save_or_create(printer).uuid;
+    const std::string imported = other.save_or_create(printer).value();
     stored_uuids.push_back(imported);
 
     physical_printers().reload_storage();

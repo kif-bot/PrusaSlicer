@@ -74,7 +74,7 @@ struct ExportNameFixture
         printer.payload   = Biz::PhysicalPrinter::FileSystemExport{false};
         printer.name      = name;
         printer.hw_config = project_interactor->preset_interactor().current_printer_config();
-        stored_uuids.push_back(physical_printers().save_physical_printer(printer));
+        stored_uuids.push_back(physical_printers().save_physical_printer(printer).value());
         physical_printers().select_uuid(stored_uuids.back());
     }
 

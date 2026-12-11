@@ -375,14 +375,17 @@ void PhysicalPrinterInteractor::select_default()
     }
 }
 
-void PhysicalPrinterInteractor::remove_uuid(const std::string& uuid)
+tl::expected<void, std::string> PhysicalPrinterInteractor::remove_uuid(const std::string& uuid)
 {
     size_t index = index_of(uuid);
     ASSERT(!is_connect_printer_index(index));
     ASSERT(!m_observable_list.at(index).is_runtime);
     bool was_selected = (uuid == m_selected_uuid);
 
-    m_storage.remove_one(uuid);
+    if (const tl::expected<void, std::string> removed = m_storage.remove_one(uuid); !removed) {
+        SPDLOG_ERROR("Physical printer {} is not removed: {}", uuid, removed.error());
+        return removed;
+    }
     m_observable_list.remove({index, index});
 
     if (was_selected) {
@@ -392,6 +395,7 @@ void PhysicalPrinterInteractor::remove_uuid(const std::string& uuid)
     if (uuid == m_last_used_uuid) {
         set_last_used({});
     }
+    return {};
 }
 
 bool PhysicalPrinterInteractor::is_printer_upload_selected() const
@@ -406,22 +410,31 @@ bool PhysicalPrinterInteractor::is_connect_printer_selected() const
     return printer != nullptr && is_connect_printer(*printer);
 }
 
-bool PhysicalPrinterInteractor::create_or_save_physical_printer(
-    const PhysicalPrinterConfig& printer
-)
+tl::expected<bool, std::string>
+PhysicalPrinterInteractor::create_or_save_physical_printer(const PhysicalPrinterConfig& printer)
 {
     // checked before the printer is stored, so the stored printer and the selected
     // printer config are kept in sync on cancel
     if (!can_apply_hw_config(printer)) {
         return false;
     }
-    select_uuid_internal(save_physical_printer(printer));
+    const tl::expected<std::string, std::string> uuid = save_physical_printer(printer);
+    if (!uuid) {
+        return tl::unexpected(uuid.error());
+    }
+    select_uuid_internal(*uuid);
     return true;
 }
 
-std::string PhysicalPrinterInteractor::save_physical_printer(const PhysicalPrinterConfig& printer)
+tl::expected<std::string, std::string>
+PhysicalPrinterInteractor::save_physical_printer(const PhysicalPrinterConfig& printer)
 {
-    const PhysicalPrinterConfig& processed_printer = m_storage.save_or_create(printer);
+    const tl::expected<std::string, std::string> uuid = m_storage.save_or_create(printer);
+    if (!uuid) {
+        // Nothing is stored, the list keeps the printer as it is stored.
+        return uuid;
+    }
+    const PhysicalPrinterConfig& processed_printer = m_storage.all_printers().at(*uuid);
 
     std::optional<size_t> index = find_index(processed_printer.uuid);
     if (index.has_value()) {
@@ -429,7 +442,7 @@ std::string PhysicalPrinterInteractor::save_physical_printer(const PhysicalPrint
     } else {
         m_observable_list.append(processed_printer);
     }
-    return processed_printer.uuid;
+    return uuid;
 }
 
 ObservableList<PhysicalPrinterConfig>& PhysicalPrinterInteractor::observable_list()
@@ -797,7 +810,9 @@ void PhysicalPrinterInteractor::migrate_hw_configs()
             }
         }
         for (const auto& printer : updated_printers) {
-            m_storage.save_or_create(printer);
+            // The migration is made again at every start, so the migrated printer is used also
+            // when its file keeps the previous configuration.
+            m_storage.save_or_create(printer, PhysicalPrinterStorage::OnSaveFailure::KeepGiven);
         }
     }
 

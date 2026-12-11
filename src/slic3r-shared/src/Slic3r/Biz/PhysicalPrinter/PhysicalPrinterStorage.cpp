@@ -199,7 +199,11 @@ void PhysicalPrinterStorage::consolidate_files(
         }
     }
     if (needs_save) {
-        save_all();
+        for (const auto& [uuid, printer] : m_map) {
+            if (const tl::expected<void, std::string> written = save_one(printer); !written) {
+                SPDLOG_ERROR("Physical printer {} is not saved: {}", uuid, written.error());
+            }
+        }
     }
 }
 
@@ -288,34 +292,37 @@ void PhysicalPrinterStorage::move_aside_from_file_of(
     }
 }
 
-void PhysicalPrinterStorage::save_one(const std::string& uuid)
+tl::expected<void, std::string>
+PhysicalPrinterStorage::save_one(const PhysicalPrinterConfig& printer) const
 {
-    auto it = m_map.find(uuid);
-    if (it == m_map.end()) {
-        SPDLOG_ERROR("Attempted to save non-existent physical printer uuid: {}", uuid);
-        return;
+    const fs::path dir_path  = m_dir;
+    const fs::path full_path = dir_path / (printer.uuid + ".json");
+    if (m_untouchable.contains(printer.uuid)) {
+        // The file of the uuid is one which could not be loaded nor moved aside.
+        return tl::unexpected(
+            fmt::format(
+                "The file {} could not be loaded and is kept unchanged, so the printer cannot be "
+                "stored there.",
+                full_path.string()
+            )
+        );
     }
 
-    const fs::path dir_path = m_dir;
     boost::system::error_code ec;
     fs::create_directories(dir_path, ec);
     if (ec) {
-        SPDLOG_ERROR("Failed to create directory for Physical Printers: {}", ec.message());
-        return;
+        return tl::unexpected(
+            fmt::format("The folder {} cannot be created: {}", dir_path.string(), ec.message())
+        );
     }
 
-    fs::path full_path = dir_path / (uuid + ".json");
-    if (m_untouchable.contains(uuid)) {
-        SPDLOG_ERROR("Physical printer {} is not saved, {} is kept.", uuid, full_path.string());
-        return;
-    }
     // Replaced atomically, so that a failed or interrupted save keeps the previous file, with
     // the permissions and the access control list of the file, which holds credentials. A file
     // which a rename cannot keep (see write_file_atomically_with()) is written in place as before.
     // Secret: the credentials are never written into a file others could open from its creation,
     // and a file in a folder which allows no new files is written in place as before.
     try {
-        const std::string content   = printer_to_json(it->second).dump(2);
+        const std::string content   = printer_to_json(printer).dump(2);
         const std::error_code error = Utils::write_file_atomically_with(
             full_path,
             [&content](const fs::path& path)
@@ -333,53 +340,48 @@ void PhysicalPrinterStorage::save_one(const std::string& uuid)
             Utils::ContentSecrecy::Secret
         );
         if (error) {
-            SPDLOG_ERROR(
-                "Failed to write physical printer file {}: {}",
-                full_path.string(),
-                error.message()
+            const std::string reason = error.message();
+            return tl::unexpected(
+                fmt::format("The file {} cannot be written: {}", full_path.string(), reason)
             );
         }
     } catch (const std::exception& e) {
-        SPDLOG_ERROR(
-            "Failed to write physical printer in json file {}: {}",
-            full_path.string(),
-            e.what()
+        return tl::unexpected(
+            fmt::format("The file {} cannot be written: {}", full_path.string(), e.what())
         );
     }
+    return {};
 }
 
-void PhysicalPrinterStorage::remove_one(const std::string& uuid)
+tl::expected<void, std::string> PhysicalPrinterStorage::remove_one(const std::string& uuid)
 {
     auto it = m_map.find(uuid);
     if (it == m_map.end()) {
         SPDLOG_ERROR("Attempted to remove non-existent physical printer uuid: {}", uuid);
-        return;
+        return {};
     }
-
-    m_map.erase(it);
 
     const fs::path file_path = m_dir / (uuid + ".json");
     if (m_untouchable.contains(uuid)) {
-        SPDLOG_ERROR("Physical printer {} is removed, {} is kept.", uuid, file_path.string());
-        return;
-    }
-    boost::system::error_code ec;
-
-    fs::remove(file_path, ec);
-    if (ec) {
-        SPDLOG_ERROR(
-            "Failed to delete physical printer file {}: {}",
-            file_path.string(),
-            ec.message()
+        // The printer was loaded from a file of another name, which is loaded again at the next
+        // start.
+        return tl::unexpected(
+            fmt::format(
+                "The file {} could not be loaded and is kept unchanged, so the file the printer was "
+                "loaded from is kept too.",
+                file_path.string()
+            )
         );
     }
-}
-
-void PhysicalPrinterStorage::save_all()
-{
-    for (const auto& [uuid, printer] : m_map) {
-        save_one(uuid);
+    boost::system::error_code ec;
+    fs::remove(file_path, ec);
+    if (ec) {
+        return tl::unexpected(
+            fmt::format("The file {} cannot be deleted: {}", file_path.string(), ec.message())
+        );
     }
+    m_map.erase(it);
+    return {};
 }
 
 const UuidPrinterMap& PhysicalPrinterStorage::all_printers() const
@@ -392,19 +394,27 @@ const std::vector<StoredPrinterLoadFailure>& PhysicalPrinterStorage::load_failur
     return m_load_failures;
 }
 
-const Biz::PhysicalPrinter::PhysicalPrinterConfig& PhysicalPrinterStorage::save_or_create(
-    const PhysicalPrinterConfig& printer
-)
+tl::expected<std::string, std::string> PhysicalPrinterStorage::
+    save_or_create(const PhysicalPrinterConfig& printer, OnSaveFailure on_failure)
 {
-    const std::string uuid = printer.uuid.empty() ?
-        boost::uuids::to_string(boost::uuids::random_generator()()) :
-        printer.uuid;
+    PhysicalPrinterConfig stored = printer;
+    if (stored.uuid.empty()) {
+        stored.uuid = boost::uuids::to_string(boost::uuids::random_generator()());
+    }
 
-    m_map[uuid]      = printer;
-    m_map[uuid].uuid = uuid;
-
-    save_one(uuid);
-    return m_map.at(uuid);
+    // Held in memory only once it is written, so that the printers held in memory are those the
+    // next start loads.
+    const tl::expected<void, std::string> written = save_one(stored);
+    if (!written) {
+        SPDLOG_ERROR("Physical printer {} is not saved: {}", stored.uuid, written.error());
+        if (on_failure == OnSaveFailure::KeepGiven) {
+            m_map[stored.uuid] = std::move(stored);
+        }
+        return tl::unexpected(written.error());
+    }
+    const std::string uuid = stored.uuid;
+    m_map[uuid]            = std::move(stored);
+    return uuid;
 }
 
 } // namespace Slic3r::Biz::PhysicalPrinter

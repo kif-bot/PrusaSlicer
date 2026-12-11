@@ -160,6 +160,7 @@ src/slic3r-shared/src/Slic3r/App/Preview/SidebarPreviewActionButtons.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/SlaViewerWrapper.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/TickCodeManager.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/Types.cpp
+src/slic3r-shared/src/Slic3r/App/PrinterAddDialog.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterAdvancedSettingsDialog.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterSettingsButton.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterSettingsDialog.cpp

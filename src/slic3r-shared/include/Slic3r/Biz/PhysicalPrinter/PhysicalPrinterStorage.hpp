@@ -3,6 +3,7 @@
 #include "Slic3r/Biz/PhysicalPrinter/PhysicalPrinterConfig.hpp"
 
 #include <boost/filesystem/path.hpp>
+#include <tl/expected.hpp>
 
 #include <map>
 #include <set>
@@ -40,15 +41,35 @@ public:
      */
     void reload();
 
-    void remove_one(const std::string& uuid);
+    /**
+     * @brief Removes the printer and deletes its file.
+     * @return The reason, for the user, when the file cannot be deleted. The printer is kept then,
+     * so that it stays as it would be loaded at the next start.
+     */
+    tl::expected<void, std::string> remove_one(const std::string& uuid);
 
     const UuidPrinterMap& all_printers() const;
 
     /// Stored files which could not be loaded, so that the user can be told about them.
     const std::vector<StoredPrinterLoadFailure>& load_failures() const;
 
-    const Biz::PhysicalPrinter::PhysicalPrinterConfig& save_or_create(
-        const Biz::PhysicalPrinter::PhysicalPrinterConfig& printer
+    /// What save_or_create() holds in memory when the file of the printer cannot be written.
+    enum class OnSaveFailure
+    {
+        /// The printer as it was before (none for a new printer), as the next start loads it.
+        KeepPrevious,
+        /// The given printer, for a change which is made again at every start (a migration).
+        KeepGiven,
+    };
+
+    /**
+     * @brief Stores @p printer, under a new uuid when it has none, and writes its file.
+     * @return The uuid of the stored printer, or the reason, for the user, why its file could not
+     * be written; what is held in memory then follows @p on_failure.
+     */
+    tl::expected<std::string, std::string> save_or_create(
+        const Biz::PhysicalPrinter::PhysicalPrinterConfig& printer,
+        OnSaveFailure on_failure = OnSaveFailure::KeepPrevious
     );
 
 private:
@@ -60,8 +81,8 @@ private:
         Failed,
     };
     LoadStatus load_all();
-    void save_one(const std::string& uuid);
-    void save_all();
+    /// Writes the file of @p printer. @return The reason, for the user, when it cannot be written.
+    tl::expected<void, std::string> save_one(const PhysicalPrinterConfig& printer) const;
     /**
      * Deletes loaded files whose name is not the uuid of a printer held in memory, then saves the
      * printers. Files which were not loaded (kept_files) are never deleted or written.
