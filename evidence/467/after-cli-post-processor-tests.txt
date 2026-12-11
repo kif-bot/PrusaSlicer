@@ -1,0 +1,135 @@
+Filters: [post_processor]
+Randomness seeded to: 107484611
+Slicing result exported to <tmp>
+5.219 s: CLI runs a post-processor on the G-code of a bed
+Slicing result exported to <tmp>
+7.970 s: CLI runs the post-processors on the ASCII G-code before it is binarized
+File exported to <tmp>
+Slicing result exported to <tmp>
+3.797 s: The project lists are used
+5.885 s: CLI runs the post-processors of the print settings before those of the printer settings
+File exported to <tmp>
+Slicing result exported to <tmp>
+2.835 s: The lists given replace them, in the order of the options
+5.823 s: CLI runs the post-processors of the print settings before those of the printer settings
+File exported to <tmp>
+Slicing result exported to <tmp>
+2.355 s: An empty value gives an empty list
+4.962 s: CLI runs the post-processors of the print settings before those of the printer settings
+0.000 s: Without a version, the installed one
+Slicing result exported to <tmp>
+3.250 s: CLI completes the short form of a post-processor entry
+0.000 s: With a version
+Slicing result exported to <tmp>
+2.931 s: CLI completes the short form of a post-processor entry
+0.000 s: With the directory of the bundle itself
+Slicing result exported to <tmp>
+4.013 s: CLI completes the short form of a post-processor entry
+0.000 s: The post-processor fails
+2.281 s: CLI fails a bed whose post-processing fails
+0.000 s: The post-processor is not installed
+2.865 s: CLI fails a bed whose post-processing fails
+0.000 s: The entry is not valid
+2.010 s: CLI fails a bed whose post-processing fails
+0.000 s: on_export() aborts the export
+2.445 s: CLI fails a bed whose post-processing fails
+0.000 s: The post-processor runs longer than --post-process-timeout
+3.624 s: CLI fails a bed whose post-processing fails
+2.410 s: CLI fails before slicing for the short form of a post-processor that is not installed
+Slicing result exported to <tmp>
+3.338 s: CLI prints the warnings of the post-processors
+Slicing result exported to <tmp>
+3.208 s: --output names a directory
+3.209 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>
+2.734 s: No --output
+2.735 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>
+3.075 s: --output names a file, which wins with a warning
+3.076 s: CLI writes the file a post-processor renamed the output to
+Slicing result exported to <tmp>
+3.012 s: An existing file is overwritten
+3.012 s: CLI writes the file a post-processor renamed the output to
+File exported to <tmp>
+Slicing result exported to <tmp>
+Slicing result exported to <tmp>
+4.224 s: Each bed is renamed by its plate
+5.888 s: CLI post-processes every bed
+File exported to <tmp>
+Slicing result exported to <tmp>
+3.387 s: Two beds renamed to the same file fail the second one
+5.216 s: CLI post-processes every bed
+The PrusaSlicer 2.x configuration was imported with these differences:
+not imported: post_process = /usr/local/bin/script.py. External post-processing scripts are not supported by PrusaSlicer 3.0. Use G-code post-processor plugins (Lua) instead.
+2.444 s: CLI ignores the removed post_process of a PrusaSlicer 2.x configuration
+1.643 s: A configuration
+Slicing result exported to <tmp>
+4.344 s: CLI ignores the removed post_process of a configuration and of a project
+File exported to <tmp>
+1.581 s: A project
+Slicing result exported to <tmp>
+3.980 s: CLI ignores the removed post_process of a configuration and of a project
+0.000 s: ASCII
+Slicing result exported to <tmp>
+Post-processed G-code written to <tmp>
+4.509 s: plugin post-process runs a post-processor on a G-code file
+0.000 s: Binary
+Slicing result exported to <tmp>
+Post-processed G-code written to <tmp>
+4.113 s: plugin post-process runs a post-processor on a G-code file
+0.000 s: An unknown plugin
+1.508 s: plugin post-process fails for invalid arguments
+0.000 s: An unknown parameter
+1.462 s: plugin post-process fails for invalid arguments
+0.000 s: A parameter of the wrong type
+1.628 s: plugin post-process fails for invalid arguments
+0.000 s: A binary output
+1.794 s: plugin post-process fails for invalid arguments
+0.000 s: A failing post-processor
+1.619 s: plugin post-process fails for invalid arguments
+Slicing result exported to <tmp>
+2.797 s: plugin init creates a bundle of a G-code post-processor
+0.008 s: CLI warns about a plugin directory without bundles
+0.012 s: CLI warns that a bundle given by --plugin-dir replaces an installed copy
+0.007 s: CLI warns that a bundle given by --plugin-dir replaces an installed copy
+0.006 s: The entries of a list of post-processors are completed
+0.000 s: --output naming the file wins with a warning
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Otherwise the renamed file is written
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Unless it is the output of another bed
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Or it cannot be created
+0.000 s: The output renamed by a post-processor is decided by the name rules
+0.000 s: Valid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+0.000 s: Invalid values
+0.000 s: The parameters of plugin post-process are read strictly
+Slicing result exported to <tmp>
+Post-processed G-code written to <tmp>
+4.732 s: plugin post-process runs the shipped sample pause at height
+Slicing result exported to <tmp>
+Slicing result exported to <tmp>
+6.388 s: CLI numbers the exports with the shipped sample rename with counter
+===============================================================================
+All tests passed (255 assertions in 21 test cases)
+
+EXIT=0

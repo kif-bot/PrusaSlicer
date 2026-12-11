@@ -1,0 +1,6 @@
+$ sh evidence/467/repro-852/run.sh   (head of the PR, master c951518897 + 4 commits; build in `build`)
+(the DBus errors of a headless run omitted)
+Warning: The configuration of the G-code cannot be used (Not a PrusaSlicer / Slic3r PE generated g-code.), the default configuration is used.
+Warning: Post-processor org.example.defaults.main: tolerance = 0.0, height = 10.0
+Post-processed G-code written to <tmp>/out-852.gcode
+EXIT=0

@@ -1,0 +1,14 @@
+[0/1] cd <src>/src/slic3r-shared && <src>/build/src/slic3r-shared/slic3r-shared-tests [post_processor_benchmark] --durations yes
+Filters: [post_processor_benchmark]
+Randomness seeded to: 2353762606
+post-processor benchmark: body of 20000 lines, 0.7 MiB
+post-processor benchmark: keep_range: plugin 0.000 s (0 lines/s), runner 0.001 s, re-analysis 0.006 s
+post-processor benchmark: keep each line: plugin 0.019 s (1052632 lines/s), runner 0.020 s, re-analysis 0.007 s
+post-processor benchmark: read the context of each line: plugin 0.050 s (400000 lines/s), runner 0.052 s, re-analysis 0.007 s
+0.114 s: Benchmark: a post-processor which keeps a large body
+post-processor benchmark: brick layers, 2 cubes: slicing 0.531 s without, 0.393 s with (10232 lines); chain 0.095 s, plugin 0.091 s on 9149 lines
+0.938 s: Benchmark: the sample brick layers in the slicing
+===============================================================================
+All tests passed (32 assertions in 2 test cases)
+
+EXIT=0

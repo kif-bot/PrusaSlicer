@@ -1,0 +1,271 @@
+Filters: [samples],[PostProcessor]
+Randomness seeded to: 4142517799
+0.241 s: The sample pause at height pauses a sliced plate
+0.341 s: The sample change at Z changes the temperature of a sliced plate
+0.174 s: The sample search and replace edits a sliced plate
+0.218 s: The sample fan and acceleration per feature works on a sliced plate
+0.170 s: The sample progress on LCD shows each layer of a sliced plate
+0.299 s: The sample label objects labels the cubes of a sliced plate
+0.177 s: The sample brick layers raises the inner perimeters of a sliced plate
+0.178 s: The sample arc fitting runs on a sliced plate
+0.469 s: The sample vendor thumbnail and rename with counter keep a sliced plate
+0.225 s: The Lua post-processors of the config run in the slicing
+0.188 s: A failing Lua post-processor fails the plate at its entry
+0.140 s: the invalid entry fails the plate at its index
+0.154 s: Inherited and invalid preset entries are resolved for the plate
+0.157 s: without the invalid entry the inherited one runs
+0.185 s: Inherited and invalid preset entries are resolved for the plate
+0.269 s: A plate is resolved again when the post-processors change
+0.385 s: The plans of the plates of every open project are resolved again
+0.276 s: A renumbered plate with post-processors is post-processed again
+0.558 s: The undo and redo of a bed deletion post-process the renumbered plates again
+0.044 s: The entry is disabled in the settings of its plate, which are selected
+0.131 s: Disable this entry disables the entry of the plate in its settings
+0.032 s: An entry changed since the error is kept
+0.099 s: Disable this entry disables the entry of the plate in its settings
+0.000 s: Nothing changes for a plate which no longer exists
+0.092 s: Disable this entry disables the entry of the plate in its settings
+0.440 s: A plugin removed while another project is selected invalidates the export of every project
+0.005 s: the entry points get the export and the file is written
+0.396 s: An export runs the on_export entry points before it writes the file
+1.004 s: a renamed output is written under the new name
+1.322 s: An export runs the on_export entry points before it writes the file
+1.003 s: declined: nothing is written, nothing fails
+1.003 s: a rename to an existing file asks first
+1.337 s: An export runs the on_export entry points before it writes the file
+0.008 s: accepted: the file is replaced
+0.009 s: a rename to an existing file asks first
+0.344 s: An export runs the on_export entry points before it writes the file
+1.004 s: an error of an entry point aborts the export
+1.316 s: An export runs the on_export entry points before it writes the file
+1.004 s: a cancelled export ends silently
+1.435 s: An export runs the on_export entry points before it writes the file
+1.103 s: a cancel after the entry points finished, before their result is applied
+1.530 s: An export runs the on_export entry points before it writes the file
+0.004 s: an export which has started cannot be cancelled
+0.471 s: An export runs the on_export entry points before it writes the file
+0.006 s: The sample post-processors are shipped in one bundle
+0.001 s: before the first extrusion of the first layer above the height
+0.016 s: Sample: pause at height
+0.001 s: the default message names the height
+0.007 s: Sample: pause at height
+0.001 s: a print below the height is not paused
+0.008 s: Sample: pause at height
+0.001 s: an invalid height fails
+0.017 s: Sample: pause at height
+0.041 s: an invalid message fails
+0.106 s: Sample: pause at height
+0.001 s: each step sets its values, the sliced temperatures within the steps are rewritten
+0.022 s: Sample: change at Z
+0.003 s: nothing to change fails
+0.010 s: Sample: change at Z
+0.001 s: a step outside the limits fails
+0.008 s: Sample: change at Z
+0.001 s: plain text, magic characters included
+0.007 s: Sample: search and replace
+0.001 s: a Lua pattern with captures and a line break
+0.008 s: Sample: search and replace
+0.001 s: a line replaced by nothing is removed
+0.007 s: Sample: search and replace
+0.001 s: the reserved tags are not changed
+0.010 s: Sample: search and replace
+0.001 s: an invalid pattern fails
+0.008 s: Sample: search and replace
+0.001 s: set in the feature, restored after it
+0.008 s: Sample: fan and acceleration per feature
+0.001 s: a feature the G-code does not have
+0.008 s: Sample: fan and acceleration per feature
+0.001 s: nothing to change fails
+0.011 s: Sample: fan and acceleration per feature
+0.001 s: every layer, from the layer times of the statistics (50 s and 70 s)
+0.015 s: Sample: progress on LCD
+0.001 s: every second layer, with a message of its own
+0.007 s: Sample: progress on LCD
+0.002 s: Klipper
+0.009 s: Sample: label objects
+0.002 s: M486 with absolute extrusion
+0.012 s: Sample: label objects
+0.002 s: objects labelled by the slicer are left as they are
+0.008 s: Sample: label objects
+0.001 s: a flavor without labels fails
+0.007 s: Sample: label objects
+0.001 s: the odd perimeters are raised by half a layer
+0.009 s: Sample: brick layers
+0.002 s: absolute extrusion fails
+0.013 s: Sample: brick layers
+0.002 s: nothing to do in spiral vase mode
+0.009 s: Sample: brick layers
+0.001 s: the half circle becomes arcs
+0.011 s: Sample: arc fitting
+0.002 s: arcs fitted by the slicer are left as they are
+0.008 s: Sample: arc fitting
+0.001 s: a PNG block at the top of the file
+0.006 s: Sample: vendor thumbnail
+0.000 s: without thumbnails nothing is added
+0.006 s: Sample: vendor thumbnail
+0.001 s: the keywords of the slicer are refused
+0.006 s: Sample: vendor thumbnail
+0.073 s: Sample: rename with counter
+0.004 s: on_export() reads the export
+0.021 s: A plugin without on_export() does not change the export
+0.017 s: a name without the extension gets it
+0.017 s: info:set_output_name() renames the output
+0.008 s: a name with the extension in any case keeps it
+0.009 s: info:set_output_name() renames the output
+0.010 s: a name with another extension gets the extension of the format
+0.010 s: info:set_output_name() renames the output
+0.008 s: a name which is not ASCII
+0.008 s: info:set_output_name() renames the output
+0.009 s: the next post-processor sees the new name
+0.010 s: info:set_output_name() renames the output
+0.322 s: info:set_output_name() rejects unsafe names
+0.003 s: warnings carry the id of the post-processor
+0.003 s: on_export() warns, fails and aborts
+0.003 s: ctx.fail() aborts the export, also inside pcall
+0.003 s: on_export() warns, fails and aborts
+0.003 s: an error aborts the export with its location
+0.003 s: on_export() warns, fails and aborts
+0.003 s: the G-code is read-only
+0.003 s: on_export() warns, fails and aborts
+0.003 s: on_export which is not a function
+0.003 s: on_export() warns, fails and aborts
+1.003 s: the time limit
+1.003 s: The limits of on_export()
+0.003 s: canceling
+0.003 s: The limits of on_export()
+0.009 s: the memory limit
+0.009 s: The limits of on_export()
+0.000 s: the preferences
+0.000 s: The limits of on_export()
+0.022 s: the types of the values
+0.071 s: ctx.store keeps values between exports
+0.017 s: a failed export changes nothing
+0.059 s: ctx.store keeps values between exports
+0.017 s: a canceled export changes nothing
+0.070 s: ctx.store keeps values between exports
+0.039 s: a cancellation after the last entry point changes nothing
+0.093 s: ctx.store keeps values between exports
+0.339 s: The limits of ctx.store
+0.009 s: ctx.store is only available to on_export()
+0.553 s: Concurrent exports use a store one after the other
+0.008 s: geom.bbox() and geom.convex_hull()
+0.028 s: geom.offset(), geom.union(), geom.intersection() and geom.diff()
+0.032 s: geom.offset() fills its input by the non-zero rule
+0.019 s: geom.offset() keeps its result in the coordinate range
+0.008 s: geom.resample()
+0.038 s: geom.arc_fit()
+0.620 s: geom checks its arguments
+0.013 s: image.new(), img:get() and img:set()
+0.051 s: image checks its arguments
+0.031 s: image.encode() and image.decode()
+0.010 s: img:resize()
+0.001 s: image.new()
+0.002 s: The images are charged to the memory limit
+0.001 s: img:resize()
+0.003 s: The images are charged to the memory limit
+0.002 s: image.decode()
+0.003 s: The images are charged to the memory limit
+0.009 s: image.encode() is charged with the buffers of its encoder
+0.261 s: Garbage does not count against the memory of the images
+0.004 s: The images of ctx.thumbnails()
+0.004 s: The post-processors of the test bundles are loaded
+0.000 s: a post-processor which is not installed
+0.003 s: The plan reports the entries which cannot run
+0.000 s: a post-processor of a bundle requiring a later API is not installed
+0.003 s: The plan reports the entries which cannot run
+0.000 s: an invalid entry is an error at its position
+0.003 s: The plan reports the entries which cannot run
+0.000 s: the condition of the post-processor must match the printer
+0.003 s: The plan reports the entries which cannot run
+0.000 s: another major version is a warning
+0.003 s: The plan reports the entries which cannot run
+0.000 s: unknown parameters and parameters of a wrong type are warnings
+0.003 s: The plan reports the entries which cannot run
+0.000 s: the errors are ordered by the entries, print first
+0.003 s: The plan reports the entries which cannot run
+0.005 s: An identity post-processor keeps the body and its contexts
+0.005 s: A post-processor edits lines and writes new ones
+0.006 s: The post-processors of a plan run as a chain
+0.008 s: The code of a plan does not change when its bundle changes on disk
+0.001 s: ctx.fail()
+0.006 s: A failing post-processor fails the chain with its location
+0.000 s: ctx.fail() inside pcall
+0.006 s: A failing post-processor fails the chain with its location
+0.000 s: a Lua error
+0.006 s: A failing post-processor fails the chain with its location
+0.001 s: an argument of a wrong type
+0.003 s: Errors of the API name the line of the plugin
+0.001 s: a line out of range
+0.002 s: Errors of the API name the line of the plugin
+0.001 s: no output
+0.002 s: Errors of the API name the line of the plugin
+0.001 s: a read-only table
+0.003 s: Errors of the API name the line of the plugin
+0.001 s: an unknown context field
+0.003 s: Errors of the API name the line of the plugin
+0.001 s: an unknown config key
+0.003 s: Errors of the API name the line of the plugin
+0.001 s: a module outside the bundle
+0.002 s: Errors of the API name the line of the plugin
+1.001 s: the time limit, also inside pcall
+1.003 s: The limits of a post-processor
+0.007 s: the memory limit
+0.009 s: The limits of a post-processor
+0.009 s: the output limit
+0.011 s: The limits of a post-processor
+0.001 s: canceling
+0.003 s: The limits of a post-processor
+0.000 s: the limits of the preferences
+0.002 s: The limits of a post-processor
+0.006 s: A post-processor is deterministic
+0.003 s: Warnings of a post-processor
+0.048 s: The lines of the input
+0.062 s: The contexts and states of the lines
+0.012 s: The layers of the input
+0.002 s: The output with context overrides
+0.058 s: The context of a post-processor
+0.007 s: ctx.render() uses the placeholder parser of the plate
+0.006 s: The thumbnails of the plate
+0.004 s: gcode.pause_block() and gcode.color_change_block()
+0.002 s: ctx.plate has the position and the id of the plate
+0.003 s: The statistics are those of the chain input
+0.003 s: the header alone
+0.004 s: The header counts towards the output limit
+0.003 s: the header and the body together
+0.005 s: The header counts towards the output limit
+0.023 s: The line contexts are read-only
+0.004 s: Tables of the plugin are read without their metamethods
+0.012 s: Parameters are read with the grammar of the G-code reader
+0.026 s: Bare axis words are kept by the edits of a line
+0.004 s: The modes of E are those of the analyser
+0.003 s: sequential: the lines without an object belong to the range they are in
+0.005 s: Layer ranges of a sequential print have one object each
+0.001 s: not sequential: one range per layer
+0.003 s: Layer ranges of a sequential print have one object each
+0.001 s: ctx.fail() called by pcall
+0.003 s: Errors name the nearest Lua frame
+0.002 s: a file name with spaces
+0.003 s: Errors name the nearest Lua frame
+0.003 s: A cancellation during a native call stops the run
+0.004 s: Discovery loads the modules of the bundle like the run
+0.001 s: a failed module raises its error again
+0.003 s: A module that failed or is loading does not run again
+0.001 s: a circular require raises an error
+0.003 s: A module that failed or is loading does not run again
+0.575 s: Discovery stops a script at its limits and the scan goes on
+0.201 s: A bundle that fails at discovery can be uninstalled
+0.403 s: Uninstalling removes the user copy and not a failed bundled one
+0.002 s: Uninstalling removes the user copy behind a healthy bundled one
+0.003 s: Uninstall and the installed list agree on what can be removed
+0.001 s: Each file of a bundle with post-processors runs at most once
+0.000 s: A bundle with post-processors fails without its snapshot
+0.001 s: A bundle whose directory cannot be listed stays listed as failed
+0.004 s: Any failure of the limited discovery fails the bundle
+0.202 s: A failed copy of a bundle does not hide a copy that loads
+0.007 s: A bundle with post-processors contains only post-processors
+0.006 s: The metadata of a post-processor are checked by their types
+0.010 s: The fields a post-processor requires are checked
+===============================================================================
+All tests passed (3171 assertions in 100 test cases)
+
+EXIT=0

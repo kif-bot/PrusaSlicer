@@ -1,0 +1,4 @@
+{"id": "org.example.defaults", "name": "Defaults", "license": "AGPL-3.0-only",
+ "min_slicer_version": "3.0.0-alpha15", "version": "1.0.0", "author": "example",
+ "description": "A float default with a fraction",
+ "required_apis": {"gcode.post_processor": "1.0.0"}}
