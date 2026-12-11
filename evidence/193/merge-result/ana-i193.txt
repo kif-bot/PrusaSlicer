@@ -1,0 +1,10 @@
+base: 478 layers, 12 tool changes, skirt E per tool: T0:4568.32 T1:57.24
+head: 478 layers, 12 tool changes, skirt E per tool: T0:4625.57
+layer  59 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layer  61 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layer  63 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layer  85 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layer  87 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layer  89 tools [0, 1]: skirt base T1:9.54 | head T0:9.54
+layers with another skirt tool: 6
+other differences: 0

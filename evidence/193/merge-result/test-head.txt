@@ -1,0 +1,5 @@
+Filters: "*the skirt above the first layer uses the support material/raft/skirt extruder"
+Randomness seeded to: 2200462250
+===============================================================================
+All tests passed (1027 assertions in 1 test case)
+

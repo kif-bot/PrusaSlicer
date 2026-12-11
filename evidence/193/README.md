@@ -75,3 +75,13 @@ Changed projects, every difference:
 - `t2h-sup2-layer5-{base,head}.gcode` (layer 5 of `t2h-sup2`, skirt extruder 2 = T1, both boxes printing). Base: one skirt loop with T1 (line 21), the T1 box, `T0` (line 160), the second skirt loop with T0 (line 174), the T0 box. Head: both skirt loops with T1 (lines 21-87), the T1 box, `T0` (line 188), the T0 box without a skirt. One tool change on both.
 
 No hardware print test (`needs-print-test`).
+
+## Merge result (master merges before merging the PR)
+The branch merges master twice on top of the reviewed fix commit `ffec1b4e5a`, without changing it:
+- `1155ba3cd3` merges master `018bf7cbe4`. Master (#771) added the same `PrintObject::is_support_generated()`; the merge keeps master's declaration, definition and `Print.cpp`, so the support alert, the vase check, the support spots warning and the skirt code call one function. The PR's diff against master is `GCode.cpp` and `tests/fff_print/test_multi.cpp` only, line for line the reviewed change.
+- `f4ddde69c0` merges master `1b03eec937`, without conflicts.
+
+`merge-result/` was produced on the `018bf7cbe4` merge (`1155ba3cd3`). `018bf7cbe4..1b03eec937` (#832, #842) touches none of the PR's files, so it was not built again.
+- `ctest.txt`: full ctest, 22/22 suites passed.
+- `test-head.txt`: the new test, 1027 assertions pass. `test-multi.txt`: `fff_print_tests "[Multi]"`, 2898 assertions in 21 test cases pass.
+- `ana-i193.txt`, `diff-i193.txt`, `changed-layers.txt`: the issue's project, sliced with the merge and with master's `GCode.cpp` in the same build tree (same loader on both sides), analysed as above. Same result as against `d61f8241ca`: the skirt of layers 59, 61, 63, 85, 87, 89 moves from T1 to T0, T1 skirt E 57.24 -> 0, 12 tool changes on both sides, no other difference per layer; the rest of the diff is the travels around the moved skirt, the predictive preheat lines, M73, and the filament and time summary at the end.
