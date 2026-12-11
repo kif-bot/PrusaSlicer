@@ -41,8 +41,20 @@ ObjectLayerPerimeters get_perimeters(
 
         const std::vector<Geometry::Extrusions> extrusions{
             Geometry::get_extrusions(print_object->layers())};
+        // The XY size compensation is not applied to multi-material painted objects. Keep this
+        // rule in sync with PrintObjectSlice.cpp (the positive part in slice_volumes_inner(), the
+        // negative part where PrintObject::slice_volumes() makes the slices) and PrintApply.cpp.
+        const bool is_mm_painted{
+            print_object->print()->config().hw_config().material_slot_count() > 1
+            && print_object->is_mm_painted()
+        };
+        const double xy_size_compensation{
+            is_mm_painted ? 0.0 : print_object->config().get<double>("xy_size_compensation")
+        };
         const Perimeters::LayerInfos layer_infos{Perimeters::get_layer_infos(
-            print_object->layers(), params.perimeter.elephant_foot_compensation
+            print_object->layers(),
+            params.perimeter.elephant_foot_compensation,
+            xy_size_compensation
         )};
         const std::vector<Geometry::BoundedPolygons> projected{
             Geometry::project_to_geometry(extrusions, params.max_distance)

@@ -340,8 +340,11 @@ PerimeterPoints get_perimeter_points(const std::vector<Vec2d> &points){
 namespace Slic3r::Seams::Perimeters {
 
 LayerInfos get_layer_infos(
-    std::span<const Slic3r::Layer* const> object_layers, const double elephant_foot_compensation
-) {
+    std::span<const Slic3r::Layer* const> object_layers,
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
     LayerInfos result(object_layers.size());
 
     using Range = tbb::blocked_range<size_t>;
@@ -349,7 +352,10 @@ LayerInfos get_layer_infos(
     tbb::parallel_for(range, [&](Range range) {
         for (std::size_t layer_index{range.begin()}; layer_index < range.end(); ++layer_index) {
             result[layer_index] = LayerInfo::create(
-                *object_layers[layer_index], layer_index, elephant_foot_compensation
+                *object_layers[layer_index],
+                layer_index,
+                elephant_foot_compensation,
+                xy_size_compensation
             );
         }
     });
@@ -359,16 +365,28 @@ LayerInfos get_layer_infos(
 LayerInfo LayerInfo::create(
     const Slic3r::Layer &object_layer,
     const std::size_t index,
-    const double elephant_foot_compensation
-) {
-    AABBTreeLines::LinesDistancer<Linef> perimeter_distancer{
-        to_unscaled_linesf({object_layer.lslices})};
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
+    // Undo the XY size compensation, so that the distances are measured on the same geometry
+    // as the perimeter points (see Perimeter::create).
+    const auto uncompensated{
+        [&](const ExPolygons& lslices)
+        {
+            return xy_size_compensation == 0.0 ?
+                to_unscaled_linesf(lslices) :
+                to_unscaled_linesf(offset_ex(lslices, -scaled(xy_size_compensation)));
+        }
+    };
+
+    AABBTreeLines::LinesDistancer<Linef> perimeter_distancer{uncompensated(object_layer.lslices)};
 
     using PreviousLayerDistancer = std::optional<AABBTreeLines::LinesDistancer<Linef>>;
     PreviousLayerDistancer previous_layer_perimeter_distancer;
     if (object_layer.lower_layer != nullptr) {
-        previous_layer_perimeter_distancer = PreviousLayerDistancer{
-            to_unscaled_linesf(object_layer.lower_layer->lslices)};
+        previous_layer_perimeter_distancer =
+            PreviousLayerDistancer{uncompensated(object_layer.lower_layer->lslices)};
     }
 
     return {
@@ -377,7 +395,9 @@ LayerInfo LayerInfo::create(
         index,
         object_layer.height,
         object_layer.slice_z,
-        index == 0 ? elephant_foot_compensation : 0.0};
+        index == 0 ? elephant_foot_compensation : 0.0,
+        xy_size_compensation
+    };
 }
 
 double Perimeter::IndexToCoord::operator()(const size_t index, size_t dim) const {
@@ -481,12 +501,21 @@ Perimeter Perimeter::create(
         );
     }
     std::vector<Vec2d> points;
-    if (layer_info.elephant_foot_compensation > 0) {
-        const Polygons expanded{expand(polygon, scaled(layer_info.elephant_foot_compensation))};
-        if (expanded.empty()) {
-            points = Geometry::unscaled(polygon.points);
+    // Undo the elephant foot and the XY size compensation, so that the points lie on the model
+    // surface, where the painting is looked up. The walls of negative volumes are not grown by
+    // a positive XY size compensation, so their points end up that far off the surface; that
+    // only shifts the candidates, which are projected onto the extrusion loop later.
+    const double compensation{
+        layer_info.elephant_foot_compensation - layer_info.xy_size_compensation
+    };
+    if (compensation != 0.0) {
+        const Polygons uncompensated{offset(polygon, scaled(compensation))};
+        if (uncompensated.size() == 1) {
+            points = Geometry::unscaled(uncompensated.front().points);
         } else {
-            points = Geometry::unscaled(expanded.front().points);
+            // Vanished, or split into parts that the compensation fused into one loop. No single
+            // part follows the whole loop, so keep the polygon as sliced.
+            points = Geometry::unscaled(polygon.points);
         }
     } else {
         points = Geometry::unscaled(polygon.points);

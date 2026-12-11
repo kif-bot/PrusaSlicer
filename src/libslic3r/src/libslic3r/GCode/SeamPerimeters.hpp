@@ -46,7 +46,10 @@ struct PointOnPerimeter
 struct LayerInfo
 {
     static LayerInfo create(
-        const Slic3r::Layer &object_layer, std::size_t index, const double elephant_foot_compensation
+        const Slic3r::Layer& object_layer,
+        std::size_t index,
+        const double elephant_foot_compensation,
+        const double xy_size_compensation
     );
 
     Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef> distancer;
@@ -55,15 +58,22 @@ struct LayerInfo
     double height{};
     double slice_z{};
     double elephant_foot_compensation;
+    // XY size compensation applied to the slices of this layer.
+    double xy_size_compensation;
 };
 
 using LayerInfos = std::vector<LayerInfo>;
 
 /**
  * @brief Construct LayerInfo for each of the provided layers.
+ *
+ * @param xy_size_compensation The XY size compensation applied to the slices of the object.
+ * It is undone, so that the seam geometry matches the model (and its painting).
  */
 LayerInfos get_layer_infos(
-    std::span<const Slic3r::Layer* const> object_layers, const double elephant_foot_compensation
+    std::span<const Slic3r::Layer* const> object_layers,
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
 );
 
 struct PerimeterPoint {
