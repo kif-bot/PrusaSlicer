@@ -43,3 +43,7 @@ The full ctest of the head is in `after/ctest-summary.log`.
 ## Round r1 (review r1 of #892)
 
 Tests only: see `r1/README.md`. Round 0 left the instance-height check untested on the ground that it "would need a mesh over 2147 mm tall". That was wrong, since such a prism is cheap. It is now tested by `An instance taller than coord_t is reported by name`, which fails on the base and passes on the head.
+
+## Round r2 (review r2 of #892)
+
+The CLI now names an object out of the range of the sequential arrange. A test slices an STL whose mesh is beyond `coord_t`. See `r2/README.md`. The round-r1 claim that the CLI cannot reach that arrange was wrong; `r1/README.md` is corrected.

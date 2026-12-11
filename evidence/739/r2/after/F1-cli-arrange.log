@@ -1,0 +1,13 @@
+Filters: "CLI names an object whose mesh is beyond the coordinate range of the sequential arrange"
+Randomness seeded to: 2099810779
+0.000 s: Without the option
+2.332 s: CLI names an object whose mesh is beyond the coordinate range of the sequential arrange
+0.000 s: With --fail-on-sequential-collision, the failure is not a collision
+1.296 s: CLI names an object whose mesh is beyond the coordinate range of the sequential arrange
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+
+
+real	0m3.790s
+user	0m10.541s
+sys	0m0.898s

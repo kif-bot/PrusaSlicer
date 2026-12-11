@@ -1,0 +1,24 @@
+Filters: "Sequential check and arrange of a mesh far from its origin\, near the end of coord_t"
+Randomness seeded to: 791580792
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  An object far from its origin is rotated so that its position fits coord_t
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1160
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1176: FAILED:
+  CHECK( std::abs(placement.rotation) > 1e-3 )
+with expansion:
+  0.0 > 0.001
+
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 108 | 107 passed | 1 failed
+

@@ -6,7 +6,7 @@ Three test-only commits on `403ad2803c`. No production code changed.
 |---|---|---|
 | `867940cf5a` | S-1 (#835) | The shift-decision sweep also covers a round object of 200 mm with 128 vertices, and a tall 100 mm square at every level, box levels included |
 | `848e60b965` | N-1, N-2 (#739) | The `if (bed_count == 1)` guards are now REQUIREs. The arrange without rotations is pinned to one outcome. New section: an instance 2200 mm tall is reported by name |
-| `eecd972c5d` | N-4 (#739) | CLI test: a 3MF with a mesh 2200 mm from its origin gives a warning by name; with `--fail-on-sequential-collision` it gives the collision exit code |
+| `eecd972c5d` | N-4 (#739) | CLI test: a 3MF with a mesh 2200 mm from its origin gives a warning by name; with `--fail-on-sequential-collision` it gives the collision exit code. The arrange claim in its message is wrong; see the correction under Notes |
 
 ## How it was run
 
@@ -40,6 +40,6 @@ Full ctest of the head, `-j4`: 22 of 22 suites passed (`after/ctest-summary.log`
 
 ## Notes
 
-- The CLI does not run the sequential arrange on such a mesh, so N-4 has no arrange case. A loaded 3MF implies `--dont-arrange`. STL, OBJ, STEP and SVG are centred around the origin of their mesh when they are loaded. Through the CLI, a mesh beyond `coord_t` is only checked, never arranged. The by-name arrange report is covered by the `ArrangeInteractor` test of round 0, which is the path the desktop uses.
+- **Corrected in r2.** This round claimed that the CLI never runs the sequential arrange on such a mesh, because STL, OBJ, STEP and SVG meshes are centred around their origin when loaded. That is wrong. The CLI adds default instances on loading, so the centring does not apply, and an STL keeps its mesh coordinates. The arrange is reachable, and on this head it fails with the generic text and exit code 4. The half about the 3MF is right: a loaded 3MF implies `--dont-arrange`. See `../r2/README.md`: the CLI now names the object, and a test covers it.
 - The round-0 PR text said the height check "would need a mesh over 2147 mm tall". That was wrong as a reason to skip it: a 2200 mm prism has 12 triangles. It is tested now.
 - The before tall-square log is named `...-incl.log`. The after logs of all three S-1 sections were re-run on the head after the rename.

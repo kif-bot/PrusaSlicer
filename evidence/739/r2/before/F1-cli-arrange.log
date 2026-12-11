@@ -1,0 +1,57 @@
+Filters: "CLI names an object whose mesh is beyond the coordinate range of the sequential arrange"
+Randomness seeded to: 3830881289
+0.000 s: Without the option
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI names an object whose mesh is beyond the coordinate range of the sequential
+arrange
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:752
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:787: FAILED:
+  CHECK( errors.text().find( "Error: far.stl with the extruder and gantry, or its position relative to the origin " "of its mesh, exceeds the coordinate range of the arrange for sequential print." ) != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  errors.text() := "Error: One of the objects with the extruder and gantry, or
+  its position relative to the origin of its mesh, exceeds the coordinate range
+  of the arrange for sequential print.
+  "
+
+2.532 s: CLI names an object whose mesh is beyond the coordinate range of the sequential arrange
+0.000 s: With --fail-on-sequential-collision, the failure is not a collision
+-------------------------------------------------------------------------------
+CLI names an object whose mesh is beyond the coordinate range of the sequential
+arrange
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:752
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLISequentialTests.cpp:787: FAILED:
+  CHECK( errors.text().find( "Error: far.stl with the extruder and gantry, or its position relative to the origin " "of its mesh, exceeds the coordinate range of the arrange for sequential print." ) != std::string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  errors.text() := "Error: One of the objects with the extruder and gantry, or
+  its position relative to the origin of its mesh, exceeds the coordinate range
+  of the arrange for sequential print.
+  "
+
+1.465 s: CLI names an object whose mesh is beyond the coordinate range of the sequential arrange
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 6 passed | 2 failed
+
+
+real	0m4.146s
+user	0m10.169s
+sys	0m1.179s
