@@ -1,0 +1,6 @@
+Filters: [ConnectPrinterService]
+Randomness seeded to: 1314268924
+===============================================================================
+All tests passed (13 assertions in 4 test cases)
+
+exit code: 0

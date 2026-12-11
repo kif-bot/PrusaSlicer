@@ -1,0 +1,4 @@
+   10 printers,    10165 bytes:    0.15 ms
+  100 printers,   103577 bytes:    1.32 ms
+  500 printers,   524946 bytes:    7.42 ms
+ 2000 printers,  2126295 bytes:   18.74 ms

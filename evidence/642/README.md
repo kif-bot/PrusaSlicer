@@ -41,3 +41,6 @@ Runs:
 - `scripts/job2.sh` repeated the test runs and rebuilt the "before" tree to do so.
 - `scripts/fix.patch` turns the "before" tree into the PR head.
 - `DEPS_PREFIX` is the install prefix of the dependency bundle.
+
+## Review round 1
+See [`round-1`](round-1/README.md): a cancelled request is silent again, the stop bound is stated correctly, the tests are deterministic, and there are new runs, also under load.

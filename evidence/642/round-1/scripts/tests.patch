@@ -1,0 +1,312 @@
+diff --git a/src/slic3r-shared/CMakeLists.txt b/src/slic3r-shared/CMakeLists.txt
+index 1ee83a3c7b..0126685a39 100644
+--- a/src/slic3r-shared/CMakeLists.txt
++++ b/src/slic3r-shared/CMakeLists.txt
+@@ -1918,6 +1918,7 @@ if(SLIC3R_BUILD_TESTS)
+         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
+         test/Slic3r/TestUtils/BeforeReplaceScope.hpp
+         test/Slic3r/TestUtils/DispatchUtils.hpp
++        test/Slic3r/TestUtils/FinishedJobsCounter.hpp
+         test/Slic3r/TestUtils/InvalidUtf8Names.hpp
+         test/Slic3r/TestUtils/JobManagerScope.hpp
+         test/Slic3r/TestUtils/LockAttemptScope.hpp
+diff --git a/src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp b/src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp
+index c1ce8e6cf2..0c34f3142d 100644
+--- a/src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp
++++ b/src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp
+@@ -5,6 +5,8 @@
+ #include "Slic3r/Biz/Network/MockHttp.hpp"
+ #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
+ #include "Slic3r/Biz/UserAccount/UserAccountInteractor.hpp"
++#include "Slic3r/TestUtils/DispatchUtils.hpp"
++#include "Slic3r/TestUtils/FinishedJobsCounter.hpp"
+ #include "Slic3r/TestUtils/JobManagerScope.hpp"
+ 
+ #include <atomic>
+@@ -36,6 +38,8 @@ bool wait_until(Predicate predicate, std::chrono::milliseconds timeout = 10s)
+ // through its progress callback. It gives up after 5 s.
+ struct BlockingRequest
+ {
++    // Waits for the release only, without calling the progress callback.
++    std::atomic<bool> ignores_cancel{false};
+     std::atomic<bool> entered{false};
+     std::atomic<bool> released{false};
+     std::atomic<bool> cancelled{false};
+@@ -61,7 +65,7 @@ struct ConnectPrinterServiceFixture
+                         request->entered = true;
+                         const auto end{std::chrono::steady_clock::now() + 5s};
+                         while (!request->released && std::chrono::steady_clock::now() < end) {
+-                            if (performed->invoke_progress(0, 0)) {
++                            if (!request->ignores_cancel && performed->invoke_progress(0, 0)) {
+                                 request->cancelled = true;
+                                 request->returned  = true;
+                                 return;
+@@ -88,18 +92,16 @@ struct ConnectPrinterServiceFixture
+         Network::MockHttpProvider::get().set_create_fn(nullptr);
+     }
+ 
+-    void dispatch_for(std::chrono::milliseconds duration)
++    // Runs the main thread until the job of the request has finished there.
++    bool dispatch_until_request_finished()
+     {
+-        const auto end{std::chrono::steady_clock::now() + duration};
+-        while (std::chrono::steady_clock::now() < end) {
+-            dispatcher.dispatch_enqueued();
+-            std::this_thread::sleep_for(1ms);
+-        }
++        return Tests::dispatch_until(dispatcher, [&]() { return finished_jobs.count() == 1; });
+     }
+ 
+     std::shared_ptr<BlockingRequest> request{std::make_shared<BlockingRequest>()};
+     Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+     Tests::JobManagerScope job_manager_scope{dispatcher};
++    Tests::FinishedJobsCounter finished_jobs;
+     UserAccount::UserAccountInteractor user_account_interactor{dispatcher};
+     std::optional<ConnectPrinter::ConnectPrinterService> service;
+ };
+@@ -113,7 +115,9 @@ TEST_CASE_METHOD(
+     "[ConnectPrinterService]"
+ )
+ {
+-    std::atomic<bool> called_back{false};
++    // The request returns only when the test releases it, so the destruction cannot wait for it.
++    request->ignores_cancel = true;
++    bool called_back{false};
+     service->fetch_printer_list(
+         [&](const std::string&) { called_back = true; },
+         [&](const std::string&) { called_back = true; },
+@@ -127,10 +131,30 @@ TEST_CASE_METHOD(
+     CHECK_FALSE(request->returned);
+ 
+     request->released = true;
+-    REQUIRE(wait_until([&]() { return request->returned.load(); }));
+-    // Lets a response which was handed to the main thread run.
+-    dispatch_for(200ms);
++    REQUIRE(dispatch_until_request_finished());
++
++    CHECK(request->returned);
++    CHECK_FALSE(called_back);
++}
++
++// The welcome dialog cancels its request when the user moves on, and then shows its own state.
++TEST_CASE_METHOD(
++    ConnectPrinterServiceFixture,
++    "A printer list request which the caller cancels does not call back",
++    "[ConnectPrinterService]"
++)
++{
++    bool called_back{false};
++    service->fetch_printer_list(
++        [&](const std::string&) { called_back = true; },
++        [&](const std::string&) { called_back = true; },
++        {},
++        [](Network::IHttp::Progress, bool& cancel) { cancel = true; }
++    );
+ 
++    REQUIRE(dispatch_until_request_finished());
++
++    CHECK(request->cancelled);
+     CHECK_FALSE(called_back);
+ }
+ 
+diff --git a/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp b/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
+index 65aa62e025..6b599dddfb 100644
+--- a/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
++++ b/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
+@@ -4,6 +4,8 @@
+ #include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
+ #include "Slic3r/Biz/Network/MockHttp.hpp"
+ #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
++#include "Slic3r/TestUtils/DispatchUtils.hpp"
++#include "Slic3r/TestUtils/FinishedJobsCounter.hpp"
+ #include "Slic3r/TestUtils/JobManagerScope.hpp"
+ 
+ #include <atomic>
+@@ -69,15 +71,20 @@ struct HttpRequestJobsFixture
+     }
+ 
+     // Runs the main thread until the response arrives.
+-    HttpRequestJobs::Response
+-    response_of(Network::IHttp::RequestMethod method, const std::string& url)
++    HttpRequestJobs::Response response_of(
++        Network::IHttp::RequestMethod method,
++        const std::string& url,
++        Network::IHttp::ProgressFn progress_fn = {}
++    )
+     {
+         std::optional<HttpRequestJobs::Response> response;
+         requests->start(
+             method,
+             url,
+             {},
+-            [&](HttpRequestJobs::Response received) { response = std::move(received); }
++            [&](HttpRequestJobs::Response received) { response = std::move(received); },
++            {},
++            std::move(progress_fn)
+         );
+         const bool arrived{wait_until(
+             [&]()
+@@ -94,6 +101,7 @@ struct HttpRequestJobsFixture
+     std::atomic<int> performed_requests{0};
+     Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+     Tests::JobManagerScope job_manager_scope{dispatcher};
++    Tests::FinishedJobsCounter finished_jobs;
+     std::optional<HttpRequestJobs> requests{std::in_place, "http_request_jobs_test"};
+ };
+ 
+@@ -112,6 +120,7 @@ TEST_CASE_METHOD(
+     };
+ 
+     CHECK(response.completed);
++    CHECK_FALSE(response.cancelled);
+     CHECK(response.body == "body");
+     CHECK(response.http_status == 200);
+     CHECK(response.error.empty());
+@@ -130,10 +139,55 @@ TEST_CASE_METHOD(
+     };
+ 
+     CHECK_FALSE(response.completed);
++    CHECK_FALSE(response.cancelled);
+     CHECK(response.error == "Unauthorized");
+     CHECK(response.http_status == 401);
+ }
+ 
++// The HTTP layer reports an HTTP error status without an error message.
++TEST_CASE_METHOD(
++    HttpRequestJobsFixture,
++    "A request job reports a failure without an error message as a failure",
++    "[HttpRequestJobs]"
++)
++{
++    perform = [](Network::MockHttp& http) { http.invoke_error("", "", 401); };
++
++    const HttpRequestJobs::Response response{
++        response_of(Network::IHttp::RequestMethod::Get, "https://example.com/list")
++    };
++
++    CHECK_FALSE(response.completed);
++    CHECK_FALSE(response.cancelled);
++    CHECK(response.error.empty());
++    CHECK(response.http_status == 401);
++}
++
++TEST_CASE_METHOD(
++    HttpRequestJobsFixture,
++    "A request job reports a request which its progress callback cancels as cancelled",
++    "[HttpRequestJobs]"
++)
++{
++    // Like the HTTP layer: a cancelled request calls neither on_complete nor on_error.
++    perform = [](Network::MockHttp& http)
++    {
++        if (!http.invoke_progress(0, 0)) {
++            http.invoke_complete("not cancelled", 200);
++        }
++    };
++
++    const HttpRequestJobs::Response response{response_of(
++        Network::IHttp::RequestMethod::Get,
++        "https://example.com/list",
++        [](Network::IHttp::Progress, bool& cancel) { cancel = true; }
++    )};
++
++    CHECK_FALSE(response.completed);
++    CHECK(response.cancelled);
++    CHECK(response.error.empty());
++}
++
+ TEST_CASE_METHOD(
+     HttpRequestJobsFixture,
+     "A request job reports an exception of the request as a failure",
+@@ -147,6 +201,7 @@ TEST_CASE_METHOD(
+     };
+ 
+     CHECK_FALSE(response.completed);
++    CHECK_FALSE(response.cancelled);
+     CHECK(response.error == "no network");
+ }
+ 
+@@ -182,13 +237,9 @@ TEST_CASE_METHOD(
+ 
+     requests.reset();
+ 
+-    REQUIRE(wait_until([&]() { return performed_requests.load() == 1; }));
++    // The response of the stopped request reaches the main thread, which drops it.
++    REQUIRE(Tests::dispatch_until(dispatcher, [&]() { return finished_jobs.count() == 1; }));
++    CHECK(performed_requests.load() == 1);
+     CHECK(cancelled);
+-    // The response of the stopped request was handed to the main thread, which drops it.
+-    const auto end{std::chrono::steady_clock::now() + 200ms};
+-    while (std::chrono::steady_clock::now() < end) {
+-        dispatcher.dispatch_enqueued();
+-        std::this_thread::sleep_for(1ms);
+-    }
+     CHECK_FALSE(delivered);
+ }
+diff --git a/src/slic3r-shared/test/Slic3r/TestUtils/FinishedJobsCounter.hpp b/src/slic3r-shared/test/Slic3r/TestUtils/FinishedJobsCounter.hpp
+new file mode 100644
+index 0000000000..6328e1bf91
+--- /dev/null
++++ b/src/slic3r-shared/test/Slic3r/TestUtils/FinishedJobsCounter.hpp
+@@ -0,0 +1,61 @@
++#pragma once
++
++#include "Slic3r/Biz/Platform/JobManager/IJobManagerStatusChangedListener.hpp"
++#include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
++#include "Slic3r/Biz/Platform/PlatformServices.hpp"
++#include "Slic3r/Domain/JobStatus.hpp"
++
++#include <cstddef>
++
++namespace Tests {
++
++/**
++ * @brief Counts the jobs of the job manager of the platform services which have finished.
++ *
++ * A job counts once the main thread has handled its result or its exception, so a test can wait
++ * for that instead of for a while. Declare it after the JobManagerScope.
++ */
++class FinishedJobsCounter
++    : public Slic3r::Biz::Platform::JobManager::IJobManagerStatusChangedListener
++{
++public:
++    FinishedJobsCounter()
++    {
++        job_manager().add_listener<IJobManagerStatusChangedListener>(this);
++    }
++
++    ~FinishedJobsCounter() override
++    {
++        job_manager().remove_listener<IJobManagerStatusChangedListener>(this);
++    }
++
++    FinishedJobsCounter(const FinishedJobsCounter&)            = delete;
++    FinishedJobsCounter& operator=(const FinishedJobsCounter&) = delete;
++
++    // Main thread only.
++    std::size_t count() const { return m_count; }
++
++    void on_job_manager_status_changed(
++        const Slic3r::Biz::Platform::JobManager::JobManagerStatus& status
++    ) override
++    {
++        // The job manager reports a finished job once, and removes it right after.
++        for (const auto& [name, progress] : status) {
++            if (progress.status == Slic3r::Domain::JobStatus::Finished
++                || progress.status == Slic3r::Domain::JobStatus::Failed)
++            {
++                ++m_count;
++            }
++        }
++    }
++
++private:
++    static Slic3r::Biz::Platform::JobManager::JobManager& job_manager()
++    {
++        return Slic3r::Biz::Platform::PlatformServices::instance().job_manager();
++    }
++
++    std::size_t m_count{0};
++};
++
++} // namespace Tests

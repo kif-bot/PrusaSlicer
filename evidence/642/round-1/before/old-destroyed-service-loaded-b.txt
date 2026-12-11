@@ -1,0 +1,6 @@
+Filters: "A printer list request does not call back after the service is destroyed"
+Randomness seeded to: 941318369
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit code: 0

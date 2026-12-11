@@ -1,0 +1,35 @@
+Filters: [HttpRequestJobs]
+Randomness seeded to: 1464982143
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A request job reports a failure without an error message as a failure
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:146
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:159: FAILED:
+  CHECK( response.error.empty() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A request job reports a request which its progress callback cancels as
+cancelled
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:163
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:184: FAILED:
+  CHECK( response.error.empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  6 |  4 passed | 2 failed
+assertions: 24 | 22 passed | 2 failed
+
+exit code: 42

@@ -1,0 +1,23 @@
+Filters: [ConnectPrinterService]
+Randomness seeded to: 314372261
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A printer list request which the caller cancels does not call back
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:141
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:158: FAILED:
+  CHECK_FALSE( called_back )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  4 |  3 passed | 1 failed
+assertions: 13 | 12 passed | 1 failed
+
+exit code: 42
