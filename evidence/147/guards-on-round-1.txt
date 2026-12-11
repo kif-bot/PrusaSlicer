@@ -1,0 +1,14 @@
+       Then: the floor of the slot gets top solid infill
+-------------------------------------------------------------------------------
+./tests/fff_print/test_shells.cpp:932
+...............................................................................
+
+./tests/fff_print/test_shells.cpp:934: FAILED:
+  CHECK( top_solid_infill_length(print, 10.) > 10. )
+with expansion:
+  0.0 > 10.0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+

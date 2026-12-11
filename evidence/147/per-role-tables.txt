@@ -93,23 +93,42 @@ Perimeter                          76617.15     76617.15     +0.00
 Solid infill                       65253.55     65253.55     +0.00
 Top solid infill                     954.50       952.82     -1.68  <--
 
+## duck_partial-0
+role                                 master          fix      diff
+Bridge infill                       1801.20      1801.20     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 75433.86     75433.86     +0.00
+Perimeter                          76617.15     76617.15     +0.00
+Solid infill                       40264.03     40264.03     +0.00
+Top solid infill                     843.62       841.94     -1.68  <--
+
+## duck_partial-15
+role                                 master          fix      diff
+Bridge infill                        663.39       663.39     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 75433.86     75433.86     +0.00
+Internal infill                   244943.15    244943.15     +0.00
+Perimeter                          76617.15     76617.15     +0.00
+Solid infill                       40254.44     40254.44     +0.00
+Top solid infill                     844.32       842.64     -1.68  <--
+
 ## extruder_idler-0
 role                                 master          fix      diff
-Bridge infill                       1095.36      1095.36     +0.00
+Bridge infill                       1095.36      1095.36     -0.00
 Custom                                45.00        45.00     +0.00
-External perimeter                 13695.69     13695.69     +0.00
-Overhang perimeter                   469.80       469.80     +0.00
+External perimeter                 13695.25     13695.25     +0.00
+Overhang perimeter                   470.23       470.23     +0.00
 Perimeter                          12472.84     12472.84     +0.00
 Solid infill                        5356.27      5356.27     +0.00
 Top solid infill                     920.67       920.67     +0.00
 
 ## extruder_idler-15
 role                                 master          fix      diff
-Bridge infill                       1063.62      1063.62     +0.00
+Bridge infill                       1063.62      1063.62     -0.00
 Custom                                45.00        45.00     +0.00
-External perimeter                 13695.69     13695.69     +0.00
+External perimeter                 13695.25     13695.25     +0.00
 Internal infill                     7454.09      7454.09     +0.00
-Overhang perimeter                   469.80       469.80     +0.00
+Overhang perimeter                   470.23       470.23     +0.00
 Perimeter                          12472.84     12472.84     +0.00
 Solid infill                        5359.02      5359.02     +0.00
 Top solid infill                     920.67       920.67     +0.00

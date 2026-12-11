@@ -1,7 +1,9 @@
-./tests/fff_print/test_shells.cpp:710
+       Then: no top solid infill lies over nothing printed in the layer below
+-------------------------------------------------------------------------------
+./tests/fff_print/test_shells.cpp:879
 ...............................................................................
 
-./tests/fff_print/test_shells.cpp:713: FAILED:
+./tests/fff_print/test_shells.cpp:882: FAILED:
   CHECK( max_top_solid_infill_over_air(print, 15., 3.) < 0.2 )
 with expansion:
   2.67696420756987985 < 0.20000000000000001
