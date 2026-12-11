@@ -129,3 +129,98 @@ The report is from 2.9.4. Per the reporter, the anchoring regression family date
 - A second `SECTION` with a real bridge between two walls checks that the middle of the bridge stays unsupported. This guards against option B creeping in.
 
 **Lower-level alternative:** call `remove_bridges_from_contacts()` directly on a hand-built `Layer` / `LayerRegion` with one `stBottomBridge` surface. That needs the test fixtures to construct a `LayerRegion`, which is harder.
+
+# Fix: keep the support under the unsupported edges of bridges
+
+**Commits** on `epic/16-bridge-edge-support`, based on master 2bfd71ff30 (it merges cleanly with 601ccd9df9; the commits in between touch only ArcWelder, physical printers and G-code tests):
+- `55b5b39632` Support: Keep the support under the unsupported edges of bridges
+- `73cc36fa6d` Support: Test the support under bridge extrusions starting in the air
+
+## Change
+
+- **`remove_bridges_from_contacts()`** (`Support/SupportCommon.cpp`) now computes the unsupported edges of each `stBottomBridge` surface itself, as the `BridgeDetector` did:
+  - the part of the surface contour that does not lie on the layer below grown by the bridging extrusion width;
+  - minus the edges that run along the bridging direction.
+- A 1.5 mm band (`SUPPORT_MATERIAL_MARGIN`) along these edges stays in the support contacts, as the existing `diff(bridges, offset(unsupported_edges, …))` always intended.
+- Snug, grid and organic support all call this function, so all three get the band.
+- **Angle tolerance.** An edge counts as running along the bridge when it is within 5° of the bridging direction and crosses less than one bridge-extrusion spacing over its whole length. Steeper edges, such as the short segments of a curved edge, always get the band.
+  - This is the tolerance the `BridgeDetector`'s TODO asked for. Its exact-parallel test (epsilon 1e-4 rad) was too strict on real meshes.
+  - The first build of the fix had no tolerance. In i132-Subframe it supported a gap edge only 0.011° off the bridge lines; no bridge extrusion starts on that edge: `images/i132-Subframe-z3.6-diff-without-tolerance.png`.
+- **Removed:** the dead `LayerRegion::m_unsupported_bridge_edges`, its accessor, and the commented-out `BridgeDetector` block that filled it. The member had nothing else using it.
+
+## Tests
+
+The reproducer is in `tests/fff_print/test_support_material.cpp`: "SupportMaterial: Without support of bridges the bridge extrusions start over the support".
+- **Model:** a 40 × 12 × 1 mm plate on two posts, 6 mm above the bed, support everywhere, "Don't support bridges".
+- **Measurement:** the support-interface length in the band 1.5–2.2 mm inside both long sides of the plate, where the bridge extrusions start.
+
+| check | master | fix |
+|---|---|---|
+| snug, bridge forced across (90°): interface under the bridge starts > 10 mm | **0 mm, FAIL** | 224.7 mm, pass |
+| snug, 90°: middle of the plate (4–8 mm) < 1 mm | pass | pass |
+| snug, automatic angle (post to post): sides unsupported | pass | pass |
+| snug, 0.01° (sides a hundredth of a degree off the bridge): sides unsupported | pass | pass |
+| snug, bridges supported: middle covered > 10 mm | pass | pass |
+| grid, 90°: interface under the bridge starts > 10 mm | **0 mm, FAIL** | pass |
+| grid, bridges supported: middle covered | pass | pass |
+| organic, 90°: interface under the bridge starts > 0 | **0 mm, FAIL** | pass |
+
+- On master the plate gets **no support at all** with "Don't support bridges". The whole plate is one bridge and is removed from the contacts.
+- Transcripts: `transcripts/repro-*.log`. The master runs use the master versions of the three changed sources, swapped into the same build.
+
+| suite (fix) | result |
+|---|---|
+| `fff_print_tests "[SupportMaterial]"` | 203 assertions in 19 test cases passed |
+| `fff_print_tests "[Bridging]"` | 234 assertions in 15 test cases passed |
+| `libslic3r_tests "[SupportSpotsGenerator]"` | passed |
+| `ctest -j4` | 22/22 passed |
+
+`ctest` ran in a resumed job. The first run was killed by the system's memory-pressure daemon while other jobs ran on the same machine, after 20/22 suites had passed. The resumed job re-ran the tests (that is why `summary.txt` lists them twice) and then ctest, with no rebuild.
+
+## Effect on the G-code
+
+Sliced with master and the fix built from the same tree, `--no-binary-gcode`, a fresh HOME per slice (`scripts/run149.sh`). Measured with `scripts/post149.sh`, `scripts/zsupport.py` and `scripts/diffplot.py`; arcs are split into chords.
+
+### i149, layer z 10.2 (the reporter's plate)
+
+| build | interface under the bridge layer | first 1.5 mm of each bridge end held | ends with nothing under them | filament / time |
+|---|---|---|---|---|
+| master, snug (own config) | 89.6 of 993.9 mm² = 9% | 1% | 384 / 392 | 13.49 g / 33 m 35 s |
+| **fix, snug** | **255.9 mm² = 26%** | **62%** | **2 / 392** | 13.98 g / 34 m 35 s |
+| master, organic | 90.9 mm² = 9% | 1% | 385 / 392 | 14.13 g / 45 m 5 s |
+| **fix, organic** | **254.8 mm² = 26%** | **62%** | **2 / 392** | 14.48 g / 47 m 9 s |
+| master = fix, grid | 368.4 mm² = 37% | 76% | 2 / 392 | 15.40 g / 37 m 30 s |
+| master, bridges supported (for reference) | 71% | 72% | 2 / 392 | 14.87 g / 35 m 11 s |
+
+- With the fix, snug puts interface under the first 1.5 mm of the bridge extrusions along both long sides; the middle of the plate stays unsupported.
+- That costs +0.49 g and +1 min for snug, +0.35 g and +2 min for organic. Both stay below supporting the whole bridge (14.87 g).
+- Grid is unchanged: its grid cells already covered the bridge starts.
+- Images:
+  - `images/i149-z10.2-zoom-master.png` and `images/i149-z10.2-zoom-fix.png`: the free end of the plate, bridge lines over the interface.
+  - `images/i149-snug-z10.2-diff.png` and `images/i149-organic-z10.2-diff.png`: interface on master (grey) and added by the fix (red).
+
+### Guards
+
+The guards are i149 with `--support-material none` and with `--no-dont-support-bridges`. Master and fix G-code differ only in 6 metadata lines: the timestamps, the per-process `config_id` and the material ids. The same holds for i149 grid. With "Don't support bridges" off, the changed function is not called.
+
+### Corpus
+
+The models were sliced with `--support-material everywhere --dont-support-bridges`. The STL and the 3MFs whose own configuration did not slice in the CLI (non-zero exit; the log of that attempt was overwritten by the retry) were sliced with the XL set of the E15 corpus: all but i149 and i151. Only the support roles change; every object role has the same length on master and the fix (`transcripts/post149.txt`).
+
+| model | support, master → fix (mm) | support interface, master → fix (mm) | filament | why |
+|---|---|---|---|---|
+| i131-BridgeTestQuad | 2568 → 3638 (+1070) | 517 → 1404 (+887) | 2.37 → 2.59 g | The short bridges of the ring are bridged across the ring, so their inner and outer edges are free edges where the bridge extrusions start in the air. Each gets the band (`images/i131-BridgeTestQuad-z2.6-diff.png`). The long bridges run along the ring and are unchanged. |
+| i155-toe1 | 7188 → 7896 (+708) | 7666 → 7915 (+249) | 69.95 → 70.03 g | Round bridges around a supported hole: the curved inner edge is free, and the band of 1.5 mm along it widens the existing support ring (`images/i155-toe1-z5.2-diff.png`, `-z6.4-diff.png`). |
+| i132-Subframe | unchanged | unchanged | 75.88 g | Its bars are bridged between walls; the only free edges, at the gaps, run along the bridge lines (see the tolerance above). |
+| i138-part, i141-extra_perimeters_on_overhangs, i151-pi3b-hextop, i156-Soap_Stand, i158-Example | unchanged | unchanged | unchanged | G-code identical apart from the metadata lines. i138 and i141 get no support at all with these settings. |
+
+## Files
+
+- `transcripts/`: test logs, `summary.txt` of the job, `post149.txt` (coverage and per-role lengths), `zsupport.txt` (layers whose support changed).
+- `scripts/`:
+  - `run149.sh`: the job: build, tests, master swap, slices;
+  - `post149.sh`, `anchor149.py`, `roles.py`, `zsupport.py`, `diffplot.py`, `plot149.py`, `bbox.py`, `gcodeparse.py`.
+  - Run them with `python3 -B`, with shapely, numpy and matplotlib installed.
+- `images/`: before/after PNGs.
+
+**Needs a print test:** the band should make the bridge extrusions of a plate standing on snug or organic support start on the interface instead of in the air. Whether that actually improves the print is not measured here.

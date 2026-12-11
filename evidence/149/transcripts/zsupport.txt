@@ -1,0 +1,32 @@
+$ python3 -B scripts/zsupport.py scripts t149/out/master/i131-BridgeTestQuad/out.gcode t149/out/fix/i131-BridgeTestQuad/out.gcode
+  8 layers differ, z 0.2..2.2
+  z=0.2: support master 1813.7 fix 2408.0; bridge infill above at z [] ([] mm)
+  z=1.914: support master 173.3 fix 471.2; bridge infill above at z [2.6] ([1825.2] mm)
+  z=1.629: support master 171.9 fix 466.9; bridge infill above at z [2.6] ([1825.2] mm)
+  z=2.2: support master 171.6 fix 466.0; bridge infill above at z [2.6] ([1825.2] mm)
+  z=0.486: support master 188.5 fix 307.5; bridge infill above at z [] ([] mm)
+  z=1.057: support master 188.6 fix 307.5; bridge infill above at z [] ([] mm)
+$ python3 -B scripts/zsupport.py scripts t149/out/master/i155-toe1/out.gcode t149/out/fix/i155-toe1/out.gcode
+  29 layers differ, z 0.4..6.0
+  z=4.8: support master 180.1 fix 235.8; bridge infill above at z [5.2] ([700.8] mm)
+  z=4.4: support master 184.3 fix 236.1; bridge infill above at z [5.2] ([700.8] mm)
+  z=4.6: support master 184.5 fix 236.1; bridge infill above at z [5.2] ([700.8] mm)
+  z=6.0: support master 83.6 fix 126.8; bridge infill above at z [6.4] ([482.7] mm)
+  z=5.6: support master 83.6 fix 125.8; bridge infill above at z [6.4] ([482.7] mm)
+  z=5.8: support master 85.2 fix 127.4; bridge infill above at z [6.4] ([482.7] mm)
+$ python3 -B scripts/zsupport.py scripts t149/out/master/i149-snug/out.gcode t149/out/fix/i149-snug/out.gcode
+  33 layers differ, z 0.2..9.75
+  z=0.2: support master 2313.4 fix 2772.4; bridge infill above at z [] ([] mm)
+  z=9.153: support master 445.3 fix 869.9; bridge infill above at z [] ([] mm)
+  z=9.452: support master 492.0 fix 916.6; bridge infill above at z [10.2] ([2143.0] mm)
+  z=9.75: support master 491.9 fix 916.4; bridge infill above at z [10.2] ([2143.0] mm)
+  z=8.855: support master 239.1 fix 311.0; bridge infill above at z [] ([] mm)
+  z=0.8: support master 239.1 fix 311.0; bridge infill above at z [] ([] mm)
+$ python3 -B scripts/zsupport.py scripts t149/out/master/i149-organic/out.gcode t149/out/fix/i149-organic/out.gcode
+  51 layers differ, z 0.2..10.2
+  z=9.8: support master 699.5 fix 1106.1; bridge infill above at z [10.2] ([2143.0] mm)
+  z=9.6: support master 732.5 fix 1123.1; bridge infill above at z [10.2] ([2143.0] mm)
+  z=9.4: support master 750.7 fix 1123.7; bridge infill above at z [10.2] ([2143.0] mm)
+  z=9.2: support master 462.3 fix 661.8; bridge infill above at z [10.2] ([2143.0] mm)
+  z=0.6: support master 478.6 fix 646.1; bridge infill above at z [] ([] mm)
+  z=9.0: support master 459.8 fix 615.2; bridge infill above at z [] ([] mm)

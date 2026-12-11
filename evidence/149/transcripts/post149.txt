@@ -1,0 +1,49 @@
+== i149-snug master
+  union of interfaces under the bridge layer covers 89.6 of 993.9 mm2 = 9%
+  first 1.5 mm of each bridge end held by interface/object: mean 1%, ends with 0% 384/392, ends >= 80% 4
+== i149-snug fix
+  union of interfaces under the bridge layer covers 255.9 of 993.9 mm2 = 26%
+  first 1.5 mm of each bridge end held by interface/object: mean 62%, ends with 0% 2/392, ends >= 80% 5
+== i149-grid master
+  union of interfaces under the bridge layer covers 368.4 of 993.9 mm2 = 37%
+  first 1.5 mm of each bridge end held by interface/object: mean 76%, ends with 0% 2/392, ends >= 80% 6
+== i149-grid fix
+  union of interfaces under the bridge layer covers 368.4 of 993.9 mm2 = 37%
+  first 1.5 mm of each bridge end held by interface/object: mean 76%, ends with 0% 2/392, ends >= 80% 6
+== i149-organic master
+  union of interfaces under the bridge layer covers 90.9 of 993.9 mm2 = 9%
+  first 1.5 mm of each bridge end held by interface/object: mean 1%, ends with 0% 385/392, ends >= 80% 4
+== i149-organic fix
+  union of interfaces under the bridge layer covers 254.8 of 993.9 mm2 = 26%
+  first 1.5 mm of each bridge end held by interface/object: mean 62%, ends with 0% 2/392, ends >= 80% 4
+== roles i131-BridgeTestQuad
+  Support material                 master     2568.1  fix     3637.7  diff   +1069.7
+  Support material interface       master      516.9  fix     1404.1  diff    +887.3
+== roles i132-Subframe
+== roles i138-part
+== roles i141-extra_perimeters_on_overhangs
+== roles i149-grid
+  Support material                 master    19788.2  fix    19788.2  diff      +0.0
+  Support material interface       master     6520.4  fix     6520.4  diff      +0.0
+== roles i149-guard-bridges-supported
+  Support material                 master    15426.3  fix    15426.3  diff      +0.0
+  Support material interface       master     6139.6  fix     6139.6  diff      +0.0
+== roles i149-guard-nosupport
+== roles i149-organic
+  Support material                 master    19452.2  fix    21995.9  diff   +2543.8
+  Support material interface       master     1385.8  fix     2585.9  diff   +1200.1
+== roles i149-snug
+  Support material                 master     9247.7  fix    11790.1  diff   +2542.4
+  Support material interface       master     1588.3  fix     2862.1  diff   +1273.7
+== roles i151-pi3b-hextop
+  Support material                 master   143531.9  fix   143531.9  diff      +0.0
+  Support material interface       master    56159.8  fix    56159.8  diff      +0.0
+== roles i155-toe1
+  Support material                 master     7188.5  fix     7896.4  diff    +707.9
+  Support material interface       master     7666.1  fix     7915.0  diff    +248.9
+== roles i156-Soap_Stand
+  Support material                 master    34168.6  fix    34168.6  diff      +0.0
+  Support material interface       master     6356.4  fix     6356.4  diff      +0.0
+== roles i158-Example
+  Support material                 master      422.8  fix      422.8  diff      +0.0
+  Support material interface       master       36.4  fix       36.4  diff      +0.0

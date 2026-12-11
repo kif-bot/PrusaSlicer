@@ -1,0 +1,33 @@
+build (fix) ok
+reproducer (fix) rc=0 (expect 0)
+[SupportMaterial] rc=0 =============================================================================== All tests passed (203 assertions in 19 test cases)  
+[Bridging] rc=0 =============================================================================== All tests passed (234 assertions in 15 test cases)  
+[SupportSpotsGenerator] rc=0
+build (fix) ok
+reproducer (fix) rc=0 (expect 0)
+[SupportMaterial] rc=0 =============================================================================== All tests passed (203 assertions in 19 test cases)  
+[Bridging] rc=0 =============================================================================== All tests passed (234 assertions in 15 test cases)  
+[SupportSpotsGenerator] rc=0
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+reproducer (master) rc=42 (expect non-zero)
+  section snug (master) rc=42
+  section grid (master) rc=42
+  section organic (master) rc=42
+rebuild (fix restored) rc=0
+  section snug (fix) rc=0
+  section grid (fix) rc=0
+  section organic (fix) rc=0
+i131-BridgeTestQuad: xl rc=0/xl rc=0 master 2.37, 0.00 g 11m 42s | fix 2.59, 0.00 g 12m 48s | differ
+i132-Subframe: xl rc=0/xl rc=0 master 75.88, 0.00 g 2h 56m 26s | fix 75.88, 0.00 g 2h 56m 26s | differ
+i138-part: xl rc=0/xl rc=0 master 119.48, 0.00 g 5h 0m 31s | fix 119.48, 0.00 g 5h 0m 31s | differ
+i141-extra_perimeters_on_overhangs: xl rc=0/xl rc=0 master 16.97, 0.00 g 52m 14s | fix 16.97, 0.00 g 52m 14s | differ
+i149-grid: own/own master 15.40 g 37m 30s | fix 15.40 g 37m 30s | differ
+i149-guard-bridges-supported: own/own master 14.87 g 35m 11s | fix 14.87 g 35m 11s | differ
+i149-guard-nosupport: own/own master 12.12 g 29m 44s | fix 12.12 g 29m 44s | differ
+i149-organic: own/own master 14.13 g 45m 5s | fix 14.48 g 47m 9s | differ
+i149-snug: own/own master 13.49 g 33m 35s | fix 13.98 g 34m 35s | differ
+i151-pi3b-hextop: own/own master 23.40, 0.00, 0.00, 0.00, 0.00 g 3h 36m 54s | fix 23.40, 0.00, 0.00, 0.00, 0.00 g 3h 36m 54s | differ
+i155-toe1: xl rc=0/xl rc=0 master 69.95, 0.00 g 2h 52m 34s | fix 70.03, 0.00 g 2h 52m 49s | differ
+i156-Soap_Stand: xl rc=0/xl rc=0 master 9.81, 0.00 g 57m 11s | fix 9.81, 0.00 g 57m 11s | differ
+i158-Example: xl rc=0/xl rc=0 master 1.06, 0.00 g 11m 27s | fix 1.06, 0.00 g 11m 27s | differ
+==> Done.

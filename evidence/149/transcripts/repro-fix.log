@@ -1,0 +1,118 @@
+Filters: "SupportMaterial: Without support of bridges the bridge extrusions start over the support"
+Randomness seeded to: 615167353
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Without support of bridges the bridge extrusions start over
+                 the support
+  snug
+-------------------------------------------------------------------------------
+./tests/fff_print/test_support_material.cpp:1564
+...............................................................................
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_support_material.cpp:1570: PASSED:
+  CHECK( bridge_starts > 10. )
+with expansion:
+  224.7094852214038383 > 10.0
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1572: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 90., 4., 8.) < 1. )
+with expansion:
+  0.0 < 1.0
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1574: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 0., 1.5, 8.) < 1. )
+with expansion:
+  0.0 < 1.0
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1576: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 0.01, 1.5, 8.) < 1. )
+with expansion:
+  0.0 < 1.0
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+with message:
+  interface under the bridge starts 224.709 mm
+
+./tests/fff_print/test_support_material.cpp:1580: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsSnug, false, 90., 4., 8.) > 10. )
+with expansion:
+  537.64266248736180387 > 10.0
+with message:
+  interface under the bridge starts 224.709 mm
+
+-------------------------------------------------------------------------------
+SupportMaterial: Without support of bridges the bridge extrusions start over
+                 the support
+  grid
+-------------------------------------------------------------------------------
+./tests/fff_print/test_support_material.cpp:1584
+...............................................................................
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_support_material.cpp:1587: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsGrid, true, 90., 1.5, 2.2) > 10. )
+with expansion:
+  190.40000000000046043 > 10.0
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_support_material.cpp:1590: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsGrid, false, 90., 4., 8.) > 10. )
+with expansion:
+  544.0 > 10.0
+
+-------------------------------------------------------------------------------
+SupportMaterial: Without support of bridges the bridge extrusions start over
+                 the support
+  organic
+-------------------------------------------------------------------------------
+./tests/fff_print/test_support_material.cpp:1594
+...............................................................................
+
+./tests/fff_print/test_support_material.cpp:1536: PASSED:
+  REQUIRE( it_plate != object.layers().end() )
+with expansion:
+  {?} != {?}
+
+./tests/fff_print/test_support_material.cpp:1597: PASSED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsOrganic, true, 90., 1.5, 2.2) > 0. )
+with expansion:
+  224.69675363238508226 > 0.0
+
+===============================================================================
+All tests passed (14 assertions in 1 test case)
+

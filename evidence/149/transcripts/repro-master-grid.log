@@ -1,0 +1,24 @@
+Filters: "SupportMaterial: Without support of bridges the bridge extrusions start over the support"
+Randomness seeded to: 3904577205
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Without support of bridges the bridge extrusions start over
+                 the support
+  grid
+-------------------------------------------------------------------------------
+./tests/fff_print/test_support_material.cpp:1584
+...............................................................................
+
+./tests/fff_print/test_support_material.cpp:1587: FAILED:
+  CHECK( interface_under_plate(Domain::SupportMaterialStyle::smsGrid, true, 90., 1.5, 2.2) > 10. )
+with expansion:
+  0.0 > 10.0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+
