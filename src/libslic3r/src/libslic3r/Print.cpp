@@ -1688,6 +1688,20 @@ void Print::process()
         std::optional<std::pair<std::string, std::string>> conflict;
         try {
             conflict = check_sequential_conflict(model(), config());
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
+            this->append_warning_callback(
+                Biz::Slicing::Warning{
+                    .code            = Biz::Slicing::WarningCode::SequentialCollisionCheckFailed,
+                    .item_keys       = {},
+                    .model_object_id = std::nullopt,
+                    .payload =
+                        Biz::Slicing::SequentialCheckOutOfRangeWarningPayload{
+                            .object_name = sequential_object_name(model(), error.object_id)
+                        },
+                    .severity = Biz::Slicing::WarningSeverity::HIGH
+                }
+            );
         } catch (const std::exception& error) {
             // Not a reason to stop the slicing, but it is not a print without collision either.
             SPDLOG_ERROR("The sequential collision check failed: {}", error.what());

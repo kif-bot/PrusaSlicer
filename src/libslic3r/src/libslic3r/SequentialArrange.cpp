@@ -280,6 +280,11 @@ SequentialArrangeResult sequential_arrange(
     } catch (const CanceledException&) {
         result.status = SequentialArrangeStatus::Canceled;
         return result;
+    } catch (const Sequential::ObjectOutOfRangeException& error) {
+        result.status                   = SequentialArrangeStatus::ObjectOutOfRange;
+        result.error                    = error.what();
+        result.out_of_range_instance_id = std::size_t(error.object_id);
+        return result;
     } catch (const Sequential::ObjectTooLargeException& error) {
         result.status = SequentialArrangeStatus::ObjectTooLarge;
         result.error  = error.what();
