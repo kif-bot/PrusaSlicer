@@ -1,0 +1,151 @@
+Filters: [ClassicGapFill879]
+Randomness seeded to: 913050769
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Classic perimeters - #879 - The gap in the middle of a narrow wall is filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_perimeters_gap_fill.cpp:71
+...............................................................................
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:87: FAILED:
+  CHECK( !perimeters.gap_fill.empty() )
+with expansion:
+  false
+with messages:
+  width := 1.75
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 0.768422380259
+  filled := 0.0
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:88: FAILED:
+  CHECK( filled >= 0.5 )
+with expansion:
+  0.0 >= 0.5
+with messages:
+  width := 1.75
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 0.768422380259
+  filled := 0.0
+
+-------------------------------------------------------------------------------
+Classic perimeters - #879 - The gap in the middle of a narrow wall is filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_perimeters_gap_fill.cpp:71
+...............................................................................
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:87: FAILED:
+  CHECK( !perimeters.gap_fill.empty() )
+with expansion:
+  false
+with messages:
+  width := 1.80000000000000004
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 1.68271453025899986
+  filled := 0.0
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:88: FAILED:
+  CHECK( filled >= 0.5 )
+with expansion:
+  0.0 >= 0.5
+with messages:
+  width := 1.80000000000000004
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 1.68271453025899986
+  filled := 0.0
+
+-------------------------------------------------------------------------------
+Classic perimeters - #879 - The gap in the middle of a narrow wall is filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_perimeters_gap_fill.cpp:71
+...............................................................................
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:87: FAILED:
+  CHECK( !perimeters.gap_fill.empty() )
+with expansion:
+  false
+with messages:
+  width := 1.89999999999999991
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 3.5112988302589998
+  filled := 0.0
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:88: FAILED:
+  CHECK( filled >= 0.5 )
+with expansion:
+  0.0 >= 0.5
+with messages:
+  width := 1.89999999999999991
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 3.5112988302589998
+  filled := 0.0
+
+-------------------------------------------------------------------------------
+Classic perimeters - #879 - The gap in the middle of a narrow wall is filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_perimeters_gap_fill.cpp:71
+...............................................................................
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:87: FAILED:
+  CHECK( !perimeters.gap_fill.empty() )
+with expansion:
+  false
+with messages:
+  width := 2.0
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 5.33988313025899952
+  filled := 0.0
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:88: FAILED:
+  CHECK( filled >= 0.5 )
+with expansion:
+  0.0 >= 0.5
+with messages:
+  width := 2.0
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 5.33988313025899952
+  filled := 0.0
+
+-------------------------------------------------------------------------------
+Classic perimeters - #879 - The gap in the middle of a narrow wall is filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_perimeters_gap_fill.cpp:71
+...............................................................................
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:87: FAILED:
+  CHECK( !perimeters.gap_fill.empty() )
+with expansion:
+  false
+with messages:
+  width := 2.04999999999999982
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 6.25417528025900005
+  filled := 0.0
+
+tests/libslic3r/test_perimeters_gap_fill.cpp:88: FAILED:
+  CHECK( filled >= 0.5 )
+with expansion:
+  0.0 >= 0.5
+with messages:
+  width := 2.04999999999999982
+  perimeters.loops.flatten().entities.size() := 2
+  perimeters.gap_fill.flatten().entities.size() := 0
+  unscaled(unscaled(gap_area)) := 6.25417528025900005
+  filled := 0.0
+
+===============================================================================
+test cases:  2 |  1 passed |  1 failed
+assertions: 27 | 17 passed | 10 failed
+
