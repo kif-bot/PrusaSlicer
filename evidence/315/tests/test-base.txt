@@ -1,0 +1,79 @@
+Filters: "Seam keeps away from the anchors of a bridge"
+Randomness seeded to: 46100407
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Seam keeps away from the anchors of a bridge
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:630
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:686: PASSED:
+  REQUIRE( !bridge_layers.empty() )
+with expansion:
+  true
+with messages:
+  seam_position 2
+  seams have to be 0.9 mm from the bridge anchors
+
+./tests/fff_print/test_seam_perimeters.cpp:711: PASSED:
+  REQUIRE( count > 0 )
+with expansion:
+  1 > 0
+with messages:
+  seam_position 2
+  seams have to be 0.9 mm from the bridge anchors
+  1 of 1 seams on 1 bridge layers lie too close to a bridge anchor, closest 0.
+  215273
+
+./tests/fff_print/test_seam_perimeters.cpp:712: FAILED:
+  CHECK( near_anchor == 0 )
+with expansion:
+  1 == 0
+with messages:
+  seam_position 2
+  seams have to be 0.9 mm from the bridge anchors
+  1 of 1 seams on 1 bridge layers lie too close to a bridge anchor, closest 0.
+  215273
+
+-------------------------------------------------------------------------------
+Seam keeps away from the anchors of a bridge
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:630
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:686: PASSED:
+  REQUIRE( !bridge_layers.empty() )
+with expansion:
+  true
+with messages:
+  seam_position 1
+  seams have to be 0.9 mm from the bridge anchors
+
+./tests/fff_print/test_seam_perimeters.cpp:711: PASSED:
+  REQUIRE( count > 0 )
+with expansion:
+  1 > 0
+with messages:
+  seam_position 1
+  seams have to be 0.9 mm from the bridge anchors
+  1 of 1 seams on 1 bridge layers lie too close to a bridge anchor, closest 0.
+  21577
+
+./tests/fff_print/test_seam_perimeters.cpp:712: FAILED:
+  CHECK( near_anchor == 0 )
+with expansion:
+  1 == 0
+with messages:
+  seam_position 1
+  seams have to be 0.9 mm from the bridge anchors
+  1 of 1 seams on 1 bridge layers lie too close to a bridge anchor, closest 0.
+  21577
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 4 passed | 2 failed
+

@@ -1,0 +1,81 @@
+i173_aligned_bed1: DIFFERS, 895695 changed lines; external seams moved: 1 (near 1, near+ 0, string 0, micro 0, other 0), by 2.85..2.85 mm; inner loop starts moved: 0; layers with a different loop list: 0
+i173_aligned_bed2: DIFFERS, 740192 changed lines; external seams moved: 97 (near 12, near+ 6, string 52, micro 20, other 7), by 0.00..0.25 mm; inner loop starts moved: 0; layers with a different loop list: 0
+    other: z=1.00 (24.03,290.22)->(24.09,290.17) moved 0.08, base seam inf mm from an overhang, head seam inf
+    other: z=1.20 (24.06,290.32)->(24.05,290.21) moved 0.12, base seam inf mm from an overhang, head seam inf
+    other: z=4.60 (24.05,290.21)->(24.09,290.17) moved 0.06, base seam 4.05 mm from an overhang, head seam inf
+    other: z=4.80 (24.02,290.24)->(24.07,290.27) moved 0.06, base seam inf mm from an overhang, head seam 3.43
+    other: z=5.60 (24.11,290.15)->(24.05,290.28) moved 0.14, base seam inf mm from an overhang, head seam inf
+    other: z=5.80 (24.05,290.23)->(24.15,290.11) moved 0.15, base seam inf mm from an overhang, head seam inf
+    other: z=6.00 (24.15,290.26)->(23.99,290.27) moved 0.16, base seam 4.66 mm from an overhang, head seam 2.52
+i173_nearest_bed1: DIFFERS, 896347 changed lines; external seams moved: 502 (near 28, near+ 11, string 0, micro 151, other 312), by 0.00..3.94 mm; inner loop starts moved: 1; layers with a different loop list: 0
+    other: z=0.60 (223.87,306.40)->(223.95,306.60) moved 0.21, base seam inf mm from an overhang, head seam inf
+    other: z=0.80 (223.84,340.99)->(223.88,340.90) moved 0.10, base seam 4.29 mm from an overhang, head seam inf
+    other: z=1.00 (223.90,306.57)->(223.97,306.62) moved 0.08, base seam inf mm from an overhang, head seam inf
+    other: z=1.20 (223.81,340.99)->(223.91,341.07) moved 0.12, base seam inf mm from an overhang, head seam 1.57
+    other: z=1.60 (223.94,340.89)->(223.84,340.99) moved 0.14, base seam inf mm from an overhang, head seam inf
+    other: z=1.80 (223.86,306.49)->(223.80,306.52) moved 0.07, base seam inf mm from an overhang, head seam inf
+    other: z=2.00 (223.84,341.00)->(223.89,340.97) moved 0.06, base seam inf mm from an overhang, head seam inf
+    other: z=2.40 (223.83,341.01)->(223.86,340.96) moved 0.05, base seam inf mm from an overhang, head seam 0.58
+    other: z=2.60 (223.86,306.46)->(223.86,306.52) moved 0.06, base seam 4.38 mm from an overhang, head seam 3.10
+    other: z=2.80 (223.83,341.00)->(223.95,340.92) moved 0.15, base seam inf mm from an overhang, head seam 1.68
+    ... 302 more other moves
+i173_nearest_bed2: DIFFERS, 738449 changed lines; external seams moved: 91 (near 2, near+ 7, string 18, micro 45, other 19), by 0.00..0.53 mm; inner loop starts moved: 0; layers with a different loop list: 0
+    other: z=0.80 (24.04,175.04)->(24.05,175.10) moved 0.06, base seam 5.26 mm from an overhang, head seam 2.36
+    other: z=1.00 (184.08,169.62)->(184.02,169.65) moved 0.07, base seam inf mm from an overhang, head seam 3.70
+    other: z=1.00 (24.00,175.06)->(24.08,175.17) moved 0.14, base seam inf mm from an overhang, head seam inf
+    other: z=1.20 (24.07,175.11)->(24.11,175.16) moved 0.06, base seam 5.42 mm from an overhang, head seam 5.84
+    other: z=2.00 (184.07,54.42)->(184.05,54.48) moved 0.06, base seam 5.57 mm from an overhang, head seam 5.54
+    other: z=2.20 (188.56,58.05)->(188.18,58.42) moved 0.53, base seam 1.48 mm from an overhang, head seam 1.48
+    other: z=2.20 (184.06,54.52)->(183.97,54.49) moved 0.10, base seam 7.15 mm from an overhang, head seam 7.24
+    other: z=2.60 (28.18,179.02)->(28.56,178.65) moved 0.53, base seam inf mm from an overhang, head seam 6.31
+    other: z=2.60 (24.09,175.18)->(24.00,175.05) moved 0.15, base seam inf mm from an overhang, head seam inf
+    other: z=2.80 (28.18,58.42)->(28.56,58.05) moved 0.53, base seam 4.34 mm from an overhang, head seam 5.80
+    ... 9 more other moves
+i173_random_bed1: DIFFERS, 904894 changed lines; external seams moved: 509 (near 23, near+ 6, string 1, micro 81, other 398), by 0.00..31.99 mm; inner loop starts moved: 7; layers with a different loop list: 0
+    other: z=0.60 (233.20,340.93)->(233.26,341.08) moved 0.17, base seam inf mm from an overhang, head seam inf
+    other: z=0.80 (223.71,317.35)->(223.78,317.34) moved 0.07, base seam inf mm from an overhang, head seam inf
+    other: z=1.20 (223.69,310.20)->(223.75,310.21) moved 0.06, base seam inf mm from an overhang, head seam inf
+    other: z=1.40 (248.34,317.70)->(248.57,317.70) moved 0.23, base seam inf mm from an overhang, head seam inf
+    other: z=1.80 (246.81,306.48)->(246.87,306.37) moved 0.12, base seam 2.17 mm from an overhang, head seam 3.55
+    other: z=2.80 (223.76,326.15)->(223.83,326.10) moved 0.08, base seam inf mm from an overhang, head seam inf
+    other: z=3.20 (248.32,329.33)->(248.38,329.37) moved 0.07, base seam inf mm from an overhang, head seam inf
+    other: z=3.40 (230.44,306.54)->(230.50,306.57) moved 0.07, base seam 5.50 mm from an overhang, head seam inf
+    other: z=3.80 (248.30,328.05)->(248.50,328.04) moved 0.21, base seam inf mm from an overhang, head seam inf
+    other: z=4.00 (234.19,306.50)->(234.26,306.40) moved 0.12, base seam inf mm from an overhang, head seam inf
+    ... 388 more other moves
+i173_random_bed2: DIFFERS, 739916 changed lines; external seams moved: 102 (near 10, near+ 4, string 0, micro 15, other 73), by 0.01..0.28 mm; inner loop starts moved: 0; layers with a different loop list: 0
+    other: z=0.60 (265.08,290.28)->(265.17,290.11) moved 0.19, base seam 4.75 mm from an overhang, head seam inf
+    other: z=0.60 (105.15,290.27)->(105.15,290.11) moved 0.16, base seam inf mm from an overhang, head seam inf
+    other: z=0.80 (183.97,232.79)->(184.03,232.82) moved 0.06, base seam inf mm from an overhang, head seam inf
+    other: z=0.80 (184.16,112.21)->(183.94,112.19) moved 0.23, base seam inf mm from an overhang, head seam inf
+    other: z=0.80 (23.85,112.21)->(24.04,112.23) moved 0.19, base seam inf mm from an overhang, head seam inf
+    other: z=1.00 (278.94,290.18)->(278.87,290.35) moved 0.19, base seam inf mm from an overhang, head seam inf
+    other: z=1.00 (278.87,169.69)->(278.87,169.75) moved 0.06, base seam 4.53 mm from an overhang, head seam inf
+    other: z=1.00 (118.86,169.58)->(118.87,169.75) moved 0.17, base seam 2.13 mm from an overhang, head seam inf
+    other: z=1.00 (118.89,290.21)->(118.86,290.32) moved 0.11, base seam inf mm from an overhang, head seam 4.30
+    other: z=1.20 (184.16,82.42)->(183.94,82.43) moved 0.22, base seam inf mm from an overhang, head seam inf
+    ... 63 more other moves
+i173_rear_bed1: DIFFERS, 907073 changed lines; external seams moved: 647 (near 31, near+ 10, string 182, micro 138, other 286), by 0.00..0.36 mm; inner loop starts moved: 0; layers with a different loop list: 0
+    other: z=4.20 (236.04,341.00)->(236.09,341.05) moved 0.07, base seam 2.29 mm from an overhang, head seam inf
+    other: z=4.40 (236.15,341.02)->(236.10,340.82) moved 0.21, base seam inf mm from an overhang, head seam 2.24
+    other: z=7.40 (236.11,340.85)->(236.10,341.10) moved 0.25, base seam 5.84 mm from an overhang, head seam 1.24
+    other: z=7.60 (236.10,341.17)->(236.04,340.89) moved 0.28, base seam inf mm from an overhang, head seam inf
+    other: z=7.80 (236.11,340.98)->(236.10,340.88) moved 0.10, base seam inf mm from an overhang, head seam inf
+    other: z=8.00 (236.12,340.89)->(236.07,341.00) moved 0.12, base seam inf mm from an overhang, head seam inf
+    other: z=8.20 (236.09,341.06)->(236.00,340.98) moved 0.12, base seam inf mm from an overhang, head seam 2.62
+    other: z=8.40 (236.09,340.87)->(236.10,341.07) moved 0.21, base seam inf mm from an overhang, head seam 6.06
+    other: z=9.80 (236.10,341.10)->(236.09,341.00) moved 0.11, base seam inf mm from an overhang, head seam 6.02
+    other: z=10.00 (236.02,341.02)->(236.09,341.09) moved 0.09, base seam 2.68 mm from an overhang, head seam inf
+    ... 276 more other moves
+i173_rear_bed2: DIFFERS, 744315 changed lines; external seams moved: 116 (near 12, near+ 2, string 48, micro 18, other 36), by 0.00..0.27 mm; inner loop starts moved: 0; layers with a different loop list: 0
+    other: z=1.00 (260.00,169.66)->(259.98,169.54) moved 0.12, base seam inf mm from an overhang, head seam inf
+    other: z=1.20 (260.01,169.76)->(260.02,169.64) moved 0.12, base seam 2.30 mm from an overhang, head seam 2.18
+    other: z=1.40 (260.00,169.74)->(260.06,169.54) moved 0.21, base seam inf mm from an overhang, head seam inf
+    other: z=1.60 (260.04,169.62)->(259.99,169.75) moved 0.14, base seam inf mm from an overhang, head seam 5.60
+    other: z=1.80 (260.02,169.74)->(260.00,169.65) moved 0.09, base seam inf mm from an overhang, head seam inf
+    other: z=2.00 (259.97,169.56)->(259.99,169.74) moved 0.18, base seam 3.48 mm from an overhang, head seam 3.66
+    other: z=2.20 (259.98,169.71)->(260.03,169.74) moved 0.06, base seam 3.60 mm from an overhang, head seam 4.88
+    other: z=2.40 (260.00,290.40)->(260.00,290.25) moved 0.15, base seam inf mm from an overhang, head seam 5.65
+    other: z=2.40 (260.11,169.58)->(259.99,169.68) moved 0.16, base seam inf mm from an overhang, head seam inf
+    other: z=2.60 (259.93,290.23)->(260.00,290.19) moved 0.08, base seam inf mm from an overhang, head seam inf
+    ... 26 more other moves
