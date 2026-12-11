@@ -676,6 +676,10 @@ public:
      */
     std::vector<Biz::Slicing::Error> validate_config() const;
     double              skirt_first_layer_height() const;
+    // The zero-based extruder that prints the brim: the perimeter extruder of the first region,
+    // that is of the first object. The brim is a single collection for all objects, so with objects
+    // of different perimeter extruders the first object decides. brim_flow() uses its nozzle.
+    unsigned int        brim_extruder() const;
     Flow                brim_flow() const;
     Flow                skirt_flow() const;
 
