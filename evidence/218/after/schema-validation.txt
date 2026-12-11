@@ -1,4 +1,5 @@
-$ python3 -B tools/validate_vendor.py specs/presets/vendor-schema.json <bundles>   # schema of the head
+$ python3 -B tools/validate_vendor.py specs/presets/vendor-schema.json --negative <bundles>   # schema of the head
+schema: valid JSON Schema draft 2020-12
 == resources/presets/prusa-research-fff/PrusaResearch/vendor.yaml
   vendor: 1 documents, 0 invalid against $defs/vendor-def, 0 invalid against the top-level oneOf
   printer: 17 documents, 0 invalid against $defs/printer-def, 0 invalid against the top-level oneOf
@@ -14,6 +15,19 @@ $ python3 -B tools/validate_vendor.py specs/presets/vendor-schema.json <bundles>
 == src/slic3r-shared/test/data/presets/hw-config-vendor-without-features.yaml
   vendor: 1 documents, 0 invalid against $defs/vendor-def, 0 invalid against the top-level oneOf
   printer: 1 documents, 0 invalid against $defs/printer-def, 0 invalid against the top-level oneOf
+  tool: 1 documents, 0 invalid against $defs/tool-def, 0 invalid against the top-level oneOf
   sheet: 1 documents, 0 invalid against $defs/sheet-def, 0 invalid against the top-level oneOf
   printer_config: 1 documents, 0 invalid against $defs/printer-config-template, 0 invalid against the top-level oneOf
+== hand-written cases
+  ok   vendor without features: accepted (expected accepted)
+  ok   vendor without version: rejected (expected rejected)
+  ok   printer without tool_count: accepted (expected accepted)
+  ok   printer without id: rejected (expected rejected)
+  ok   tool without technology: rejected (expected rejected)
+  ok   feeder without model: rejected (expected rejected)
+  ok   feeder with model: accepted (expected accepted)
+  ok   printer_config without sheet: accepted (expected accepted)
+  ok   printer_config without tools: rejected (expected rejected)
+  ok   printer_config with an empty tool list: rejected (expected rejected)
+  ok   printer_config feeder entry without address: rejected (expected rejected)
 exit=0
