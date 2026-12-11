@@ -999,40 +999,13 @@ static fs::path write_legacy_3mf_with_model_config(
     return file_path;
 }
 
-TEST_CASE(
-    "Legacy 3MF object value of an option kept per part in 3.0 applies to its parts",
-    "[config]"
+// Loads the project of PrusaSlicer 2.x at `path` into `model`.
+static void load_legacy_model(
+    const fs::path& path,
+    Domain::Model& model,
+    Slic3rLegacy::LegacyObjectSettingsReport* object_settings_report = nullptr
 )
 {
-    // The object "Merged" (object 2) has two parts and two modifiers, the object "Shape-Box" (object 1)
-    // a part and a negative volume.
-    const std::string object_2{"  <metadata type=\"object\" key=\"name\" value=\"Merged\"/>"};
-    const std::string part_2_2{
-        "   <metadata type=\"volume\" key=\"source_offset_x\" value=\"25.526671409606934\"/>"
-    };
-    const std::string modifier_2{
-        "   <metadata type=\"volume\" key=\"source_offset_x\" value=\"-0.11308097839355469\"/>"
-    };
-    const std::string object_1{"  <metadata type=\"object\" key=\"name\" value=\"Shape-Box\"/>"};
-    const fs::path temp_dir =
-        fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
-    fs::create_directories(temp_dir);
-
-    std::vector<std::pair<std::string, std::string>> insert{
-        {object_2,
-         "  <metadata type=\"object\" key=\"wipe_into_infill\" value=\"1\"/>\n"
-         "  <metadata type=\"object\" key=\"infill_extruder\" value=\"3\"/>\n"},
-        {part_2_2, "   <metadata type=\"volume\" key=\"wipe_into_infill\" value=\"0\"/>\n"},
-        {object_1, "  <metadata type=\"object\" key=\"wipe_into_infill\" value=\"1\"/>\n"},
-    };
-    const bool modifier_has_value{GENERATE(false, true)};
-    if (modifier_has_value)
-        insert.push_back(
-            {modifier_2, "   <metadata type=\"volume\" key=\"wipe_into_infill\" value=\"1\"/>\n"}
-        );
-    const fs::path path{write_legacy_3mf_with_model_config(temp_dir / "object_values.3mf", insert)};
-
-    Domain::Model model;
     Domain::ConfigPack cfg;
     Biz::LegacyPresetMetadata preset_metadata;
     boost::optional<Slic3r::Semver> prusaslicer_generator_version;
@@ -1049,13 +1022,52 @@ TEST_CASE(
             prusaslicer_generator_version,
             wipe_towers,
             custom_gcodes,
-            virtual_extruders_config
+            virtual_extruders_config,
+            nullptr,
+            object_settings_report
         )
     );
-    REQUIRE(model.objects.size() == 2);
-    const auto wipe_into_infill = [](const Domain::ModelVolume& volume)
-    { return volume.volume_settings.items.opt("wipe_into_infill").get<bool>(); };
+}
 
+// Lines of the model config of fdm_roundtrip1.3mf. The object "Shape-Box" (object 1) has a part and
+// a negative volume, the object "Merged" (object 2) two parts and two modifiers. The text inserted
+// before a volume line goes into that volume.
+static const std::string object_1_line{
+    "  <metadata type=\"object\" key=\"name\" value=\"Shape-Box\"/>"
+};
+static const std::string object_2_line{
+    "  <metadata type=\"object\" key=\"name\" value=\"Merged\"/>"
+};
+static const std::string part_2_1_line{
+    "   <metadata type=\"volume\" key=\"matrix\" value=\"1 0 0 -102.10668456259913 0 1 0 "
+    "165.40760823251742 0 0 1 0 0 0 0 1\"/>"
+};
+static const std::string part_2_2_line{
+    "   <metadata type=\"volume\" key=\"source_offset_x\" value=\"25.526671409606934\"/>"
+};
+static const std::string modifier_2_1_line{
+    "   <metadata type=\"volume\" key=\"source_offset_x\" value=\"-0.11308097839355469\"/>"
+};
+
+static std::string object_metadata(const std::string& key, const std::string& value)
+{
+    return "  <metadata type=\"object\" key=\"" + key + "\" value=\"" + value + "\"/>\n";
+}
+
+static std::string volume_metadata(const std::string& key, const std::string& value)
+{
+    return "   <metadata type=\"volume\" key=\"" + key + "\" value=\"" + value + "\"/>\n";
+}
+
+static bool wipe_into_infill(const Domain::ModelVolume& volume)
+{
+    return volume.volume_settings.items.opt("wipe_into_infill").get<bool>();
+}
+
+// The object "Merged" of the loaded model, with its two parts and two modifiers.
+static const Domain::ModelObject& merged_object(const Domain::Model& model)
+{
+    REQUIRE(model.objects.size() == 2);
     const Domain::ModelObject& merged{*model.objects[1]};
     REQUIRE(merged.name == "Merged");
     REQUIRE(merged.volumes.size() == 4);
@@ -1063,14 +1075,48 @@ TEST_CASE(
     REQUIRE(merged.volumes[1]->is_model_part());
     REQUIRE(merged.volumes[2]->is_modifier());
     REQUIRE(merged.volumes[3]->is_modifier());
+    return merged;
+}
+
+TEST_CASE(
+    "Legacy 3MF object value of an option kept per part in 3.0 applies to its parts",
+    "[config]"
+)
+{
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+
+    std::vector<std::pair<std::string, std::string>> insert{
+        {object_2_line,
+         object_metadata("wipe_into_infill", "1") + object_metadata("infill_extruder", "3")},
+        {part_2_2_line, volume_metadata("wipe_into_infill", "0")},
+        {object_1_line, object_metadata("wipe_into_infill", "1")},
+    };
+    const bool modifier_has_value{GENERATE(false, true)};
+    if (modifier_has_value)
+        insert.push_back({modifier_2_1_line, volume_metadata("wipe_into_infill", "1")});
+    const fs::path path{write_legacy_3mf_with_model_config(temp_dir / "object_values.3mf", insert)};
+
+    Domain::Model model;
+    Slic3rLegacy::LegacyObjectSettingsReport report;
+    load_legacy_model(path, model, &report);
+
+    const Domain::ModelObject& merged{merged_object(model)};
     // A part without its own value takes the value of the object, a part with its own value
     // keeps it.
     CHECK(wipe_into_infill(*merged.volumes[0]));
     CHECK_FALSE(wipe_into_infill(*merged.volumes[1]));
     // The parts have different values, so the value of the regions a modifier modifies is not
-    // known: it keeps its own value, or its default.
+    // known: a modifier keeps its own value, or its default.
     CHECK(wipe_into_infill(*merged.volumes[2]) == modifier_has_value);
     CHECK_FALSE(wipe_into_infill(*merged.volumes[3]));
+    // The modifier without its own value is reported.
+    CHECK(report.dropped.empty());
+    REQUIRE(report.modifier_defaults.size() == 1);
+    CHECK(report.modifier_defaults[0].name == "Merged");
+    CHECK(report.modifier_defaults[0].index == 1);
+    CHECK(report.modifier_defaults[0].keys == std::vector<std::string>{"wipe_into_infill"});
 
     // An option the object settings hold stays with the object and is not copied to the parts.
     REQUIRE(merged.object_settings.overrides.get("infill_extruder").has_value());
@@ -1091,107 +1137,148 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "Legacy 3MF object value of an option kept per part in 3.0 applies to its modifier when all parts have it",
+    "Legacy 3MF value of an option kept per part in 3.0 applies to the modifiers when all parts have it",
     "[config]"
 )
 {
-    // The object "Merged" has two parts and two modifiers. As in PrusaSlicer 2.x, the modifiers have
-    // the value of the parts they modify when they all have the same, their own or the object's.
-    const std::string object_2{"  <metadata type=\"object\" key=\"name\" value=\"Merged\"/>"};
-    const std::string part_2_2{
-        "   <metadata type=\"volume\" key=\"source_offset_x\" value=\"25.526671409606934\"/>"
-    };
+    // As in PrusaSlicer 2.x, the modifiers have the value of the parts they modify when the parts
+    // all have the same, their own or the object's.
     const fs::path temp_dir =
         fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
     fs::create_directories(temp_dir);
 
-    std::vector<std::pair<std::string, std::string>> insert{
-        {object_2, "  <metadata type=\"object\" key=\"wipe_into_infill\" value=\"1\"/>\n"},
-    };
-    const bool part_has_value{GENERATE(false, true)};
-    if (part_has_value)
-        insert.push_back(
-            {part_2_2, "   <metadata type=\"volume\" key=\"wipe_into_infill\" value=\"1\"/>\n"}
-        );
+    std::vector<std::pair<std::string, std::string>> insert;
+    const int source{GENERATE(0, 1, 2, 3)};
+    INFO("source " << source);
+    switch (source) {
+    case 0: // The object value only.
+        insert = {{object_2_line, object_metadata("wipe_into_infill", "1")}};
+        break;
+    case 1: // The object value, and the same own value of a part.
+        insert = {
+            {object_2_line, object_metadata("wipe_into_infill", "1")},
+            {part_2_2_line, volume_metadata("wipe_into_infill", "1")},
+        };
+        break;
+    case 2: // The own values of the parts, no object value.
+        insert = {
+            {part_2_1_line, volume_metadata("wipe_into_infill", "1")},
+            {part_2_2_line, volume_metadata("wipe_into_infill", "1")},
+        };
+        break;
+    case 3: // The own values of the parts override the object value.
+        insert = {
+            {object_2_line, object_metadata("wipe_into_infill", "0")},
+            {part_2_1_line, volume_metadata("wipe_into_infill", "1")},
+            {part_2_2_line, volume_metadata("wipe_into_infill", "1")},
+        };
+        break;
+    }
     const fs::path path{write_legacy_3mf_with_model_config(temp_dir / "object_values.3mf", insert)};
 
     Domain::Model model;
-    Domain::ConfigPack cfg;
-    Biz::LegacyPresetMetadata preset_metadata;
-    boost::optional<Slic3r::Semver> prusaslicer_generator_version;
-    Domain::WipeTowersOnBeds wipe_towers;
-    Domain::CustomGCodesOnBeds custom_gcodes;
-    Biz::VirtualExtrudersConfig virtual_extruders_config;
-    REQUIRE(
-        Slic3rLegacy::load_3mf_legacy(
-            path.string().c_str(),
-            cfg,
-            preset_metadata,
-            &model,
-            true,
-            prusaslicer_generator_version,
-            wipe_towers,
-            custom_gcodes,
-            virtual_extruders_config
-        )
-    );
-    REQUIRE(model.objects.size() == 2);
-    const Domain::ModelObject& merged{*model.objects[1]};
-    REQUIRE(merged.name == "Merged");
-    REQUIRE(merged.volumes.size() == 4);
-    REQUIRE(merged.volumes[2]->is_modifier());
-    REQUIRE(merged.volumes[3]->is_modifier());
-    for (const auto& volume : merged.volumes)
-        CHECK(volume->volume_settings.items.opt("wipe_into_infill").get<bool>());
+    Slic3rLegacy::LegacyObjectSettingsReport report;
+    load_legacy_model(path, model, &report);
+    for (const auto& volume : merged_object(model).volumes)
+        CHECK(wipe_into_infill(*volume));
+    CHECK(report.dropped.empty());
+    CHECK(report.modifier_defaults.empty());
 
     boost::system::error_code cleanup_error;
     fs::remove_all(temp_dir, cleanup_error);
 }
 
-TEST_CASE("Legacy 3MF says which object settings PrusaSlicer 3.0 does not have", "[config]")
+TEST_CASE(
+    "Legacy 3MF value of an option kept per part in 3.0 does not apply to the modifiers when one has its own",
+    "[config]"
+)
 {
-    const std::string object_2{"  <metadata type=\"object\" key=\"name\" value=\"Merged\"/>"};
+    // The parts agree, but a modifier has its own value. A modifier without its own value may
+    // modify that modifier, so the value of the regions it modifies is not known: it keeps its
+    // default, and the own value of the other modifier stays.
+    const fs::path temp_dir =
+        fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
+    fs::create_directories(temp_dir);
+    const fs::path path{write_legacy_3mf_with_model_config(
+        temp_dir / "object_values.3mf",
+        {
+            {object_2_line, object_metadata("wipe_into_infill", "1")},
+            {modifier_2_1_line, volume_metadata("wipe_into_infill", "0")},
+        }
+    )};
+
+    Domain::Model model;
+    Slic3rLegacy::LegacyObjectSettingsReport report;
+    load_legacy_model(path, model, &report);
+    const Domain::ModelObject& merged{merged_object(model)};
+    CHECK(wipe_into_infill(*merged.volumes[0]));
+    CHECK(wipe_into_infill(*merged.volumes[1]));
+    CHECK_FALSE(wipe_into_infill(*merged.volumes[2]));
+    CHECK_FALSE(wipe_into_infill(*merged.volumes[3]));
+    REQUIRE(report.modifier_defaults.size() == 1);
+    CHECK(report.modifier_defaults[0].name == "Merged");
+    CHECK(report.modifier_defaults[0].keys == std::vector<std::string>{"wipe_into_infill"});
+
+    boost::system::error_code cleanup_error;
+    fs::remove_all(temp_dir, cleanup_error);
+}
+
+// The infos shown when the project at `path` of a Prusa XL 5T is loaded.
+static std::vector<std::string> legacy_project_infos(const fs::path& path)
+{
+    const Biz::Preset::IO::BundlePaths paths{
+        Biz::Preset::IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})
+    };
+    InfoRecordingDialogProvider dialog_provider;
+    {
+        const Domain::Preset::Bundle bundle{Biz::Preset::IO::load_bundle(paths)};
+        try {
+            const Domain::Project project =
+                Biz::FileLoadingLogic::load_file_as_project(path, bundle, &dialog_provider);
+            CHECK(project.model().objects.size() == 2);
+        } catch (const Loaded3MFException& exception) {
+            FAIL(exception.issue.msg);
+        }
+    }
+    boost::system::error_code cleanup_error;
+    fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), cleanup_error);
+    return dialog_provider.infos;
+}
+
+TEST_CASE("Legacy 3MF says which object settings PrusaSlicer 3.0 does not load", "[config]")
+{
     const fs::path temp_dir =
         fs::temp_directory_path() / fs::unique_path("slic3r-legacy-test-%%%%-%%%%");
     fs::create_directories(temp_dir);
     const fs::path path{write_legacy_3mf_with_model_config(
         temp_dir / "dropped.3mf",
-        {{object_2,
-          "  <metadata type=\"object\" key=\"support_material_auto\" value=\"0\"/>\n"
-          "  <metadata type=\"object\" key=\"wipe_into_infill\" value=\"1\"/>\n"}}
+        {
+            {object_1_line, object_metadata("support_material_auto", "0")},
+            {object_2_line,
+             object_metadata("support_material_auto", "0")
+                 + object_metadata("wipe_into_infill", "1")},
+            {part_2_2_line, volume_metadata("wipe_into_infill", "0")},
+        }
     )};
-    // The project is of a Prusa XL 5T.
-    const Biz::Preset::IO::BundlePaths paths{
-        Biz::Preset::IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})
-    };
-    const Domain::Preset::Bundle bundle{Biz::Preset::IO::load_bundle(paths)};
+    const std::vector<std::string> infos{legacy_project_infos(path)};
 
-    InfoRecordingDialogProvider dialog_provider;
-    try {
-        const Domain::Project project =
-            Biz::FileLoadingLogic::load_file_as_project(path, bundle, &dialog_provider);
-        CHECK(project.model().objects.size() == 2);
-    } catch (const Loaded3MFException& exception) {
-        FAIL(exception.issue.msg);
-    }
-    const std::string message{
+    // The settings PrusaSlicer 3.0 has nowhere, then the settings a modifier does not get as the
+    // parts have different values. wipe_into_infill is loaded into the parts.
+    const std::string notice{
         "PrusaSlicer 3.0 has no place for these settings of objects of the PrusaSlicer 2.x project, so they are "
-        "not loaded: "
+        "not loaded: \"Shape-Box\": support_material_auto; \"Merged\": support_material_auto. In PrusaSlicer "
+        "2.x a modifier without its own value of these settings used the value of the part it modifies. The "
+        "parts of these objects have different values, so such a modifier uses the default value; set it on "
+        "the modifier if needed: \"Merged\": wipe_into_infill."
     };
-    const auto info = std::ranges::find_if(
-        dialog_provider.infos,
-        [&message](const std::string& text) { return boost::starts_with(text, message); }
-    );
-    REQUIRE(info != dialog_provider.infos.end());
-    INFO(*info);
-    // Only the settings of PrusaSlicer 2.x that PrusaSlicer 3.0 has nowhere; wipe_into_infill is
-    // loaded into the parts.
-    CHECK(info->find("\"Merged\": support_material_auto") != std::string::npos);
-    CHECK(info->find("wipe_into_infill") == std::string::npos);
+    std::string all_infos;
+    for (const std::string& info : infos)
+        all_infos += info + "\n";
+    INFO(all_infos);
+    CHECK(std::ranges::count(infos, notice) == 1);
 
     boost::system::error_code cleanup_error;
     fs::remove_all(temp_dir, cleanup_error);
-    fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), cleanup_error);
 }
 
 TEST_CASE("Legacy 3MF object options that 3.0 keeps per part only", "[config]")

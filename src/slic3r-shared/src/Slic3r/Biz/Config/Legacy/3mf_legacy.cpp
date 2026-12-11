@@ -16,6 +16,7 @@
 #include <limits>
 #include <stdexcept>
 #include <optional>
+#include <set>
 #include <string_view>
 
 #include <boost/assign.hpp>
@@ -579,7 +580,7 @@ namespace Slic3rLegacy {
 
         // Semantic version of PrusaSlicer, that generated this 3MF.
         boost::optional<Semver> m_prusaslicer_generator_version;
-        DroppedObjectKeys m_dropped_object_keys;
+        LegacyObjectSettingsReport m_object_settings_report;
         unsigned int m_fdm_supports_painting_version = 0;
         unsigned int m_seam_painting_version         = 0;
         unsigned int m_fuzzy_skin_painting_version   = 0;
@@ -626,9 +627,18 @@ namespace Slic3rLegacy {
             Slic3r::Domain::CustomGCodesOnBeds& custom_gcodes,
             VirtualExtrudersConfig& out_virtual_extruders_config
         );
-        unsigned int version() const { return m_version; }
-        boost::optional<Semver> prusaslicer_generator_version() const { return m_prusaslicer_generator_version; }
-        const DroppedObjectKeys& dropped_object_keys() const { return m_dropped_object_keys; }
+        unsigned int version() const { return m_version;
+        }
+
+        boost::optional<Semver> prusaslicer_generator_version() const
+        {
+            return m_prusaslicer_generator_version;
+        }
+
+        const LegacyObjectSettingsReport& object_settings_report() const
+        {
+            return m_object_settings_report;
+        }
 
     private:
         void _destroy_xml_parser();
@@ -751,9 +761,10 @@ namespace Slic3rLegacy {
         bool _handle_end_config_metadata();
 
         bool _generate_volumes(Domain::ModelObject& object, const Geometry& geometry, const ObjectMetadata::VolumeMetadataList& volumes, Slic3rLegacy::ConfigSubstitutionContext& config_substitutions);
-        // Gives the parts of an object the values of its config that PrusaSlicer 3.0 keeps per part
-        // only (wipe_into_infill), as PrusaSlicer 2.x applied them.
-        static void _apply_object_values_kept_per_part(
+        // Gives the parts and the modifiers of an object the values that PrusaSlicer 3.0 keeps per
+        // part only (wipe_into_infill), as PrusaSlicer 2.x applied them. Returns the keys of which a
+        // modifier keeps the default of PrusaSlicer 3.0, as the parts have different values.
+        static std::vector<std::string> _apply_values_kept_per_part(
             const Slic3rLegacy::DynamicPrintConfig& object_config,
             const ObjectMetadata::VolumeMetadataList& volumes,
             Domain::ModelObject& object
@@ -1116,14 +1127,17 @@ namespace Slic3rLegacy {
                 }
                 // The keys that no settings of PrusaSlicer 3.0 hold are not loaded; the user is told.
                 std::vector<std::string> dropped;
+                const Domain::VolumeSettings volume_settings;
                 for (const std::string& key : dpc.keys()) {
                     if (model_object->object_settings.find(key).item == nullptr
                         && model_object->object_settings_sla.find(key).item == nullptr
-                        && Domain::VolumeSettings{}.find(key).item == nullptr)
+                        && volume_settings.find(key).item == nullptr)
                         dropped.push_back(key);
                 }
                 if (!dropped.empty())
-                    m_dropped_object_keys.emplace_back(model_object->name, std::move(dropped));
+                    m_object_settings_report.dropped.push_back(
+                        {model_object->name, std::size_t(object.second), std::move(dropped)}
+                    );
 
                 // select object's detected volumes
                 volumes_ptr = &obj_metadata->second.volumes;
@@ -1140,7 +1154,15 @@ namespace Slic3rLegacy {
 
             if (!_generate_volumes(*model_object, obj_geometry->second, *volumes_ptr, config_substitutions))
                 return false;
-            _apply_object_values_kept_per_part(dpc, *volumes_ptr, *model_object);
+            if (std::vector<std::string> modifier_default_keys{
+                    _apply_values_kept_per_part(dpc, *volumes_ptr, *model_object)
+                };
+                !modifier_default_keys.empty())
+                m_object_settings_report.modifier_defaults.push_back(
+                    {model_object->name,
+                     std::size_t(object.second),
+                     std::move(modifier_default_keys)}
+                );
 
             // The SLA points and holes are in object coordinates, they go to the volumes they sit on.
             // The volumes have identity matrices and meshes in object coordinates at this point, so
@@ -2970,27 +2992,28 @@ namespace Slic3rLegacy {
         return true;
     }
 
-    void _3MF_Importer::_apply_object_values_kept_per_part(
+    std::vector<std::string> _3MF_Importer::_apply_values_kept_per_part(
         const Slic3rLegacy::DynamicPrintConfig& object_config,
         const ObjectMetadata::VolumeMetadataList& volumes,
         Domain::ModelObject& object
     )
     {
-        // The keys that the object settings do not hold, but the part settings do. The object
-        // settings got the other keys.
+        const auto is_modifier = [](const Domain::ModelVolume* volume)
+        { return volume->is_modifier(); };
+        if (object_config.empty() && std::ranges::none_of(object.volumes, is_modifier))
+            return {};
+
+        // A key that the part settings hold, but not the object settings. The object settings got
+        // the other keys.
         const Domain::ObjectSettings object_settings;
         const Domain::SLAObjectSettings object_settings_sla;
         const Domain::VolumeSettings volume_settings;
-        std::vector<std::string> part_keys;
-        for (const std::string& key : object_config.keys()) {
-            if (object_settings.find(key).item == nullptr
+        const auto kept_per_part = [&](const std::string& key)
+        {
+            return object_settings.find(key).item == nullptr
                 && object_settings_sla.find(key).item == nullptr
-                && volume_settings.find(key).item != nullptr)
-                part_keys.push_back(key);
-        }
-        if (part_keys.empty())
-            return;
-
+                && volume_settings.find(key).item != nullptr;
+        };
         const auto has_own_value = [&volumes](std::size_t volume_idx, const std::string& key)
         {
             return std::ranges::any_of(
@@ -2998,13 +3021,18 @@ namespace Slic3rLegacy {
                 [&key](const Metadata& metadata) { return metadata.key == key; }
             );
         };
+        assert(object.volumes.size() == volumes.size());
+        const std::size_t volume_count{std::min(volumes.size(), object.volumes.size())};
 
         // PrusaSlicer 2.x resolved the config of a part as the print config, then the object config,
         // then the config of the part: a part without its own value took the value of the object.
         // Negative volumes and support blockers and enforcers have no region.
-        assert(object.volumes.size() == volumes.size());
-        const std::size_t volume_count{std::min(volumes.size(), object.volumes.size())};
-        for (std::size_t i = 0; i < volume_count; ++i) {
+        std::vector<std::string> part_keys;
+        for (const std::string& key : object_config.keys()) {
+            if (kept_per_part(key))
+                part_keys.push_back(key);
+        }
+        for (std::size_t i = 0; i < volume_count && !part_keys.empty(); ++i) {
             Domain::ModelVolume& volume{*object.volumes[i]};
             if (!volume.is_model_part())
                 continue;
@@ -3019,33 +3047,67 @@ namespace Slic3rLegacy {
         }
 
         // A modifier of PrusaSlicer 2.x without its own value took the value of the region it
-        // modifies, a part or another modifier, not of the object. In PrusaSlicer 3.0 a value of the
-        // part settings that is not an override (wipe_into_infill) always applies in a modifier. A
-        // modifier without its own value gets the value of the parts when it is the same in all of
-        // them and no modifier has its own value, so that every region it modifies has it. Otherwise
-        // the regions it modifies are not known here, and it keeps its default.
-        for (const std::string& key : part_keys) {
-            if (volume_settings.find(key).is_override)
-                continue;
-            std::optional<Domain::ConfigItem> common;
-            bool same{true};
-            for (std::size_t i = 0; i < volume_count && same; ++i) {
-                const Domain::ModelVolume& volume{*object.volumes[i]};
-                if (volume.is_modifier()) {
-                    same = !has_own_value(i, key);
-                } else if (volume.is_model_part()) {
-                    const Domain::ConfigItem& value{*volume.volume_settings.find(key).item};
-                    same   = !common.has_value() || *common == value;
-                    common = value;
+        // modifies, a part or another modifier. In PrusaSlicer 3.0 a value of the part settings that
+        // is not an override (wipe_into_infill) always applies in a modifier. A modifier without its
+        // own value gets the value of the parts when it is the same in all of them (their own or the
+        // object's) and no modifier has its own value, so that every region it modifies has it.
+        // Otherwise the regions it modifies are not known here, and it keeps its default.
+        std::vector<std::string> modifier_default_keys;
+        if (std::ranges::none_of(object.volumes, is_modifier))
+            return modifier_default_keys;
+        std::set<std::string> modifier_keys{part_keys.begin(), part_keys.end()};
+        for (std::size_t i = 0; i < volume_count; ++i) {
+            if (object.volumes[i]->is_model_part()) {
+                for (const Metadata& metadata : volumes[i].metadata) {
+                    if (kept_per_part(metadata.key))
+                        modifier_keys.insert(metadata.key);
                 }
             }
-            if (!same || !common.has_value())
+        }
+        for (const std::string& key : modifier_keys) {
+            if (volume_settings.find(key).is_override)
                 continue;
-            for (const auto& volume : object.volumes) {
-                if (volume->is_modifier())
-                    *volume->volume_settings.find(key).item = *common;
+            // The values of the regions a modifier may modify.
+            std::vector<Domain::ConfigItem> values;
+            bool parts_agree{true};
+            bool modifier_has_value{false};
+            bool modifier_without_value{false};
+            for (std::size_t i = 0; i < volume_count; ++i) {
+                const Domain::ModelVolume& volume{*object.volumes[i]};
+                if (!volume.is_model_part() && !volume.is_modifier())
+                    continue;
+                const Domain::ConfigItem& value{*volume.volume_settings.find(key).item};
+                if (volume.is_modifier() && !has_own_value(i, key)) {
+                    modifier_without_value = true;
+                    continue;
+                }
+                if (volume.is_modifier())
+                    modifier_has_value = true;
+                else if (std::ranges::any_of(
+                             values,
+                             [&value](const Domain::ConfigItem& other) { return other != value; }
+                         ))
+                    parts_agree = false;
+                values.push_back(value);
+            }
+            if (!modifier_without_value || values.empty())
+                continue;
+            if (parts_agree && !modifier_has_value) {
+                for (std::size_t i = 0; i < volume_count; ++i) {
+                    if (object.volumes[i]->is_modifier())
+                        *object.volumes[i]->volume_settings.find(key).item = values.front();
+                }
+            } else if (std::ranges::any_of(
+                           values,
+                           [&](const Domain::ConfigItem& value)
+                           { return value != *volume_settings.find(key).item; }
+                       ))
+            {
+                // A region may have another value than the default the modifier keeps.
+                modifier_default_keys.push_back(key);
             }
         }
+        return modifier_default_keys;
     }
 
     void XMLCALL _3MF_Importer::_handle_start_model_xml_element(void* userData, const char* name, const char** attributes)
@@ -4789,7 +4851,7 @@ bool load_3mf_legacy(
     Slic3r::Domain::CustomGCodesOnBeds& custom_gcodes,
     VirtualExtrudersConfig& out_virtual_extruders_config,
     std::string* error_message,
-    DroppedObjectKeys* dropped_object_keys
+    LegacyObjectSettingsReport* object_settings_report
 )
 {
     // This is set here for the legacy loading. It used to be an argument.
@@ -4806,8 +4868,8 @@ bool load_3mf_legacy(
     if (!res && error_message != nullptr)
         *error_message = boost::algorithm::join(importer.errors(), "\n");
     prusaslicer_generator_version = importer.prusaslicer_generator_version();
-    if (dropped_object_keys != nullptr)
-        *dropped_object_keys = importer.dropped_object_keys();
+    if (object_settings_report != nullptr)
+        *object_settings_report = importer.object_settings_report();
 
     return res;
 }
