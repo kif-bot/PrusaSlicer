@@ -5028,7 +5028,12 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->label = L("Wipe into this object");
     def->tooltip = L("Object will be used to purge the nozzle after a toolchange to save material "
                      "that would otherwise end up in the wipe tower and decrease print time. "
-                     "Colours of the objects will be mixed as a result.");
+                     "Colours of the objects will be mixed as a result. "
+                     "The extruder settings of the object do not decide which tool prints it: "
+                     "it is printed by the tools that are active or need purging, and by its own "
+                     "extruder only if that tool prints on the layer anyway. Purging into the "
+                     "object needs the wipe tower. This does not apply to soluble materials or "
+                     "to sequential printing.");
     def->init_fn = init_with(false);
 
     def = defs.add("wipe_tower_bridging", typeid(double));

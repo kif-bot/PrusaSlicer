@@ -22,7 +22,7 @@ ObjectConfigItem::ObjectConfigItem(
     m_label = emplace_back<Text>(std::string());
     m_label->set_flex_grow(1.);
     m_label->set_width(100.f);
-    m_label->set_wrap_mode(Text::WrapMode::WrapElide);
+    m_label->set_wrap_mode(Text::WrapMode::Wrap);
 
     on_data_update();
 }
@@ -54,8 +54,9 @@ void ObjectConfigItem::on_data_update()
 
     m_label->set_text(Biz::_u8(m_state->config_item->def().label));
 
-    m_control->set_state(*m_state->config_item);
+    // set_state() updates the control, so the mixed flag has to be current before it.
     m_control->set_mixed(m_state->mixed);
+    m_control->set_state(*m_state->config_item);
 }
 
 } // namespace Slic3r::App

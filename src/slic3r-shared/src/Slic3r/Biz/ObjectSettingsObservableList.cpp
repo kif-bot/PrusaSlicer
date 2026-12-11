@@ -1,6 +1,27 @@
 #include "Slic3r/Biz/ObjectSettingsObservableList.hpp"
 
+#include <algorithm>
+#include <array>
+#include <string_view>
+
 namespace Slic3r::Biz {
+
+// With the wipe tower, the extrusions of an object with "Wipe into this object" are printed by
+// the tools that need purging (ToolOrdering, is_overriddable(), mark_wiping_extrusions()), so
+// these settings do not decide which tool prints such an object. Without the wipe tower, an
+// extrusion is printed by its own extruder when that tool is on the layer.
+static bool is_extruder_assignment(const std::string& name)
+{
+    static constexpr std::array<std::string_view, 4>
+        keys{"extruder", "perimeter_extruder", "infill_extruder", "solid_infill_extruder"};
+    return std::ranges::find(keys, name) != keys.end();
+}
+
+static bool has_wipe_into_objects(const Domain::ConfigBox& object_settings)
+{
+    const Domain::ConfigItem* item{object_settings.items.find("wipe_into_objects")};
+    return item && item->get<bool>();
+}
 
 ObjectSettingsObservableList::ObjectSettingsObservableList(
     Scene::SceneInteractor& scene_interactor
@@ -27,7 +48,17 @@ void ObjectSettingsObservableList::set_object_settings_source(
     m_object_settings_source = object_settings_source;
 }
 
-void ObjectSettingsObservableList::set_sources(const std::vector<Domain::ConfigBox*>& sources)
+void ObjectSettingsObservableList::set_wipe_into_objects_purges(bool purges)
+{
+    if (m_wipe_into_objects_purges == purges) {
+        return;
+    }
+    m_wipe_into_objects_purges = purges;
+    notify_updated(update_unused_by_wipe_into_objects());
+}
+
+void ObjectSettingsObservableList::
+    set_sources(const std::vector<Domain::ConfigBox*>& sources, bool wipe_into_objects_purges)
 {
     std::vector<OverrideItemPtr> new_items;
     std::unordered_map<OverrideItem*, std::set<Domain::ConfigBox*>> new_item_sources;
@@ -84,7 +115,8 @@ void ObjectSettingsObservableList::set_sources(const std::vector<Domain::ConfigB
     invoke_listeners<IListObserver<OverrideItem>>([&](IListObserver<OverrideItem>* l)
                                                   { l->on_will_be_reset(); });
 
-    m_sources = sources;
+    m_sources                  = sources;
+    m_wipe_into_objects_purges = wipe_into_objects_purges;
 
     m_items        = std::move(new_items);
     m_item_index   = std::move(new_item_index);
@@ -94,6 +126,7 @@ void ObjectSettingsObservableList::set_sources(const std::vector<Domain::ConfigB
     for (OverrideItemPtr& item : m_items) {
         update_overriden(item.get());
     }
+    update_unused_by_wipe_into_objects();
 
     invoke_listeners<IListObserver<OverrideItem>>([&](IListObserver<OverrideItem>* l)
                                                   { l->on_reset(); });
@@ -119,10 +152,14 @@ ObjectSettingsObservableList::set_value(const std::string& key, const Domain::Co
 
     update_overriden(item);
 
+    std::vector<size_t> updated{update_unused_by_wipe_into_objects()};
+    if (std::ranges::find(updated, m_item_index.at(key)) == updated.end()) {
+        updated.push_back(m_item_index.at(key));
+    }
+
     m_scene_interactor.undo_provider().take_snapshot(UndoSnapshotType::SetPartSettingsValue);
 
-    invoke_listeners<IListObserver<OverrideItem>>([&](IListObserver<OverrideItem>* l)
-                                                  { l->on_updated({m_item_index.at(key)}); });
+    notify_updated(updated);
 }
 
 void ObjectSettingsObservableList::set_override(const std::string& key, bool enabled)
@@ -180,6 +217,48 @@ void ObjectSettingsObservableList::update_overriden(OverrideItem* item)
                 break;
             }
         }
+    }
+}
+
+bool ObjectSettingsObservableList::wipe_into_objects() const
+{
+    if (!m_wipe_into_objects_purges) {
+        return false;
+    }
+    if (m_object_settings_source) {
+        // Volume selection: the parts of one object.
+        return has_wipe_into_objects(*m_object_settings_source);
+    }
+    // Instance selection: the settings are unused only if they are unused for every object.
+    return !m_sources.empty()
+        && std::ranges::all_of(
+            m_sources,
+            [](const Domain::ConfigBox* source) { return has_wipe_into_objects(*source); }
+        );
+}
+
+std::vector<size_t> ObjectSettingsObservableList::update_unused_by_wipe_into_objects()
+{
+    const bool wipe_into_objects{this->wipe_into_objects()};
+
+    std::vector<size_t> updated;
+    for (size_t index = 0; index < m_items.size(); ++index) {
+        OverrideItem& item{*m_items[index]};
+        const bool unused{wipe_into_objects && is_extruder_assignment(item.name)};
+        if (item.unused_by_wipe_into_objects != unused) {
+            item.unused_by_wipe_into_objects = unused;
+            updated.push_back(index);
+        }
+    }
+    return updated;
+}
+
+void ObjectSettingsObservableList::notify_updated(const std::vector<size_t>& indices)
+{
+    for (const size_t index : indices) {
+        invoke_listeners<IListObserver<OverrideItem>>(
+            [&](IListObserver<OverrideItem>* l) { l->on_updated({index}); }
+        );
     }
 }
 
