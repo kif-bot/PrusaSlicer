@@ -1,0 +1,35 @@
+Filters: "Validation skips the widths of features not printed"
+Randomness seeded to: 2628887530
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Validation skips the widths of features not printed
+  top solid infill
+-------------------------------------------------------------------------------
+tests/fff_print/test_print.cpp:758
+...............................................................................
+
+tests/fff_print/test_print.cpp:777: FAILED:
+  CHECK( update_errors(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation skips the widths of features not printed
+  sparse infill
+-------------------------------------------------------------------------------
+tests/fff_print/test_print.cpp:794
+...............................................................................
+
+tests/fff_print/test_print.cpp:808: FAILED:
+  CHECK( update_errors(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 15 passed | 2 failed
+
