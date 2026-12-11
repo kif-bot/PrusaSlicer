@@ -322,6 +322,9 @@ public:
      * A stopped request ends like one that a callback cancelled: the progress callback is called
      * with `cancel` set, the complete and the error callback are not called. The stop source of
      * the token must outlive perform_sync().
+     *
+     * A request that completes within STOP_CHECK_INTERVAL after the stop, before it checks the
+     * token again, is reported as completed, as one whose callback cancels it after its last call.
      */
     IHttp& stop_token(JThread::StopToken token);
 

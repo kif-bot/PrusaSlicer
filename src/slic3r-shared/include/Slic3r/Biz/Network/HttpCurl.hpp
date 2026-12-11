@@ -280,8 +280,10 @@ private:
      * @brief Runs one attempt of the transfer on the multi handle, as curl_easy_perform() does,
      * and checks the stop token at least every STOP_CHECK_INTERVAL. A stop ends the attempt with
      * CURLE_ABORTED_BY_CALLBACK and m_cancel set.
+     * @param idle_socket A socket that never becomes readable, for curl_multi_wait(), or
+     * CURL_SOCKET_BAD.
      */
-    CURLcode perform_attempt(CURLM* multi);
+    CURLcode perform_attempt(CURLM* multi, curl_socket_t idle_socket);
 
     /**
      * @brief Waits for the duration, or less when a stop of the token is requested.
