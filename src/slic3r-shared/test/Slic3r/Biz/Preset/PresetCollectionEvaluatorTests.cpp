@@ -984,14 +984,13 @@ variants:
 
 namespace {
 
-// Indexes the nodes as PresetEvaluator does: by id, or by name when a node has no id; the first
-// node with a key wins.
+// Indexes the nodes as PresetEvaluator does: by preset_node_key(), the first node with a key wins.
 void collect_preset_keys(IdentifiedPresets& named_presets, PresetNodePath path)
 {
-    const auto& node       = *path.back();
-    const std::string& key = node.id.empty() && node.name.has_value() ? node.name.value() : node.id;
+    const auto& node           = *path.back();
+    const std::string_view key = preset_node_key(node);
     if (!key.empty())
-        named_presets.emplace(key, path);
+        named_presets.emplace(std::string(key), path);
 
     for (const auto& child : node.variants) {
         PresetNodePath child_path = path;
@@ -1002,13 +1001,18 @@ void collect_preset_keys(IdentifiedPresets& named_presets, PresetNodePath path)
 
 // A system filament and a user filament saved from it: only its bed temperature was changed, the
 // other values come from `unconditional_inherits`.
-std::string filament_yaml(const std::string& system_variants, const std::string& inherited_id)
+std::string filament_yaml(
+    const std::string& system_variants,
+    const std::string& inherited_id,
+    const std::string& system_root_values = {}
+)
 {
     return R"(
 kind: filament
 id: Generic ABS
-variants:
 )"
+        + system_root_values
+        + "variants:\n"
         + system_variants
         + R"(
 ---
@@ -1053,6 +1057,19 @@ void check_inherited(const auto& p, double temperature)
     CHECK(std::get<double>(p.values.at("temperature")) == temperature);
     CHECK(std::get<double>(p.values.at("bed_temperature")) == 120);
 }
+
+// Only the values of the system root node are inherited, none of its variants.
+void check_inherited_root_only(const auto& p)
+{
+    REQUIRE(p.values.contains("filament_type"));
+    CHECK(std::get<std::string>(p.values.at("filament_type")) == "ABS");
+    CHECK_FALSE(p.values.contains("temperature"));
+    CHECK(std::get<double>(p.values.at("bed_temperature")) == 120);
+}
+
+const char* system_root_values = R"(values:
+  filament_type: ABS
+)";
 
 } // namespace
 
@@ -1125,6 +1142,64 @@ TEST_CASE("unconditional_inherits of a preset whose variants have no id", "[pres
     bed_temperature: 110
 )",
             "Generic ABS @0.4"
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
+    }
+
+    SECTION("no variant matches the conditions: the root node alone is inherited")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.4
+  name: Generic ABS
+  values:
+    temperature: 255
+- condition: tool.nozzle_diameter == 0.6
+  name: Generic ABS
+  values:
+    temperature: 260
+)",
+            "Generic ABS",
+            system_root_values
+        );
+        check_inherited_root_only(evaluate_user_filament(yaml, 0.8));
+    }
+
+    SECTION("a variant with an id of its own is never inherited through its parent")
+    {
+        // The user preset is saved from the unconditional variant without an id under nozzle 0.4.
+        // Under nozzle 0.6 the variant with an id matches first; it is not what the user preset
+        // was saved from, so only the root node is inherited there.
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.6
+  id: Generic ABS 0.6
+  name: Generic ABS 0.6
+  values:
+    temperature: 270
+- values:
+    temperature: 255
+)",
+            "Generic ABS",
+            system_root_values
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
+        check_inherited_root_only(evaluate_user_filament(yaml, 0.6));
+    }
+
+    SECTION("several variants without an id match: the first one is inherited")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- name: Generic ABS
+  values:
+    temperature: 255
+- name: Generic ABS
+  values:
+    temperature: 260
+)",
+            "Generic ABS",
+            system_root_values
         );
         check_inherited(evaluate_user_filament(yaml, 0.4), 255);
     }
