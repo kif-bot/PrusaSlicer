@@ -3,7 +3,10 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
+#include <utility>
+#include <vector>
 
 #include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
@@ -818,6 +821,37 @@ double max_top_solid_infill_over_air(const Print& print, double max_z, double ha
     return max_length;
 }
 
+// Boxes given by their minimum corner and size, merged into one mesh.
+Domain::TriangleMesh stacked_boxes(const std::vector<std::pair<Vec3d, Vec3d>>& boxes)
+{
+    indexed_triangle_set its;
+    for (const auto& [origin, size] : boxes) {
+        indexed_triangle_set box =
+            Biz::Algorithms::TriangleMesh::its_make_cube(size.x(), size.y(), size.z());
+        for (stl_vertex& vertex : box.vertices)
+            vertex += origin.cast<float>();
+        Domain::its_merge(its, std::move(box));
+    }
+    return Domain::TriangleMesh{std::move(its)};
+}
+
+// The length of the top solid infill of the layer of the only object of the print at print_z, in mm.
+double top_solid_infill_length(const Print& print, double print_z)
+{
+    double length = 0.;
+    for (const Layer* layer : print.objects().front()->layers())
+        if (std::abs(layer->print_z - print_z) < EPSILON)
+            for (const LayerRegion* layerm : layer->regions())
+                for (const ExtrusionEntity* ee : layerm->fills().flatten().entities)
+                    if (ee->role() == ExtrusionRole::TopSolidInfill) {
+                        Polylines polylines;
+                        ee->collect_polylines(polylines);
+                        for (const Polyline& polyline : polylines)
+                            length += unscaled<double>(polyline.length());
+                    }
+    return length;
+}
+
 } // namespace
 
 SCENARIO("Top solid infill of a narrow cavity floor is not printed in mid-air", "[Shells]")
@@ -846,6 +880,58 @@ SCENARIO("Top solid infill of a narrow cavity floor is not printed in mid-air", 
         {
             // The cavity is below the top solid layers of the cube.
             CHECK(max_top_solid_infill_over_air(print, 15., 3.) < 0.2);
+        }
+    }
+}
+
+SCENARIO("Top solid infill of a narrow top resting on the layer below is printed", "[Shells]")
+{
+    // A narrow top surface that rests on the perimeters or on the solid infill of the layer below is
+    // carried by them, so it keeps its top solid infill, even with 0 % infill around it.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("ensure_vertical_shell_thickness")
+        .set(Domain::EnsureVerticalShellThickness::Partial);
+
+    GIVEN("a 20 mm block with a one layer ledge on one side and a slightly narrower block on it")
+    {
+        // The ledge sticks out by 0.6 mm, so the infill of its layer reaches over the perimeters of
+        // the layer below. The block on it is 0.3 mm narrower than the one below, which leaves a
+        // narrow top surface on the outer edge of the infill of the ledge layer, over those perimeters.
+        Print print;
+        init_and_process_print(
+            {stacked_boxes(
+                {{{0., 0., 0.}, {20., 20., 10.}},
+                 {{0., 0., 10.}, {20.6, 20., 0.2}},
+                 {{0., 0., 10.2}, {19.7, 20., 9.8}}}
+            )},
+            print,
+            config
+        );
+        THEN("the narrow top surface of the ledge layer gets top solid infill")
+        {
+            CHECK(top_solid_infill_length(print, 10.2) > 10.);
+        }
+    }
+    GIVEN("a 20 mm cube with a slot cavity 0.25 mm wide and 8 mm long in the middle")
+    {
+        // The floor of the slot is as narrow as the floor of a thin hole, but it is long enough for
+        // its shells to be kept, so it rests on the solid infill of the layer below.
+        Print print;
+        init_and_process_print(
+            {cube_with_cavity({9.875, 6., 10.05}, {0.25, 8., 3.})},
+            print,
+            config
+        );
+        THEN("the floor of the slot gets top solid infill")
+        {
+            CHECK(top_solid_infill_length(print, 10.) > 10.);
         }
     }
 }
