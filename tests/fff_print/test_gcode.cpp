@@ -705,3 +705,153 @@ TEST_CASE("No move leaves a scarf loop below the layer height", "[GCode][Scarf]"
     );
     CHECK(moves_after_extrusion > 0);
 }
+
+TEST_CASE("A negative seam gap continues the scarf loop where it ends", "[GCode][Scarf]")
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("scarf_seam_placement").set(Domain::ScarfSeamPlacement::everywhere);
+    config.print.items.opt("seam_gap_distance").set(FloatOrPercentage{-0.2});
+    config.print.items.opt("arc_fitting").set(Domain::ArcFittingType::Disabled);
+    const bool wipe = GENERATE(false, true);
+    config.print.items.opt("wipe").set(wipe);
+    INFO("wipe " << wipe);
+
+    const std::string gcode{slice(
+        {Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(15., 3., 2. * std::numbers::pi / 128.)
+        }},
+        config
+    )};
+
+    struct Move
+    {
+        Vec2d from;
+        Vec2d to;
+        double from_z;
+        double to_z;
+        // The scarf ramp up moves in Z, the rest of the loop does not.
+        bool has_z;
+        double e_per_mm;
+        // A retract or a move without extrusion came before this move.
+        bool interrupted;
+        std::string raw;
+    };
+
+    // The external perimeter moves of each layer, and the Z of the travel and wipe moves that leave
+    // the layer after its last external perimeter move.
+    std::map<double, std::vector<Move>> layers;
+    std::map<double, std::vector<double>> moves_after_loop_z;
+    double layer_z{0.};
+    std::string role;
+    bool interrupted{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("Z:")) {
+                layer_z = std::stod(std::string(comment.substr(2)));
+            } else if (comment.starts_with("TYPE:")) {
+                role = std::string(comment.substr(5));
+            } else if (line.cmd_is("G1")
+                       && line.has_e()
+                       && line.dist_E(self) >= 0
+                       && line.dist_XY(self) > 0)
+            {
+                // A move of the loop. The end of the scarf ramp down extrudes nothing.
+                if (role == "External perimeter") {
+                    layers[layer_z].push_back(
+                        Move{
+                            Vec2d{self.x(), self.y()},
+                            Vec2d{line.new_X(self), line.new_Y(self)},
+                            self.z(),
+                            line.new_Z(self),
+                            line.has_z(),
+                            line.dist_E(self) / line.dist_XY(self),
+                            interrupted,
+                            line.raw()
+                        }
+                    );
+                    moves_after_loop_z[layer_z].clear();
+                }
+                interrupted = false;
+            } else if (line.retracting(self) || line.dist_XY(self) > 0) {
+                interrupted = true;
+                if (line.dist_XY(self) > 0 && layers.count(layer_z) > 0)
+                    moves_after_loop_z[layer_z].push_back(self.z());
+            }
+        }
+    );
+
+    // The Z and E per mm that the first pass of the loop printed at a point.
+    const auto first_pass_at =
+        [](std::span<const Move> first_pass, const Vec2d& point) -> std::optional<Move>
+    {
+        for (const Move& move : first_pass) {
+            const Vec2d v{move.to - move.from};
+            const double t{std::clamp((point - move.from).dot(v) / v.squaredNorm(), 0., 1.)};
+            if ((move.from + t * v - point).norm() < 0.01)
+                return Move{
+                    point,
+                    point,
+                    move.from_z + t * (move.to_z - move.from_z),
+                    move.from_z + t * (move.to_z - move.from_z),
+                    true,
+                    move.e_per_mm,
+                    false,
+                    move.raw
+                };
+        }
+        return std::nullopt;
+    };
+
+    int scarf_loops{0};
+    for (const auto& [z, moves] : layers) {
+        // A scarf loop starts below the layer height.
+        if (moves.empty() || moves.front().from_z > z - 0.01)
+            continue;
+        ++scarf_loops;
+        INFO("layer at z " << z);
+        // The loop ramps up from below the layer height to the layer height, goes around and then
+        // ramps the flow down along the scarf again, to the point where the ramp up ended. The
+        // moves after the end of the ramp down are the extension.
+        const auto after_ramp_up{
+            std::find_if(moves.begin(), moves.end(), [](const Move& move) { return !move.has_z; })
+        };
+        REQUIRE(after_ramp_up != moves.begin());
+        const auto ramp_up_end{std::prev(after_ramp_up)};
+        REQUIRE(ramp_up_end->to_z == Approx(z).margin(EPSILON));
+        // The G-code repeats the coordinates of a point exactly.
+        const auto ramp_down_end{std::find_if(
+            std::next(ramp_up_end),
+            moves.end(),
+            [&](const Move& move) { return (move.to - ramp_up_end->to).norm() < EPSILON; }
+        )};
+        REQUIRE(ramp_down_end != moves.end());
+        // The first pass of the loop, up to about half of the loop.
+        const std::span<const Move>
+            first_pass{moves.begin(), ramp_up_end + (ramp_down_end - ramp_up_end) / 2};
+        const std::span<const Move> extension{std::next(ramp_down_end), moves.end()};
+        REQUIRE(!extension.empty());
+
+        double extension_length{0.};
+        for (const Move& move : extension) {
+            INFO("extension move " << move.raw);
+            extension_length += (move.to - move.from).norm();
+            CHECK_FALSE(move.interrupted);
+            const std::optional<Move> loop_start{first_pass_at(first_pass, move.to)};
+            REQUIRE(loop_start);
+            INFO("the loop start printed " << loop_start->raw);
+            CHECK(move.to_z == Approx(loop_start->to_z).margin(0.01));
+            CHECK(move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05));
+        }
+        CHECK(extension_length == Approx(0.2).margin(0.01));
+        for (const double move_z : moves_after_loop_z[z])
+            CHECK(move_z >= z - EPSILON);
+    }
+    CHECK(scarf_loops > 0);
+}
