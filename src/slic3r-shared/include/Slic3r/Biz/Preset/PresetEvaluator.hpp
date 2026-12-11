@@ -6,12 +6,20 @@
 #include "Slic3r/Biz/Expr/Eval.hpp"
 #include <boost/unordered/unordered_flat_map.hpp>
 
+#include <string_view>
+
 namespace Slic3r::Biz::Preset {
 
 using EvalPresetValueMap = boost::unordered_flat_map<std::string, Domain::Preset::PresetValue>;
 
 class PresetCollectionEvaluator;
 struct ScopedPresetEvalAssertHandler;
+
+/**
+ * @brief The key by which `inherits` and `unconditional_inherits` refer to @p node: its id, or its
+ * name when it has no id. Empty when the node has neither.
+ */
+std::string_view preset_node_key(const Domain::Preset::PresetNode& node);
 
 class PresetEvaluator
 {

@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <iostream>
+#include <string>
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
@@ -977,5 +979,153 @@ variants:
             REQUIRE(it->conditions.size() == expected_output.cond_count);
             REQUIRE(it->negative_conditions.size() == expected_output.neg_cond_count);
         }
+    }
+}
+
+namespace {
+
+// Indexes the nodes as PresetEvaluator does: by id, or by name when a node has no id; the first
+// node with a key wins.
+void collect_preset_keys(IdentifiedPresets& named_presets, PresetNodePath path)
+{
+    const auto& node       = *path.back();
+    const std::string& key = node.id.empty() && node.name.has_value() ? node.name.value() : node.id;
+    if (!key.empty())
+        named_presets.emplace(key, path);
+
+    for (const auto& child : node.variants) {
+        PresetNodePath child_path = path;
+        child_path.push_back(&child);
+        collect_preset_keys(named_presets, child_path);
+    }
+}
+
+// A system filament and a user filament saved from it: only its bed temperature was changed, the
+// other values come from `unconditional_inherits`.
+std::string filament_yaml(const std::string& system_variants, const std::string& inherited_id)
+{
+    return R"(
+kind: filament
+id: Generic ABS
+variants:
+)"
+        + system_variants
+        + R"(
+---
+kind: filament
+id: user-root-id
+variants:
+- id: user-id
+  name: My ABS
+  unconditional_inherits:
+  - )"
+        + inherited_id
+        + R"(
+  values:
+    bed_temperature: 120
+  features:
+    based_id: )"
+        + inherited_id
+        + "\n";
+}
+
+auto evaluate_user_filament(const std::string& yaml, double nozzle_diameter)
+{
+    IO::PresetLoader loader;
+    loader.load_from_string(yaml);
+    const auto& preset_nodes = loader.presets().find(PresetKind::FdmMaterial)->second;
+    IdentifiedPresets named_presets;
+    for (const auto& p : preset_nodes)
+        collect_preset_keys(named_presets, {&p});
+    const PresetCollectionEvaluator eval{preset_nodes, named_presets, {}, {}, "test"};
+
+    const auto evals = eval.eval_preset({{{"tool.nozzle_diameter", nozzle_diameter}}}, false);
+    const auto it = std::ranges::find_if(evals, [](const auto& p) { return p.name == "My ABS"; });
+    REQUIRE(it != evals.end());
+    return *it;
+}
+
+void check_inherited(const auto& p, double temperature)
+{
+    REQUIRE(p.values.contains("filament_type"));
+    CHECK(std::get<std::string>(p.values.at("filament_type")) == "ABS");
+    REQUIRE(p.values.contains("temperature"));
+    CHECK(std::get<double>(p.values.at("temperature")) == temperature);
+    CHECK(std::get<double>(p.values.at("bed_temperature")) == 120);
+}
+
+} // namespace
+
+TEST_CASE("unconditional_inherits of a preset whose variants have no id", "[preset]")
+{
+    SECTION("the variant has the name of its parent (upstream 15881)")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.4
+  name: Generic ABS
+  values:
+    filament_type: ABS
+    temperature: 255
+    bed_temperature: 110
+)",
+            "Generic ABS"
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
+    }
+
+    SECTION("the variant matching the conditions is inherited")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.4
+  name: Generic ABS
+  values:
+    filament_type: ABS
+    temperature: 255
+    bed_temperature: 110
+- condition: tool.nozzle_diameter == 0.6
+  name: Generic ABS
+  values:
+    filament_type: ABS
+    temperature: 260
+    bed_temperature: 105
+)",
+            "Generic ABS"
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
+        check_inherited(evaluate_user_filament(yaml, 0.6), 260);
+    }
+
+    SECTION("the variant has neither an id nor a name")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.4
+  values:
+    filament_type: ABS
+    temperature: 255
+    bed_temperature: 110
+)",
+            "Generic ABS"
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
+    }
+
+    SECTION("control: the variant has an id of its own")
+    {
+        const auto yaml = filament_yaml(
+            R"(
+- condition: tool.nozzle_diameter == 0.4
+  id: Generic ABS @0.4
+  name: Generic ABS
+  values:
+    filament_type: ABS
+    temperature: 255
+    bed_temperature: 110
+)",
+            "Generic ABS @0.4"
+        );
+        check_inherited(evaluate_user_filament(yaml, 0.4), 255);
     }
 }
