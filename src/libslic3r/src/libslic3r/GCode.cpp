@@ -567,7 +567,7 @@ namespace DoExport {
         return ret;
     }
 
-    static MachineLimitsConfig convert(const PrintConfigView& config)
+    static MachineLimitsConfig convert(const Domain::ConfigView& config)
     {
         MachineLimitsConfig ret;
         ret.usage = MachineLimitsUsageType(int(config.get<Domain::MachineLimitsUsage>("machine_limits_usage")));
@@ -593,7 +593,7 @@ namespace DoExport {
     }
 
     static ProcessorConfig populate_processor_config(
-        const PrintConfigView& config,
+        const Domain::ConfigView& config,
         const Domain::Preset::HwPrinterConfig& hw_printer_config
     )
     {
@@ -696,6 +696,11 @@ namespace DoExport {
     }
 
 } // namespace DoExport
+
+Biz::libpgcode::ProcessorConfig GCode::make_processor_config(const Domain::ConfigView& config)
+{
+    return DoExport::populate_processor_config(config, config.hw_config());
+}
 
 GCodeGenerator::GCodeGenerator(const Print* print) :
     m_origin(Vec2d::Zero()),
@@ -1729,7 +1734,17 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
         } else {
             const std::vector<std::string>& end_filament_gcode{
                 print.config().get<std::vector<std::string>>("end_filament_gcode")};
+            // Only the filaments of the extruders the G-code uses end. Those are the extruders of the
+            // writer: the extruders of the tool ordering, including the wipe tower extruder and the
+            // extruders of the tool changes of the custom G-codes, or of the print in a sequential print.
+            // They are also the extruders of the "is_extruder_used" placeholder.
+            const std::vector<Extruder>& used_extruders{m_writer.extruders()};
             for (int extruder_id{}; extruder_id < end_filament_gcode.size(); ++extruder_id) {
+                if (std::ranges::none_of(used_extruders, [extruder_id](const Extruder& extruder) {
+                        return extruder.id() == unsigned(extruder_id);
+                    })) {
+                    continue;
+                }
                 config.set("filament_extruder_id", extruder_id);
                 file.writeln(this->with_line_source(
                     Biz::libpgcode::LineSource::FilamentEndGCode,

@@ -16,9 +16,18 @@ public:
     virtual const OverrideItem& at(size_t index) const;
     virtual size_t size() const;
 
-    void set_sources(const std::vector<Domain::ConfigBox*>& sources);
+    /// @param wipe_into_objects_purges See set_wipe_into_objects_purges().
+    void set_sources(
+        const std::vector<Domain::ConfigBox*>& sources,
+        bool wipe_into_objects_purges = false
+    );
 
     void set_object_settings_source(const Domain::ConfigBox* object_settings_source);
+
+    /// Whether the wipe tower purges into the objects with "Wipe into this object" for every
+    /// selected object: it is enabled and the print is neither sequential nor a spiral vase.
+    /// Notifies about the items whose unused state changes. The sources must still be valid.
+    void set_wipe_into_objects_purges(bool purges);
 
     void set_value(const std::string& key, const Domain::ConfigValue& value);
 
@@ -29,6 +38,10 @@ public:
 private:
     OverrideItem* find_item(const std::string& name);
     void update_overriden(OverrideItem* item);
+    bool wipe_into_objects() const;
+    /// @return Indices of the items whose flag changed.
+    std::vector<size_t> update_unused_by_wipe_into_objects();
+    void notify_updated(const std::vector<size_t>& indices);
 
 private:
     Scene::SceneInteractor& m_scene_interactor;
@@ -40,6 +53,8 @@ private:
     // Source ConfigBox used to get object settings when ObjectSettingsObservableList
     // is used for volume settings overrides.
     const Domain::ConfigBox* m_object_settings_source{nullptr};
+
+    bool m_wipe_into_objects_purges{false};
 
     std::unordered_map<OverrideItem*, std::set<Domain::ConfigBox*>> m_item_sources;
     std::vector<OverrideItemPtr> m_items;

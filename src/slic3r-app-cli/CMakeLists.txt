@@ -1,12 +1,16 @@
 set(SLIC3R_APP_CLI_FILES
         src/Slic3r/App/CLI/CLIApp.cpp
         include/Slic3r/App/CLI/CLIApp.hpp
+        src/Slic3r/App/CLI/CLIPostProcessing.cpp
+        include/Slic3r/App/CLI/CLIPostProcessing.hpp
         src/Slic3r/App/CLI/CLIRuntime.cpp
         include/Slic3r/App/CLI/CLIRuntime.hpp
         src/Slic3r/App/CLI/CLIUtils.cpp
         include/Slic3r/App/CLI/CLIUtils.hpp
         src/Slic3r/App/CLI/ConfigOptionSelection.cpp
         include/Slic3r/App/CLI/ConfigOptionSelection.hpp
+        src/Slic3r/App/CLI/PluginPostProcess.cpp
+        include/Slic3r/App/CLI/PluginPostProcess.hpp
         src/Slic3r/App/CLI/ProcessTransform.cpp
         include/Slic3r/App/CLI/ProcessTransform.hpp
         src/Slic3r/App/CLI/ProcessActions.cpp
@@ -28,6 +32,7 @@ target_link_libraries(slic3r-app-cli PUBLIC
         slic3r-shared
         slic3r-biz-arrange
 )
+target_link_libraries(slic3r-app-cli PRIVATE fastfloat)
 
 target_include_directories(slic3r-app-cli PUBLIC include)
 
@@ -47,6 +52,7 @@ if (SLIC3R_BUILD_TESTS)
             test/Slic3r/App/CLI/CLILegacyConfigTests.cpp
             test/Slic3r/App/CLI/CLIConfigValidationTests.cpp
             test/Slic3r/App/CLI/CLIMultiBedTests.cpp
+            test/Slic3r/App/CLI/CLIPostProcessorTests.cpp
             test/Slic3r/App/CLI/CLISequentialTests.cpp
             test/Slic3r/App/CLI/CLISliceTests.cpp
             test/Slic3r/App/CLI/CLIThumbnailTests.cpp
@@ -68,6 +74,11 @@ if (SLIC3R_BUILD_TESTS)
     set(CLI_TEST_DATA_DIR ${CMAKE_SOURCE_DIR}/src/slic3r-shared/test/data)
     file(TO_NATIVE_PATH "${CLI_TEST_DATA_DIR}" CLI_TEST_DATA_DIR)
     target_compile_definitions(slic3r-app-cli-tests PRIVATE CLI_TEST_DATA_DIR=R"\(${CLI_TEST_DATA_DIR}\)")
+
+    # The plugin bundles of the tests of the G-code post-processors.
+    set(CLI_TEST_POST_PROCESSORS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/test/data/post-processors)
+    file(TO_NATIVE_PATH "${CLI_TEST_POST_PROCESSORS_DIR}" CLI_TEST_POST_PROCESSORS_DIR)
+    target_compile_definitions(slic3r-app-cli-tests PRIVATE CLI_TEST_POST_PROCESSORS_DIR=R"\(${CLI_TEST_POST_PROCESSORS_DIR}\)")
 
     add_test(NAME slic3r-app-cli-tests
             COMMAND slic3r-app-cli-tests ${CATCH_ALL_ARGS}

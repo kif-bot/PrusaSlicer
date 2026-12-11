@@ -1759,7 +1759,8 @@ void write(
             };
         }
 
-        const auto& cfg_var = config_container->build_print_config();
+        // What the user set, without the vase mode layer of a plain spiral vase (slicing only).
+        const auto& cfg_var = config_container->build_saved_config();
         cc_json[CONFIGURATION] = std::visit(
             [](const auto& config_pack) { return Biz::Config::to_json(config_pack); }, cfg_var);
         all_containers_json.emplace_back(cc_json);

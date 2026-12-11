@@ -100,4 +100,10 @@ std::optional<std::string> read_zip_entry(
     const std::string& entry_name
 );
 
+/**
+ * @brief The G-code commands of an ASCII G-code file, without comments and empty lines: the
+ * toolpaths and machine commands, without the generated ids, the date and the configuration block.
+ */
+std::vector<std::string> read_gcode_commands(const boost::filesystem::path& path);
+
 } // namespace Slic3r::App::CLI::Test
