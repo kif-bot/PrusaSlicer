@@ -1,0 +1,36 @@
+=== A material preset without a root id keeps the favorites of its variants
+Filters: "A material preset without a root id keeps the favorites of its variants"
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit=0 : A material preset without a root id keeps the favorites of its variants
+=== A favorite user material of an earlier version is stored by its root id
+Filters: "A favorite user material of an earlier version is stored by its root id"
+===============================================================================
+All tests passed (11 assertions in 1 test case)
+
+exit=0 : A favorite user material of an earlier version is stored by its root id
+=== A favorite material stays a favorite when the nozzle changes
+Filters: "A favorite material stays a favorite when the nozzle changes"
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
+exit=0 : A favorite material stays a favorite when the nozzle changes
+=== A favorite material of an earlier version is stored by its root id
+Filters: "A favorite material of an earlier version is stored by its root id"
+===============================================================================
+All tests passed (4 assertions in 1 test case)
+
+exit=0 : A favorite material of an earlier version is stored by its root id
+=== A favorite user material stays a favorite after the presets are loaded again
+Filters: "A favorite user material stays a favorite after the presets are loaded again"
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+exit=0 : A favorite user material stays a favorite after the presets are loaded again
+=== AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root
+Filters: "AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root"
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit=0 : AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root

@@ -1,0 +1,30 @@
+=== A material preset without a root id keeps the favorites of its variants
+Filters: "A material preset without a root id keeps the favorites of its variants"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A material preset without a root id keeps the favorites of its variants
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:578
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:602: FAILED:
+  CHECK( root_ids == std::map<std::string, std::string>{{"nested", "root"}, {"variant", "root"}} )
+with expansion:
+  { {?}, {?}, {?} } == { {?}, {?} }
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:607: FAILED:
+  CHECK( settings.material_favorite_presets == std::set<std::string>{"root", "variant of a root without an id"} )
+with expansion:
+  { "", "root" }
+  ==
+  { "root", "variant of a root without an id" }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+exit=42 : A material preset without a root id keeps the favorites of its variants
