@@ -314,8 +314,10 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
     const AABBTreeLines::LinesDistancer<Linef> distancer{loop_lines};
 
     // An inner loop of the wall the seam was chosen on lies about one loop width per perimeter inside
-    // its outline. Twice the perimeter count plus one leaves room for the external perimeter, extra
-    // perimeters and variable widths. A loop farther away belongs to another part of the island.
+    // its outline. Twice the perimeter count plus one leaves room for the external perimeter, a few
+    // extra perimeters and variable widths. A loop farther away belongs to another part of the island.
+    // The threshold counts the configured perimeters only: a loop of the same wall beyond it (many
+    // extra perimeters, a very sharp corner) gets the same nearest point, but no staggering.
     // The widest path stands for the loop, the first one may be a narrow end of a variable width loop.
     double max_loop_width{0.0};
     for (const ExtrusionPath& path : loop.paths) {
