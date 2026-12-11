@@ -31,6 +31,8 @@
 #include <string>
 
 #include "seq_slic3r_types.hpp"
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 
 #include <z3++.h>
@@ -2519,6 +2521,85 @@ TEST_CASE(
         )
              .has_value()
     );
+}
+
+TEST_CASE(
+    "The solver polygons of a tip or an edge contain those of the check, which contain the old ones",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // The slicer gives the outline of a tip or an edge of an object exactly at the height of a
+    // slice as its 1 or 2 points. As for any hull: on the grid of the solver, the zones of the
+    // arrangement cover those of the check, which cover those of the check before the envelope
+    // (as of 2.9.7, the zone of the bounding box of the points). Compared by the area left
+    // uncovered: check_PolygonConsumation() keeps the results of earlier polygons.
+    const coord_t mm                       = SEQ_TEST_MM;
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const auto uncovered_area =
+        [](const std::vector<Slic3r::Polygon>& polygons, const std::vector<Slic3r::Polygon>& cover)
+    {
+        double area = 0.;
+        for (const Slic3r::Polygon& polygon : Slic3r::Biz::Algorithms::ClipperUtils::diff(
+                 Slic3r::Polygons(polygons.begin(), polygons.end()),
+                 Slic3r::Polygons(cover.begin(), cover.end())
+             ))
+        {
+            area += Slic3r::Biz::Algorithms::Polygon::area(polygon);
+        }
+        return area;
+    };
+
+    std::vector<Slic3r::Points> outlines = {
+        {Point(mm, 2 * mm)},
+        {Point(-5 * mm, 0), Point(5 * mm, 0)},
+        {Point(-4 * mm, -3 * mm), Point(4 * mm, 5 * mm)},
+        {Point(-7, 3), Point(-4, 3)},
+    };
+    // Random points and segments within the footprint of 20 x 20 mm.
+    std::mt19937 generator(824);
+    for (int i = 0; i < 40; ++i) {
+        Slic3r::Points points;
+        for (int j = 0; j <= i % 2; ++j) {
+            points.emplace_back(
+                coord_t(generator() % 20000000) - 10000000,
+                coord_t(generator() % 20000000) - 10000000
+            );
+        }
+        outlines.push_back(points);
+    }
+
+    const Slic3r::Polygon footprint = make_RectanglePolygon(-10., -10., 10., 10.);
+    for (const coord_t height : {23 * mm, 33 * mm}) {
+        for (size_t i = 0; i < outlines.size(); ++i) {
+            INFO((height == 23 * mm ? "convex slice of 23 mm" : "box slice of 33 mm"));
+            INFO("outline " << i << " of " << outlines[i].size() << " points");
+            ObjectToPrint object = make_LowObject(0, footprint);
+            for (auto& [level, polygon] : object.pgns_at_height) {
+                if (level == height) {
+                    polygon = Slic3r::Polygon(outlines[i]);
+                }
+            }
+            const SolverPolygons legacy =
+                prepare_LegacySolverPolygons(solver_configuration, printer_geometry, object);
+            const SolverPolygons check =
+                prepare_SolverPolygons(solver_configuration, printer_geometry, object, false);
+            const SolverPolygons arrange =
+                prepare_SolverPolygons(solver_configuration, printer_geometry, object, true);
+            const SolverPolygons without = prepare_SolverPolygons(
+                solver_configuration,
+                printer_geometry,
+                make_LowObject(0, footprint),
+                false
+            );
+            // The outline adds a zone: the slice reaches beyond the lower ones.
+            CHECK(uncovered_area(check.zones, without.zones) > 0.);
+            CHECK(uncovered_area(legacy.zones, check.zones) == 0.);
+            CHECK(uncovered_area(check.zones, arrange.zones) == 0.);
+            CHECK(uncovered_area({legacy.footprint}, {check.footprint}) == 0.);
+            CHECK(uncovered_area({check.footprint}, {arrange.footprint}) == 0.);
+        }
+    }
 }
 
 TEST_CASE(
