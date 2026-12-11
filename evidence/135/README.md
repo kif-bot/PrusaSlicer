@@ -155,13 +155,13 @@ The report itself is from 2.9.2. **Pre-existing, not a regression.**
 A G-code-level variant is also possible: parse with `GCodeReader` and check that no `Overhang perimeter` run ends farther than 0.5 mm from the lower layer.
 
 
-# Fix (round 2): cut back the flanked overhanging tails of open Arachne lines
+# Fix (round 3): cut back the flanked overhanging tails of open Arachne lines
 
-**Commits** on `epic/16-arachne-overhang-tails`, based on master 204ad33829:
-- `7eb57114bf` PerimeterGenerator: Cut back the overhanging tails of open Arachne lines
-- `8d19f9ae3d` PerimeterGenerator: Test that an open Arachne line does not end over a gap
+**Commits** on `epic/16-arachne-overhang-tails`, based on master bed1d7bd2c:
+- `63b5c0295d` PerimeterGenerator: Cut back the overhanging tails of open Arachne lines
+- `679b70b228` PerimeterGenerator: Test that an open Arachne line does not end over a gap
 
-This is fix option A of the triage above, restricted to flanked tails after the first review. Defect 3 (the seam at the edge of an overhang) is covered by E39 #315 (#884, merged).
+This is fix option A of the triage above, restricted to tails flanked by held lines after the first two reviews. Defect 3 (the seam at the edge of an overhang) is covered by E39 #315 (#884, merged).
 
 ## Change
 
@@ -176,13 +176,15 @@ This is fix option A of the triage above, restricted to flanked tails after the 
     - The tail, from the supported part to the free end, is sampled at every perimeter spacing of its length.
     - A sample is flanked when another line of the same island passes within **2 × perimeter spacing** of it, centre to centre, on both its left and its right, in a direction at most **60°** off its normal.
     - The tail is flanked when at least **¾ of its samples** are.
+    - **Only a held line counts:** a closed loop, or an open line where its nearest point lies on the lower slices. Another tail hanging in the air does not hold the cut part of this one: the fins of a comb at 0.8 mm keep their tails.
   - **Reasoning for the thresholds:**
     - Two spacings take in the next bead and one a bead's width further.
     - The angle keeps a line that is only ahead of or behind a sample, such as a loop turning around the tip, from counting.
     - The ¾ share allows for the tip running a little past the lines beside it.
-  - **Cost:** the other lines are the Arachne extrusions of the island, filtered by bounding box. The test only runs for a free tail longer than one overhang width.
+  - **Cost:** the other lines are the Arachne extrusions of the island, filtered by bounding box. The lower slices are clipped to the same box. The test only runs for a free tail longer than one overhang width.
+  - **Fuzzy skin:** the samples are taken on the line after the fuzzy skin, the one that was clipped into the tail. Its noise can only turn a side away from the normal, which keeps the tail.
 - **Unchanged:**
-  - a lone single-bead fin, or a single bead along an edge, which keeps its tail as on master;
+  - a lone single-bead fin, the fins of a comb, or a single bead along an edge, which keep their tails as on master;
   - an overhang between two supported parts, which is a bridge;
   - a line with no supported part, which is kept whole. The defect is fixed only for lines that start on the layer below.
   - closed loops and the classic generator.
@@ -200,14 +202,21 @@ This is fix option A of the triage above, restricted to flanked tails after the 
 |---|---|---|
 | bar 1.3 mm over the left post, narrowing to 0.7 mm over the gap | **fails**: tail 4.29 mm | passes: < 0.6 mm, supported parts and bridging loops unchanged |
 | the same, support enforced in 5 / 40 layers | **fails**: 4.29 mm above 5 layers | passes: cut above 5, kept in 40 |
+| the same on a raft of 3 layers, enforced in 30 / 31 layers (the bar starts at object layer 30) | **fails**: not cut above 30 | passes: cut above 30, kept in 31 |
 | bar 1.5 mm on a middle post, narrowing to 0.7 mm towards both free ends | **fails**: 3.26 and 3.23 mm | passes: both < 0.6 mm, the line continuous |
 | bar 1.3 mm whose middle wall reaches both posts | passes | passes: still bridges the gap |
 | middle wall only over the gap, no supported part | passes | passes: kept whole |
 | lone fin 0.5 mm wide, 2 mm high, protruding 3 mm | passes | passes: tail kept as on master |
+| comb of three such fins at a pitch of 0.8 mm, joined on the block | passes | passes: tails kept as on master |
+| such a fin beside a wall 3 mm wide, 0.3 mm apart, joined on the block | passes | passes: tail kept as on master (flanked on one side only) |
 | classic | passes | passes: the same with and without support |
 | invalidation test, seven transitions of the support mode and enforced layers | **fails** 4 of 8 assertions | passes |
 
+On master the scenario fails 5 of its 86 assertions, all of them "tail cut back" checks.
+
 Transcripts: `transcripts/repro-{master,fix}.log` and `transcripts/repro2-{master,fix}.log`.
+
+**Layer of the scenario.** The scenario measures object layer 30, the first bar layer with or without a raft (z 6.2 without one).
 
 **Width of the middle-post bar.** It was 1.3 mm in the first build of round 2. Over a length of 8 mm, Arachne printed that width with two widened beads of 0.67 mm and no middle bead, so there was no open line on either build, and the case failed on its precondition. 1.3 mm is at the boundary between two and three beads; the two-post bar happens to get three. At 1.5 mm the middle bead is there, and the flank test was not changed.
 
@@ -215,7 +224,7 @@ Transcripts: `transcripts/repro-{master,fix}.log` and `transcripts/repro2-{maste
 
 | run | result |
 |---|---|
-| `[Perimeters]` | 20 cases, 574 assertions, pass |
+| `[Perimeters]` | 20 cases, 612 assertions, pass |
 | `[Bridging]` | 15 cases, pass |
 | `[Seams]` | 49 cases, pass |
 | `[SupportMaterial]` | 19 cases, pass |
@@ -254,6 +263,8 @@ Diffs: `excerpts/p-narrowing-bar-z6.2.diff` and `excerpts/p-middle-post-bar-z6.2
 **Identical**, after the filter:
 - **i135** with `--perimeter-generator classic`, and i135 Arachne with `--support-material everywhere` (tails kept: 4.50 mm on both).
 - **Lone fins** 0.5 mm wide protruding 1, 2, 3 and 5 mm: their tails of 0.55, 1.55, 2.55 and 4.55 mm are kept. `excerpts/p-fin-3mm-z6.2.gcode` is the first fin layer, the same on both builds.
+- **Combs** of 3 and 5 such fins at a pitch of 0.8 mm, joined by a root on the block (`p-comb-3`, `p-comb-5`): all fins keep their tails of 2.55 mm. `excerpts/p-comb-3-z6.2.gcode` is the first fin layer, the same on both builds.
+- **A fin beside a wall 3 mm wide**, 0.3 mm apart, joined by a root (`p-fin-beside-wall`): the fin keeps its tail of 2.55 mm.
 - **Thin walls** 0.5 mm wide leaning 1.0 and 2.0 mm per layer: tails of up to 0.55 and 1.55 mm per layer are kept, as they are lone beads.
 - **A middle wall lying only over a gap** (`p-wall-over-gap-only`).
 - **The corpus:**

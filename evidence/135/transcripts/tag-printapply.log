@@ -1,6 +1,6 @@
 Filters: [PrintApply]
-Randomness seeded to: 2361685492
-[2026-12-11 20:07:28.599] [error] [TriangleMesh.cpp:1458] its_convex_hull: Unable to create convex hull
+Randomness seeded to: 3558188526
+[2026-12-11 22:42:51.927] [error] [TriangleMesh.cpp:1458] its_convex_hull: Unable to create convex hull
 ===============================================================================
 All tests passed (62 assertions in 11 test cases)
 

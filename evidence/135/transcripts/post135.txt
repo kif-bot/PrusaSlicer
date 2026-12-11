@@ -62,6 +62,18 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == tails i162-DetectThinWalls fix
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails p-comb-3 master
+open ends in air: 3, overhang tails at them 7.7 mm; longest: 2.55 mm at z 6.2, 2.55 mm at z 6.2, 2.55 mm at z 6.2
+== tails p-comb-3 fix
+open ends in air: 3, overhang tails at them 7.7 mm; longest: 2.55 mm at z 6.2, 2.55 mm at z 6.2, 2.55 mm at z 6.2
+== tails p-comb-5 master
+open ends in air: 5, overhang tails at them 12.8 mm; longest: 2.55 mm at z 6.2, 2.55 mm at z 6.2, 2.55 mm at z 6.2
+== tails p-comb-5 fix
+open ends in air: 5, overhang tails at them 12.8 mm; longest: 2.55 mm at z 6.2, 2.55 mm at z 6.2, 2.55 mm at z 6.2
+== tails p-fin-beside-wall master
+open ends in air: 1, overhang tails at them 2.6 mm; longest: 2.55 mm at z 6.2
+== tails p-fin-beside-wall fix
+open ends in air: 1, overhang tails at them 2.6 mm; longest: 2.55 mm at z 6.2
 == tails p-fin-1mm master
 open ends in air: 1, overhang tails at them 0.6 mm; longest: 0.55 mm at z 6.2
 == tails p-fin-1mm fix
@@ -118,6 +130,9 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
   Support material                 master      855.7  fix      855.7  diff      +0.0
   Support material interface       master      318.2  fix      318.2  diff      +0.0
 == roles i162-DetectThinWalls
+== roles p-comb-3
+== roles p-comb-5
+== roles p-fin-beside-wall
 == roles p-fin-1mm
 == roles p-fin-2mm
 == roles p-fin-3mm
@@ -131,5 +146,5 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
 == roles p-wall-over-gap-only
 == binary i140-Prusa2.7.0bridgeissue
 23 and 23 blocks
-block 0 (file metadata) differs
-block 8 (slicer metadata) differs
+block 0 (file metadata) differs, the same without the time and ids
+block 8 (slicer metadata) differs, the same without the time and ids

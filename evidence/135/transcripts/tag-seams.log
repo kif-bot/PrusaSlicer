@@ -1,5 +1,5 @@
 Filters: [Seams]
-Randomness seeded to: 946842998
+Randomness seeded to: 2437371234
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 fff_print_tests is a Catch2 v3.8.0 host application.
@@ -15,41 +15,41 @@ benchmark name                       samples       iterations    est run time
                                      mean          low mean      high mean
                                      std dev       low std dev   high std dev
 -------------------------------------------------------------------------------
-Create extrusions benchy                       100             1    263.462 ms 
-                                         2.0187 ms    1.93168 ms    2.11758 ms 
-                                        473.004 us    422.179 us    532.717 us 
+Create extrusions benchy                       100             1    379.878 ms 
+                                        3.37137 ms    3.31655 ms    3.45676 ms 
+                                        343.654 us    240.464 us    571.103 us 
                                                                                
-Create shells benchy                           100             1    126.133 ms 
-                                        1.80852 ms     1.7107 ms    2.01489 ms 
-                                        695.653 us    378.112 us    1.22771 ms 
+Create shells benchy                           100             1    437.031 ms 
+                                        1.95693 ms    1.77324 ms    2.28749 ms 
+                                        1.22299 ms    782.551 us    1.89672 ms 
                                                                                
-Get layer infos benchy                         100             1     1.56598 s 
-                                        21.4473 ms    19.4464 ms    24.4573 ms 
-                                        12.3224 ms    9.30891 ms    19.2349 ms 
+Get layer infos benchy                         100             1     1.29005 s 
+                                        10.1598 ms     9.5504 ms    10.9966 ms 
+                                        3.59151 ms    2.83606 ms    4.58901 ms 
                                                                                
-Create perimeters benchy                       100             1      15.337 s 
-                                        79.0394 ms    70.2097 ms    89.9062 ms 
-                                        49.9761 ms    41.6297 ms    60.4156 ms 
+Create perimeters benchy                       100             1     2.88432 s 
+                                        36.6886 ms    33.1579 ms    41.6828 ms 
+                                        21.1633 ms    16.1955 ms    26.9235 ms 
                                                                                
-Generate aligned seam benchy                   100             1     5.54447 s 
-                                        48.0262 ms     43.174 ms    54.2872 ms 
-                                        27.9405 ms    22.8541 ms    34.0043 ms 
+Generate aligned seam benchy                   100             1     6.90016 s 
+                                        36.1159 ms    31.6589 ms    43.6179 ms 
+                                        28.8541 ms     19.998 ms    50.3076 ms 
                                                                                
-Visibility constructor                         100             1      29.007 s 
-                                        477.999 ms    418.439 ms    550.464 ms 
-                                        334.368 ms     287.21 ms    403.305 ms 
+Visibility constructor                         100             1     14.7505 s 
+                                        246.492 ms    220.008 ms    288.653 ms 
+                                        167.166 ms    115.576 ms    228.138 ms 
                                                                                
-Generate rear seam benchy                      100             1     1.58938 s 
-                                         17.379 ms    15.2499 ms    20.6485 ms 
-                                        13.2421 ms    9.86134 ms    19.2239 ms 
+Generate rear seam benchy                      100             1     1.11481 s 
+                                        14.7228 ms     13.526 ms    16.8624 ms 
+                                        7.91267 ms    5.35844 ms    13.6194 ms 
                                                                                
-Generate random seam benchy                    100             1    465.699 ms 
-                                        5.12038 ms    4.60171 ms    5.99445 ms 
-                                        3.36801 ms     2.2644 ms    5.00932 ms 
+Generate random seam benchy                    100             1    421.115 ms 
+                                        6.14102 ms    5.32082 ms    8.20988 ms 
+                                        6.19097 ms    3.06017 ms    12.5893 ms 
                                                                                
-Init seam placer aligned                       100             1     25.6516 s 
-                                        342.011 ms     326.59 ms    358.681 ms 
-                                        81.9713 ms    73.6031 ms    92.6826 ms 
+Init seam placer aligned                       100             1     1.51194 m 
+                                        864.337 ms    782.024 ms    949.202 ms 
+                                        427.588 ms    374.256 ms    509.344 ms 
                                                                                
 
 -------------------------------------------------------------------------------
@@ -63,9 +63,9 @@ benchmark name                       samples       iterations    est run time
                                      mean          low mean      high mean
                                      std dev       low std dev   high std dev
 -------------------------------------------------------------------------------
-Place seam benchy                              100             1     1.93278 s 
-                                        21.3574 ms    20.8289 ms    21.8923 ms 
-                                        2.71249 ms    2.41733 ms    3.21191 ms 
+Place seam benchy                              100             1     2.28817 s 
+                                        24.1029 ms    23.7502 ms    24.6294 ms 
+                                        2.17144 ms    1.52562 ms    3.23649 ms 
                                                                                
 
 ===============================================================================

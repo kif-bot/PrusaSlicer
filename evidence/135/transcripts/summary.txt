@@ -1,7 +1,7 @@
 build (fix) ok
 reproducer (fix) rc=0 (expect 0)
 invalidation test (fix) rc=0 (expect 0)
-[Perimeters] rc=0 =============================================================================== All tests passed (574 assertions in 20 test cases)  
+[Perimeters] rc=0 =============================================================================== All tests passed (612 assertions in 20 test cases)  
 [Bridging] rc=0 =============================================================================== All tests passed (234 assertions in 15 test cases)  
 [Seams] rc=0 =============================================================================== All tests passed (509 assertions in 49 test cases)  
 [SupportMaterial] rc=0 =============================================================================== All tests passed (203 assertions in 19 test cases)  
@@ -24,10 +24,13 @@ i149-hot-wheels-launcher-snug-bridges: own/own master 13.98 g 34m 34s | fix 13.9
 i150-PolyPearl_Tower: xl rc=0/xl rc=0 master 9.59, 0.00 g 1h 5m 29s | fix 9.59, 0.00 g 1h 5m 29s | 0 differing lines
 i153-Overhang: own/own master 1.16 g 11m 2s | fix 1.16 g 11m 2s | 0 differing lines
 i162-DetectThinWalls: xl rc=0/xl rc=0 master 0.47, 0.00 g 2m 51s | fix 0.47, 0.00 g 2m 51s | 0 differing lines
+p-comb-3: xl rc=0/xl rc=0 master 0.50, 0.00 g 4m 41s | fix 0.50, 0.00 g 4m 41s | 0 differing lines
+p-comb-5: xl rc=0/xl rc=0 master 0.52, 0.00 g 4m 59s | fix 0.52, 0.00 g 4m 59s | 0 differing lines
 p-fin-1mm: xl rc=0/xl rc=0 master 0.55, 0.00 g 4m 45s | fix 0.55, 0.00 g 4m 45s | 0 differing lines
 p-fin-2mm: xl rc=0/xl rc=0 master 0.55, 0.00 g 4m 44s | fix 0.55, 0.00 g 4m 44s | 0 differing lines
 p-fin-3mm: xl rc=0/xl rc=0 master 0.55, 0.00 g 4m 40s | fix 0.55, 0.00 g 4m 40s | 0 differing lines
 p-fin-5mm: xl rc=0/xl rc=0 master 0.55, 0.00 g 4m 38s | fix 0.55, 0.00 g 4m 38s | 0 differing lines
+p-fin-beside-wall: xl rc=0/xl rc=0 master 0.53, 0.00 g 5m 3s | fix 0.53, 0.00 g 5m 3s | 0 differing lines
 p-middle-post-bar: xl rc=0/xl rc=0 master 0.48, 0.00 g 4m 23s | fix 0.48, 0.00 g 4m 22s | 244 differing lines
 p-narrowing-bar: xl rc=0/xl rc=0 master 0.84, 0.00 g 6m 17s | fix 0.84, 0.00 g 6m 17s | 205 differing lines
 p-wall-lean-1mm: xl rc=0/xl rc=0 master 0.22, 0.00 g 1m 16s | fix 0.22, 0.00 g 1m 16s | 0 differing lines
