@@ -78,6 +78,10 @@ struct SequentialArrangeOptions
     // that fit are not rotated. Fitting means that an object can share a bed with other objects:
     // an object that fits only alone on a bed as it is, but can share one when rotated, is
     // rotated. That makes sharing possible, but the arrange may still put it on a bed of its own.
+    // An object far from the origin of its mesh fits only if its position fits the range of the
+    // coordinates wherever on the bed it goes; otherwise it may be rotated so that it does. Without
+    // rotations, such an object is reported as SequentialArrangeStatus::ObjectOutOfRange when the
+    // solver puts it where its position leaves that range.
     bool allow_rotations{false};
     // Minimal distance between the objects, in millimetres, on top of what the extruder needs.
     double spacing{0.};
@@ -109,6 +113,9 @@ struct SequentialArrangeResult
  * The instances of one ModelObject are glued together in the order of the object, so they stay
  * together in the print order (and on one bed when they fit). The objects are sorted by the id of
  * their first instance, so the result does not depend on the order of @p instances.
+ *
+ * @throws Sequential::ObjectOutOfRangeException With the id of the instance whose mesh, relative to
+ * its origin, does not fit the range of the coordinates, see sequential_objects_to_print().
  */
 std::vector<Sequential::ObjectToPrint> sequential_arrange_input(
     const std::vector<const Domain::ModelInstance*>& instances,

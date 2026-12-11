@@ -251,6 +251,15 @@ Sequential::PrinterGeometry printer_geometry(
     return out;
 }
 
+// Whether a coordinate of a mesh in millimetres, scaled, fits coord_t. 10 um are kept for the
+// rounding of the points that the hull interpolates on the edges in float (a few ULPs).
+bool fits_scaled(const double value)
+{
+    const double limit =
+        double(std::numeric_limits<coord_t>::max()) * Algorithms::Scaling::SCALING_FACTOR - 0.01;
+    return std::abs(value) < limit;
+}
+
 // The offset of an instance in millimetres as a position of the check. An offset whose scaled value
 // does not fit coord_t is out of the range of the check, reported for the instance.
 coord_t scheduled_coordinate(const double offset, const int instance_id)
@@ -388,22 +397,30 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
             raw_mesh        = model_object->raw_mesh();
             previous_object = model_object;
         }
-        const coord_t height = scaled(
+        const int instance_id = int(instance->id().id);
+        const double height =
             Algorithms::BoundingBox::sizes(
                 Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
             )
-                .z()
-        );
-        Sequential::ObjectToPrint& object = objects.emplace_back(
-            Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
-        );
+                .z();
+        if (!fits_scaled(height)) {
+            throw Sequential::ObjectOutOfRangeException(instance_id);
+        }
+        Sequential::ObjectToPrint& object =
+            objects.emplace_back(Sequential::ObjectToPrint{instance_id, true, scaled(height), {}});
         // The hull is computed in the instance coordinates without the offset, the bed is at
         // -offset.z() there. A slice above the highest vertex has no outline: no pass over the
-        // mesh for it.
+        // mesh for it. Its points are scaled to coord_t: a vertex out of that range, relative to
+        // the origin of the mesh, would wrap, so the instance is out of the range of the check.
+        // The points on the edges are between the vertices.
         const Domain::Transform3f transform = instance->get_matrix_no_offset().cast<float>();
         float top                           = -std::numeric_limits<float>::infinity();
         for (const Domain::Vec3f& vertex : raw_mesh.its.vertices) {
-            top = std::max(top, (transform * vertex).z());
+            const Domain::Vec3f point = transform * vertex;
+            if (!fits_scaled(point.x()) || !fits_scaled(point.y())) {
+                throw Sequential::ObjectOutOfRangeException(instance_id);
+            }
+            top = std::max(top, point.z());
         }
         // The solver looks the hulls up by the heights of the extruder slices, so the keys
         // must be kept exactly (scaling an unscaled height back may not give the same value).

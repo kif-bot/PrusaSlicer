@@ -905,6 +905,35 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     SequentialArrangeFixture,
+    "Sequential arrange names an object whose mesh is beyond the coordinate range",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    // A 20 mm box whose mesh lies 2200 mm from the origin of its instance, beyond the range of the
+    // scaled coordinates (about 2147 mm). Its hull would wrap before the solver sees it.
+    const Domain::ModelInstance* far{add_box(20., 20.)};
+    Domain::ModelObject* object{nullptr};
+    for (Domain::ModelObject* candidate : project->model().objects) {
+        if (candidate == far->get_object()) {
+            object = candidate;
+        }
+    }
+    REQUIRE(object);
+    object->name = "Far";
+    object->volumes.front()->set_offset(Domain::Vec3d{2200., 0., 0.});
+    object->invalidate_bounding_box();
+    const Domain::Vec3d offset_before{far->get_offset()};
+
+    arrange_all();
+
+    CHECK(sequential_listener.out_of_range_objects == std::vector<std::string>{"Far"});
+    CHECK(sequential_listener.errors.empty());
+    CHECK_FALSE(applied);
+    CHECK(far->get_offset().isApprox(offset_before));
+}
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
     "Sequential arrange of beds with transformed copies split between them",
     "[ArrangeInteractor][SequentialArrange]"
 )

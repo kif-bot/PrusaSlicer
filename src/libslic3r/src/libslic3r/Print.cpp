@@ -1692,16 +1692,20 @@ void Print::process()
             conflict = check_sequential_conflict(model(), config());
         } catch (const Sequential::ObjectOutOfRangeException& error) {
             SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
+            // Without a name, the generic text, as for the arrange.
+            const std::string name = sequential_object_name(model(), error.object_id);
+            Biz::Slicing::WarningPayload payload;
+            if (!name.empty()) {
+                payload =
+                    Biz::Slicing::SequentialCheckOutOfRangeWarningPayload{.object_name = name};
+            }
             this->append_warning_callback(
                 Biz::Slicing::Warning{
                     .code            = Biz::Slicing::WarningCode::SequentialCollisionCheckFailed,
                     .item_keys       = {},
                     .model_object_id = std::nullopt,
-                    .payload =
-                        Biz::Slicing::SequentialCheckOutOfRangeWarningPayload{
-                            .object_name = sequential_object_name(model(), error.object_id)
-                        },
-                    .severity = Biz::Slicing::WarningSeverity::HIGH
+                    .payload         = std::move(payload),
+                    .severity        = Biz::Slicing::WarningSeverity::HIGH
                 }
             );
         } catch (const std::exception& error) {
