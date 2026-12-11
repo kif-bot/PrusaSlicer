@@ -6,6 +6,7 @@
 #include "libslic3r/ConfigViews.hpp"
 #include "libslic3r/Flow.hpp"
 #include "libslic3r/Slicing.hpp"
+#include "SupportCommon.hpp"
 #include "SupportLayer.hpp"
 #include "SupportParameters.hpp"
 #include "libslic3r/Polygon.hpp"
@@ -44,6 +45,9 @@ private:
 	using SupportParameters            = FFFSupport::SupportParameters;
 
 	std::vector<Polygons> buildplate_covered(const PrintObject &object) const;
+
+	// Fill m_obstacle_layers and m_obstacle_tops from m_obstacles.
+	void obstacle_layers(const PrintObject &object);
 
 	// Generate top contact layers supporting overhangs.
 	// For a soluble interface material synchronize the layer heights with the object, otherwise leave the layer height undefined.
@@ -97,6 +101,13 @@ private:
 	SlicingParameters	     m_slicing_params;
 	// Various precomputed support parameters to be shared with external functions.
 	SupportParameters 		 m_support_params;
+    // Other objects near the object (FFFSupport::support_obstacles()): the support avoids them and may rest on them.
+    std::vector<FFFSupport::SupportObstacle> m_obstacles;
+    // The outlines of the obstacles per object layer, at the height of the layer. Empty without obstacles.
+    std::vector<Polygons> m_obstacle_layers;
+    // The top surfaces of the obstacles per object layer: their outlines not covered one layer up, filtered like the
+    // top surfaces of the object. Empty without obstacles.
+    std::vector<Polygons> m_obstacle_tops;
 };
 
 } // namespace Slic3r
