@@ -752,9 +752,16 @@ void its_collect_mesh_projection_points_above(const indexed_triangle_set &its, c
     return its_collect_mesh_projection_points_above(its, [t](const Vec3f &p){ return t * p; }, z, all_pts);
 }
 
-template<typename TransformVertex>
-Polygon its_convex_hull_2d_above(const indexed_triangle_set& its, const TransformVertex& transform_fn, const float z)
+template <typename TransformVertex>
+Polygon its_convex_hull_2d_above(
+    const indexed_triangle_set& its,
+    const TransformVertex& transform_fn,
+    const float z,
+    const size_t grain_size
+)
 {
+    // Returns the hull of the points of a range of triangles, or the distinct points themselves when
+    // there are fewer than 3 of them.
     auto collect_mesh_projection_points_above = [&](const tbb::blocked_range<size_t>& range) {
         Points pts;
         pts.reserve(range.size() * 4); // there can be up to 4 vertices per triangle
@@ -775,28 +782,78 @@ Polygon its_convex_hull_2d_above(const indexed_triangle_set& its, const Transfor
                 iprev = iedge;
             }
         }
+        // Fewer than 3 distinct points have no hull, but they may still be vertices of the hull of
+        // the whole mesh: keep them. Usually the first points already differ.
+        Points distinct;
+        distinct.reserve(3);
+        for (const Point& pt : pts) {
+            if (std::find(distinct.begin(), distinct.end(), pt) == distinct.end()) {
+                distinct.push_back(pt);
+                if (distinct.size() == 3) {
+                    break;
+                }
+            }
+        }
+        if (distinct.size() < 3) {
+            return Polygon{std::move(distinct)};
+        }
         using Biz::Algorithms::Geometry::convex_hull;
-        return convex_hull(std::move(pts));
+        Polygon hull = convex_hull(std::move(pts));
+        if (hull.points.size() < 3) {
+            // Collinear points: the hull is the segment of the two extreme points. The hull of the
+            // hulls gives a segment only from 3 distinct points, so keep a third one, which is
+            // between them.
+            for (const Point& pt : distinct) {
+                if (std::find(hull.points.begin(), hull.points.end(), pt) == hull.points.end()) {
+                    hull.points.push_back(pt);
+                    break;
+                }
+            }
+        }
+        return hull;
     };
 
     tbb::concurrent_vector<Polygon> chs;
-    tbb::parallel_for(tbb::blocked_range<size_t>(0, its.indices.size()), [&](const tbb::blocked_range<size_t>& range) {
-        chs.push_back(collect_mesh_projection_points_above(range));
-    });
+    const auto collect = [&](const tbb::blocked_range<size_t>& range)
+    { chs.push_back(collect_mesh_projection_points_above(range)); };
+    if (grain_size == 0) {
+        // Ranges of 128 to 256 triangles: their hulls drop most of the points before the hull of
+        // the hulls, which runs on one thread. With the default grain of 1, TBB can split down to
+        // single triangles, and the hull of the hulls then gets almost every point.
+        tbb::parallel_for(tbb::blocked_range<size_t>(0, its.indices.size(), 256), collect);
+    } else {
+        tbb::parallel_for(
+            tbb::blocked_range<size_t>(0, its.indices.size(), grain_size),
+            collect,
+            tbb::simple_partitioner()
+        );
+    }
 
     const Polygons polygons(std::make_move_iterator(chs.begin()), std::make_move_iterator(chs.end()));
     using Biz::Algorithms::Geometry::convex_hull;
+    // Every range keeps its extreme points, and 3 distinct points when it has them, so this is the
+    // hull of all points: a segment for collinear ones, whatever the split.
     return convex_hull(polygons);
 }
 
 Polygon its_convex_hull_2d_above(const indexed_triangle_set &its, const SquareMatrix3f &m, const float z)
 {
-    return its_convex_hull_2d_above(its, [m](const Vec3f &p){ return m * p; }, z);
+    return its_convex_hull_2d_above(its, [m](const Vec3f& p) { return m * p; }, z, 0);
 }
 
 Polygon its_convex_hull_2d_above(const indexed_triangle_set &its, const Transform3f &t, const float z)
 {
-    return its_convex_hull_2d_above(its, [t](const Vec3f &p){ return t * p; }, z);
+    return its_convex_hull_2d_above(its, [t](const Vec3f& p) { return t * p; }, z, 0);
+}
+
+Polygon its_convex_hull_2d_above_in_ranges(
+    const indexed_triangle_set& its,
+    const Transform3f& t,
+    const float z,
+    const size_t grain_size
+)
+{
+    return its_convex_hull_2d_above(its, [t](const Vec3f& p) { return t * p; }, z, grain_size);
 }
 
 indexed_triangle_set its_make_tetrahedron(float size) {

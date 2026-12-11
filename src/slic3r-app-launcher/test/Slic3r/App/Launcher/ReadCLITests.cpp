@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/App/CLI/ConfigOptionSelection.hpp"
 #include "Slic3r/App/Launcher/ReadCLI.hpp"
@@ -7,10 +8,14 @@
 
 #include <CLI/CLI.hpp>
 
+#include <boost/filesystem.hpp>
+
 #include <algorithm>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <optional>
+#include <utility>
 #include <sstream>
 #include <variant>
 #include <string>
@@ -1087,5 +1092,258 @@ TEST_CASE("--output is written instead of the FILE of --save", "[cli]")
         const InitParams params = read_arguments({"--output", "out.json", "--save", "saved.json"});
         REQUIRE_FALSE(params.exit_code.has_value());
         CHECK(params.misc.output == std::optional<std::string>{"out.json"});
+    }
+}
+
+TEST_CASE("CLI reads a list of post-processors one entry per occurrence", "[cli]")
+{
+    using Values = std::vector<std::string>;
+    const std::string json_entry{
+        R"({"plugin":"org.example.a","version":"1.0.0","enabled":true,"params":{"x":1,"y":"a,b"}})"
+    };
+    const std::vector<std::string> printers{"Prusa MK3 0.4"};
+
+    SECTION("A JSON entry is not split at its commas, the short form is taken as it is")
+    {
+        const std::vector<std::string> args{
+            "--print-post-processors",
+            json_entry,
+            "--print-post-processors",
+            "org.example.b@2.0.0",
+            "--printer-post-processors",
+            "org.example.c",
+            "model.stl"
+        };
+        const InitParams params = read_export_cli(args);
+        REQUIRE_FALSE(params.exit_code.has_value());
+        // The following argument is an input file.
+        CHECK(params.input.input_files == Values{"model.stl"});
+
+        const auto items = convert_options(args, printers);
+        INFO((items.has_value() ? std::string{} : items.error()));
+        REQUIRE(items.has_value());
+        REQUIRE(items->size() == 2);
+        CHECK(items->at(0).name() == "print_post_processors");
+        CHECK(items->at(0).get<Values>() == Values{json_entry, "org.example.b@2.0.0"});
+        CHECK(items->at(1).name() == "printer_post_processors");
+        CHECK(items->at(1).get<Values>() == Values{"org.example.c"});
+    }
+
+    SECTION("An empty value gives an empty list")
+    {
+        const auto items = convert_options({"--print-post-processors", ""}, printers);
+        REQUIRE(items.has_value());
+        REQUIRE(items->size() == 1);
+        CHECK(items->front().get<Values>().empty());
+    }
+
+    SECTION("An invalid JSON entry fails the bed at slicing, not the command line")
+    {
+        const InitParams params = read_export_cli({"--print-post-processors", R"({"plugin":)"});
+        CHECK_FALSE(params.exit_code.has_value());
+    }
+
+    SECTION("A short form that cannot be read is an error of the command line")
+    {
+        using Catch::Generators::as;
+        const std::string entry =
+            GENERATE(as<std::string>{}, "marker", "org.example.a@", "org.example.a@1.x", "a b.c");
+        INFO(entry);
+        const InitParams params = read_export_cli({"--print-post-processors", entry});
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+    }
+}
+
+namespace {
+
+/**
+ * @brief Unique temporary directory with an empty file, removed at the end of the scope.
+ */
+class TempDirWithFile final
+{
+public:
+    TempDirWithFile() :
+        m_path(
+            boost::filesystem::temp_directory_path()
+            / boost::filesystem::unique_path("slic3r-read-cli-tests-%%%%-%%%%")
+        )
+    {
+        boost::filesystem::create_directories(m_path);
+        std::ofstream{file().string()}.close();
+    }
+
+    ~TempDirWithFile()
+    {
+        boost::system::error_code ec;
+        boost::filesystem::remove_all(m_path, ec);
+    }
+
+    TempDirWithFile(const TempDirWithFile&)            = delete;
+    TempDirWithFile& operator=(const TempDirWithFile&) = delete;
+
+    const boost::filesystem::path& path() const
+    {
+        return m_path;
+    }
+
+    boost::filesystem::path file() const
+    {
+        return m_path / "job.gcode";
+    }
+
+private:
+    boost::filesystem::path m_path;
+};
+
+} // namespace
+
+TEST_CASE("CLI reads --plugin-dir and the limits of the post-processors", "[cli]")
+{
+    using Values = std::vector<std::string>;
+    const TempDirWithFile temp_dir;
+    const std::string dir{temp_dir.path().string()};
+
+    SECTION("--plugin-dir takes one existing directory per occurrence")
+    {
+        const InitParams params =
+            read_export_cli({"--plugin-dir", dir, "--plugin-dir", dir, "model.stl"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.plugin_dirs == Values{dir, dir});
+        CHECK(params.input.input_files == Values{"model.stl"});
+    }
+
+    SECTION("--plugin-dir must be an existing directory")
+    {
+        const std::string missing{(temp_dir.path() / "missing").string()};
+        const std::string not_dir{temp_dir.file().string()};
+        CHECK(read_export_cli({"--plugin-dir", missing}).exit_code.has_value());
+        CHECK(read_export_cli({"--plugin-dir", not_dir}).exit_code.has_value());
+    }
+
+    SECTION("The limits")
+    {
+        const InitParams params = read_export_cli(
+            {"--post-process-timeout",
+             "0",
+             "--post-process-export-timeout",
+             "-1",
+             "--post-process-memory-limit",
+             "2048",
+             "--post-process-output-limit",
+             "16"}
+        );
+        REQUIRE_FALSE(params.exit_code.has_value());
+        CHECK(params.misc.post_process_timeout == 0);
+        CHECK(params.misc.post_process_export_timeout == -1);
+        CHECK(params.misc.post_process_memory_limit == 2048);
+        CHECK(params.misc.post_process_output_limit == 16);
+
+        const InitParams defaults = read_export_cli({});
+        CHECK_FALSE(defaults.misc.post_process_timeout.has_value());
+        CHECK_FALSE(defaults.misc.post_process_output_limit.has_value());
+    }
+
+    SECTION("A limit is a whole number of at least -1")
+    {
+        using Catch::Generators::as;
+        const std::string value = GENERATE(as<std::string>{}, "-2", "1.5", "ten", "");
+        INFO(value);
+        CHECK(read_export_cli({"--post-process-timeout", value}).exit_code.has_value());
+    }
+}
+
+TEST_CASE("CLI reads plugin post-process", "[cli]")
+{
+    using Params = std::vector<std::pair<std::string, std::string>>;
+    const TempDirWithFile temp_dir;
+    const std::string input{temp_dir.file().string()};
+    const std::string dir{temp_dir.path().string()};
+
+    SECTION("Valid arguments")
+    {
+        const InitParams params = read_cli(
+            {"plugin",
+             "post-process",
+             "--plugin",
+             "org.example.a.marker",
+             "--param",
+             "text=a=b",
+             "--param",
+             "empty=",
+             "--plugin-dir",
+             dir,
+             "--post-process-timeout",
+             "5",
+             "-o",
+             "out.gcode",
+             input}
+        );
+        REQUIRE_FALSE(params.exit_code.has_value());
+        const auto* action =
+            std::get_if<App::PluginPostProcessActionParams>(&params.action.subcommand_action);
+        REQUIRE(action != nullptr);
+        CHECK(action->plugin == "org.example.a.marker");
+        CHECK(action->params == Params{{"text", "a=b"}, {"empty", ""}});
+        CHECK(action->input_path == input);
+        CHECK(action->output_path == "out.gcode");
+        CHECK(params.misc.plugin_dirs == std::vector<std::string>{dir});
+        CHECK(params.misc.post_process_timeout == 5);
+    }
+
+    SECTION("Invalid arguments")
+    {
+        const std::vector<std::string> args = GENERATE_COPY(
+            // A parameter without a name or a value.
+            std::vector<std::string>{"--param", "text", "-o", "out.gcode", input},
+            std::vector<std::string>{"--param", "=x", "-o", "out.gcode", input},
+            // No output.
+            std::vector<std::string>{input},
+            // A missing input.
+            std::vector<std::string>{"-o", "out.gcode", dir + "/missing.gcode"}
+        );
+        std::vector<std::string> command{"plugin", "post-process", "--plugin", "org.example.a.b"};
+        command.insert(command.end(), args.begin(), args.end());
+        INFO(CLI::detail::join(command, " "));
+        const InitParams params = read_cli(command);
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+    }
+
+    SECTION("The plugin is required")
+    {
+        const InitParams params = read_cli({"plugin", "post-process", "-o", "out.gcode", input});
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
+    }
+}
+
+TEST_CASE("CLI reads the plugin type of plugin init", "[cli]")
+{
+    SECTION("A project plugin by default")
+    {
+        const InitParams params = read_cli({"plugin", "init"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        const auto* action =
+            std::get_if<App::PluginInitActionParams>(&params.action.subcommand_action);
+        REQUIRE(action != nullptr);
+        CHECK(action->type == "project.plugin");
+    }
+
+    SECTION("A G-code post-processor")
+    {
+        const InitParams params = read_cli({"plugin", "init", "--type", "gcode.post_processor"});
+        REQUIRE_FALSE(params.exit_code.has_value());
+        const auto* action =
+            std::get_if<App::PluginInitActionParams>(&params.action.subcommand_action);
+        REQUIRE(action != nullptr);
+        CHECK(action->type == "gcode.post_processor");
+    }
+
+    SECTION("An unknown type")
+    {
+        const InitParams params = read_cli({"plugin", "init", "-t", "gcode.filter"});
+        REQUIRE(params.exit_code.has_value());
+        CHECK(*params.exit_code != EXIT_SUCCESS);
     }
 }

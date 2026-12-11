@@ -98,6 +98,7 @@ const std::map<std::string, std::string>& unknown_2_9_7_defaults()
         {"material_ow_support_max_pillar_link_distance", "10"},
         {"material_ow_support_small_pillar_diameter_percent", "50%"},
         {"material_uuid", ""},
+        {"post_process", ""},
         {"printing_temperature", "nil"},
         {"tilt_down_finish_speed_slx", "layer160,layer160"},
         {"tilt_down_initial_speed_slx", "layer160,layer160"},
@@ -663,9 +664,6 @@ LegacyConfigImport import_legacy_configs(
         };
         cfg.apply(*defaults);
     }
-
-    // External post-processing scripts are not migrated (they never run in PrusaSlicer 3.0).
-    cfg.erase("post_process");
 
     // Values the migration below replaces, for the report.
     const bool percent_detour{

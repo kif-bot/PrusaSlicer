@@ -1,5 +1,7 @@
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 
+#include "Slic3r/App/CLI/CLIPostProcessing.hpp"
+
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/App/Plater/PlaterScenePresenter.hpp"
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
@@ -336,6 +338,12 @@ void ExportFinishedJobManagerStatusListener::on_result_export_failed(const std::
     export_error    = "Failed to export the slicing result: " + message;
 }
 
+void ExportFinishedJobManagerStatusListener::on_result_export_canceled()
+{
+    export_finished = true;
+    export_error    = "The export was cancelled, nothing was written.";
+}
+
 void ProjectLoadResultListener::on_project_loaded(Domain::SelectionId project_id)
 {
     loaded_project_id = project_id;
@@ -374,6 +382,16 @@ CLIRuntime::CLIRuntime(const InitParams& init_params) :
     // The geometry of a 3MF is placed by --ensure-on-bed, --center and the arrange.
     m_project_interactor->set_places_geometry_on_bed(false);
 
+    // The G-code post-processors of the beds (spec E06, 10). A subcommand does not slice.
+    const ActionParams& run_action = init_params.action;
+    if (!run_action.has_subcommand_action()) {
+        m_post_processing =
+            std::make_unique<CLIPostProcessing>(m_project_interactor.value(), init_params.misc);
+        for (const std::string& warning : m_post_processing->warnings()) {
+            boost::nowide::cerr << "Warning: " << warning << std::endl;
+        }
+    }
+
     // Only a run that slices renders thumbnails. The scene observes the projects from their load.
     const ActionParams& action = init_params.action;
     if (action.slice || action.export_gcode || action.export_sla) {
@@ -397,8 +415,15 @@ CLIRuntime::~CLIRuntime()
     } catch (...) {
         SPDLOG_ERROR("A pending task failed at exit");
     }
+    // Unregisters from the project interactor first.
+    m_post_processing.reset();
     m_project_interactor.reset();
     m_thumbnail_image_generator.stop_renderer();
+}
+
+const CLIPostProcessing* CLIRuntime::post_processing() const
+{
+    return m_post_processing.get();
 }
 
 const ProjectInteractor& CLIRuntime::project_interactor() const
