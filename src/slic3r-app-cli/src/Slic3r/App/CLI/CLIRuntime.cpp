@@ -415,6 +415,12 @@ CLIRuntime::~CLIRuntime()
     } catch (...) {
         SPDLOG_ERROR("A pending task failed at exit");
     }
+    // After the close, so that the results of the stopped jobs are rejected and do not run. Before
+    // the project interactor and the workbench are destroyed, which jobs can use on their threads.
+    PlatformServices& platform_services = PlatformServices::instance();
+    if (platform_services.has_job_manager()) {
+        platform_services.job_manager().cancel_all_jobs();
+    }
     // Unregisters from the project interactor first.
     m_post_processing.reset();
     m_project_interactor.reset();

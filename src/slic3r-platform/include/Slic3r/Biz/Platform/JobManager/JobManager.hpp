@@ -3,6 +3,9 @@
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include <jthread/JThread.hpp>
 #include <map>
+#include <memory>
+#include <string>
+#include <utility>
 #include "Slic3r/Biz/Platform/WithListeners.hpp"
 #include "Slic3r/Biz/Platform/JobManager/IJobManagerStatusChangedListener.hpp"
 #include "Slic3r/Biz/Platform/JobManager/Job.hpp"
@@ -120,6 +123,28 @@ public:
     void cancel_job(const std::string& name)
     {
         m_jobs.erase(name);
+    }
+
+    /**
+     * @brief Asks every job to stop, then waits for their threads to finish before returning.
+     *
+     * For the shutdown: a job that ends now still dispatches its result to the main thread, so
+     * call it after the dispatcher is closed when the results must not run.
+     *
+     * It covers the jobs that exist when it is called. The manager stays open: a job created
+     * later, also by the destruction of a job, runs until it ends or until the manager is
+     * destroyed, so the shutdown must not create jobs after this call.
+     */
+    void cancel_all_jobs()
+    {
+        // Out of m_jobs before they are destroyed: what a job owns may call back into the manager
+        // when it is destroyed (cancel_job(), create_job()), and finds a consistent map.
+        std::map<std::string, std::unique_ptr<JobBase>> jobs{std::exchange(m_jobs, {})};
+        // All of them first, so that they stop in parallel instead of one after another.
+        for (const auto& [name, job] : jobs) {
+            job->cancel();
+        }
+        jobs.clear();
     }
 
     void cancel_jobs_for_project(const Domain::SelectionId project_id)
