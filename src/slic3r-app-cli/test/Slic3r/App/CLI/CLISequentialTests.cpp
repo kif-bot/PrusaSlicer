@@ -672,9 +672,9 @@ TEST_CASE(
 )
 {
     // A 10 mm cube whose mesh lies 2200 mm from the origin of its instance, the instance moved back
-    // onto the bed: its hull does not fit the scaled coordinates (about 2147 mm). Only a 3MF keeps
-    // such a mesh (other formats are centered around their origin on loading), and a loaded 3MF
-    // implies --dont-arrange: the CLI checks it, it does not arrange it.
+    // onto the bed: its hull does not fit the scaled coordinates (about 2147 mm). A loaded 3MF
+    // implies --dont-arrange: the CLI checks it, it does not arrange it. The arrange of such a
+    // mesh, loaded from an STL, is tested below.
     const ScopedTempDir temp_dir;
     const TestProfileSet* profile_set = core_one_profile_set();
     REQUIRE(profile_set != nullptr);
@@ -747,6 +747,50 @@ TEST_CASE(
         CHECK(run.output_files.empty());
         CHECK(run.errors.find(warning) != std::string::npos);
     }
+}
+
+TEST_CASE(
+    "CLI names an object whose mesh is beyond the coordinate range of the sequential arrange",
+    "[cli][sequential][timeout]"
+)
+{
+    // An STL keeps the coordinates of its mesh: a 10 mm box 2195 to 2205 mm from the origin of the
+    // mesh does not fit the scaled coordinates (about 2147 mm) wherever the arrange puts it.
+    const ScopedTempDir temp_dir;
+    const TestProfileSet* profile_set = core_one_profile_set();
+    REQUIRE(profile_set != nullptr);
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+    App::InitParams params   = make_params(*profile_set);
+    params.input.input_files = {
+        write_box_stl(temp_dir.path(), "far.stl", Vec3d{10., 10., 10.}, Vec3d{2195., -5., 0.})
+            .string(),
+        write_cube_stl(temp_dir.path(), "near.stl", 10.).string()
+    };
+    params.config_options.push_back(complete_objects());
+    params.transform.merge     = true;
+    params.action.export_gcode = true;
+    params.misc.output         = (output_dir / "print.gcode").string();
+
+    SECTION("Without the option") {}
+
+    SECTION("With --fail-on-sequential-collision, the failure is not a collision")
+    {
+        params.misc.fail_on_sequential_collision = true;
+    }
+
+    const ErrorOutput errors;
+    const int exit_code = App::CLI::run(params);
+    CAPTURE(errors.text());
+    CHECK(exit_code == App::CLI::exit_code_sequential_arrange_failed);
+    CHECK(list_file_names(output_dir).empty());
+    CHECK(
+        errors.text().find(
+            "Error: far.stl with the extruder and gantry, or its position relative to the origin "
+            "of its mesh, exceeds the coordinate range of the arrange for sequential print."
+        )
+        != std::string::npos
+    );
 }
 
 TEST_CASE(
