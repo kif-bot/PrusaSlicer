@@ -20,7 +20,8 @@ struct LegacyImportIssue
         // The original value cannot be read; the option keeps its default.
         Invalid,
         // Imported as it was, but PrusaSlicer 3.0 may not accept it (a custom G-code template
-        // using a placeholder that PrusaSlicer 3.0 does not have).
+        // using a placeholder that PrusaSlicer 3.0 does not have), or it may not be what the user
+        // meant (an option of PrusaSlicer 3.0 in a configuration whose generator line is of 2.x).
         Check,
     };
 
@@ -71,7 +72,8 @@ enum class LegacyConfigWriters
 };
 
 // Thrown by an import of LegacyConfigWriters::Only2x for a source written by PrusaSlicer 3.0: its
-// generator line is of 3.0, or it has a key that only PrusaSlicer 3.0 has. Nothing is converted.
+// generator line is of 3.0, or it has no generator line and a key that only PrusaSlicer 3.0 has.
+// Nothing is converted.
 class LegacyConfigWrittenBy3_0 : public std::runtime_error
 {
 public:
@@ -99,7 +101,7 @@ LegacyConfigImport import_legacy_config_files(
 // PrusaSlicer 2.x reads them: a value is kept byte for byte. Throws when the archive or the
 // configuration cannot be read, the archive is a project of PrusaSlicer 3.0, or it has no
 // configuration; throws LegacyConfigWrittenBy3_0 when the configuration was written by PrusaSlicer
-// 3.0 (its generator line or keys).
+// 3.0 (its generator line, or without one its keys).
 LegacyConfigImport import_legacy_config_from_3mf(const std::string& filename);
 
 // Imports a configuration of PrusaSlicer < 3.0.0 given as INI text: a preset file of a 2.x data
@@ -119,9 +121,9 @@ LegacyConfigImport import_legacy_config_ini(
     const std::string& ini, Domain::PrinterTechnology technology, const std::string& base_ini
 );
 
-// Whether a configuration given as INI text was written by PrusaSlicer 3.0 (its generator line, or
-// a key PrusaSlicer 2.x did not have), as import_legacy_config_ini() decides it. Throws when the
-// text is not INI.
+// Whether a configuration given as INI text was written by PrusaSlicer 3.0, as
+// import_legacy_config_ini() decides it: its generator line when it has one, otherwise a key
+// PrusaSlicer 2.x did not have. Throws when the text has no generator line and is not INI.
 bool is_written_by_prusaslicer_3(const std::string& ini);
 
 // A value of a legacy key as the report shows it: a secret is "(set)". A print host with an "@" is

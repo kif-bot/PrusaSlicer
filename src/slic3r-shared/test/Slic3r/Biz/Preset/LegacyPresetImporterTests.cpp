@@ -1130,6 +1130,60 @@ TEST_CASE("A preset written by PrusaSlicer 3.0 is not imported as a 2.x preset",
     CHECK(plan.presets.size() == 1);
 }
 
+TEST_CASE(
+    "A 2.x preset with an option new in PrusaSlicer 3.0 is imported with its value",
+    "[legacy_preset_import]"
+)
+{
+    // Fork-Issue #774: the generator line of PrusaSlicer 2.x decides. The option of 3.0 keeps its
+    // value, as an option the preset changes. Without a generator line, the option makes it a
+    // preset of PrusaSlicer 3.0, as before.
+    const PresetFolders folders;
+    const std::string preset{
+        "inherits = " + speed_parent + "\nfirst_layer_solid_infill_speed = 25\nperimeters = 5\n"
+    };
+    const LegacyPresetImportPlan plan{Slic3r::Biz::Preset::plan_legacy_preset_import(
+        {source_of(LegacyPresetKind::Print, "My Solid Speed", preset),
+         LegacyPresetSource{
+             .kind   = LegacyPresetKind::Print,
+             .name   = "My Unmarked Speed",
+             .origin = "My Unmarked Speed.ini",
+             .ini    = preset,
+         }},
+        folders.load()
+    )};
+    INFO(Slic3r::Biz::Preset::format_legacy_preset_import_report(plan.entries));
+    const auto& unmarked = entry_of(plan.entries, LegacyPresetKind::Print, "My Unmarked Speed");
+    CHECK(unmarked.outcome == Outcome::Skipped);
+    CHECK(unmarked.reason == "It was written by PrusaSlicer 3.0, not a preset of PrusaSlicer 2.x.");
+    const auto& speed = entry_of(plan.entries, LegacyPresetKind::Print, "My Solid Speed");
+    CHECK(speed.outcome == Outcome::Imported);
+    const Slic3r::Biz::LegacyImportIssue* kept{find_issue(speed, "first_layer_solid_infill_speed")};
+    REQUIRE(kept != nullptr);
+    CHECK(kept->kind == Slic3r::Biz::LegacyImportIssue::Kind::Check);
+    const auto& node = planned_preset(plan, "My Solid Speed").preset.variants.front();
+    CHECK(node.values.contains("first_layer_solid_infill_speed"));
+    CHECK(node.values.contains("perimeters"));
+
+    REQUIRE(
+        Slic3r::Biz::Preset::
+            commit_legacy_preset_import(plan, folders.paths, folders.physical_printers)
+                .files.size()
+        == 1
+    );
+    const auto printers = evaluate(folders.load(), "PrusaResearch", "mk4s", "0.4");
+    const auto* imported = find_print(printers, "My Solid Speed");
+    REQUIRE(imported != nullptr);
+    const auto& print = std::get<Slic3r::Domain::PrintSettings>(imported->preset.values);
+    CHECK(
+        print.items.opt("first_layer_solid_infill_speed")
+            .get<Slic3r::Domain::FloatOrPercentage>()
+            .float_value()
+        == Catch::Approx(25.)
+    );
+    CHECK(print.items.opt("perimeters").get<int>() == 5);
+}
+
 TEST_CASE("A legacy value of other settings is reported with its original value", "[legacy_preset_import]")
 {
     const PresetFolders folders;

@@ -287,6 +287,14 @@ boost::optional<Semver> read_generator_version(const std::string& filename)
     return read_generator_version(file);
 }
 
+// Whether a configuration was written by PrusaSlicer 3.0. Its generator line decides when it has
+// one (a 2.x line with keys of 3.0 is a configuration of 2.x, migrated); without one, any key that
+// PrusaSlicer 2.x did not have.
+bool is_written_by_3_0(const boost::optional<Semver>& generator_version, bool has_keys_new_in_3_0)
+{
+    return generator_version ? generator_version->maj() >= 3 : has_keys_new_in_3_0;
+}
+
 // A configuration to import: a file, or an INI text.
 struct ConfigSource
 {
@@ -543,9 +551,7 @@ LegacyConfigImport import_legacy_configs(
             file_reads,
             [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; }
         )};
-        const bool file_written_by_3_0{
-            (file_version && file_version->maj() >= 3) || file_has_3_0_keys
-        };
+        const bool file_written_by_3_0{is_written_by_3_0(file_version, file_has_3_0_keys)};
         (file_written_by_3_0 ? file_3_0 : file_2_x) = filename;
         if (writers == LegacyConfigWriters::Only2x && !file_3_0.empty())
             throw LegacyConfigWrittenBy3_0(
@@ -666,11 +672,9 @@ LegacyConfigImport import_legacy_configs(
     };
 
     // PrusaSlicer 3.0 writes a configuration in this format into its G-code. Its values have the
-    // 3.0 meaning already, and it has keys that PrusaSlicer 2.x did not have.
-    const bool written_by_3_0{
-        (generator_version && generator_version->maj() >= 3)
-        || std::ranges::any_of(recorder.keys(), [](const std::string& key) { return keys_new_in_3_0().count(key) > 0; })
-    };
+    // 3.0 meaning already, and it has keys that PrusaSlicer 2.x did not have. The files are all of
+    // 3.0 or all of 2.x (checked above).
+    const bool written_by_3_0{!file_3_0.empty()};
     // A number with extra text, with the value the legacy parser read (as PrusaSlicer 2.9.7 did),
     // before the migration below changes it.
     std::map<std::string, std::string> inexact_numbers;
@@ -683,13 +687,43 @@ LegacyConfigImport import_legacy_configs(
             inexact_numbers[key] = cfg.opt_serialize(legacy_key);
     }
 
+    // The keys of PrusaSlicer 3.0 of a configuration of 2.x, whose values the migration kept, and
+    // those whose values the migration derived from the options of 2.x.
+    std::vector<std::string> kept_keys_of_3_0;
+    std::set<std::string> derived_keys_of_3_0;
+    const auto kept_of_3_0 = [&kept_keys_of_3_0](const std::string& key) {
+        return std::ranges::find(kept_keys_of_3_0, key) != kept_keys_of_3_0.end();
+    };
+
     // The migration turns a brim of a width <= 0 off.
     const bool brim_turned_off{
         !written_by_3_0 && cfg.has("brim_width") && cfg.opt_float("brim_width") <= 0.
     };
 
-    if (!written_by_3_0)
+    if (!written_by_3_0) {
+        // A configuration of PrusaSlicer 2.x with keys of 3.0 (its generator line is of 2.x): their
+        // values are kept, the migration does not replace them with the values it derives
+        // (filament_change_time from the load and unload times, ...). The keys of 3.0 are options
+        // of FFF printers.
+        Slic3rLegacy::DynamicPrintConfig kept;
+        std::map<std::string, std::string> before_migration;
+        for (const std::string& key : keys_new_in_3_0())
+            if (cfg.has(key))
+                before_migration[key] = cfg.opt_serialize(key);
+        for (const std::string& key : recorder.keys())
+            if (!is_sla && keys_new_in_3_0().count(key) > 0 && !recorder.invalid(key)
+                && cfg.has(key))
+                kept.set_key_value(key, cfg.option(key)->clone());
         Slic3rLegacy::handle_legacy_project_loaded(cfg, generator_version);
+        for (const std::string& key : keys_new_in_3_0()) {
+            const auto before = before_migration.find(key);
+            if (cfg.has(key)
+                && (before == before_migration.end() || before->second != cfg.opt_serialize(key)))
+                derived_keys_of_3_0.insert(key);
+        }
+        cfg.apply(kept);
+        kept_keys_of_3_0 = kept.keys();
+    }
 
     std::set<std::string> consumed;
     LegacyConfigImport result{.config = convert_dynamic_print_config_to_new(cfg, &consumed)};
@@ -702,11 +736,35 @@ LegacyConfigImport import_legacy_configs(
         Slic3rLegacy::PrintConfigDef::handle_legacy(legacy_key, legacy_value);
 
         if (recorder.invalid(key)) {
-            add_issue(Kind::Invalid, key, value, "The value cannot be read, the default is used.");
+            if (derived_keys_of_3_0.count(key) > 0)
+                add_issue(
+                    Kind::Invalid, key, value,
+                    "The value cannot be read, the value derived from the options of PrusaSlicer "
+                    "2.x is used.",
+                    key, cfg.opt_serialize(key)
+                );
+            else
+                add_issue(
+                    Kind::Invalid, key, value, "The value cannot be read, the default is used."
+                );
             continue;
         }
         if (const auto it = substituted.find(legacy_key); it != substituted.end()) {
             add_issue(Kind::Invalid, key, value, "Unknown value, the default " + it->second + " is used.", legacy_key, it->second);
+            continue;
+        }
+        if (kept_of_3_0(key)) {
+            std::string reason{
+                // TRN A line of the report of an imported configuration, about an option of
+                // PrusaSlicer 3.0.
+                _u8L("The configuration says in its first line that PrusaSlicer 2.x wrote it, but "
+                     "PrusaSlicer 2.x did not have this option. The configuration is migrated from "
+                     "PrusaSlicer 2.x, and this value is kept.")
+            };
+            if (const auto inexact = inexact_numbers.find(key); inexact != inexact_numbers.end())
+                reason +=
+                    " Not a number as written by PrusaSlicer 2.x. Read as " + inexact->second + ".";
+            add_issue(Kind::Check, key, value, std::move(reason), key, cfg.opt_serialize(key));
             continue;
         }
         if (key == "avoid_crossing_perimeters_max_detour" && percent_detour) {
@@ -737,6 +795,10 @@ LegacyConfigImport import_legacy_configs(
                     reason =
                         "PrusaSlicer 3.0 has one filament change time per printer; in a configuration of "
                         "PrusaSlicer 3.0 it is not derived from this time.";
+                else if (kept_of_3_0("filament_change_time"))
+                    reason =
+                        "PrusaSlicer 3.0 has one filament change time per printer; the configuration "
+                        "sets it, so it is not derived from this time.";
                 else if (Slic3rLegacy::is_XL_printer(cfg))
                     reason =
                         "PrusaSlicer 3.0 has one filament change time per printer; 4.5 s is used for the XL.";
@@ -749,6 +811,18 @@ LegacyConfigImport import_legacy_configs(
                     change_time
                 );
             }
+            continue;
+        }
+        if (legacy_key == "first_layer_infill_speed"
+            && kept_of_3_0("first_layer_solid_infill_speed")
+            && !is_legacy_default(legacy_key, legacy_value)) {
+            // The migration moves it to first_layer_solid_infill_speed, whose value of the file is
+            // kept.
+            add_issue(
+                Kind::Dropped, key, value,
+                "PrusaSlicer 3.0 has this speed as first_layer_solid_infill_speed, which the "
+                "configuration sets as well: that value is used."
+            );
             continue;
         }
         if (is_rewritten_invalid_value(key, value)) {
@@ -993,12 +1067,14 @@ LegacyConfigImport import_legacy_config_ini(
 bool is_written_by_prusaslicer_3(const std::string& ini)
 {
     std::istringstream input{ini};
-    if (const boost::optional<Semver> version{read_generator_version(input)}; version && version->maj() >= 3)
-        return true;
+    if (const boost::optional<Semver> version{read_generator_version(input)})
+        return is_written_by_3_0(version, false);
     boost::property_tree::ptree tree;
     std::istringstream keys{ini};
     boost::property_tree::read_ini(keys, tree);
-    return std::ranges::any_of(tree, [](const auto& item) { return keys_new_in_3_0().count(item.first) > 0; });
+    return is_written_by_3_0(boost::none, std::ranges::any_of(tree, [](const auto& item) {
+        return keys_new_in_3_0().count(item.first) > 0;
+    }));
 }
 
 std::string legacy_displayed_value(const std::string& key, const std::string& value)
