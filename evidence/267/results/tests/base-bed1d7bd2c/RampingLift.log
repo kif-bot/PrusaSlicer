@@ -1,0 +1,522 @@
+Filters: [RampingLift]
+Randomness seeded to: 389665325
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The ramping layer change into an object belongs to the label block of the
+object
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:491
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:540: FAILED:
+  CHECK( entries_outside_object_block(moves) == 0 )
+with expansion:
+  66 == 0
+
+<source>/tests/fff_print/test_cancel_object.cpp:543: FAILED:
+  CHECK( extrusions_from_wrong_position(moves, cancelled) == 0 )
+with expansion:
+  66 == 0
+with message:
+  Cancelled object 0
+
+-------------------------------------------------------------------------------
+The ramping layer change into an object belongs to the label block of the
+object
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:491
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:540: FAILED:
+  CHECK( entries_outside_object_block(moves) == 0 )
+with expansion:
+  66 == 0
+
+<source>/tests/fff_print/test_cancel_object.cpp:543: FAILED:
+  CHECK( extrusions_from_wrong_position(moves, cancelled) == 0 )
+with expansion:
+  66 == 0
+with message:
+  Cancelled object 0
+
+-------------------------------------------------------------------------------
+A layer starts at its first point after a layer G-code which moves the nozzle
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:547
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 1 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 2 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 3 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 4 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 5 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 6 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 7 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 8 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 9 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 10 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 11 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 12 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 13 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 14 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 15 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 16 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 17 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 18 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 19 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 20 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 21 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 22 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 23 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 24 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 25 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 26 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 27 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 28 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 29 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 30 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 31 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 32 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 33 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 34 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 35 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 36 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 37 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 38 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 39 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 40 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 41 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 42 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 43 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 44 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 45 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 46 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 47 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 48 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 49 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 50 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 51 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 52 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 53 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 54 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 55 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 56 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 57 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 58 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 59 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 60 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 61 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 62 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 63 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 64 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 65 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:617: FAILED:
+  CHECK( (starts[i] - expected[i]).norm() < 0.01 )
+with expansion:
+  46.17861011334143484 < 0.01
+with message:
+  Layer 66 starts at 5, 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:621: FAILED:
+  CHECK( parked_starts == 0 )
+with expansion:
+  66 == 0
+
+===============================================================================
+test cases:  2 |  0 passed |  2 failed
+assertions: 85 | 14 passed | 71 failed
+

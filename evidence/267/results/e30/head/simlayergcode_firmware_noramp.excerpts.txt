@@ -1,0 +1,42 @@
+--- transition same_layer: object 2 -> object 1 (lines 2752..2765)
+  2752 [prev] G1 X107.028 Y128.909 E.03983
+  2753 [prev] M204 P3000
+  2754 [prev] G1 E-.7 F2700
+  2755 [prev] G1 Z.4 F720
+  2756 [none] M486 S-1
+  2757 [next] M486 S1
+  2758 [next] G1 X134.093 Y94.093 F21000
+  2759 [next] G1 Z.2 F720
+  2760 [next] G1 E.7 F1500
+  2761 [next] M204 P500
+  2762 [next] ;TYPE:Perimeter
+  2763 [next] ;WIDTH:0.499999
+  2764 [next] G1 F2700
+  2765 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object 0 -> object 2 (lines 2926..2949)
+  2926 [prev] G1 X87.028 Y93.909 E.03983
+  2927 [prev] M204 P3000
+  2928 [prev] M106 S127.5
+  2929 [prev] ;LAYER_CHANGE
+  2930 [prev] ;Z:0.4
+  2931 [prev] ;HEIGHT:0.2
+  2932 [prev] G92 E0 ; E30_BEFORE_LAYER_GCODE
+  2933 [prev] G1 E-.7 F2700
+  2934 [prev] G1 Z.4 F720
+  2935 [prev] M73 P12 R4
+  2936 [prev] G1 X10 Y200 F6000 ; E30_LAYER_GCODE_PARK
+  2937 [prev] G1 Z.6 F720
+  2938 [none] M486 S-1
+  2939 [next] M486 S2
+  2940 [next] G1 X114.368 Y129.368 F21000
+  2941 [next] G1 Z.4 F720
+  2942 [next] M73 Q11 S5
+  2943 [next] G1 E.7 F1500
+  2944 [next] M204 P6000
+  2945 [next] ;TYPE:Perimeter
+  2946 [next] ;WIDTH:0.449999
+  2947 [next] G1 F9569.694
+  2948 [next] M107
+  2949 [next] G1 X105.632 Y129.368 E.2957
+

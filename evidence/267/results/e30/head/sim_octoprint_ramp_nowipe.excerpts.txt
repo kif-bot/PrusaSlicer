@@ -1,0 +1,56 @@
+--- transition same_layer: object cube_c.stl -> object cube_b.stl (lines 2750..2768)
+  2750 [prev] G1 X107.028 Y128.909 E.03983
+  2751 [prev] M204 P3000
+  2752 [prev] G1 E-.7 F2700
+  2753 [prev] G1 X120.038 Y112.174 Z1.311 F13757.334
+  2754 [prev] G1 X121.557 Y110.22 Z1.43 F15004.665
+  2755 [prev] G1 X123.075 Y108.266 Z1.527 F18332.026
+  2756 [prev] G1 X124.594 Y106.312 Z1.603 F21000
+  2757 [prev] G1 X126.113 Y104.358 Z1.657
+  2758 [prev] G1 X129.151 Y100.45 Z1.7
+  2759 [none] ; stop printing object cube_c.stl id:2 copy 0
+  2760 [next] ; printing object cube_b.stl id:1 copy 0
+  2761 [next] G1 X134.093 Y94.093
+  2762 [next] G1 Z.2 F720
+  2763 [next] G1 E.7 F1500
+  2764 [next] M204 P500
+  2765 [next] ;TYPE:Perimeter
+  2766 [next] ;WIDTH:0.499999
+  2767 [next] G1 F2700
+  2768 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object cube_a.stl -> object cube_c.stl (lines 2932..2964)
+  2932 [prev] G1 X87.028 Y93.909 E.03983
+  2933 [prev] M204 P3000
+  2934 [prev] M106 S127.5
+  2935 [prev] ;LAYER_CHANGE
+  2936 [prev] ;Z:0.4
+  2937 [prev] ;HEIGHT:0.2
+  2938 [prev] ;BEFORE_LAYER_CHANGE
+  2939 [prev] G92 E0.0
+  2940 [prev] ;0.4
+  2941 [prev] 
+  2942 [prev] 
+  2943 [prev] G1 E-.7 F2700
+  2944 [prev] G1 X87.028 Y93.909 Z.2 F21000
+  2945 [prev] G1 X99.971 Y110.696 Z1.311 F13757.273
+  2946 [prev] G1 X101.482 Y112.656 Z1.43 F15004.663
+  2947 [prev] G1 X102.994 Y114.616 Z1.527 F18332.029
+  2948 [prev] G1 X104.505 Y116.576 Z1.603 F21000
+  2949 [prev] G1 X106.016 Y118.536 Z1.657
+  2950 [prev] G1 X109.038 Y122.455 Z1.7
+  2951 [prev] ;AFTER_LAYER_CHANGE
+  2952 [prev] ;0.4
+  2953 [prev] 
+  2954 [none] ; stop printing object cube_a.stl id:0 copy 0
+  2955 [next] ; printing object cube_c.stl id:2 copy 0
+  2956 [next] G1 X114.368 Y129.368 Z1.7
+  2957 [next] G1 Z.4 F720
+  2958 [next] G1 E.7 F1500
+  2959 [next] M204 P6000
+  2960 [next] ;TYPE:Perimeter
+  2961 [next] ;WIDTH:0.449999
+  2962 [next] G1 F9569.694
+  2963 [next] M107
+  2964 [next] G1 X105.632 Y129.368 E.2957
+

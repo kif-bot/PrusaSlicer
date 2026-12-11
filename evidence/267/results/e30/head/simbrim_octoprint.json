@@ -1,0 +1,663 @@
+{
+ "file": "simbrim_octoprint.gcode",
+ "label_style": "octoprint",
+ "transitions": {
+  "same_layer": {
+   "count": 50,
+   "lines": {
+    "retract": {
+     "prev": 50
+    },
+    "travel_xyz": {
+     "prev": 182,
+     "next": 26
+    },
+    "travel_xy": {
+     "next": 24
+    },
+    "travel_z": {
+     "next": 50
+    },
+    "deretract": {
+     "next": 50
+    }
+   },
+   "final_xy_travel": {
+    "next": 50
+   },
+   "signatures": {
+    "retract@prev travel_xyz@prevx5 stop_label@none start_label@next travel_xy@next travel_z@next deretract@next": 24,
+    "retract@prev travel_xyz@prevx2 stop_label@none start_label@next travel_xyz@next travel_z@next deretract@next": 19,
+    "retract@prev travel_xyz@prevx4 stop_label@none start_label@next travel_xyz@next travel_z@next deretract@next": 3,
+    "retract@prev travel_xyz@prevx3 stop_label@none start_label@next travel_xyz@next travel_z@next deretract@next": 4
+   }
+  },
+  "layer_change": {
+   "count": 24,
+   "lines": {
+    "retract": {
+     "prev": 24
+    },
+    "travel_z": {
+     "prev": 24,
+     "next": 24
+    },
+    "travel_xyz": {
+     "prev": 120
+    },
+    "travel_xy": {
+     "next": 24
+    },
+    "deretract": {
+     "next": 24
+    }
+   },
+   "final_xy_travel": {
+    "next": 24
+   },
+   "signatures": {
+    "retract@prev travel_z@prev travel_xyz@prevx5 stop_label@none start_label@next travel_xy@next travel_z@next deretract@next": 24
+   }
+  }
+ },
+ "cancel": [
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_c.stl",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_c.stl",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6363,
+    "object": "cube_b.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 14,
+    "text": "G1 X125.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_b.stl",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_b.stl",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6414,
+    "object": "cube_a.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 11,
+    "text": "G1 X85.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_a.stl",
+   "when": "whole",
+   "resumes": 24,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "stoptags",
+   "cancelled": "cube_a.stl",
+   "when": "mid",
+   "resumes": 10,
+   "bad_resumes": 10,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6482,
+    "object": "cube_c.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 19,
+    "text": "G1 X105.632 Y129.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_c.stl",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_c.stl",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6363,
+    "object": "cube_b.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 14,
+    "text": "G1 X125.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_b.stl",
+   "when": "whole",
+   "resumes": 25,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_b.stl",
+   "when": "mid",
+   "resumes": 11,
+   "bad_resumes": 11,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6414,
+    "object": "cube_a.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 11,
+    "text": "G1 X85.632 Y94.368 E.2957"
+   },
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_a.stl",
+   "when": "whole",
+   "resumes": 24,
+   "bad_resumes": 0,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.0,
+   "low_xy_travels": 0,
+   "example_bad": null,
+   "example_low": null
+  },
+  {
+   "variant": "nostop",
+   "cancelled": "cube_a.stl",
+   "when": "mid",
+   "resumes": 10,
+   "bad_resumes": 10,
+   "max_xy_err": 0.0,
+   "max_abs_e_err": 0.7,
+   "low_xy_travels": 0,
+   "example_bad": {
+    "type": "first_extrusion_after_skip",
+    "line": 6482,
+    "object": "cube_c.stl",
+    "xy_err": 0.0,
+    "z_err": 0.0,
+    "e_err": 0.7,
+    "skipped_motion_lines": 19,
+    "text": "G1 X105.632 Y129.368 E.2957"
+   },
+   "example_low": null
+  }
+ ],
+ "brim": {
+  "brim_extrusion_lines": 273,
+  "order": [
+   {
+    "what": "object None",
+    "lines": 4,
+    "first_line": 2642
+   },
+   {
+    "what": "brim of cube_a.stl in block None",
+    "lines": 92,
+    "first_line": 2674
+   },
+   {
+    "what": "brim of cube_b.stl in block None",
+    "lines": 92,
+    "first_line": 2823
+   },
+   {
+    "what": "brim of cube_c.stl in block None",
+    "lines": 89,
+    "first_line": 2969
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 52,
+    "first_line": 3113
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 52,
+    "first_line": 3202
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 52,
+    "first_line": 3290
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 98,
+    "first_line": 3394
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 98,
+    "first_line": 3574
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 99,
+    "first_line": 3753
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 86,
+    "first_line": 3950
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 86,
+    "first_line": 4096
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 87,
+    "first_line": 4243
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 4406
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 4460
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 4511
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 4579
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 4633
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 4684
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 4752
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 4806
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 4857
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 4925
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 4979
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5030
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5097
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 5151
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5202
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5271
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 5325
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5376
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5444
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 5498
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5549
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5617
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 5671
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5723
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5790
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 5844
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 5895
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 5963
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6017
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6068
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 6135
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6189
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6240
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 6308
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6363
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6414
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 6482
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6536
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6587
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 6655
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6710
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6761
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 6828
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 6882
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 6933
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 21,
+    "first_line": 7001
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 21,
+    "first_line": 7055
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 22,
+    "first_line": 7106
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 33,
+    "first_line": 7174
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 33,
+    "first_line": 7262
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 34,
+    "first_line": 7352
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 56,
+    "first_line": 7458
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 56,
+    "first_line": 7548
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 56,
+    "first_line": 7637
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 86,
+    "first_line": 7740
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 86,
+    "first_line": 7887
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 87,
+    "first_line": 8034
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 86,
+    "first_line": 8197
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 86,
+    "first_line": 8342
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 87,
+    "first_line": 8489
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 90,
+    "first_line": 8652
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 90,
+    "first_line": 8810
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 91,
+    "first_line": 8967
+   },
+   {
+    "what": "object cube_c.stl",
+    "lines": 37,
+    "first_line": 9139
+   },
+   {
+    "what": "object cube_b.stl",
+    "lines": 37,
+    "first_line": 9321
+   },
+   {
+    "what": "object cube_a.stl",
+    "lines": 38,
+    "first_line": 9502
+   }
+  ]
+ }
+}

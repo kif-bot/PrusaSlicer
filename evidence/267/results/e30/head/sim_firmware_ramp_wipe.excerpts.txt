@@ -1,0 +1,65 @@
+--- transition same_layer: object 2 -> object 1 (lines 2756..2779)
+  2756 [prev] G1 X107.028 Y128.909 E.03983
+  2757 [prev] M73 P7 R4
+  2758 [prev] M204 P3000
+  2759 [prev] G1 E-.56 F2700
+  2760 [prev] ;WIPE_START
+  2761 [prev] G1 F16800
+  2762 [prev] G1 X106.379 Y128.26 E-.14
+  2763 [prev] ;WIPE_END
+  2764 [prev] G1 X119.732 Y111.798 Z1.311 F13757.275
+  2765 [prev] G1 X121.291 Y109.876 Z1.43 F15004.658
+  2766 [prev] G1 X122.85 Y107.953 Z1.527 F18332.034
+  2767 [prev] G1 X124.409 Y106.031 Z1.603 F21000
+  2768 [prev] G1 X125.968 Y104.109 Z1.657
+  2769 [prev] G1 X129.086 Y100.265 Z1.7
+  2770 [none] M486 S-1
+  2771 [next] M486 S1
+  2772 [next] G1 X134.093 Y94.093
+  2773 [next] G1 Z.2 F720
+  2774 [next] G1 E.7 F1500
+  2775 [next] M204 P500
+  2776 [next] ;TYPE:Perimeter
+  2777 [next] ;WIDTH:0.499999
+  2778 [next] G1 F2700
+  2779 [next] G1 X125.907 Y94.093 E.31112
+
+--- transition layer_change: object 0 -> object 2 (lines 2955..2991)
+  2955 [prev] G1 X87.028 Y93.909 E.03983
+  2956 [prev] M204 P3000
+  2957 [prev] M106 S127.5
+  2958 [prev] ;LAYER_CHANGE
+  2959 [prev] ;Z:0.4
+  2960 [prev] ;HEIGHT:0.2
+  2961 [prev] ;BEFORE_LAYER_CHANGE
+  2962 [prev] G92 E0.0
+  2963 [prev] ;0.4
+  2964 [prev] 
+  2965 [prev] 
+  2966 [prev] G1 E-.56 F2700
+  2967 [prev] ;WIPE_START
+  2968 [prev] G1 F16800
+  2969 [prev] G1 X86.379 Y93.26 E-.14
+  2970 [prev] ;WIPE_END
+  2971 [prev] G1 X86.379 Y93.26 Z.2 F21000
+  2972 [prev] G1 X99.365 Y110.013 Z1.311 F13757.273
+  2973 [prev] G1 X100.881 Y111.969 Z1.43 F15004.66
+  2974 [prev] G1 X102.398 Y113.925 Z1.527 F18332.031
+  2975 [prev] G1 X103.914 Y115.881 Z1.603 F21000
+  2976 [prev] G1 X105.43 Y117.837 Z1.657
+  2977 [prev] G1 X108.463 Y121.75 Z1.7
+  2978 [prev] ;AFTER_LAYER_CHANGE
+  2979 [prev] ;0.4
+  2980 [prev] 
+  2981 [none] M486 S-1
+  2982 [next] M486 S2
+  2983 [next] G1 X114.368 Y129.368 Z1.7
+  2984 [next] G1 Z.4 F720
+  2985 [next] G1 E.7 F1500
+  2986 [next] M204 P6000
+  2987 [next] ;TYPE:Perimeter
+  2988 [next] ;WIDTH:0.449999
+  2989 [next] G1 F9569.694
+  2990 [next] M107
+  2991 [next] G1 X105.632 Y129.368 E.2957
+

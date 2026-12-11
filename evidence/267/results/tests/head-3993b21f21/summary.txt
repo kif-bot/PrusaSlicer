@@ -1,0 +1,5 @@
+build head2 rc=0
+[RampingLift] head2 rc=0 All tests passed (85 assertions in 2 test cases)
+[CancelObject] head2 rc=0 All tests passed (486 assertions in 7 test cases)
+[ToolChangeMotion] head2 rc=0 All tests passed (1701 assertions in 15 test cases)
+ctest rc=0 100% tests passed, 0 tests failed out of 22

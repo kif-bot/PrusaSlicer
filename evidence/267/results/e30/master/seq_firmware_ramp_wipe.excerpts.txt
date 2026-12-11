@@ -1,0 +1,38 @@
+--- transition next_sequential_object: object 0 -> object 1 (lines 5241..5276)
+  5241 [prev] G1 X30.787 Y38.432 E.03546
+  5242 [prev] M204 P3000
+  5243 [prev] G1 E-.56 F2700
+  5244 [prev] ;WIPE_START
+  5245 [prev] G1 F16800
+  5246 [prev] G1 X31.436 Y39.08 E-.14
+  5247 [prev] ;WIPE_END
+  5248 [none] M486 S-1
+  5249 [none] G1 Z5 F720
+  5250 [none] G1 Z5 F720
+  5251 [none] G1 X48.764 Y51.289 Z6.111 F13757.274
+  5252 [none] G1 X50.787 Y52.714 Z6.23 F15004.662
+  5253 [none] G1 X52.811 Y54.139 Z6.327 F18332.029
+  5254 [none] G1 X54.834 Y55.565 Z6.403 F21000
+  5255 [none] G1 X56.857 Y56.99 Z6.457 F21000
+  5256 [none] G1 X60.903 Y59.841 Z6.5 F21000
+  5257 [none] G1 X125 Y105 F21000
+  5258 [none] G1 Z5 F720
+  5259 [none] M104 S230 ; set temperature
+  5260 [none] ; E30_BETWEEN_OBJECTS_GCODE idx=1
+  5261 [none] M107
+  5262 [none] ;LAYER_CHANGE
+  5263 [none] ;Z:0.2
+  5264 [none] ;HEIGHT:0.2
+  5265 [none] G1 Z5 F720
+  5266 [next] M486 S1
+  5267 [next] G1 X129.093 Y109.093 Z5.303 F13757.283
+  5268 [next] G1 Z.2 F720
+  5269 [next] G1 E.7 F1500
+  5270 [next] M73 P35 R5
+  5271 [next] M73 Q35 S5
+  5272 [next] M204 P500
+  5273 [next] ;TYPE:Perimeter
+  5274 [next] ;WIDTH:0.499999
+  5275 [next] G1 F2700
+  5276 [next] G1 X120.907 Y109.093 E.31112
+
