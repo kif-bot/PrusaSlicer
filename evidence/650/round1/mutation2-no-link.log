@@ -1,0 +1,40 @@
+Filters: [Recovery]
+Randomness seeded to: 2685612952
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A start locks the settings file which a link points to
+  Another instance holds the lock of the shared file: the start waits for it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:538
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:546: FAILED:
+  CHECK( std::chrono::steady_clock::now() - start >= std::chrono::milliseconds{400} )
+with expansion:
+  481700 ns >= 400 ms
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:547: FAILED:
+  CHECK( attempts > 1 )
+with expansion:
+  1 > 1
+
+-------------------------------------------------------------------------------
+A start locks the settings file which a link points to
+  A lock beside the link is not the lock of the settings
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:549
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:556: FAILED:
+  CHECK( attempts == 1 )
+with expansion:
+  50 == 1
+
+===============================================================================
+test cases:  6 |  5 passed | 1 failed
+assertions: 84 | 81 passed | 3 failed
+

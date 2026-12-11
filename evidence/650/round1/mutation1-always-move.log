@@ -1,0 +1,72 @@
+Filters: [Recovery]
+Randomness seeded to: 2208762176
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A start which cannot lock the settings copies a damaged file and does not move
+it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:420
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:447: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+-------------------------------------------------------------------------------
+A start without the lock for another reason copies a damaged file and does not
+move it
+  The lock file cannot be opened
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:468
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:476: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+-------------------------------------------------------------------------------
+A start without the lock for another reason copies a damaged file and does not
+move it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:457
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:500: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+-------------------------------------------------------------------------------
+A start without the lock for another reason copies a damaged file and does not
+move it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:457
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:500: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+-------------------------------------------------------------------------------
+A start without the lock for another reason copies a damaged file and does not
+move it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:457
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:500: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+===============================================================================
+test cases:  6 |  4 passed | 2 failed
+assertions: 84 | 79 passed | 5 failed
+
