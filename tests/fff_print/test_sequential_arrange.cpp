@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
@@ -609,4 +610,77 @@ TEST_CASE_METHOD(
     }
     // The collision check of the slicing still works on this bed.
     check_printable_in_order(model, result, config);
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential arrange keeps the clearance of a tip exactly at a slice height",
+    "[SequentialArrange]"
+)
+{
+    // Two pyramids whose apex lies exactly at the slice of 23 mm of the CORE One, and a box. While
+    // an object is printed after a pyramid, the slice of 23 mm must not reach the apex: the
+    // footprint of that object stays out of the zone of the apex, the slice moved to it. With a
+    // spacing, the outline of the apex is grown by half the spacing too, so the footprint, grown
+    // by the other half, keeps the whole spacing from that zone.
+    TestConfig config = generic_printer({250., 220.});
+    config.printer.items.opt("printer_model").set(std::string{"COREONE"});
+    const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    const std::vector<Domain::Polygon>& slice  = geometry.extruder_slices.at(scaled(23.));
+    REQUIRE(slice.size() == 2);
+
+    Domain::Model model = make_model({{"Box", 5.}});
+    for (const std::string name : {"Pyramid A", "Pyramid B"}) {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = name;
+        add_volume(
+            object,
+            Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::its_make_pyramid(10.f, 23.f)}
+        );
+        object->add_instance()->set_offset(Vec3d{100., 100., 0.});
+    }
+
+    for (const double spacing : {0., 6.}) {
+        INFO("spacing " << spacing);
+        const SequentialArrangeResult result = arrange(model, config, {.spacing = spacing});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.bed_count == 1);
+        check_printable_in_order(model, result, config);
+
+        // The objects of the bed in print order.
+        const Domain::Model arranged                    = bed_model(model, result, 0);
+        std::vector<const Domain::ModelInstance*> order = all_instances(arranged);
+        REQUIRE(order.size() == 3);
+        int pairs = 0;
+        for (std::size_t i = 0; i < order.size(); ++i) {
+            if (order[i]->get_object()->name == "Box") {
+                continue;
+            }
+            // The pyramid has its apex above the offset of its instance.
+            const Domain::Point apex = scaled(Vec2d{order[i]->get_offset().head<2>()});
+            Domain::Polygons zone;
+            for (Domain::Polygon polygon : slice) {
+                polygon.translate(apex);
+                zone.push_back(std::move(polygon));
+            }
+            if (spacing > 0.) {
+                zone = Biz::Algorithms::ClipperUtils::offset(zone, float(scaled(spacing - 0.1)));
+            }
+            for (std::size_t j = i + 1; j < order.size(); ++j) {
+                INFO(order[i]->get_object()->name << " before " << order[j]->get_object()->name);
+                const Domain::BoundingBox3d box = Biz::Algorithms::ModelObject::
+                    instance_bounding_box(*order[j]->get_object(), *order[j]);
+                const Domain::Polygon footprint{
+                    scaled(Vec2d{box.min.x(), box.min.y()}),
+                    scaled(Vec2d{box.max.x(), box.min.y()}),
+                    scaled(Vec2d{box.max.x(), box.max.y()}),
+                    scaled(Vec2d{box.min.x(), box.max.y()})
+                };
+                CHECK(Biz::Algorithms::ClipperUtils::intersection(footprint, zone).empty());
+                ++pairs;
+            }
+        }
+        // At least the first pyramid is printed before another object.
+        CHECK(pairs > 0);
+    }
 }

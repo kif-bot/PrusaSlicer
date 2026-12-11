@@ -9,6 +9,7 @@
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
@@ -258,6 +259,133 @@ TEST_CASE(
 
     CHECK(sequential_clearance_outline(Domain::Polygon{}, SequentialClearanceShape{.radius = 10.})
               .empty());
+}
+
+TEST_CASE(
+    "Sequential clearance outline grows a tip or an edge by the clearance radius",
+    "[SequentialPrint]"
+)
+{
+    const SequentialClearanceShape shape{.radius = 10.};
+    SECTION("A point")
+    {
+        const Domain::Polygons outline =
+            sequential_clearance_outline(Domain::Polygon{scaled(Vec2d{5., 5.})}, shape);
+        const Domain::BoundingBox2d box = extents_mm(outline);
+        // A circle of 10 mm, its arcs within 0.1 mm.
+        CHECK(box.min.x() == Approx(-5.).margin(0.1));
+        CHECK(box.max.y() == Approx(15.).margin(0.1));
+        CHECK(area_mm2(outline) == Approx(M_PI * 100.).epsilon(0.03));
+    }
+    SECTION("A segment")
+    {
+        const Domain::Polygons outline = sequential_clearance_outline(
+            Domain::Polygon{scaled(Vec2d{0., 0.}), scaled(Vec2d{20., 0.})},
+            shape
+        );
+        const Domain::BoundingBox2d box = extents_mm(outline);
+        CHECK(box.min.x() == Approx(-10.).margin(0.1));
+        CHECK(box.max.x() == Approx(30.).margin(0.1));
+        CHECK(box.max.y() == Approx(10.).margin(0.1));
+        CHECK(area_mm2(outline) == Approx(20. * 20. + M_PI * 100.).epsilon(0.02));
+    }
+}
+
+TEST_CASE("Sequential outline keeps the points that have no hull", "[SequentialPrint]")
+{
+    const Domain::Point a = scaled(Vec2d{1., 2.});
+    const Domain::Point b = scaled(Vec2d{-3., 4.});
+    const Domain::Point c = scaled(Vec2d{5., 6.});
+
+    CHECK(sequential_outline({}).points.empty());
+    CHECK(sequential_outline({a, a, a}) == Domain::Polygon{a});
+    // Sorted by X, then Y.
+    CHECK(sequential_outline({a, b, a}) == Domain::Polygon{b, a});
+    // 3 or more distinct points: the hull, the segment of collinear ones.
+    CHECK(
+        sequential_outline({a, b, c})
+        == Biz::Algorithms::Geometry::convex_hull(Domain::Points{a, b, c})
+    );
+    const Domain::Point middle = scaled(Vec2d{3., 4.});
+    CHECK(sequential_outline({a, middle, c}).points.size() == 2);
+}
+
+TEST_CASE("Sequential outline above a height keeps a tip and an edge", "[SequentialPrint]")
+{
+    using namespace Biz::Algorithms::TriangleMesh;
+    const auto pyramid = its_make_pyramid(10.f, 23.f);
+    // The edge along Y, from -5 to 5 mm.
+    const auto wedge              = its_make_prism(20.f, 10.f, 23.f);
+    Domain::Transform3f transform = Domain::Transform3f::Identity();
+    transform.translate(Domain::Vec3f{100.f, 50.f, 0.f});
+
+    SECTION("At the height of the top")
+    {
+        CHECK(its_convex_hull_2d_above(pyramid, transform, 23.f).points.empty());
+        CHECK(
+            sequential_outline_above(pyramid, transform, 23.f)
+            == Domain::Polygon{scaled(Vec2d{100., 50.})}
+        );
+        CHECK(
+            sequential_outline_above(wedge, transform, 23.f)
+            == Domain::Polygon{scaled(Vec2d{100., 45.}), scaled(Vec2d{100., 55.})}
+        );
+    }
+    SECTION("Above the top")
+    {
+        CHECK(sequential_outline_above(pyramid, transform, 23.5f).points.empty());
+        CHECK(sequential_outline_above(wedge, transform, 23.5f).points.empty());
+    }
+    SECTION("Below the top: the hull")
+    {
+        for (const auto* its : {&pyramid, &wedge}) {
+            const Domain::Polygon outline = sequential_outline_above(*its, transform, 10.f);
+            CHECK(outline.points.size() == 4);
+            CHECK(outline == its_convex_hull_2d_above(*its, transform, 10.f));
+        }
+    }
+}
+
+TEST_CASE("Sequential outline is grown also when it has no hull", "[SequentialPrint]")
+{
+    const Domain::Polygon point{scaled(Vec2d{0., 0.})};
+    const Domain::Polygon segment{scaled(Vec2d{0., 0.}), scaled(Vec2d{20., 0.})};
+    const Domain::Polygon square{
+        scaled(Vec2d{0., 0.}),
+        scaled(Vec2d{20., 0.}),
+        scaled(Vec2d{20., 20.}),
+        scaled(Vec2d{0., 20.})
+    };
+    const float delta = float(scaled(5.));
+
+    SECTION("Round")
+    {
+        CHECK(
+            area_mm2(offset_sequential_outline(point, delta, ClipperLib::jtRound, scaled(0.01)))
+            == Approx(M_PI * 25.).epsilon(0.01)
+        );
+        CHECK(
+            area_mm2(offset_sequential_outline(segment, delta, ClipperLib::jtRound, scaled(0.01)))
+            == Approx(20. * 10. + M_PI * 25.).epsilon(0.01)
+        );
+    }
+    SECTION("Square, containing the round one")
+    {
+        CHECK(area_mm2(offset_sequential_outline(point, delta)) == Approx(100.).epsilon(1e-6));
+        CHECK(area_mm2(offset_sequential_outline(segment, delta)) == Approx(300.).epsilon(1e-6));
+    }
+    SECTION("A polygon as offset() grows it")
+    {
+        CHECK(
+            offset_sequential_outline(square, delta)
+            == Biz::Algorithms::ClipperUtils::offset(square, delta)
+        );
+    }
+    SECTION("Nothing to grow")
+    {
+        CHECK(offset_sequential_outline(Domain::Polygon{}, delta).empty());
+        CHECK(offset_sequential_outline(point, 0.f).empty());
+    }
 }
 
 TEST_CASE_METHOD(

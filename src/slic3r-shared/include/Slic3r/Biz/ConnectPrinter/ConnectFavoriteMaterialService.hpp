@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
 #include "Slic3r/Biz/Platform/WithListeners.hpp"
 
 #include <string>
@@ -24,8 +24,7 @@ public:
 class ConnectFavoriteMaterialService final : public WithListeners<IConnectFavoriteMaterialsListener>
 {
 public:
-    ConnectFavoriteMaterialService(
-        Platform::IMainThreadDispatcher& dispatcher,
+    explicit ConnectFavoriteMaterialService(
         UserAccount::UserAccountInteractor& user_account_interactor
     );
 
@@ -48,13 +47,14 @@ private:
     void on_fetch_finished();
     void apply(std::vector<std::string> uuids);
 
-    Platform::IMainThreadDispatcher& m_dispatcher;
     UserAccount::UserAccountInteractor& m_user_account_interactor;
 
     std::vector<std::string> m_uuids;
     size_t m_session_generation{0};
     bool m_refresh_in_flight{false};
     bool m_refresh_pending{false};
+    // Last: its responses use the members above. Destroying it stops the request in flight.
+    Network::HttpRequestJobs m_requests{"connect_favorite_materials"};
 };
 
 } // namespace Slic3r::Biz::ConnectPrinter

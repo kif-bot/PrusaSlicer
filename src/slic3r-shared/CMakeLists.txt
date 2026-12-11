@@ -1147,6 +1147,7 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/Network/IHttp.hpp
         include/Slic3r/Biz/Network/HttpFactory.hpp
+        include/Slic3r/Biz/Network/HttpRequestJobs.hpp
         include/Slic3r/Biz/Network/HttpCurl.hpp
         include/Slic3r/Biz/ConnectLocal/ConnectLocalDiscovery.hpp
         src/Slic3r/Biz/ConnectLocal/ConnectLocalDiscovery.cpp
@@ -1162,6 +1163,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Network/MqttSubscriber.hpp
         src/Slic3r/Biz/Network/IHttp.cpp
         src/Slic3r/Biz/Network/HttpCurl.cpp
+        src/Slic3r/Biz/Network/HttpRequestJobs.cpp
         src/Slic3r/Biz/Network/Bonjour.cpp
         src/Slic3r/Biz/Network/TCPConsole.cpp
         src/Slic3r/Biz/Network/ServiceConfig.cpp
@@ -1900,6 +1902,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp
+            test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp
             test/Slic3r/Biz/UserAccount/ConnectUtilsTests.cpp
             test/Slic3r/Biz/Scene/SceneInteractorTests.cpp
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
@@ -1915,6 +1918,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
         test/Slic3r/TestUtils/BeforeReplaceScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
+        test/Slic3r/TestUtils/FinishedJobsCounter.hpp
         test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
         test/Slic3r/TestUtils/LockAttemptScope.hpp
@@ -2003,6 +2007,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/UserAccount/UserAccountPairingTests.cpp
         test/Slic3r/Biz/UserAccount/UserAccountTokenStoreTests.cpp
         test/Slic3r/Biz/Network/ServiceConfigTests.cpp
+        test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
         test/Slic3r/Biz/Network/ServerTrustTests.cpp
         test/Slic3r/Biz/Network/UrlTests.cpp
         test/Slic3r/Biz/ConnectLocal/ConnectLocalDiscoveryTests.cpp
