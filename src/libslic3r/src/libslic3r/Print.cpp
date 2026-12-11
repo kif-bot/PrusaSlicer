@@ -39,6 +39,7 @@
 #include <limits>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <unordered_set>
 #include <boost/filesystem/path.hpp>
@@ -1245,6 +1246,26 @@ DONE:;
             return true;
         };
 
+        // A region prints no sparse infill without density (group_fills() skips it) and, outside
+        // of spiral vase, no top solid infill without top solid layers
+        // (LayerRegion::prepare_fill_surfaces() turns its top surfaces into sparse infill). Nothing
+        // is extruded with the width of a feature not printed, and the GUI disables its field
+        // then, so an error about it could not be fixed.
+        const bool spiral_vase{m_config.get<bool>("spiral_vase")};
+        auto region_prints_width =
+            [spiral_vase](const PrintRegion& region, const std::string_view opt_key)
+        {
+            if (opt_key == "infill_extrusion_width") {
+                return region.extruder_config_value<Domain::Percentage>("fill_density", frInfill)
+                    > Domain::Percentage{0};
+            }
+            if (opt_key == "top_infill_extrusion_width") {
+                return spiral_vase
+                    || region.extruder_config_value<int>("top_solid_layers", frTopSolidInfill) > 0;
+            }
+            return true;
+        };
+
         for (PrintObject* object : m_objects) {
             if (object->has_support_material()) {
                 if ((object->config().get<int>("support_material_extruder") == 0
@@ -1403,6 +1424,9 @@ DONE:;
                   "top_infill_extrusion_width"})
             {
                 for (const PrintRegion& region : object->all_regions()) {
+                    if (!region_prints_width(region, opt_key)) {
+                        continue;
+                    }
                     if (!validate_extrusion_width_vector(
                             nozzle_diameters,
                             region.config(),
