@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/Biz/WX/FontManager.hpp"
+#ifndef _WIN32
+#include "Slic3r/TestUtils/ScopedFileSizeLimit.hpp"
+#endif
 
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
@@ -219,3 +222,31 @@ TEST_CASE("Font rejected before is validated again after a font change", "[FontM
     FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
     CHECK(contains_family(manager.get_fonts(), "Noto Sans"));
 }
+
+#ifndef _WIN32
+TEST_CASE("Font list cache which cannot be written is not kept", "[FontManager]")
+{
+    const TempDataDir data_dir;
+    const boost::filesystem::path cache_path = data_dir.path() / "fonts.cereal";
+    {
+        FontManager manager(data_dir.path().string(), []() { return to_array({"Inter"}); });
+        REQUIRE(contains_family(manager.get_fonts(), "Inter"));
+    }
+    REQUIRE(boost::filesystem::exists(cache_path));
+    const boost::uintmax_t previous_size = boost::filesystem::file_size(cache_path);
+
+    {
+        // The cache of more fonts does not fit, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(previous_size);
+        FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
+        CHECK(contains_family(manager.get_fonts(), "Noto Sans"));
+    }
+    // A partly written cache is not kept, and no temporary file is left behind.
+    CHECK(boost::filesystem::is_empty(data_dir.path()));
+
+    // The fonts are validated again and the cache is written.
+    FontManager manager(data_dir.path().string(), []() { return to_array(INTER_AND_NOTO); });
+    CHECK(contains_family(manager.get_fonts(), "Noto Sans"));
+    CHECK(boost::filesystem::file_size(cache_path) > previous_size);
+}
+#endif

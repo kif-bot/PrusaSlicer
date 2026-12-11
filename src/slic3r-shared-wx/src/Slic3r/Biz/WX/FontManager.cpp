@@ -2,15 +2,20 @@
 #include "Slic3r/Biz/WX/FontUtils.hpp"
 #include "Slic3r/Biz/Emboss/Emboss.hpp"
 #include "Slic3r/Biz/CerealUtils.hpp"
+#include "Slic3r/Biz/Utils/AtomicFile.hpp"
 #include "Slic3r/App/WX/I18N.hpp" // translation for name of favorit fonts
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Directories.hpp"
 
 #include <wx/fontenum.h>
+#include <boost/filesystem/operations.hpp>
 #include <boost/functional/hash.hpp>
 #include <boost/nowide/fstream.hpp>
 
 #include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <system_error>
 #include <vector>
 
 #ifdef _WIN32
@@ -91,13 +96,37 @@ bool store(
 {
     assert(std::is_sorted(bad.begin(), bad.end()));
     assert(good.size() == fonts.size()); // when found unopenable font I need initial string
-    boost::nowide::ofstream file(path, std::ios::binary);
-    ::cereal::BinaryOutputArchive archive(file);
     FacenamesSerializer data{.hash = hash, .fonts = fonts, .good = good, .bad = bad};
+    // Replaced atomically, so that a failed write (a full disk) keeps the previous cache. A cache
+    // which cannot be written is removed, also one written in place in part (see
+    // write_file_atomically_with(), #566): the fonts are then validated again at the next start.
+    std::string failure;
     try {
-        archive(data);
+        const std::error_code error = Biz::Utils::write_file_atomically_with(
+            path,
+            [&data](const boost::filesystem::path& file_path)
+            {
+                boost::nowide::ofstream file(file_path, std::ios::binary);
+                {
+                    ::cereal::BinaryOutputArchive archive(file);
+                    archive(data);
+                }
+                file.close();
+                if (file.fail()) {
+                    throw std::runtime_error("The file could not be written");
+                }
+            }
+        );
+        if (error) {
+            failure = error.message();
+        }
     } catch (const std::exception& ex) {
-        SPDLOG_ERROR("Failed to write fontlist cache - {}{}", path.string(), ex.what());
+        failure = ex.what();
+    }
+    if (!failure.empty()) {
+        SPDLOG_ERROR("Failed to write fontlist cache - {}: {}", path.string(), failure);
+        boost::system::error_code ec;
+        boost::filesystem::remove(path, ec);
         return false;
     }
     return true;
