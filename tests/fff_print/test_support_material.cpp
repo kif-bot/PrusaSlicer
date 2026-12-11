@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/Polyline.hpp"
@@ -1477,4 +1479,124 @@ TEST_CASE(
             INFO("print_z " << layer->print_z);
             CHECK(support_length_inside(*layer, inside_block) == 0.);
         }
+}
+
+TEST_CASE(
+    "SupportMaterial: Without support of bridges the bridge extrusions start over the support",
+    "[SupportMaterial]"
+)
+{
+    // A 40 x 12 x 1 mm plate on two 4 mm wide posts at its ends, 6 mm above the bed. With "Don't support bridges",
+    // the bridge over the gap between the posts is not supported. Forced across the plate, the bridge extrusions
+    // run from one long side of the plate to the other, both hanging in the air: the support is to stay under the
+    // first 1.5 mm of the extrusions, not only under the perimeters along the sides.
+    TriangleMesh mesh       = make_cube(4., 12., 6.);
+    TriangleMesh right_post = make_cube(4., 12., 6.);
+    right_post.translate(Vec3f(36.f, 0.f, 0.f));
+    mesh.merge(right_post);
+    TriangleMesh plate = make_cube(40., 12., 1.);
+    plate.translate(Vec3f(0.f, 0.f, 6.f));
+    mesh.merge(plate);
+
+    // The length of the support interface under the plate, below the given band along both long sides of the
+    // plate (distances from its outline) and between the posts with 4 mm of margin.
+    const auto interface_under_plate =
+        [&mesh](
+            const Domain::SupportMaterialStyle style,
+            const bool dont_support_bridges,
+            const double bridge_angle,
+            const double band_min,
+            const double band_max
+        )
+    {
+        TestConfig config;
+        config.print.items.opt("support_material").set(SupportMode::Everywhere);
+        config.print.items.opt("support_material_style").set(style);
+        config.print.items.opt("dont_support_bridges").set(dont_support_bridges);
+        config.print.items.opt("bridge_angle").set(bridge_angle);
+        config.print.items.opt("support_material_contact_distance").set(0.2);
+        config.print.items.opt("support_material_interface_layers").set(2);
+        config.print.items.opt("thick_bridges").set(false);
+        config.print.items.opt("perimeters").set(2);
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+        Print print;
+        Test::init_and_process_print({mesh}, print, config);
+        const PrintObject& object = *print.objects().front();
+        // Without anything to support, no support layers are generated at all.
+        if (object.support_layers().empty())
+            return 0.;
+
+        // The outline of the plate, in the coordinates of the object's layers.
+        const auto it_plate = std::find_if(
+            object.layers().begin(),
+            object.layers().end(),
+            [](const Layer* layer) { return layer->print_z > 6. + EPSILON; }
+        );
+        REQUIRE(it_plate != object.layers().end());
+        const BoundingBox plate_bbox = get_extents((*it_plate)->lslices);
+        const auto band              = [&plate_bbox](const double y_min, const double y_max)
+        {
+            return Polygon{
+                {plate_bbox.min.x() + scaled<coord_t>(8.),
+                 plate_bbox.min.y() + scaled<coord_t>(y_min)},
+                {plate_bbox.max.x() - scaled<coord_t>(8.),
+                 plate_bbox.min.y() + scaled<coord_t>(y_min)},
+                {plate_bbox.max.x() - scaled<coord_t>(8.),
+                 plate_bbox.min.y() + scaled<coord_t>(y_max)},
+                {plate_bbox.min.x() + scaled<coord_t>(8.),
+                 plate_bbox.min.y() + scaled<coord_t>(y_max)}
+            };
+        };
+        const Polygons region{band(band_min, band_max), band(12. - band_max, 12. - band_min)};
+
+        double length = 0.;
+        for (const SupportLayer* layer : object.support_layers())
+            if (layer->print_z > 5. && layer->print_z < 6. + EPSILON)
+                length += support_role_length_inside(
+                    layer->support_fills,
+                    ExtrusionRole::SupportMaterialInterface,
+                    region
+                );
+        return length;
+    };
+
+    SECTION("snug")
+    {
+        // Inside the plate, beyond its two perimeters, where the bridge extrusions start.
+        const double bridge_starts =
+            interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 90., 1.5, 2.2);
+        INFO("interface under the bridge starts " << bridge_starts << " mm");
+        CHECK(bridge_starts > 10.);
+        // The middle of the plate stays unsupported. A stray end of an interface line may reach into the region.
+        CHECK(interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 90., 4., 8.) < 1.);
+        // Bridged from post to post, the sides of the plate run along the bridge: there is nothing to support.
+        CHECK(interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 0., 1.5, 8.) < 1.);
+        // Bridged a hundredth of a degree off the sides, the extrusions still run along them, none starts there.
+        CHECK(
+            interface_under_plate(Domain::SupportMaterialStyle::smsSnug, true, 0.01, 1.5, 8.) < 1.
+        );
+        // Supporting the bridges, the support is everywhere.
+        CHECK(
+            interface_under_plate(Domain::SupportMaterialStyle::smsSnug, false, 90., 4., 8.) > 10.
+        );
+    }
+    SECTION("grid")
+    {
+        // The grid stretches the contact areas into the cells of the support grid, so it may support more.
+        CHECK(
+            interface_under_plate(Domain::SupportMaterialStyle::smsGrid, true, 90., 1.5, 2.2) > 10.
+        );
+        CHECK(
+            interface_under_plate(Domain::SupportMaterialStyle::smsGrid, false, 90., 4., 8.) > 10.
+        );
+    }
+    SECTION("organic")
+    {
+        // The branches grow from the overhangs left after removing the bridges, so they reach the bridge starts too.
+        CHECK(
+            interface_under_plate(Domain::SupportMaterialStyle::smsOrganic, true, 90., 1.5, 2.2)
+            > 0.
+        );
+    }
 }
