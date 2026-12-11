@@ -1,0 +1,23 @@
+Filters: [CLIRuntime]
+Randomness seeded to: 2993461330
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The CLI runtime stops and joins its jobs when it is destroyed
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp:37
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIRuntimeTests.cpp:58: FAILED:
+  CHECK( ended )
+with expansion:
+  0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
+exit code: 42

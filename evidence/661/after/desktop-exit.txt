@@ -1,0 +1,7 @@
+_XSERVTransmkdir: ERROR: euid != 0,directory /tmp/.X11-unix will not be created.
+Openbox-Message: Unable to find a valid menu file "/var/lib/openbox/debian-menu.xml"
+ready: yes
+exit code: 0
+close requests: 1
+XIO:  fatal IO error 4 (Interrupted system call) on X server ":97"
+      after 4382 requests (4382 known processed) with 0 events remaining.

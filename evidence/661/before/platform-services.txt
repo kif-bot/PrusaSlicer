@@ -1,0 +1,29 @@
+Filters: [PlatformServices]
+Randomness seeded to: 9607723
+[2026-12-11 09:34:26.522] [warning] [Job.hpp:85] job: job result not emitted!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-platform-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Destroying the platform services joins the jobs before the services they use
+-------------------------------------------------------------------------------
+src/slic3r-platform/test/Slic3r/Biz/Platform/PlatformServicesTests.cpp:130
+...............................................................................
+
+src/slic3r-platform/test/Slic3r/Biz/Platform/PlatformServicesTests.cpp:168: FAILED:
+  CHECK( provider_alive_after_stop )
+with expansion:
+  0
+
+src/slic3r-platform/test/Slic3r/Biz/Platform/PlatformServicesTests.cpp:169: FAILED:
+  CHECK( handler_alive_after_stop )
+with expansion:
+  0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+
+exit code: 42

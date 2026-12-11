@@ -1,0 +1,6 @@
+Filters: [CLIRuntime]
+Randomness seeded to: 1745216694
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+exit code: 0

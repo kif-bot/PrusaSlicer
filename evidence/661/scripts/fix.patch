@@ -1,0 +1,138 @@
+diff --git a/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp b/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
+index fc030f4035..efe443eade 100644
+--- a/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
++++ b/src/slic3r-app-desktop/src/Slic3r/App/Desktop/DesktopApp.cpp
+@@ -848,7 +848,8 @@ DesktopApp::~DesktopApp()
+         app_services.preset_updater_controller().shutdown();
+         app_services.navigator().shutdown();
+     }
+-    // Before Biz::Platform::close(), which destroys the job manager and the timer queue.
++    // Before Biz::Platform::close(). It only closes the main thread dispatcher: the job manager
++    // and the timer queue stay until the static platform services are destroyed.
+     if (m_plater_module) {
+         m_plater_module->shutdown();
+     }
+@@ -857,6 +858,13 @@ DesktopApp::~DesktopApp()
+     }
+ 
+     Biz::Platform::close();
++    // After platform close, so that the results of the stopped jobs are rejected and do not run.
++    // Before the project interactor, the static services and the other statics are destroyed,
++    // which the jobs can use on their threads: e.g. a download batch reads the download folder
++    // from the platform services for each file.
++    if (Biz::Platform::PlatformServices::instance().has_job_manager()) {
++        Biz::Platform::PlatformServices::instance().job_manager().cancel_all_jobs();
++    }
+     // After platform close drained and closed the main thread dispatcher: no callback of the
+     // import runs any more.
+     AppServices::instance().set_legacy_preset_import(nullptr);
+diff --git a/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp b/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
+index 320ac3f3b0..29d26b1707 100644
+--- a/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
++++ b/src/slic3r-platform/include/Slic3r/Biz/Platform/JobManager/JobManager.hpp
+@@ -122,6 +122,21 @@ public:
+         m_jobs.erase(name);
+     }
+ 
++    /**
++     * @brief Asks every job to stop, then waits for their threads to finish before returning.
++     *
++     * For the shutdown: a job that ends now still dispatches its result to the main thread, so
++     * call it after the dispatcher is closed when the results must not run.
++     */
++    void cancel_all_jobs()
++    {
++        // All of them first, so that they stop in parallel instead of one after another.
++        for (const auto& [name, job] : m_jobs) {
++            job->cancel();
++        }
++        m_jobs.clear();
++    }
++
+     void cancel_jobs_for_project(const Domain::SelectionId project_id)
+     {
+         std::erase_if(m_jobs, [project_id](const auto& job) {
+diff --git a/src/slic3r-platform/include/Slic3r/Biz/Platform/PlatformServices.hpp b/src/slic3r-platform/include/Slic3r/Biz/Platform/PlatformServices.hpp
+index 5108b5459e..7064be4298 100644
+--- a/src/slic3r-platform/include/Slic3r/Biz/Platform/PlatformServices.hpp
++++ b/src/slic3r-platform/include/Slic3r/Biz/Platform/PlatformServices.hpp
+@@ -92,6 +92,7 @@ private:
+      * 2. Mac implementation of AppInstanceMessageHandler needs to call is_another_running to reaquire the lock.
+      */ 
+     std::unique_ptr<ISingleInstanceChecker> m_single_instance_checker{nullptr};  
++    // Destroyed before the other members: see ~PlatformServices().
+     std::unique_ptr<JobManager::JobManager> m_job_manager;
+     std::unique_ptr<IAppConfigProvider> m_app_config_provider;
+     std::unique_ptr<IAppInstanceMessageHandler> m_app_instance_message_handler;
+diff --git a/src/slic3r-platform/src/Slic3r/Biz/Platform/PlatformServices.cpp b/src/slic3r-platform/src/Slic3r/Biz/Platform/PlatformServices.cpp
+index 2ea63a9ec6..67c00405dd 100644
+--- a/src/slic3r-platform/src/Slic3r/Biz/Platform/PlatformServices.cpp
++++ b/src/slic3r-platform/src/Slic3r/Biz/Platform/PlatformServices.cpp
+@@ -12,7 +12,13 @@ PlatformServices& PlatformServices::instance()
+     return instance;
+ }
+ 
+-PlatformServices::~PlatformServices() = default;
++PlatformServices::~PlatformServices()
++{
++    // First: the jobs run on their own threads and can use the other services, e.g. a download
++    // reads the download folder from the app config provider for each file. Destroying the job
++    // manager stops and joins them while every service they can reach is still alive.
++    m_job_manager.reset();
++}
+ 
+ void PlatformServices::set_render_request_handler(
+     IRenderRequestHandler* render_request_handler
+diff --git a/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp b/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
+index 8db1e2d6e4..0c63f5762a 100644
+--- a/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
++++ b/src/slic3r-platform/test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
+@@ -1,4 +1,5 @@
+ #include <catch2/catch_test_macros.hpp>
++#include <atomic>
+ #include <set>
+ #include <tl/expected.hpp>
+ #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+@@ -173,6 +174,42 @@ TEST_CASE_METHOD(JobManagerFixture, "JobManager job can be cancelled by starting
+     CHECK(result_recieved);
+ }
+ 
++TEST_CASE("JobManager cancels all jobs and waits for them", "[JobManager]")
++{
++    StdMainThreadDispatcher dispatcher;
++    JobManager job_manager{dispatcher};
++    std::atomic<int> started{0};
++    std::atomic<int> ended{0};
++    const auto job{
++        [&](StopToken stop_token)
++        {
++            ++started;
++            const auto start{high_resolution_clock::now()};
++            while (!stop_token.stop_requested()) {
++                std::this_thread::sleep_for(1ms);
++                if (high_resolution_clock::now() - start > 5s) {
++                    throw std::runtime_error{"Timeout!"};
++                }
++            }
++            ++ended;
++        }
++    };
++    job_manager.create_job("first", job).start();
++    job_manager.create_job("second", job).start();
++    const auto start{high_resolution_clock::now()};
++    while (started < 2 && high_resolution_clock::now() - start < 5s) {
++        std::this_thread::sleep_for(1ms);
++    }
++    REQUIRE(started == 2);
++
++    job_manager.cancel_all_jobs();
++
++    CHECK(ended == 2);
++    CHECK_FALSE(job_manager.has_job("first"));
++    CHECK_FALSE(job_manager.has_job("second"));
++    dispatcher.close();
++}
++
+ TEST_CASE_METHOD(JobManagerFixture, "JobManager job can use the dispatcher", "[JobManager]")
+ {
+     std::size_t event_recieved{0};

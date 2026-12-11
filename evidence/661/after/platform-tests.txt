@@ -1,0 +1,7 @@
+Filters: [PlatformServices],[JobManager]
+Randomness seeded to: 2230907608
+[2026-12-11 09:49:54.131] [warning] [Job.hpp:85] job: job result not emitted!
+===============================================================================
+All tests passed (87 assertions in 13 test cases)
+
+exit code: 0
