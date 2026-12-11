@@ -185,7 +185,7 @@ after its ramp up (the rest of the loop and the ramp down); arc moves are measur
 
 | | result |
 |---|---|
-| base 3b0d9f2c41 (`tests/e2e-r2-master.txt`) | fails: 240 of 33144 assertions. Default scarf and 5 mm scarf: 10 in each of the 8 runs (retract or travel before the extension, Z, E per mm). Entire loop with -1 mm: 2 in each of the 4 runs (an extension move below the layer height with almost no flow). Entire loop with -0.2 mm: passes, see below |
+| base 3b0d9f2c41 (`tests/e2e-r2-master.txt`) | fails: 240 of 33144 assertions. Default scarf and 5 mm scarf: 21 in each of the 8 runs (retract or travel before the extension, Z, E per mm). Entire loop with -1 mm: 18 in each of the 4 runs (9 on Z and 9 on E per mm, one pair per layer: an extension move below the layer height with almost no flow). Entire loop with -0.2 mm: passes, see below |
 | head 99935e0b1c (`tests/e2e-r2-head.txt`) | all 15 `[Scarf]` test cases pass (33108 assertions) |
 | ctest, head 99935e0b1c (`tests/ctest-r2-head.txt`) | 22/22 suites pass |
 
