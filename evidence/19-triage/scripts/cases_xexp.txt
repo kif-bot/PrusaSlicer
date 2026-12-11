@@ -1,0 +1,24 @@
+xbase_i177_trilattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xbase_i178_longcurve|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xbase_i182_cyl_r0.0125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xbase_i182_gear_r0.0125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xbase_i183_lat_r0.0125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xbase_i183_bulge_r0.0125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xmerge_i177_trilattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xmerge_i178_longcurve|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xmerge_i182_cyl_r0.0125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xmerge_i182_gear_r0.0125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xmerge_i183_lat_r0.0125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xmerge_i183_bulge_r0.0125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xres_i177_trilattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xres_i178_longcurve|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xres_i182_cyl_r0.0125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xres_i182_gear_r0.0125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xres_i183_lat_r0.0125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xres_i183_bulge_r0.0125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xboth_i177_trilattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xboth_i178_longcurve|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+xboth_i182_cyl_r0.0125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xboth_i182_gear_r0.0125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xboth_i183_lat_r0.0125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+xboth_i183_bulge_r0.0125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125

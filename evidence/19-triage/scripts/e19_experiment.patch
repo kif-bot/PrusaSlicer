@@ -1,0 +1,61 @@
+--- a/src/libslic3r/src/libslic3r/Arachne/WallToolPaths.cpp	2026-12-11 15:24:13.255085707 +0100
++++ b/src/libslic3r/src/libslic3r/Arachne/WallToolPaths.cpp	2026-12-11 15:24:24.008923780 +0100
+@@ -26,6 +26,10 @@
+ #include "libslic3r/Line.hpp"
+ #include "libslic3r/Polygon.hpp"
+ #include "libslic3r/ConfigViews.hpp"
++#include <cstdlib>
++
++// E19 triage experiment only (never committed): environment overrides in mm.
++static inline double e19_env(const char *n, double d) { const char *v = std::getenv(n); return v ? std::atof(v) : d; }
+ 
+ //#define ARACHNE_STITCH_PATCH_DEBUG
+ 
+@@ -486,8 +490,8 @@
+     if (this->inset_count < 1)
+         return toolpaths;
+ 
+-    const coord_t smallest_segment = Slic3r::Arachne::meshfix_maximum_resolution;
+-    const coord_t allowed_distance = Slic3r::Arachne::meshfix_maximum_deviation;
++    const coord_t smallest_segment = scaled<coord_t>(e19_env("E19_RES", 0.5));
++    const coord_t allowed_distance = scaled<coord_t>(e19_env("E19_DEV", 0.025));
+     const coord_t epsilon_offset = (allowed_distance / 2) - 1;
+     const double transitioning_angle = deg2rad(
+         this->print_region_config.get<std::vector<double>>("wall_transition_angle")
+@@ -704,9 +708,9 @@
+ {
+     for (size_t toolpaths_idx = 0; toolpaths_idx < toolpaths.size(); ++toolpaths_idx)
+     {
+-        const int64_t maximum_resolution = Slic3r::Arachne::meshfix_maximum_resolution;
+-        const int64_t maximum_deviation = Slic3r::Arachne::meshfix_maximum_deviation;
+-        const int64_t maximum_extrusion_area_deviation = Slic3r::Arachne::meshfix_maximum_extrusion_area_deviation; // unit: μm²
++        const int64_t maximum_resolution = scaled<coord_t>(e19_env("E19_RES", 0.5));
++        const int64_t maximum_deviation = scaled<coord_t>(e19_env("E19_DEV", 0.025));
++        const int64_t maximum_extrusion_area_deviation = scaled<coord_t>(e19_env("E19_AREA", 2.)); // unit: μm²
+         for (auto& line : toolpaths[toolpaths_idx])
+         {
+             line.simplify(maximum_resolution * maximum_resolution, maximum_deviation * maximum_deviation, maximum_extrusion_area_deviation);
+--- a/src/libslic3r/src/libslic3r/Arachne/utils/ExtrusionLine.cpp	2026-12-11 15:24:13.262085700 +0100
++++ b/src/libslic3r/src/libslic3r/Arachne/utils/ExtrusionLine.cpp	2026-12-11 15:24:24.009597860 +0100
+@@ -310,17 +310,19 @@
+ } // namespace Slic3r::Arachne
+ 
+ namespace Slic3r {
++// E19 triage experiment only (never committed): environment overrides in mm.
++static inline double e19_env(const char *n, double d) { const char *v = std::getenv(n); return v ? std::atof(v) : d; }
+ void extrusion_paths_append(ExtrusionPaths &dst, const ClipperLib_Z::Paths &extrusion_paths, const ExtrusionRole role, const Flow &flow, const uint32_t perimeter_index)
+ {
+     for (const ClipperLib_Z::Path &extrusion_path : extrusion_paths) {
+         ThickPolyline thick_polyline = Arachne::to_thick_polyline(extrusion_path);
+-        Slic3r::append(dst, PerimeterGenerator::thick_polyline_to_multi_path(thick_polyline, role, flow, scaled<float>(0.05), float(SCALED_EPSILON), perimeter_index).paths);
++        Slic3r::append(dst, PerimeterGenerator::thick_polyline_to_multi_path(thick_polyline, role, flow, scaled<float>(e19_env("E19_TOL", 0.05)), std::max(float(SCALED_EPSILON), scaled<float>(e19_env("E19_MERGE", 0.))), perimeter_index).paths);
+     }
+ }
+ 
+ void extrusion_paths_append(ExtrusionPaths &dst, const Arachne::ExtrusionLine &extrusion, const ExtrusionRole role, const Flow &flow, const uint32_t perimeter_index)
+ {
+     ThickPolyline thick_polyline = Arachne::to_thick_polyline(extrusion);
+-    Slic3r::append(dst, PerimeterGenerator::thick_polyline_to_multi_path(thick_polyline, role, flow, scaled<float>(0.05), float(SCALED_EPSILON), perimeter_index).paths);
++    Slic3r::append(dst, PerimeterGenerator::thick_polyline_to_multi_path(thick_polyline, role, flow, scaled<float>(e19_env("E19_TOL", 0.05)), std::max(float(SCALED_EPSILON), scaled<float>(e19_env("E19_MERGE", 0.))), perimeter_index).paths);
+ }
+ } // namespace Slic3r

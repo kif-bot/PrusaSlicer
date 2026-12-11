@@ -1,0 +1,2 @@
+i178r_longcurve_r0.00625|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.00625
+i178r_longcurve_r0.025|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.025

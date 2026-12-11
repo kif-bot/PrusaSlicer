@@ -1,0 +1,61 @@
+# name|model|print profile|filament|extra options (printer is "Prusa MK3S & MK3S+ 0.4" unless the print profile is a MINI one)
+# --- #174 ring with a wall of "exactly 7 perimeters" (0.45 mm widths, 4 perimeters)
+i174_ring2.89248|ring_t2.89248|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 4 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45
+i174_ring2.90|ring_t2.90|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 4 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45
+i174_ring2.91|ring_t2.91|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 4 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45
+i174_square|sqframe_t2.89248|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--perimeters 4 --extrusion-width 0.45 --perimeter-extrusion-width 0.45 --external-perimeter-extrusion-width 0.45
+# --- #175 straight walls / tubes at 0 deg and rotated, solid infill so that every gap/overlap counts
+i175_walls_r0|walls_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_walls_r0.5|walls_r0.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_walls_r5|walls_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_walls_r45|walls_r45|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_tubes_r0|tubes_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_tubes_r5|tubes_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+# --- #176 0.8 mm nozzle, 4 perimeters, 0.4 mm layers
+i176_frames|frames08|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|N08 --support-material-extrusion-width 0.9 --layer-height 0.4 --first-layer-height 0.4 --perimeters 4 --extrusion-width 0.9 --first-layer-extrusion-width 0.9 --perimeter-extrusion-width 0.9 --external-perimeter-extrusion-width 0.9 --infill-extrusion-width 0.9 --solid-infill-extrusion-width 0.9 --top-infill-extrusion-width 0.9 --fill-density 100% --fill-pattern rectilinear
+i176_frames_r30|frames08_r30|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|N08 --support-material-extrusion-width 0.9 --layer-height 0.4 --first-layer-height 0.4 --perimeters 4 --extrusion-width 0.9 --first-layer-extrusion-width 0.9 --perimeter-extrusion-width 0.9 --external-perimeter-extrusion-width 0.9 --infill-extrusion-width 0.9 --solid-infill-extrusion-width 0.9 --top-infill-extrusion-width 0.9 --fill-density 100% --fill-pattern rectilinear
+# --- #177 dots
+i177_wedge|wedge|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i177_bulgebox|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i177_trilattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+# --- #178 long shallow curve
+i178_longcurve|longcurve|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+# --- #179 necks between arcs and straight edges, 0.10 mm layers
+i179_necks_solid|necks|0.10mm DETAIL @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i179_necks|necks|0.10mm DETAIL @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i179_wedge_solid|wedge|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i179_trilattice_solid|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+# --- #180 hanging arm, 0.30 mm DRAFT, PETG
+i180_hangarm|hangarm|0.30mm DRAFT @MK3 0.4|Prusament PETG@MK2.5_MK3 0.4|
+# --- #181 seams, MINI
+i181_cyl|cyl_seam|0.20mm SPEED @MINI 0.4|Generic PLA@MINI 0.4|
+# --- #182/#183 resolution sweep (arc fitting disabled for counting)
+i182_cyl_r0.0125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+i182_cyl_r0.0625|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+i182_cyl_r0.125|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.125
+i182_gear_r0.0125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+i182_gear_r0.0625|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+i182_gear_r0.125|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.125
+i183_lat_r0.0125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+i183_lat_r0.0625|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0625
+i183_lat_r0.125|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.125
+i183_bulge_r0.0125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.0125
+i183_bulge_r0.125|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--gcode-resolution 0.125
+# --- #175 fin tapering in Z (all widths 0.6..2.4 mm), 0 and 5 deg; every layer is analysed
+i175_taperfin_r0|taperfin_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+i175_taperfin_r5|taperfin_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+# --- #175 half wedges: one edge exactly along X (0 deg) vs rotated
+i175_halfwedge_r0|halfwedge_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_halfwedge_r0.5|halfwedge_r0.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_halfwedge_r5|halfwedge_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_halfwedges_r0|halfwedges_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_halfwedges_r5|halfwedges_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+# --- #175 sloped wall with thin fins at exactly 0 deg (and the same rotated by 5 deg)
+i175_finwall_r0|finwall_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_finwall_r5|finwall_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooks_w1.5|hooks_w1.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooks_w1.5_r5|hooks_w1.5_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooks_w1.8|hooks_w1.8|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooks_w1.8_r5|hooks_w1.8_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooksd_w1.5|hooksd_w1.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+i175_hooksd_w1.65|hooksd_w1.65|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
