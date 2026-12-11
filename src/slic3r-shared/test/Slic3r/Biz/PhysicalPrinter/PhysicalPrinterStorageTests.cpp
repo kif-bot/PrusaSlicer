@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -307,7 +308,7 @@ TEST_CASE_METHOD(
     if (!saved.has_value()) {
         CHECK(saved.error().find(canonical.filename().string()) != std::string::npos);
     }
-    // What is held in memory is what the next start loads.
+    // Nothing was written: memory keeps the printer as its file holds it.
     REQUIRE(storage.all_printers().contains(UUID));
     CHECK(storage.all_printers().at(UUID).host == "previous.local");
     CHECK(read_file(canonical) == previous);
@@ -391,6 +392,162 @@ TEST_CASE_METHOD(
     CHECK(reloaded.all_printers().at(UUID).host == "copy.local");
     CHECK_FALSE(fs::exists(copy));
     CHECK(read_file(canonical) == written(reloaded, UUID));
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A kept differently named printer file goes with a change or a removal of its printer",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path copy{dir / "printer-backup.json"};
+    const std::string content{stored_printer(UUID, "copy.local").dump(4)};
+    write_file(copy, content);
+    std::optional<PhysicalPrinterStorage> storage;
+    {
+        // The file of the uuid cannot be written, as on a full disk, so the copy is kept.
+        const Tests::ScopedFileSizeLimit limit(content.size() / 2);
+        storage.emplace(dir);
+    }
+    REQUIRE(storage->all_printers().contains(UUID));
+    REQUIRE(fs::exists(copy));
+    REQUIRE_FALSE(fs::exists(canonical));
+
+    SECTION("the printer is removed")
+    {
+        CHECK(storage->remove_one(UUID).has_value());
+        CHECK_FALSE(storage->all_printers().contains(UUID));
+        // Otherwise the printer is back at the next start.
+        CHECK_FALSE(fs::exists(copy));
+        const PhysicalPrinterStorage reloaded{dir};
+        CHECK_FALSE(reloaded.all_printers().contains(UUID));
+    }
+    SECTION("the printer is changed")
+    {
+        const auto saved = storage->save_or_create(with_host(*storage, "edited.local"));
+        CHECK(saved.has_value());
+        CHECK(storage->all_printers().at(UUID).host == "edited.local");
+        // Otherwise the next start may load the copy in place of the change.
+        CHECK_FALSE(fs::exists(copy));
+        CHECK(read_file(canonical) == written(*storage, UUID));
+        const PhysicalPrinterStorage reloaded{dir};
+        REQUIRE(reloaded.all_printers().contains(UUID));
+        CHECK(reloaded.all_printers().at(UUID).host == "edited.local");
+    }
+    SECTION("the printer is removed while the copy cannot be deleted")
+    {
+        if (::geteuid() == 0) {
+            SKIP("The superuser may delete files in any folder.");
+        }
+        {
+            const RestoreOwnerPermissions restore{dir};
+            fs::permissions(dir, fs::owner_read | fs::owner_exe);
+            const auto removed = storage->remove_one(UUID);
+            CHECK_FALSE(removed.has_value());
+            if (!removed.has_value()) {
+                CHECK(removed.error().find(copy.filename().string()) != std::string::npos);
+            }
+            CHECK(storage->all_printers().contains(UUID));
+            CHECK(fs::exists(copy));
+        }
+        // Deleted once it can be.
+        CHECK(storage->remove_one(UUID).has_value());
+        CHECK_FALSE(fs::exists(copy));
+        const PhysicalPrinterStorage reloaded{dir};
+        CHECK_FALSE(reloaded.all_printers().contains(UUID));
+    }
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A change of a printer whose differently named copy cannot be deleted is reported",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may delete files in any folder.");
+    }
+    const fs::path copy{dir / "printer-backup.json"};
+    write_file(canonical, stored_printer(UUID, "canonical.local").dump(2));
+    write_file(copy, stored_printer(UUID, "copy.local").dump(2));
+    std::optional<PhysicalPrinterStorage> storage;
+    std::string loaded_host;
+    {
+        // A folder which allows no changes: the file of the uuid is written in place, the copy
+        // cannot be deleted and is kept.
+        const RestoreOwnerPermissions restore{dir};
+        fs::permissions(dir, fs::owner_read | fs::owner_exe);
+        storage.emplace(dir);
+        REQUIRE(storage->all_printers().contains(UUID));
+        loaded_host = storage->all_printers().at(UUID).host;
+        REQUIRE(fs::exists(copy));
+        CHECK(read_file(canonical) == written(*storage, UUID));
+
+        const auto saved = storage->save_or_create(with_host(*storage, "edited.local"));
+        CHECK_FALSE(saved.has_value());
+        if (!saved.has_value()) {
+            CHECK(saved.error().find(copy.filename().string()) != std::string::npos);
+        }
+        // Not changed, as the copy could bring the previous printer back at the next start.
+        CHECK(storage->all_printers().at(UUID).host == loaded_host);
+        CHECK(read_file(canonical) == written(*storage, UUID));
+        CHECK(fs::exists(copy));
+    }
+
+    const auto saved = storage->save_or_create(with_host(*storage, "edited.local"));
+    CHECK(saved.has_value());
+    CHECK_FALSE(fs::exists(copy));
+    const PhysicalPrinterStorage reloaded{dir};
+    REQUIRE(reloaded.all_printers().contains(UUID));
+    CHECK(reloaded.all_printers().at(UUID).host == "edited.local");
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A migrated printer whose file cannot be written is held as migrated",
+    "[PhysicalPrinterStorage]"
+)
+{
+    if (::geteuid() == 0) {
+        SKIP("The superuser may write any file.");
+    }
+    const std::string previous{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, previous);
+    PhysicalPrinterStorage storage{dir};
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    const RestoreOwnerPermissions restore{canonical};
+    fs::permissions(canonical, fs::owner_read);
+
+    const auto saved = storage.save_or_create(
+        with_host(storage, "migrated.local"),
+        PhysicalPrinterStorage::OnSaveFailure::KeepGiven
+    );
+    CHECK_FALSE(saved.has_value());
+    // The migration is made again at the next start, the file keeps the printer as it was.
+    REQUIRE(storage.all_printers().contains(UUID));
+    CHECK(storage.all_printers().at(UUID).host == "migrated.local");
+    CHECK(read_file(canonical) == previous);
+}
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A printer which cannot be converted to JSON is reported without its data",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const std::string previous{stored_printer(UUID, "previous.local").dump(2)};
+    write_file(canonical, previous);
+    PhysicalPrinterStorage storage{dir};
+    REQUIRE(storage.all_printers().contains(UUID));
+
+    // Not valid UTF-8, which the JSON writer rejects with a message quoting the byte.
+    const auto saved = storage.save_or_create(with_host(storage, "host-\xA7.local"));
+    REQUIRE_FALSE(saved.has_value());
+    CHECK(saved.error().find("json.exception") == std::string::npos);
+    CHECK(saved.error().find("A7") == std::string::npos);
+    CHECK(storage.all_printers().at(UUID).host == "previous.local");
+    CHECK(read_file(canonical) == previous);
 }
 #endif
 
