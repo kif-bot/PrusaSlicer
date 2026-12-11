@@ -1,0 +1,5 @@
+Filters: "Scenario: Top solid infill of a narrow top resting on the layer below is printed"
+Randomness seeded to: 240436439
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+

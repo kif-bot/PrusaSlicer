@@ -1,0 +1,24 @@
+Filters: "Scenario: Top solid infill of a narrow cavity floor is not printed in mid-air"
+Randomness seeded to: 3862424480
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Top solid infill of a narrow cavity floor is not printed in mid-air
+      Given: a 20 mm cube with a 0.25 mm wide hole cavity in the middle
+       Then: no top solid infill lies over nothing printed in the layer below
+-------------------------------------------------------------------------------
+./tests/fff_print/test_shells.cpp:879
+...............................................................................
+
+./tests/fff_print/test_shells.cpp:882: FAILED:
+  CHECK( max_top_solid_infill_over_air(print, 15., 3.) < 0.2 )
+with expansion:
+  2.67696420756987985 < 0.20000000000000001
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

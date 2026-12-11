@@ -1,0 +1,5 @@
+Filters: [Shells],[Perimeters],[Fill],[PrintObject]
+Randomness seeded to: 453295163
+===============================================================================
+All tests passed (44696 assertions in 43 test cases)
+

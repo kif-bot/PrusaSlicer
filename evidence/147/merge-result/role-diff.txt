@@ -1,0 +1,16 @@
+duck-0.gcode: CHANGED
+    Top solid infill             base     953.79  head     952.11  diff     -1.68
+    layers with a difference: 1: [16.2]
+    z 16.2: Top solid infill base 1.679  head 0.000
+duck-15.gcode: CHANGED
+    Top solid infill             base     954.50  head     952.82  diff     -1.68
+    layers with a difference: 1: [16.2]
+    z 16.2: Top solid infill base 1.679  head 0.000
+duck_partial-0.gcode: CHANGED
+    Top solid infill             base     843.62  head     841.94  diff     -1.68
+    layers with a difference: 1: [16.2]
+    z 16.2: Top solid infill base 1.679  head 0.000
+duck_partial-15.gcode: CHANGED
+    Top solid infill             base     844.32  head     842.64  diff     -1.68
+    layers with a difference: 1: [16.2]
+    z 16.2: Top solid infill base 1.679  head 0.000
