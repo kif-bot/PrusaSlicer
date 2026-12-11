@@ -1,0 +1,22 @@
+kind: vendor
+id: 'third-party-fff'
+name: 'Third Party FFF'
+version: '1.0.0'
+---
+kind: printer
+technology: FFF
+id: 'TP1'
+name: 'Third Party One'
+model:
+  model: 'TP1'
+  base_model: 'TP1'
+---
+kind: sheet
+id: 'smooth'
+name: 'Smooth sheet'
+type: 'smooth'
+---
+kind: printer_config
+id: 'tp1'
+name: 'Third Party One'
+printer: 'TP1'

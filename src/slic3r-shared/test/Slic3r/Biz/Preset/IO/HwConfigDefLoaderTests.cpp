@@ -53,3 +53,39 @@ TEST_CASE("Load HW Config order", "[preset]")
     REQUIRE(result.info.printer_families[1].base_model == "C1");
     REQUIRE(result.info.printer_families[1].printer_configs_order == std::vector<std::string>{"C1", "C1 MMU3S"});
 }
+
+TEST_CASE("Load HW Config of a vendor without features", "[preset]")
+{
+    using namespace Slic3r::Domain;
+    using namespace Slic3r::Biz::Preset;
+
+    // `features` is optional in the vendor schema, like in every other document kind.
+    const std::string filename = Tests::get_datadir().string() + "/presets/hw-config-vendor-without-features.yaml";
+
+    SECTION("Full load")
+    {
+        IO::HwConfigLoader loader;
+        REQUIRE_NOTHROW(loader.load(filename));
+        const auto& result = loader.result();
+        CHECK(result.info.id == "third-party-fff");
+        CHECK(result.info.name == "Third Party FFF");
+        CHECK(result.info.version == "1.0.0");
+        CHECK(result.info.features.printer.empty());
+        CHECK(result.info.features.tool.empty());
+        CHECK(result.info.features.feeder.empty());
+        CHECK(result.info.features.sheet.empty());
+        CHECK(result.info.features.presets.material.empty());
+        CHECK(result.defs.at(PrinterTechnology::FFF).printers.size() == 1);
+        CHECK(result.defs.at(PrinterTechnology::FFF).sheets.size() == 1);
+        CHECK(result.printer_configs.size() == 1);
+    }
+
+    SECTION("Vendor info only")
+    {
+        Slic3r::Domain::Preset::VendorInfo info;
+        REQUIRE_NOTHROW(info = IO::HwConfigLoader::load_info_only(filename));
+        CHECK(info.id == "third-party-fff");
+        CHECK(info.version == "1.0.0");
+        CHECK(info.features.printer.empty());
+    }
+}

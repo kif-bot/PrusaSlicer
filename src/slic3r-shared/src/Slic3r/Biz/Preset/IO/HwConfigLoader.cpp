@@ -171,7 +171,7 @@ STRUCT_DESC(
     FIELD_DESC_SIMPLE(id),
     FIELD_DESC_SIMPLE(name),
     FIELD_DESC_SIMPLE(version),
-    FIELD_DESC_SIMPLE(features),
+    FIELD_DESC(features, FIELD_DEFAULT, {}, FIELD_DEFAULT),
     FIELD_DESC_IMPLICIT_VALUE(printer_families, {}),
     FIELD_DESC_IMPLICIT_VALUE(deprecated_ids, {})
 );
