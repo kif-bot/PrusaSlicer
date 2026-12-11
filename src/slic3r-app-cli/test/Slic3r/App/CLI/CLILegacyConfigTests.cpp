@@ -753,7 +753,8 @@ TEST_CASE(
     "[cli][legacy_config]"
 )
 {
-    // Fork-Issue #738: the key makes it a configuration of PrusaSlicer 3.0, not migrated from 2.x.
+    // Fork-Issue #738: without a generator line, the key makes it a configuration of PrusaSlicer
+    // 3.0, not migrated from 2.x.
     const ScopedTempDir temp_dir;
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
@@ -771,7 +772,8 @@ TEST_CASE(
     );
     CHECK(errors.text().find("cannot be loaded together") != std::string::npos);
 
-    // Alone, in one file.
+    // Fork-Issue #774: in one file with the generator line of PrusaSlicer 2.x, migrated from 2.x
+    // and the key of 3.0 kept, with a warning.
     std::string content;
     {
         boost::nowide::ifstream
@@ -784,5 +786,17 @@ TEST_CASE(
     const fs::path config_path = temp_dir.path() / "with_key_of_3_0.ini";
     write_file(config_path, content + "\nfirst_layer_solid_infill_speed = 30\n");
     CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_SUCCESS);
-    CHECK(fs::exists(gcode_path));
+    INFO(errors.text());
+    REQUIRE(fs::exists(gcode_path));
+    CHECK(
+        errors.text().find(
+            "check: first_layer_solid_infill_speed = 30 -> first_layer_solid_infill_speed = 30. "
+            "The configuration says in its first line that PrusaSlicer 2.x wrote it, but "
+            "PrusaSlicer 2.x did not have this option."
+        )
+        != std::string::npos
+    );
+    const std::map<std::string, std::string> actual{read_config_block(gcode_path)};
+    CHECK(actual.at("filament_change_time") == "10.5");
+    CHECK(actual.at("first_layer_solid_infill_speed") == "30");
 }
