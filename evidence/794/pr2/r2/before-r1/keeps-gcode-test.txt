@@ -1,0 +1,35 @@
+Filters: "Another physical printer keeps the G-code which does not use its name"
+Randomness seeded to: 194647407
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Another physical printer keeps the G-code which does not use its name
+  The refresh of the name keeps the result
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:189
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:201: FAILED:
+  CHECK( slicing.get_status(id) == StatusCode::Finished )
+with expansion:
+  Modified == Finished
+
+-------------------------------------------------------------------------------
+Another physical printer keeps the G-code which does not use its name
+  An update with the new name keeps the result
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:206
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:209: FAILED:
+  CHECK( slicing.get_status(id) == StatusCode::Finished )
+with expansion:
+  Modified == Finished
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 12 | 10 passed | 2 failed
+

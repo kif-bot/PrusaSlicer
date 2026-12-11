@@ -1,0 +1,5 @@
+Filters: "Each config container gets the physical printer name of its own printer"
+Randomness seeded to: 3880788099
+===============================================================================
+All tests passed (15 assertions in 1 test case)
+
