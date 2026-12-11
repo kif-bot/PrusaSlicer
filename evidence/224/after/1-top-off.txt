@@ -1,0 +1,8 @@
+$ prusa-slicer --export-gcode <profiles> --layer-height 0.3 --first-layer-height 0.3 --top-solid-layers 0 --top-solid-min-thickness 0 --top-infill-extrusion-width 0.3 cube20.stl
+Slicing result exported to 1-top-off.gcode
+exit code: 0
+G-code header widths:
+; infill extrusion width = 0.45mm
+; top infill extrusion width = 0.30mm
+lines with ;TYPE:Top solid infill: 0
+lines with ;TYPE:Internal infill: 64

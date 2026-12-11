@@ -1,0 +1,5 @@
+$ prusa-slicer --export-gcode <profiles> --layer-height 0.3 --first-layer-height 0.3 --fill-density 0% --infill-extrusion-width 0.3 cube20.stl
+Extrusion width is too low to be printable at current layer height.
+See config keys: infill_extrusion_width
+
+exit code: 1
