@@ -507,6 +507,41 @@ TEST_CASE_METHOD(
 }
 
 
+TEST_CASE("A material preset without a root id keeps the favorites of its variants", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    PresetNode nested;
+    nested.id = "nested";
+    PresetNode variant;
+    variant.id = "variant";
+    variant.variants.push_back(nested);
+    RootPresetNode with_id;
+    with_id.kind = PresetKind::FdmMaterial;
+    with_id.id   = "root";
+    with_id.variants.push_back(variant);
+
+    // The id of a preset is optional.
+    PresetNode unnamed_variant;
+    unnamed_variant.id = "variant of a root without an id";
+    RootPresetNode without_id;
+    without_id.kind = PresetKind::FdmMaterial;
+    without_id.variants.push_back(unnamed_variant);
+
+    VendorBundles vendor_bundles;
+    vendor_bundles["vendor"].presets[PresetKind::FdmMaterial] = {with_id, without_id};
+    const std::map<std::string, std::string> root_ids =
+        Slic3r::Biz::Preset::material_variant_root_ids(vendor_bundles);
+    CHECK(root_ids == std::map<std::string, std::string>{{"nested", "root"}, {"variant", "root"}});
+
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.material_favorite_presets = {"nested", "variant of a root without an id"};
+    settings.use_root_ids_for_material_favorites(root_ids);
+    CHECK(
+        settings.material_favorite_presets
+        == std::set<std::string>{"root", "variant of a root without an id"}
+    );
+}
+
 TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Unsaved SLA material changes are not lost when switching material", "[PresetInteractor][preset]")
 {
     project_interactor.new_project();

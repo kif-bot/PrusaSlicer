@@ -438,7 +438,17 @@ void add_variant_root_ids(
 {
     for (const Domain::Preset::PresetNode& variant : node.variants) {
         if (!variant.id.empty() && variant.id != root_id) {
-            root_ids.emplace(variant.id, root_id);
+            const auto [it, inserted] = root_ids.emplace(variant.id, root_id);
+            if (!inserted && it->second != root_id) {
+                SPDLOG_WARN(
+                    "Material preset variant {} is in the presets {} and {}, a favorite of it "
+                    "stays with {}",
+                    variant.id,
+                    it->second,
+                    root_id,
+                    it->second
+                );
+            }
         }
         add_variant_root_ids(variant, root_id, root_ids);
     }
@@ -446,27 +456,35 @@ void add_variant_root_ids(
 
 } // namespace
 
-std::map<std::string, std::string> PresetInteractor::material_variant_root_ids() const
+std::map<std::string, std::string>
+material_variant_root_ids(const Domain::Preset::VendorBundles& vendor_bundles)
 {
     using Domain::Preset::PresetKind;
     std::map<std::string, std::string> root_ids;
-    if (!m_workbench.has_preset_bundle()) {
-        return root_ids;
-    }
-    for (const auto& vendor_bundle :
-         m_workbench.preset_bundle().vendor_bundles | std::views::values)
-    {
+    for (const auto& vendor_bundle : vendor_bundles | std::views::values) {
         for (const PresetKind kind : {PresetKind::FdmMaterial, PresetKind::SlaMaterial}) {
             const auto it = vendor_bundle.presets.find(kind);
             if (it == vendor_bundle.presets.end()) {
                 continue;
             }
             for (const Domain::Preset::RootPresetNode& root : it->second) {
-                add_variant_root_ids(root, root.id, root_ids);
+                // A favorite cannot be stored by an empty id: the variants of such a root keep
+                // their own ids.
+                if (!root.id.empty()) {
+                    add_variant_root_ids(root, root.id, root_ids);
+                }
             }
         }
     }
     return root_ids;
+}
+
+std::map<std::string, std::string> PresetInteractor::material_variant_root_ids() const
+{
+    if (!m_workbench.has_preset_bundle()) {
+        return {};
+    }
+    return Biz::Preset::material_variant_root_ids(m_workbench.preset_bundle().vendor_bundles);
 }
 
 void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
