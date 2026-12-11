@@ -11,6 +11,7 @@
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
+#include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
@@ -777,99 +778,233 @@ TEST_CASE_METHOD(
     }
 }
 
-TEST_CASE_METHOD(
-    SequentialProjectFixture,
-    "Sequential gantry zone of a printer without a gantry model is its box at the clearance height",
-    "[SequentialClearance]"
-)
+namespace {
+
+/**
+ * @brief The fixture project on a custom printer without a gantry model: the check uses its
+ * generic model, with a box over the whole bed at extruder_clearance_height.
+ */
+struct GenericPrinterFixture : SequentialProjectFixture
 {
-    using Biz::Algorithms::Scaling::scaled;
-    using Biz::Algorithms::Scaling::unscaled;
-    // A custom printer: no gantry model, the check uses the generic model with a box over the
-    // whole bed at extruder_clearance_height.
+    void set_clearance(const double height, const double radius)
     {
         Domain::Preset::SelectedPreset& preset{config_container->mutable_selected_preset()};
         Domain::ConfigPack config{preset.config()};
         auto& items = std::get<Domain::ConfigPackFDM>(config).printer.items;
         items.opt("printer_model").set(std::string{});
         items.opt("printer_notes").set(std::string{});
-        items.opt("extruder_clearance_height").set(15.);
+        items.opt("extruder_clearance_height").set(height);
+        items.opt("extruder_clearance_radius").set(radius);
         preset = Domain::Preset::SelectedPreset::make(preset.metadata(), config);
     }
-    const Domain::ConfigPack config = config_container->build_print_config();
-    const SequentialClearanceShape shape =
-        sequential_clearance_shape(std::get<Domain::ConfigPackFDM>(config));
-    REQUIRE(shape.nozzle_polygons.empty());
-    REQUIRE(shape.higher_slices.size() == 1);
-    CHECK(shape.higher_slices.front().height == scaled(15.));
+
+    SequentialClearanceShape shape() const
+    {
+        const Domain::ConfigPack config = config_container->build_print_config();
+        return sequential_clearance_shape(std::get<Domain::ConfigPackFDM>(config));
+    }
+
+    /**
+     * @brief The Y extent of the hull of @p instance on its bed, in millimetres.
+     */
+    std::pair<double, double> hull_y(const Domain::ModelInstance& instance)
+    {
+        using Biz::Algorithms::Scaling::unscaled;
+        const Domain::Point offset = sequential_offset_on_bed(first_bed(), instance);
+        double min_y               = std::numeric_limits<double>::max();
+        double max_y               = std::numeric_limits<double>::lowest();
+        for (const Domain::Point& point : sequential_clearance_hull(instance).points) {
+            min_y = std::min(min_y, unscaled(point.y() + offset.y()));
+            max_y = std::max(max_y, unscaled(point.y() + offset.y()));
+        }
+        return {min_y, max_y};
+    }
+
+    /**
+     * @brief Makes the 10 mm box @p instance @p height tall, standing on the bed, with the middle
+     * of its hull at @p middle_y on the bed.
+     */
+    void make_tall(Domain::ModelInstance& instance, const double height, const double middle_y)
+    {
+        instance.set_scaling_factor(Domain::Vec3d{1., 1., height / 10.});
+        Biz::Algorithms::ModelObject::ensure_on_bed(*instance.get_object());
+        const auto [min_y, max_y] = hull_y(instance);
+        instance.set_offset(
+            instance.get_offset() + Domain::Vec3d{0., middle_y - 0.5 * (min_y + max_y), 0.}
+        );
+    }
+
+    /**
+     * @brief The fill of the gantry zones of the first bed while @p moving is moved.
+     */
+    Domain::ExPolygons fill(
+        SequentialClearanceCache& cache,
+        const SequentialClearanceShape& shape,
+        const Domain::ModelInstance* moving
+    )
+    {
+        const std::vector<SequentialClearanceBed> beds =
+            sequential_clearance_beds(*project, {ref(moving)});
+        REQUIRE(beds.size() == 1);
+        std::vector<SequentialPlacedZones> placed;
+        for (const Domain::ModelInstance* owner : sequential_gantry_zone_owners(beds.front())) {
+            const SequentialClearanceCache::Zones& zones = cache.gantry_zones(*owner, shape);
+            if (!zones.empty()) {
+                placed.push_back(
+                    SequentialPlacedZones{
+                        &zones.slices,
+                        sequential_offset_on_bed(*beds.front().bed, *owner)
+                    }
+                );
+            }
+        }
+        return sequential_gantry_zones_fill(placed, shape.plate);
+    }
+
+    /**
+     * @brief The X extent of the plate of @p shape, in millimetres.
+     */
+    static std::pair<double, double> plate_x(const SequentialClearanceShape& shape)
+    {
+        using Biz::Algorithms::Scaling::unscaled;
+        double min_x = std::numeric_limits<double>::max();
+        double max_x = std::numeric_limits<double>::lowest();
+        for (const Domain::Point& point : shape.plate.points) {
+            min_x = std::min(min_x, unscaled(point.x()));
+            max_x = std::max(max_x, unscaled(point.x()));
+        }
+        return {min_x, max_x};
+    }
+};
+
+} // namespace
+
+TEST_CASE_METHOD(
+    GenericPrinterFixture,
+    "Sequential gantry zone of a printer without a gantry model is its box at the clearance height",
+    "[SequentialClearance]"
+)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    set_clearance(15., 20.);
+    const SequentialClearanceShape generic = shape();
+    REQUIRE(generic.nozzle_polygons.empty());
+    REQUIRE(generic.higher_slices.size() == 1);
+    CHECK(generic.higher_slices.front().height == scaled(15.));
+    CHECK(generic.radius == 20.);
 
     // The boxes of the fixture are 10 mm tall, lower than the box: no zone.
     SequentialClearanceCache cache;
-    CHECK(cache.gantry_zones(*a, shape).empty());
-    CHECK(cache.gantry_zones(*b, shape).empty());
+    CHECK(cache.gantry_zones(*a, generic).empty());
+    CHECK(cache.gantry_zones(*b, generic).empty());
 
-    // A made 20 mm tall and moved 80 mm back, so that its band lies within the plate in Y: while
-    // C moves, A and B are printed before it, and only A has a zone.
-    a->set_scaling_factor(Domain::Vec3d{1., 1., 2.});
-    a->set_offset(a->get_offset() + Domain::Vec3d{0., 80., 0.});
-    const std::vector<SequentialClearanceBed> beds = sequential_clearance_beds(*project, {ref(c)});
-    REQUIRE(beds.size() == 1);
-    std::vector<SequentialPlacedZones> placed;
-    for (const Domain::ModelInstance* owner : sequential_gantry_zone_owners(beds.front())) {
-        const SequentialClearanceCache::Zones& zones = cache.gantry_zones(*owner, shape);
-        if (!zones.empty()) {
-            placed.push_back(
-                SequentialPlacedZones{
-                    &zones.slices,
-                    sequential_offset_on_bed(*beds.front().bed, *owner)
-                }
-            );
-        }
-    }
-    REQUIRE(placed.size() == 1);
+    // A made exactly 20 mm tall, standing on the bed, its hull in the middle at Y 60 mm.
+    make_tall(*a, 20., 60.);
+    const Domain::BoundingBox3d box =
+        Biz::Algorithms::ModelObject::instance_bounding_box(*a->get_object(), *a);
+    CHECK(std::abs(box.min.z()) < 1e-6);
+    CHECK(std::abs(box.max.z() - 20.) < 1e-6);
+    // As the check sees it: the hull reaches 20 mm, not more.
+    CHECK_FALSE(sequential_clearance_hull(*a, scaled(20.)).points.empty());
+    CHECK(sequential_clearance_hull(*a, scaled(20.01)).points.empty());
 
-    // The fill is a band across the whole plate: the depth of A widened by the clearance radius on
-    // both sides, as the check sweeps the box.
-    const Domain::ExPolygons fill = sequential_gantry_zones_fill(placed, shape.plate);
-    REQUIRE(fill.size() == 1);
-    double plate_min_x = std::numeric_limits<double>::max();
-    double plate_max_x = std::numeric_limits<double>::lowest();
-    for (const Domain::Point& point : shape.plate.points) {
-        plate_min_x = std::min(plate_min_x, unscaled(point.x()));
-        plate_max_x = std::max(plate_max_x, unscaled(point.x()));
+    const auto [plate_min_x, plate_max_x] = plate_x(generic);
+    const auto [a_min_y, a_max_y]         = hull_y(*a);
+    const double width                    = plate_max_x - plate_min_x;
+    const double middle_a                 = 0.5 * (a_min_y + a_max_y);
+    const double depth_a                  = a_max_y - a_min_y + 2. * generic.radius;
+    REQUIRE(a_min_y - generic.radius > 0.);
+    const auto band_point = [&](const double x, const double y)
+    { return Domain::Point{scaled(x), scaled(y)}; };
+
+    SECTION("While C moves, A and B are printed before it, and only A has a zone")
+    {
+        // The fill is a band across the whole plate: the depth of A widened by the clearance
+        // radius on both sides, as the check sweeps the box.
+        const Domain::ExPolygons zones_fill = fill(cache, generic, c);
+        REQUIRE(zones_fill.size() == 1);
+        INFO(
+            "plate X "
+            << plate_min_x
+            << ".."
+            << plate_max_x
+            << ", A Y "
+            << a_min_y
+            << ".."
+            << a_max_y
+        );
+        CHECK(std::abs(area_mm2(zones_fill) - width * depth_a) < 0.01 * width * depth_a);
+        CHECK(inside(zones_fill, band_point(plate_min_x + 1., middle_a)));
+        CHECK(inside(zones_fill, band_point(plate_max_x - 1., middle_a)));
+        CHECK_FALSE(
+            inside(zones_fill, band_point(plate_min_x + 1., a_max_y + generic.radius + 2.))
+        );
+        CHECK_FALSE(
+            inside(zones_fill, band_point(plate_min_x + 1., a_min_y - generic.radius - 2.))
+        );
     }
-    const Domain::Point offset = sequential_offset_on_bed(*beds.front().bed, *a);
-    double hull_min_y          = std::numeric_limits<double>::max();
-    double hull_max_y          = std::numeric_limits<double>::lowest();
-    for (const Domain::Point& point : sequential_clearance_hull(*a).points) {
-        hull_min_y = std::min(hull_min_y, unscaled(point.y() + offset.y()));
-        hull_max_y = std::max(hull_max_y, unscaled(point.y() + offset.y()));
+
+    SECTION(
+        "Several tall objects printed before the moving one: the fill is the union of their bands"
+    )
+    {
+        make_tall(*b, 30., 160.);
+        const auto [b_min_y, b_max_y] = hull_y(*b);
+        const double depth_b          = b_max_y - b_min_y + 2. * generic.radius;
+        // The bands lie apart, within the plate.
+        REQUIRE(a_max_y + generic.radius < b_min_y - generic.radius - 10.);
+        const Domain::ExPolygons zones_fill = fill(cache, generic, c);
+        CHECK(zones_fill.size() == 2);
+        CHECK(
+            std::abs(area_mm2(zones_fill) - width * (depth_a + depth_b))
+            < 0.01 * width * (depth_a + depth_b)
+        );
+        CHECK(inside(zones_fill, band_point(plate_min_x + 1., middle_a)));
+        CHECK(inside(zones_fill, band_point(plate_max_x - 1., 0.5 * (b_min_y + b_max_y))));
+        // Between the bands.
+        CHECK_FALSE(inside(zones_fill, band_point(plate_min_x + 1., 0.5 * (a_max_y + b_min_y))));
+
+        // The bands overlap when B comes closer: one area, not counted twice.
+        make_tall(*b, 30., middle_a + 20.);
+        const Domain::ExPolygons joined = fill(cache, generic, c);
+        CHECK(joined.size() == 1);
+        CHECK(
+            std::abs(area_mm2(joined) - width * (depth_a + 20.)) < 0.01 * width * (depth_a + 20.)
+        );
     }
-    INFO(
-        "plate X "
-        << plate_min_x
-        << ".."
-        << plate_max_x
-        << ", A Y "
-        << hull_min_y
-        << ".."
-        << hull_max_y
-        << ", radius "
-        << shape.radius
-        << ", fill "
-        << area_mm2(fill)
-    );
-    const double middle_y = 0.5 * (hull_min_y + hull_max_y);
-    const double depth    = hull_max_y - hull_min_y + 2. * shape.radius;
-    CHECK(std::abs(area_mm2(fill) - (plate_max_x - plate_min_x) * depth) < 0.01 * area_mm2(fill));
-    CHECK(inside(fill, Domain::Point{scaled(plate_min_x + 1.), scaled(middle_y)}));
-    CHECK(inside(fill, Domain::Point{scaled(plate_max_x - 1.), scaled(middle_y)}));
-    CHECK_FALSE(inside(
-        fill,
-        Domain::Point{scaled(plate_min_x + 1.), scaled(hull_max_y + shape.radius + 2.)}
-    ));
-    CHECK_FALSE(inside(
-        fill,
-        Domain::Point{scaled(plate_min_x + 1.), scaled(hull_min_y - shape.radius - 2.)}
-    ));
+
+    SECTION("A change of extruder_clearance_height computes the zones again")
+    {
+        const SequentialClearanceCache::Zones first = cache.gantry_zones(*a, generic);
+        REQUIRE_FALSE(first.empty());
+
+        // At exactly the height of A: A still reaches the box.
+        set_clearance(20., 20.);
+        const SequentialClearanceShape at_top = shape();
+        REQUIRE(at_top.higher_slices.size() == 1);
+        CHECK(at_top.higher_slices.front().height == scaled(20.));
+        const SequentialClearanceCache::Zones& top_zones = cache.gantry_zones(*a, at_top);
+        CHECK(top_zones.revision != first.revision);
+        CHECK_FALSE(top_zones.empty());
+
+        // Above A: no zone any more.
+        set_clearance(25., 20.);
+        const SequentialClearanceCache::Zones& above = cache.gantry_zones(*a, shape());
+        CHECK(above.revision != first.revision);
+        CHECK(above.empty());
+        CHECK(fill(cache, shape(), c).empty());
+    }
+
+    SECTION("A change of extruder_clearance_radius computes the zones again")
+    {
+        const SequentialClearanceCache::Zones first = cache.gantry_zones(*a, generic);
+        set_clearance(15., 30.);
+        const SequentialClearanceShape wider = shape();
+        CHECK(cache.gantry_zones(*a, wider).revision != first.revision);
+        // The band is 20 mm deeper.
+        const Domain::ExPolygons zones_fill = fill(cache, wider, c);
+        REQUIRE(zones_fill.size() == 1);
+        const double depth = a_max_y - a_min_y + 2. * 30.;
+        CHECK(std::abs(area_mm2(zones_fill) - width * depth) < 0.01 * width * depth);
+    }
 }
