@@ -1688,10 +1688,22 @@ void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
 
     Biz::PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor{
         m_project_interactor.physical_printer_interactor()};
+    std::string save_errors;
     for (const PrinterToAdd& printer : printers) {
         if (printer.physical_printer) {
-            physical_printer_interactor.save_physical_printer(*printer.physical_printer);
+            const tl::expected<std::string, std::string> stored =
+                physical_printer_interactor.save_physical_printer(*printer.physical_printer);
+            if (!stored.has_value()) {
+                save_errors +=
+                    fmt::format("\n{}: {}", printer.physical_printer->name, stored.error());
+            }
         }
+    }
+    if (!save_errors.empty()) {
+        AppServices::instance().dialog_manager().show_error_dialog(
+            // TRN Error after the first start wizard when physical printers cannot be saved. A line with the name of each printer and the reason follows.
+            Biz::_u8L("These printers could not be saved:") + save_errors
+        );
     }
 
     m_project_interactor.preset_interactor().select_printer_preset(printer_configs.front().id,

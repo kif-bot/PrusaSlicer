@@ -23,6 +23,8 @@
 #include "Slic3r/App/WarningPanel.hpp"
 #include "Slic3r/App/PrinterSearchFunction.hpp"
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <limits>
 
@@ -228,8 +230,19 @@ void PrinterSettingsDialog::create_page_list()
                 _u8L("Do you wish to remove the printer?"),
                 [this, uuid = m_preset_searcher->at(index).uuid](bool checked)
                 {
-                    if (checked) {
+                    if (!checked) {
+                        return;
+                    }
+                    const tl::expected<void, std::string> removed =
                         m_project_interactor.physical_printer_interactor().remove_uuid(uuid);
+                    if (!removed.has_value()) {
+                        App::AppServices::instance().dialog_manager().show_error_dialog(
+                            fmt::format(
+                                // TRN Error when a physical printer is removed. {} is the reason.
+                                fmt::runtime(_u8L("The printer could not be removed: {}")),
+                                removed.error()
+                            )
+                        );
                     }
                 }
             );
@@ -315,10 +328,20 @@ void PrinterSettingsDialog::create_page_settings()
     m_physical_printer_form->callbacks().printer_saved =
         [this](const Biz::PhysicalPrinter::PhysicalPrinterConfig& printer)
     {
-        if (m_project_interactor.physical_printer_interactor().create_or_save_physical_printer(
-                printer
-            ))
-        {
+        using StoreOutcome = Biz::PhysicalPrinter::PhysicalPrinterInteractor::StoreOutcome;
+        const tl::expected<StoreOutcome, std::string> stored =
+            m_project_interactor.physical_printer_interactor()
+                .create_or_save_physical_printer(printer);
+        if (!stored.has_value()) {
+            // The dialog stays open with the edited settings, so that they can be saved again.
+            App::AppServices::instance().dialog_manager().show_error_dialog(
+                fmt::format(
+                    // TRN Error when a physical printer is added or edited. {} is the reason.
+                    fmt::runtime(_u8L("The printer could not be saved: {}")),
+                    stored.error()
+                )
+            );
+        } else if (stored.value() == StoreOutcome::Stored) {
             close_action();
         }
     };

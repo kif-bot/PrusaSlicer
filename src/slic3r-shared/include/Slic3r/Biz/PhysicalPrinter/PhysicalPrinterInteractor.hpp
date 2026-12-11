@@ -16,6 +16,8 @@
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 #include "Slic3r/Domain/SelectionId.hpp"
 
+#include <tl/expected.hpp>
+
 #include <string>
 #include <functional>
 #include <memory>
@@ -98,7 +100,12 @@ public:
     /// Persists the printer restored on the next start.
     void remember_used_printer(const std::string& uuid);
 
-    void remove_uuid(const std::string& uuid);
+    /**
+     * @brief Removes the stored printer and its file.
+     * @return The reason, for the user, when its file cannot be deleted; the printer then stays in
+     * the list and selected as it was.
+     */
+    tl::expected<void, std::string> remove_uuid(const std::string& uuid);
 
     /**
      * @brief Reads the stored printers again (e.g. after an import wrote printer files) and
@@ -122,18 +129,30 @@ public:
     bool is_printer_upload_selected() const;
     bool is_connect_printer_selected() const;
 
+    /// What create_or_save_physical_printer() did when the printer could be stored.
+    enum class StoreOutcome
+    {
+        /// The printer is stored and selected.
+        Stored,
+        /// The user canceled the switch of the printer config because of unsaved changes.
+        Canceled,
+    };
+
     /**
      * @note Also selects this printer
-     * @return False if the user canceled the switch of the printer config because of unsaved
-     * changes; the printer isn't stored then.
+     * @return Whether the printer was stored, or the reason, for the user, why its file cannot be
+     * written. Unless stored, the list and the selection stay.
      */
-    bool create_or_save_physical_printer(const PhysicalPrinterConfig& printer);
+    tl::expected<StoreOutcome, std::string>
+    create_or_save_physical_printer(const PhysicalPrinterConfig& printer);
 
     /**
      * @brief Stores the printer without selecting it.
-     * @return Uuid of the stored printer, generated for a new one.
+     * @return Uuid of the stored printer, generated for a new one. The reason, for the user, when
+     * its file cannot be written; the printer isn't stored then and the list stays.
      */
-    std::string save_physical_printer(const PhysicalPrinterConfig& printer);
+    tl::expected<std::string, std::string>
+    save_physical_printer(const PhysicalPrinterConfig& printer);
 
     /// @return Selected printer, nullptr when there is none (e.g. no printer exists).
     const PhysicalPrinterConfig* selected_physical_printer_data() const;
