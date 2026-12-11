@@ -1,0 +1,2 @@
+after Save in the add printer flow (PEI Smooth picked): stored sheet: pei_smooth / PEI Smooth
+after Save in the printer settings (PEI Textured picked): stored sheet: pei_textured / PEI Textured

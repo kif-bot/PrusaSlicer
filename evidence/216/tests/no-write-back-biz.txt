@@ -1,0 +1,5 @@
+Filters: "apply_selected_hw_items stores the selected tools and sheet"
+Randomness seeded to: 908886561
+===============================================================================
+All tests passed (9 assertions in 1 test case)
+

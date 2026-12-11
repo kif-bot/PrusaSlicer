@@ -1,0 +1,22 @@
+Filters: "Physical printer form saves the sheet the user selects"
+Randomness seeded to: 1780863167
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Physical printer form saves the sheet the user selects
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/PhysicalPrinterFormTests.cpp:81
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/PhysicalPrinterFormTests.cpp:123: FAILED:
+  CHECK( saved->hw_config->sheet.id == other_sheet_id )
+with expansion:
+  "satin" == "cold"
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+

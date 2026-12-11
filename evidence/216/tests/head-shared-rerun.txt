@@ -1,0 +1,7 @@
+Test project build
+    Start 16: slic3r-shared-tests
+1/1 Test #16: slic3r-shared-tests ..............   Passed  1604.53 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) = 1604.54 sec

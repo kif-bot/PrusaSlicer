@@ -1,0 +1,33 @@
+Filters: "apply_selected_hw_items stores the selected tools and sheet"
+Randomness seeded to: 3544058770
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+apply_selected_hw_items stores the selected tools and sheet
+  a different sheet is stored
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwConfigEvaluatorTests.cpp:145
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwConfigEvaluatorTests.cpp:148: FAILED:
+  CHECK( config.sheet.id == "pei_smooth" )
+with expansion:
+  "pei_satin" == "pei_smooth"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwConfigEvaluatorTests.cpp:149: FAILED:
+  CHECK( config.sheet.name == "PEI Smooth" )
+with expansion:
+  "PEI Satin" == "PEI Smooth"
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/HwConfigEvaluatorTests.cpp:150: FAILED:
+  CHECK( config.sheet.type == "pei_smooth" )
+with expansion:
+  "pei_satin" == "pei_smooth"
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 6 passed | 3 failed
+
