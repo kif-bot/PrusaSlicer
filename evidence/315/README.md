@@ -1,11 +1,12 @@
 # #315: keep the seam away from bridges and overhangs
 
-Branch `epic/315-seam-near-bridge`: fix b687fa7ea6, round 2 1f459183ac, merged with master a7338c879c.
+Branch `epic/315-seam-near-bridge`: fix b687fa7ea6, round 2 1f459183ac, merged with master a7338c879c,
+round 3 (a unit test that pins the cap of the extension) 376c44b748.
 Owner decision A (#315, `decisions` E39): no new setting. Seam candidate points within 2 × the external
 perimeter width of a bridge or an overhang on the same layer rank like overhang points. This applies to
 aligned and nearest placement only, and a seam moves only where a non-penalised candidate exists. The
-owner accepted both visible effects: only the bridge layer changes, and the aligned placer can move a
-whole seam line.
+owner accepted both visible effects: only the bridge layer is penalised, and the aligned placer can move
+a whole seam line.
 
 ## Change
 
@@ -22,6 +23,10 @@ whole seam line.
     most one width), and the zone is measured from that edge.
   - Round 1 extended every overhang by one width, which made the zone up to 3 × the width around a point
     flagged by the angle test.
+  - The cap of one width is empirical: the bridge paths in the corpus start 0.45 mm past the edge with a
+    0.45 mm external width. If a bridge path started further past the edge (another nozzle or bridge
+    flow), the zone would be shorter than 2 × from the edge by the excess. Only the default profile is in
+    the corpus and in the integration test.
 - `SeamPlacer.cpp`: `get_params` sets the factor to 2, and `get_perimeters` sets it to 0 for rear and
   random placement.
 - `SeamPlacer.hpp`: `NearestCorner` (moved here from `SeamPlacer.cpp` so that it can be unit-tested) no
@@ -58,7 +63,7 @@ with nearest seams.
 | head (`tests/test-head.txt`) | pass, 0.995 mm | pass, 0.987 mm |
 
 **Unit tests** (all in `[Seams]`):
-- "Common points next to an overhang rank as overhangs" (`tests/unit-head.txt`, 66 assertions): the
+- "Common points next to an overhang rank as overhangs" (`tests/unit-head.txt`, 68 assertions): the
   distance; the start at the edge of the layer below and its cap of one width; no extension without a
   layer below or from a point the angle test flags; an isolated overhang point; an overhang across the
   start of the loop (wrap-around at index 0); the disabled case; painted points; the no-candidate guard;
@@ -71,6 +76,18 @@ All `[Seams]` tests: master 45/46 test cases, where the failing one is the repro
 need the new code and are left out of the master build); head 49/49. The full ctest on head passes 22/22
 (`tests/ctest-head.txt`).
 
+**The cap is pinned.** In the section on the cap the layer below ends at x = 2, so the capped extension
+ends at x = 3.55. A common point at (2.6, 0) lies 0.95 mm from there and must stay common; the point at
+(2.8, 0) lies 0.75 mm from there and must become an overhang. `scripts/mut.sh` rebuilt the test with the
+cap mutated in `classify_overhang_neighbourhood` and ran it:
+
+| cap | result | failing checks |
+|---|---|---|
+| 0.5 × width | fails (`tests/mut-0.5.txt`) | (2.8, 0) stays common, in four sections |
+| 1 × width (the code) | passes | |
+| 2 × width | fails (`tests/mut-2.0.txt`) | (2.6, 0) becomes an overhang |
+| 3 × width | fails (`tests/mut-3.0.txt`) | (2.6, 0), and the point next to an isolated overhang point |
+
 The bridge layer of bridge_cyl in the corpus profile (Core One HF 0.4, 0.20mm SPEED):
 
 | | master | head |
@@ -78,10 +95,11 @@ The bridge layer of bridge_cyl in the corpus profile (Core One HF 0.4, 0.20mm SP
 | aligned (also with scarf and with staggered inner seams) | 0.22 mm from an anchor | 0.99 mm |
 | nearest | 0.22 mm | 4.14 mm |
 
-Per decision A only the bridge layer (z 15.2) changes, by decision and not by accident. The 24 slab
-layers above it are supported by the slab and keep their seam in an anchor corner (0.22 mm), as on
-master. With aligned seams the seam line of the slab follows the bridge-layer seam to the opposite end of
-the slab, so it now sits in the other anchor corner (see the corpus).
+Per decision A only the bridge layer (z 15.2) is penalised, by decision and not by accident. The 24
+slab layers above it are supported by the slab and are not penalised, so their seam still sits 0.22 mm
+from an anchor corner, as on master. With aligned seams that is now the anchor corner at the other end of
+the slab: the seam line of the slab follows the bridge-layer seam there (19.84 mm, the whole-line effect,
+see the corpus). With nearest seams the slab layers are unchanged.
 
 ## Corpus
 
@@ -168,7 +186,7 @@ loops that have an overhang.
 ## Scripts
 
 `scripts/`: `gen_extra.py` (extra models; needs `gen_models.py` from `evidence/39/scripts`), `list.sh` and
-`list.txt` (the corpus), `slice.sh`, `build.sh`, `ctest.sh`, `timing2.sh`, `cmp315.py` with `gcode.py`. Run
+`list.txt` (the corpus), `slice.sh`, `build.sh`, `ctest.sh`, `timing2.sh`, `mut.sh`, `cmp315.py` with `gcode.py`. Run
 the Python scripts with `python3 -B`.
 
 ## Not verified

@@ -1,5 +1,5 @@
 Filters: "Common points next to an overhang rank as overhangs"
-Randomness seeded to: 251338357
+Randomness seeded to: 288487153
 ===============================================================================
-All tests passed (66 assertions in 1 test case)
+All tests passed (68 assertions in 1 test case)
 

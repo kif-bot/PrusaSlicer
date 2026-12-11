@@ -1,19 +1,17 @@
 Test project ./build
       Start  1: slic3r-base-tests
-15/22 Test  #1: slic3r-base-tests ....................   Passed    0.04 sec
-      Start  6: slic3r-biz-parser-tests
-16/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.05 sec
-      Start 15: slic3r-platform-tests-no-gl-driver
-17/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.01 sec
+16/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
       Start  7: libpgcode-tests
-18/22 Test  #7: libpgcode-tests ......................   Passed    0.04 sec
+17/22 Test  #7: libpgcode-tests ......................   Passed    0.01 sec
       Start  4: slic3r-biz-cgal-algorithms-tests
-19/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.04 sec
-20/22 Test #21: fff_print_tests ......................   Passed  296.78 sec
-21/22 Test #16: slic3r-shared-tests ..................   Passed  820.16 sec
-22/22 Test #11: slic3r-app-cli-tests .................   Passed  888.03 sec
+18/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.03 sec
+      Start 15: slic3r-platform-tests-no-gl-driver
+19/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.00 sec
+20/22 Test #21: fff_print_tests ......................   Passed  209.58 sec
+21/22 Test #16: slic3r-shared-tests ..................   Passed  722.01 sec
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  796.99 sec
 
 100% tests passed, 0 tests failed out of 22
 
-Total Test time (real) = 888.03 sec
+Total Test time (real) = 796.99 sec
 ctest rc=0

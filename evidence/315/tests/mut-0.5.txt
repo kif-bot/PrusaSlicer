@@ -1,0 +1,67 @@
+Filters: "Common points next to an overhang rank as overhangs"
+Randomness seeded to: 981564409
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Common points next to an overhang rank as overhangs
+  within the distance
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:621
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:627: FAILED:
+  CHECK( points[1].classification == (path_end ? overhang : common) )
+with expansion:
+  2 == 0
+with message:
+  the overhang points end an overhanging extrusion path: 1
+
+-------------------------------------------------------------------------------
+Common points next to an overhang rank as overhangs
+  extended by max_extension at most
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:644
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:658: FAILED:
+  CHECK( points[2].classification == (path_end ? overhang : common) )
+with expansion:
+  2 == 0
+with message:
+  the overhang points end an overhanging extrusion path: 1
+
+-------------------------------------------------------------------------------
+Common points next to an overhang rank as overhangs
+  an overhang point on its own
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:666
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:670: FAILED:
+  CHECK( points[1].classification == (path_end ? overhang : common) )
+with expansion:
+  2 == 0
+with message:
+  the overhang points end an overhanging extrusion path: 1
+
+-------------------------------------------------------------------------------
+Common points next to an overhang rank as overhangs
+  an overhang across the start of the loop
+-------------------------------------------------------------------------------
+./tests/fff_print/test_seam_perimeters.cpp:674
+...............................................................................
+
+./tests/fff_print/test_seam_perimeters.cpp:682: FAILED:
+  CHECK( points[6].classification == (path_end ? overhang : common) )
+with expansion:
+  2 == 0
+with message:
+  the overhang points end an overhanging extrusion path: 1
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 68 | 64 passed | 4 failed
+

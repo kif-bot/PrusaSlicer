@@ -1,4 +1,4 @@
 
 ===============================================================================
-All tests passed (507 assertions in 49 test cases)
+All tests passed (509 assertions in 49 test cases)
 
