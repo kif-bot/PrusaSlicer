@@ -1,0 +1,106 @@
+== base urail_fillet3
+urail_fillet3.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 50 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3475
+    z=0.40 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3653
+    z=0.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3919
+    z=0.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4197
+    z=1.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4467
+    ...
+    z=9.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 15947
+    z=9.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16185
+    z=10.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16421
+== base urail_fillet3_stag
+urail_fillet3_stag.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 50 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3475
+    z=0.40 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3653
+    z=0.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3919
+    z=0.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4197
+    z=1.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4467
+    ...
+    z=9.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 15947
+    z=9.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16185
+    z=10.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16421
+== base urail_fillet3_scarf
+urail_fillet3_scarf.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 50 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3475
+    z=0.40 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3653
+    z=0.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3919
+    z=0.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4197
+    z=1.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 4467
+    ...
+    z=9.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 15947
+    z=9.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16185
+    z=10.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 16421
+== base urail_fillet3_p3
+urail_fillet3_p3.gcode: inner loops checked 200 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 99 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3501
+    z=0.40 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 3670
+    z=0.40 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3698
+    z=0.60 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 3904
+    z=0.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3927
+    ...
+    z=9.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 12696
+    z=10.00 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 12844
+    z=10.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 12869
+== base urail_fillet3_p4
+urail_fillet3_p4.gcode: inner loops checked 298 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 99 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3500
+    z=0.40 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 3700
+    z=0.40 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3728
+    z=0.60 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 3922
+    z=0.60 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 3945
+    ...
+    z=9.80 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 13833
+    z=10.00 off=53.60 dist_to_ext_seam=77.02 seam=(120.38, 148.54) nearest=(173.96, 147.24) ext_seam=(174.78, 70.22) line 13971
+    z=10.00 off=53.05 dist_to_ext_seam=75.63 seam=(121.36, 148.13) nearest=(174.37, 145.85) ext_seam=(174.78, 70.22) line 13994
+== base urail_fillet3_random
+urail_fillet3_random.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 11 on 8 layers
+    z=1.00 off=22.79 dist_to_ext_seam=75.86 seam=(174.37, 74.15) nearest=(151.69, 71.87) ext_seam=(151.69, 147.72) line 4468
+    z=1.40 off=8.49 dist_to_ext_seam=8.79 seam=(166.19, 148.13) nearest=(174.37, 145.85) ext_seam=(174.74, 137.07) line 5004
+    z=1.40 off=62.33 dist_to_ext_seam=62.92 seam=(112.08, 71.87) nearest=(174.37, 74.15) ext_seam=(174.74, 137.07) line 5028
+    z=1.80 off=67.82 dist_to_ext_seam=68.41 seam=(106.58, 71.87) nearest=(174.37, 74.15) ext_seam=(174.74, 142.56) line 5559
+    z=3.60 off=11.24 dist_to_ext_seam=76.42 seam=(163.37, 148.13) nearest=(174.37, 145.85) ext_seam=(163.37, 70.22) line 8029
+    ...
+    z=7.80 off=16.05 dist_to_ext_seam=77.28 seam=(158.48, 148.13) nearest=(174.37, 145.85) ext_seam=(158.48, 70.22) line 13736
+    z=9.60 off=14.35 dist_to_ext_seam=14.79 seam=(160.21, 71.87) nearest=(174.37, 74.15) ext_seam=(174.74, 88.93) line 16106
+    z=9.60 off=56.34 dist_to_ext_seam=56.93 seam=(118.07, 148.13) nearest=(174.37, 145.85) ext_seam=(174.74, 88.93) line 16130
+== base urail_fillet3_rear
+urail_fillet3_rear.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base urail_fillet1
+urail_fillet1.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base urail_sharp
+urail_sharp.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base urail_sharp_t08
+urail_sharp_t08.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base urail_sharp_r3
+urail_sharp_r3.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base lidbox_h30
+lidbox_h30.gcode: inner loops checked 24 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== base lidbox_h30_p5
+lidbox_h30_p5.gcode: inner loops checked 82 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3
+urail_fillet3.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_stag
+urail_fillet3_stag.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_scarf
+urail_fillet3_scarf.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_p3
+urail_fillet3_p3.gcode: inner loops checked 200 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_p4
+urail_fillet3_p4.gcode: inner loops checked 298 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_random
+urail_fillet3_random.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet3_rear
+urail_fillet3_rear.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_fillet1
+urail_fillet1.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_sharp
+urail_sharp.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_sharp_t08
+urail_sharp_t08.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head urail_sharp_r3
+urail_sharp_r3.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head lidbox_h30
+lidbox_h30.gcode: inner loops checked 24 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+== head lidbox_h30_p5
+lidbox_h30_p5.gcode: inner loops checked 82 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers

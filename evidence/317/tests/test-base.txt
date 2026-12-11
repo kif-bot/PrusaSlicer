@@ -1,0 +1,51 @@
+Filters: "Seam of an inner loop far from the outer seam"
+Randomness seeded to: 3342920976
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:241
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:311: PASSED:
+  REQUIRE( checked > 0 )
+with expansion:
+  68 > 0
+with message:
+  34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+tests/fff_print/test_seam_aligned.cpp:312: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+-------------------------------------------------------------------------------
+Seam of an inner loop far from the outer seam
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_aligned.cpp:241
+...............................................................................
+
+tests/fff_print/test_seam_aligned.cpp:311: PASSED:
+  REQUIRE( checked > 0 )
+with expansion:
+  68 > 0
+with message:
+  34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+tests/fff_print/test_seam_aligned.cpp:312: FAILED:
+  CHECK( far == 0 )
+with expansion:
+  34 == 0
+with message:
+  34 of 68 inner loop seams are more than 3 mm off, the worst 53.4276
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+

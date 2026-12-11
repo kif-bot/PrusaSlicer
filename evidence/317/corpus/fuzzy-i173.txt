@@ -1,0 +1,26 @@
+i173_bed1: base->head loop starts moved: 61 also vary between runs of one binary (fuzzy skin), 0 changed by the fix
+i173_bed2: base->head loop starts moved: 97 also vary between runs of one binary (fuzzy skin), 10 changed by the fix
+    z=6.20 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.20 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.40 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.40 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.60 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.60 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.80 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.80 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=7.00 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=7.00 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+i173_xym01_bed1: base->head loop starts moved: 95 also vary between runs of one binary (fuzzy skin), 0 changed by the fix
+i173_xym01_bed2: base->head loop starts moved: 100 also vary between runs of one binary (fuzzy skin), 10 changed by the fix
+    z=6.20 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.20 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.40 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.40 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.60 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.60 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=6.80 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=6.80 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+    z=7.00 Perimeter           moved 0.87 mm, loop size 1.45 mm, distance from the nearest external seam 1.34 mm
+    z=7.00 Perimeter           moved 0.51 mm, loop size 1.07 mm, distance from the nearest external seam 0.47 mm
+i173_rear_bed1: base->head loop starts moved: 648 also vary between runs of one binary (fuzzy skin), 0 changed by the fix
+i173_rear_bed2: base->head loop starts moved: 116 also vary between runs of one binary (fuzzy skin), 0 changed by the fix
