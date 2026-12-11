@@ -1726,3 +1726,400 @@ SCENARIO("A perimeter resting only on a part too thin to print overhangs", "[Per
         }
     }
 }
+
+SCENARIO("An open Arachne line does not end in the air over a gap", "[Perimeters][Arachne]")
+{
+    // A part of a bar lying on posts at z 6, 0.4 mm thick unless given, from x0 to x1 along X and centred on y, narrowing
+    // from width0 to width1. Arachne prints a bar 1.3 mm wide with a loop around it and a single wall in its middle. Where the bar
+    // narrows, the middle wall ends where the bar gets too narrow for it.
+    struct Bar
+    {
+        float x0;
+        float x1;
+        float width0;
+        float width1;
+        float height = 0.4f;
+        float y      = 5.f;
+    };
+
+    // Posts 8 mm wide along X and 6 mm high, starting at the given x, and the bars lying on them.
+    const auto mesh = [](const std::vector<float>& posts, const std::vector<Bar>& bars)
+    {
+        indexed_triangle_set its;
+        for (const float x : posts) {
+            indexed_triangle_set post = Biz::Algorithms::TriangleMesh::its_make_cube(8., 10., 6.);
+            for (stl_vertex& vertex : post.vertices)
+                vertex.x() += x;
+            Domain::its_merge(its, std::move(post));
+        }
+        // Unit cubes stretched into the parts of the bar, which keeps their triangles oriented.
+        for (const Bar& bar : bars) {
+            indexed_triangle_set part = Biz::Algorithms::TriangleMesh::its_make_cube(1., 1., 1.);
+            for (stl_vertex& vertex : part.vertices) {
+                const float width = vertex.x() < 0.5f ? bar.width0 : bar.width1;
+                vertex            = stl_vertex{
+                    bar.x0 + (bar.x1 - bar.x0) * vertex.x(),
+                    bar.y + (vertex.y() - 0.5f) * width,
+                    6.f + bar.height * vertex.z()
+                };
+            }
+            Domain::its_merge(its, std::move(part));
+        }
+        return Domain::TriangleMesh{std::move(its)};
+    };
+
+    struct Lengths
+    {
+        // The overhangs at both ends of the open lines which have a supported part, the longest of them.
+        std::vector<double> tails;
+        double longest_tail = 0.;
+        // The supported and the overhanging parts of the open lines.
+        double open_supported = 0.;
+        double open_overhang  = 0.;
+        // The overhanging parts of the loops.
+        double loop_overhang = 0.;
+        // Whether every path of an open line starts where the previous one ends.
+        bool chained = true;
+        // The open lines, path by path: role, length and the x of the ends, for the messages.
+        std::string open_lines;
+    };
+
+    // The perimeters of the first layer of the bars, the 31st layer of the object above a raft, at z 6.2 without one.
+    const auto lengths =
+        [&mesh](const std::vector<float>& posts, const std::vector<Bar>& bars, TestConfig config)
+    {
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+        config.print.items.opt("perimeters").set(2);
+        config.print.items.opt("perimeter_extrusion_width").set(FloatOrPercentage{0.45});
+        config.print.items.opt("external_perimeter_extrusion_width").set(FloatOrPercentage{0.45});
+        config.print.items.opt("overhangs").set(true);
+        Print print;
+        Test::init_and_process_print({mesh(posts, bars)}, print, config);
+        const PrintObject& object = *print.objects().front();
+        REQUIRE(object.layers().size() > 30);
+        const Layer& layer = *object.layers()[30];
+        REQUIRE(std::abs(layer.print_z - layer.height - object.layers()[29]->print_z) < EPSILON);
+        Lengths out;
+        for (const LayerRegion* layerm : layer.regions())
+            for (const ExtrusionEntity* entity : layerm->perimeters().flatten().entities)
+                if (const auto* line = dynamic_cast<const ExtrusionMultiPath*>(entity)) {
+                    const auto is_overhang = [](const ExtrusionPath& path)
+                    { return path.role().is_bridge(); };
+                    double tail_start = 0.;
+                    double tail_end   = 0.;
+                    for (auto it = line->paths.begin(); it != line->paths.end() && is_overhang(*it);
+                         ++it)
+                        tail_start += unscaled(it->length());
+                    for (auto it = line->paths.rbegin();
+                         it != line->paths.rend() && is_overhang(*it);
+                         ++it)
+                        tail_end += unscaled(it->length());
+                    if (std::any_of(
+                            line->paths.begin(),
+                            line->paths.end(),
+                            [&](const ExtrusionPath& path) { return !is_overhang(path); }
+                        ))
+                    {
+                        out.tails.push_back(tail_start);
+                        out.tails.push_back(tail_end);
+                        out.longest_tail = std::max({out.longest_tail, tail_start, tail_end});
+                    }
+                    for (auto it = std::next(line->paths.begin()); it != line->paths.end(); ++it)
+                        if (std::prev(it)->last_point() != it->first_point())
+                            out.chained = false;
+                    std::ostringstream description;
+                    description << "\n  line:";
+                    for (const ExtrusionPath& path : line->paths) {
+                        (is_overhang(path) ? out.open_overhang : out.open_supported) +=
+                            unscaled(path.length());
+                        description
+                            << (is_overhang(path) ? " overhang " : " supported ")
+                            << unscaled(path.length())
+                            << " mm x "
+                            << unscaled(path.first_point().x())
+                            << ".."
+                            << unscaled(path.last_point().x());
+                    }
+                    out.open_lines += description.str();
+                } else if (const auto* loop = dynamic_cast<const ExtrusionLoop*>(entity)) {
+                    for (const ExtrusionPath& path : loop->paths)
+                        if (path.role().is_bridge())
+                            out.loop_overhang += unscaled(path.length());
+                }
+        return out;
+    };
+    const auto print_lengths = [](const Lengths& l)
+    {
+        std::ostringstream out;
+        out
+            << "longest tail "
+            << l.longest_tail
+            << " mm, open lines "
+            << l.open_supported
+            << " mm supported and "
+            << l.open_overhang
+            << " mm overhanging, loops "
+            << l.loop_overhang
+            << " mm overhanging"
+            << (l.chained ? "" : ", an open line broken")
+            << l.open_lines;
+        return out.str();
+    };
+
+    // The default, manual support only, without any enforcers.
+    TestConfig arachne;
+    arachne.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Arachne);
+    // The support is not in the lower slices: with automatic support, the tails are left as they are.
+    TestConfig arachne_with_support = arachne;
+    arachne_with_support.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+
+    // Two posts 10 mm apart, joined by a bar 1.3 mm wide over the left post, narrowing over the gap to 0.7 mm at the
+    // right post. Its middle wall starts on the left post and ends over the gap, between the sides of the loop.
+    const std::vector<float> two_posts{0.f, 18.f};
+    const std::vector<Bar> narrowing_bar{{0.f, 9.f, 1.3f, 1.3f}, {8.9f, 26.f, 1.3f, 0.7f}};
+
+    GIVEN("a bar 1.3 mm wide over the left post, narrowing to 0.7 mm over the gap")
+    {
+        const Lengths with_support = lengths(two_posts, narrowing_bar, arachne_with_support);
+        const Lengths without      = lengths(two_posts, narrowing_bar, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("with support, the middle wall runs out over the gap")
+        {
+            REQUIRE(with_support.longest_tail > 2.);
+        }
+        THEN("without support, its tail is cut back to about an extrusion width")
+        {
+            CHECK(without.longest_tail < 0.6);
+            CHECK(without.chained);
+        }
+        THEN("the supported parts of the lines and the loops bridging the gap stay")
+        {
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+            CHECK(std::abs(without.loop_overhang - with_support.loop_overhang) < 0.01);
+            CHECK(without.loop_overhang > 2. * 0.9 * 10.);
+        }
+    }
+    GIVEN("the same bar with the support enforced in the first layers")
+    {
+        TestConfig enforced_below = arachne;
+        enforced_below.print.items.opt("support_material_enforce_layers").set(5);
+        TestConfig enforced_here = arachne;
+        enforced_here.print.items.opt("support_material_enforce_layers").set(40);
+        const Lengths below = lengths(two_posts, narrowing_bar, enforced_below);
+        const Lengths here  = lengths(two_posts, narrowing_bar, enforced_here);
+        INFO("enforced in 5 layers: " << print_lengths(below));
+        INFO("enforced in 40 layers: " << print_lengths(here));
+        THEN("the tail is cut back above the enforced layers and kept in them")
+        {
+            CHECK(below.longest_tail < 0.6);
+            CHECK(here.longest_tail > 2.);
+        }
+    }
+    GIVEN(
+        "the same bar on a raft of 3 layers, with the support enforced in the first 30 or 31 layers of the object"
+    )
+    {
+        // The enforced layers are counted above the raft, as the support counts them. The bar starts at layer 30.
+        TestConfig enforced_below = arachne;
+        enforced_below.print.items.opt("raft_layers").set(3);
+        enforced_below.print.items.opt("support_material_enforce_layers").set(30);
+        TestConfig enforced_here = enforced_below;
+        enforced_here.print.items.opt("support_material_enforce_layers").set(31);
+        const Lengths below = lengths(two_posts, narrowing_bar, enforced_below);
+        const Lengths here  = lengths(two_posts, narrowing_bar, enforced_here);
+        INFO("enforced in 30 layers: " << print_lengths(below));
+        INFO("enforced in 31 layers: " << print_lengths(here));
+        THEN(
+            "the tail is cut back in the layer above the enforced ones and kept in the last enforced one"
+        )
+        {
+            CHECK(below.longest_tail < 0.6);
+            CHECK(here.longest_tail > 2.);
+        }
+    }
+    GIVEN(
+        "a bar on a post in the middle, narrowing from 1.5 to 0.7 mm towards both of its free ends"
+    )
+    {
+        // 1.5 mm, as a bar of 1.3 mm over only 8 mm may get two wider beads instead of three.
+        const std::vector<float> middle_post{9.f};
+        const std::vector<Bar>
+            bar{{0.f, 9.1f, 0.7f, 1.5f}, {9.f, 17.f, 1.5f, 1.5f}, {16.9f, 26.f, 1.5f, 0.7f}};
+        const Lengths with_support = lengths(middle_post, bar, arachne_with_support);
+        const Lengths without      = lengths(middle_post, bar, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN(
+            "the middle wall has a free tail at both ends, both are cut back and the line stays continuous"
+        )
+        {
+            REQUIRE(with_support.tails.size() == 2);
+            CHECK(with_support.tails[0] > 2.);
+            CHECK(with_support.tails[1] > 2.);
+            REQUIRE(without.tails.size() == 2);
+            CHECK(without.tails[0] < 0.6);
+            CHECK(without.tails[1] < 0.6);
+            CHECK(without.chained);
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+        }
+    }
+    GIVEN("a bar 1.3 mm wide, whose middle wall reaches both posts")
+    {
+        const std::vector<Bar> bar{{0.f, 26.f, 1.3f, 1.3f}};
+        const Lengths with_support = lengths(two_posts, bar, arachne_with_support);
+        const Lengths without      = lengths(two_posts, bar, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("the middle wall still bridges the gap")
+        {
+            CHECK(without.open_overhang > 0.9 * 10.);
+            CHECK(std::abs(without.open_overhang - with_support.open_overhang) < 0.01);
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+        }
+    }
+    GIVEN("a bar whose middle wall lies only over the gap, without any supported part")
+    {
+        // 0.9 mm wide over the posts, too narrow for a middle wall, widening to 1.5 mm in the middle of the gap.
+        const std::vector<Bar> bar{
+            {0.f, 9.5f, 0.9f, 0.9f},
+            {9.4f, 13.f, 0.9f, 1.5f},
+            {12.9f, 16.6f, 1.5f, 0.9f},
+            {16.5f, 26.f, 0.9f, 0.9f}
+        };
+        const Lengths with_support = lengths(two_posts, bar, arachne_with_support);
+        const Lengths without      = lengths(two_posts, bar, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("the middle wall is kept whole")
+        {
+            REQUIRE(with_support.open_supported < 0.01);
+            REQUIRE(with_support.open_overhang > 2.);
+            CHECK(std::abs(without.open_overhang - with_support.open_overhang) < 0.01);
+            CHECK(without.open_supported < 0.01);
+        }
+    }
+    GIVEN("a lone fin 0.5 mm wide and 2 mm high on a block, protruding 3 mm past its edge")
+    {
+        // A single bead without any other line beside it. The layer above would take a cut tail as supported and
+        // print it over nothing.
+        const std::vector<float> block{0.f};
+        const std::vector<Bar> fin{{2.f, 11.f, 0.5f, 0.5f, 2.f}};
+        const Lengths with_support = lengths(block, fin, arachne_with_support);
+        const Lengths without      = lengths(block, fin, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("its overhanging tail is kept as on master")
+        {
+            REQUIRE(with_support.longest_tail > 2.);
+            CHECK(std::abs(without.longest_tail - with_support.longest_tail) < 0.01);
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+        }
+    }
+    GIVEN("a comb of three such fins at a pitch of 0.8 mm, joined on the block")
+    {
+        // The fins beside a fin hang in the air as well and do not hold it: the layer above would print the cut tail
+        // of the middle fin over nothing.
+        const std::vector<float> block{0.f};
+        const std::vector<Bar> comb{
+            {2.f, 4.f, 2.6f, 2.6f, 2.f, 5.f},
+            {2.f, 11.f, 0.5f, 0.5f, 2.f, 4.2f},
+            {2.f, 11.f, 0.5f, 0.5f, 2.f, 5.f},
+            {2.f, 11.f, 0.5f, 0.5f, 2.f, 5.8f}
+        };
+        const Lengths with_support = lengths(block, comb, arachne_with_support);
+        const Lengths without      = lengths(block, comb, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("their overhanging tails are kept as on master")
+        {
+            REQUIRE(with_support.longest_tail > 2.);
+            CHECK(std::abs(without.open_overhang - with_support.open_overhang) < 0.01);
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+        }
+    }
+    GIVEN(
+        "such a fin beside a wall 3 mm wide, 0.3 mm apart and joined on the block, both protruding 3 mm"
+    )
+    {
+        // The wall is on one side of the fin only.
+        const std::vector<float> block{0.f};
+        const std::vector<Bar> fin_and_wall{
+            {2.f, 4.f, 3.8f, 3.8f, 2.f, 6.65f},
+            {2.f, 11.f, 0.5f, 0.5f, 2.f, 5.f},
+            {2.f, 11.f, 3.f, 3.f, 2.f, 7.05f}
+        };
+        const Lengths with_support = lengths(block, fin_and_wall, arachne_with_support);
+        const Lengths without      = lengths(block, fin_and_wall, arachne);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("the tail of the fin is kept as on master")
+        {
+            REQUIRE(with_support.longest_tail > 2.);
+            CHECK(std::abs(without.open_overhang - with_support.open_overhang) < 0.01);
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+        }
+    }
+    GIVEN("the classic perimeter generator")
+    {
+        TestConfig classic = arachne;
+        classic.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Classic);
+        TestConfig classic_with_support = arachne_with_support;
+        classic_with_support.print.items.opt("perimeter_generator")
+            .set(Domain::PerimeterGeneratorType::Classic);
+        const Lengths with_support = lengths(two_posts, narrowing_bar, classic_with_support);
+        const Lengths without      = lengths(two_posts, narrowing_bar, classic);
+        INFO("with support: " << print_lengths(with_support));
+        INFO("without support: " << print_lengths(without));
+        THEN("its perimeters are the same with and without support")
+        {
+            CHECK(std::abs(without.open_supported - with_support.open_supported) < 0.01);
+            CHECK(std::abs(without.open_overhang - with_support.open_overhang) < 0.01);
+            CHECK(std::abs(without.loop_overhang - with_support.loop_overhang) < 0.01);
+            CHECK(without.loop_overhang > 2. * 0.9 * 10.);
+        }
+    }
+}
+
+TEST_CASE(
+    "Switching the automatic support recomputes the perimeters only if it keeps the overhang tails",
+    "[Perimeters][PrintApply]"
+)
+{
+    // The Arachne perimeters keep the overhanging tails of their open lines in all layers with automatic support and
+    // in the enforced support layers otherwise, and cut them back above.
+    TestConfig config;
+    config.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Arachne);
+    config.print.items.opt("overhangs").set(true);
+    Print print;
+    Domain::Model model;
+    Test::init_print({Test::TestMesh::cube_20x20x20}, print, model, config);
+    print.process();
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(object.is_step_done(posPerimeters));
+
+    const auto apply = [&](const Domain::SupportMode support, const int enforce_layers)
+    {
+        print.process();
+        config.print.items.opt("support_material").set(support);
+        config.print.items.opt("support_material_enforce_layers").set(enforce_layers);
+        Test::update_print(print, model, config);
+        return object.is_step_done(posPerimeters);
+    };
+    // From manual support only to none: cut back in all layers in both.
+    CHECK(apply(Domain::SupportMode::None, 0));
+    // To automatic support: kept in all layers.
+    CHECK(!apply(Domain::SupportMode::Everywhere, 0));
+    // With enforced layers too: still kept in all layers.
+    CHECK(apply(Domain::SupportMode::Everywhere, 3));
+    // Enforced layers only: kept in 3 layers.
+    CHECK(!apply(Domain::SupportMode::None, 3));
+    // Manual support with the same enforced layers: kept in the same 3 layers.
+    CHECK(apply(Domain::SupportMode::EnforcersOnly, 3));
+    // More enforced layers: kept in more layers.
+    CHECK(!apply(Domain::SupportMode::EnforcersOnly, 5));
+    // Neither: cut back in all layers.
+    CHECK(!apply(Domain::SupportMode::EnforcersOnly, 0));
+}
