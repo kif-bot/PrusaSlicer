@@ -1,5 +1,5 @@
 Filters: "Switching the automatic support recomputes the perimeters only if it keeps the overhang tails"
-Randomness seeded to: 2158885187
+Randomness seeded to: 2416874685
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 fff_print_tests is a Catch2 v3.8.0 host application.
@@ -9,39 +9,49 @@ Run with -? for options
 Switching the automatic support recomputes the perimeters only if it keeps the
 overhang tails
 -------------------------------------------------------------------------------
-./tests/fff_print/test_perimeters.cpp:1919
+./tests/fff_print/test_perimeters.cpp:2022
 ...............................................................................
 
-./tests/fff_print/test_perimeters.cpp:1934: PASSED:
+./tests/fff_print/test_perimeters.cpp:2037: PASSED:
   REQUIRE( object.is_step_done(posPerimeters) )
 with expansion:
   true
 
-./tests/fff_print/test_perimeters.cpp:1945: PASSED:
+./tests/fff_print/test_perimeters.cpp:2048: PASSED:
   CHECK( apply(Domain::SupportMode::None, 0) )
 with expansion:
   true
 
-./tests/fff_print/test_perimeters.cpp:1947: PASSED:
+./tests/fff_print/test_perimeters.cpp:2050: PASSED:
   CHECK( !apply(Domain::SupportMode::Everywhere, 0) )
 with expansion:
   true
 
-./tests/fff_print/test_perimeters.cpp:1949: PASSED:
+./tests/fff_print/test_perimeters.cpp:2052: PASSED:
   CHECK( apply(Domain::SupportMode::Everywhere, 3) )
 with expansion:
   true
 
-./tests/fff_print/test_perimeters.cpp:1951: PASSED:
-  CHECK( apply(Domain::SupportMode::None, 3) )
+./tests/fff_print/test_perimeters.cpp:2054: PASSED:
+  CHECK( !apply(Domain::SupportMode::None, 3) )
 with expansion:
   true
 
-./tests/fff_print/test_perimeters.cpp:1953: PASSED:
+./tests/fff_print/test_perimeters.cpp:2056: PASSED:
+  CHECK( apply(Domain::SupportMode::EnforcersOnly, 3) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:2058: PASSED:
+  CHECK( !apply(Domain::SupportMode::EnforcersOnly, 5) )
+with expansion:
+  true
+
+./tests/fff_print/test_perimeters.cpp:2060: PASSED:
   CHECK( !apply(Domain::SupportMode::EnforcersOnly, 0) )
 with expansion:
   true
 
 ===============================================================================
-All tests passed (6 assertions in 1 test case)
+All tests passed (8 assertions in 1 test case)
 

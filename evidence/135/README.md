@@ -154,60 +154,70 @@ The report itself is from 2.9.2. **Pre-existing, not a regression.**
 
 A G-code-level variant is also possible: parse with `GCodeReader` and check that no `Overhang perimeter` run ends farther than 0.5 mm from the lower layer.
 
-# Fix: cut back the overhanging tails of open Arachne lines
 
-**Commits** on `epic/16-arachne-overhang-tails`, based on master 0bdc35f710:
-- `81104e2ca9` PerimeterGenerator: Cut back the overhanging tails of open Arachne lines
-- `0ec0ec1259` PerimeterGenerator: Test that an open Arachne line does not end over a gap
+# Fix (round 2): cut back the flanked overhanging tails of open Arachne lines
 
-This is fix option A of the triage above. Defect 3 (the seam at the edge of an overhang) is left to E39 #315.
+**Commits** on `epic/16-arachne-overhang-tails`, based on master 204ad33829:
+- `7eb57114bf` PerimeterGenerator: Cut back the overhanging tails of open Arachne lines
+- `8d19f9ae3d` PerimeterGenerator: Test that an open Arachne line does not end over a gap
+
+This is fix option A of the triage above, restricted to flanked tails after the first review. Defect 3 (the seam at the edge of an overhang) is covered by E39 #315 (#884, merged).
 
 ## Change
 
 - **`traverse_extrusions()`** (`PerimeterGenerator.cpp`) cuts back the overhanging tail at a free end of an open Arachne line.
-  - What is left is one overhang extrusion width beyond the supported part. That is about what an extrusion holds over its anchor, as the overhangs of a sloped thin wall do.
-  - "Supported" comes from the same lower slices as the overhang detection (#831): grown by half the nozzle, without the parts too thin to print.
+  - What is left is one overhang extrusion width beyond the supported part.
+  - "Supported" comes from the same lower slices as the overhang detection (#831).
+- **Only a flanked tail is cut back.**
+  - **Why:** the layer above sees the model below it, not what was printed, so it takes the cut part of a tail as supported.
+    - Between two lines, it bridges the narrow slit the cut leaves.
+    - Over a lone thin fin, it would print the whole tail over nothing and without the overhang settings: the cut would only move the cantilever up a layer.
+  - **The flank test** (`is_flanked()`):
+    - The tail, from the supported part to the free end, is sampled at every perimeter spacing of its length.
+    - A sample is flanked when another line of the same island passes within **2 × perimeter spacing** of it, centre to centre, on both its left and its right, in a direction at most **60°** off its normal.
+    - The tail is flanked when at least **¾ of its samples** are.
+  - **Reasoning for the thresholds:**
+    - Two spacings take in the next bead and one a bead's width further.
+    - The angle keeps a line that is only ahead of or behind a sample, such as a loop turning around the tip, from counting.
+    - The ¾ share allows for the tip running a little past the lines beside it.
+  - **Cost:** the other lines are the Arachne extrusions of the island, filtered by bounding box. The test only runs for a free tail longer than one overhang width.
 - **Unchanged:**
-  - an overhang between two supported parts: it is a bridge;
-  - an open line with no supported part at all: it is kept whole;
-  - closed loops;
-  - the classic generator, which does not produce such lines.
-- **Support.** The support is not in the lower slices, so the tails are kept with automatic support ("Everywhere") and when `support_material_enforce_layers` > 0, where the support may hold them.
-  - The default, manual support ("EnforcersOnly"), cuts them back.
-  - Painted enforcers are deliberately not considered: the perimeters would then depend on the painting.
-  - The decision is `PerimeterGenerator::keeps_overhang_tails()`.
-- **Invalidation.** `StepsInvalidation.cpp` recomputes the perimeters when a change of `support_material` or `support_material_enforce_layers` switches `keeps_overhang_tails()`.
-  - Other support changes invalidate only the support, as before.
+  - a lone single-bead fin, or a single bead along an edge, which keeps its tail as on master;
+  - an overhang between two supported parts, which is a bridge;
+  - a line with no supported part, which is kept whole. The defect is fixed only for lines that start on the layer below.
+  - closed loops and the classic generator.
+- **Support:**
+  - The tails are kept in every layer with automatic support, and below `support_material_enforce_layers` otherwise (counted above the raft, as the support does). The function is `PerimeterGenerator::layers_keeping_overhang_tails()`.
+  - Under manual support, the default, painted enforcers are ignored, so that the perimeters do not depend on the painting.
+- **Invalidation.** `StepsInvalidation.cpp` recomputes the perimeters when a change of `support_material` or `support_material_enforce_layers` changes that number of layers.
+  - Switching to or from automatic support therefore recomputes the perimeters of every object.
 
 ## Tests
 
-`tests/fff_print/test_perimeters.cpp`:
-- **Scenario** "An open Arachne line does not end in the air over a gap" `[Perimeters][Arachne]`.
-  - **Mesh:** two posts 8 mm wide and 6 mm high, 10 mm apart, joined by a bar 0.4 mm thick. The bar is 1.3 mm wide over the left post and narrows to 0.7 mm at the right post.
-  - **What Arachne does:** it prints the bar with a loop and a single middle wall. The wall starts on the left post and ends over the gap, where the bar gets too narrow.
-  - **Assertions:**
-    - with automatic support, the wall runs out over the gap (> 2 mm);
-    - with the default manual support, the tail is < 0.6 mm;
-    - the supported parts of the lines and the overhangs of the loops bridging the gap are unchanged.
-  - **Guards:**
-    - a bar 1.3 mm wide everywhere: its middle wall reaches both posts and still bridges the gap, identical with and without support;
-    - the classic generator: identical with and without support.
-- **Test case** "Switching the automatic support recomputes the perimeters only if it keeps the overhang tails" `[Perimeters][PrintApply]`. It walks through None, Everywhere, Everywhere + enforced layers, enforced layers only and EnforcersOnly, and checks whether `posPerimeters` was invalidated.
+`tests/fff_print/test_perimeters.cpp`. The scenario "An open Arachne line does not end in the air over a gap" measures the first layer of a bar on posts at z 6. Each case compares automatic support, which keeps the tails as master does, with the default manual support. The master runs used the master versions of the three changed sources, swapped into the same build.
 
-**Results** (`transcripts/`). The master runs used the master versions of the three changed sources, swapped into the same build:
-
-| | master | fix |
+| case | master | fix |
 |---|---|---|
-| reproducer | **fails**: tail 4.29 mm after a 7.55 mm supported part (`repro-master.log`) | passes |
-| invalidation test | **fails**: switching to and from Everywhere keeps `posPerimeters` (`repro2-master.log`) | passes |
+| bar 1.3 mm over the left post, narrowing to 0.7 mm over the gap | **fails**: tail 4.29 mm | passes: < 0.6 mm, supported parts and bridging loops unchanged |
+| the same, support enforced in 5 / 40 layers | **fails**: 4.29 mm above 5 layers | passes: cut above 5, kept in 40 |
+| bar 1.5 mm on a middle post, narrowing to 0.7 mm towards both free ends | **fails**: 3.26 and 3.23 mm | passes: both < 0.6 mm, the line continuous |
+| bar 1.3 mm whose middle wall reaches both posts | passes | passes: still bridges the gap |
+| middle wall only over the gap, no supported part | passes | passes: kept whole |
+| lone fin 0.5 mm wide, 2 mm high, protruding 3 mm | passes | passes: tail kept as on master |
+| classic | passes | passes: the same with and without support |
+| invalidation test, seven transitions of the support mode and enforced layers | **fails** 4 of 8 assertions | passes |
 
-Tags and full ctest at the fix:
+Transcripts: `transcripts/repro-{master,fix}.log` and `transcripts/repro2-{master,fix}.log`.
+
+**Width of the middle-post bar.** It was 1.3 mm in the first build of round 2. Over a length of 8 mm, Arachne printed that width with two widened beads of 0.67 mm and no middle bead, so there was no open line on either build, and the case failed on its precondition. 1.3 mm is at the boundary between two and three beads; the two-post bar happens to get three. At 1.5 mm the middle bead is there, and the flank test was not changed.
+
+**Tags and ctest at the fix:**
 
 | run | result |
 |---|---|
-| `[Perimeters]` | 20 cases, 546 assertions, pass |
+| `[Perimeters]` | 20 cases, 574 assertions, pass |
 | `[Bridging]` | 15 cases, pass |
-| `[Seams]` | 45 cases, pass |
+| `[Seams]` | 49 cases, pass |
 | `[SupportMaterial]` | 19 cases, pass |
 | `[ExtrusionEntity]` | 6 cases, pass |
 | `[PrintApply]` | 11 cases, pass |
@@ -215,40 +225,53 @@ Tags and full ctest at the fix:
 
 ## Effect on the G-code
 
-Slices with `slic3r-app-launcher --export-gcode --no-binary-gcode`, master against the fix, with a fresh HOME each (`scripts/run135.sh`). Measured with `scripts/post135.sh` (`transcripts/post135.txt`).
+**Method:**
+- Slices with `slic3r-app-launcher --export-gcode --no-binary-gcode`, master against the fix, with a fresh HOME each (`scripts/run135.sh`).
+- The comparison ignores the `generated by` line, the `"time"` lines and every UUID (the config and material ids differ between any two slices).
+- Measured with `scripts/post135.sh` (`transcripts/summary.txt`, `transcripts/post135.txt`).
 
-**i135, the reduced one-filament project (its own config: Arachne, manual support):**
-- **Tails.** The three walls ending in the air on layer 17 (z 3.4):
+**i135, the reduced one-filament project** (its own config: Arachne, manual support):
+- The three walls ending in the air on layer 17 (z 3.4):
   - master: 4.50 mm of overhang each, ending 1.44 mm from the layer below;
   - fix: 0.45 mm each, ending 0.75 mm from the layer below.
-  - Their supported parts are unchanged.
-- **Per role.** The only role that changes is Overhang perimeter: 185.7 → 173.6 mm (−12.1 mm, the three tails).
-  - Filament: 1665.04 → 1664.42 mm (4.97 → 4.96 g).
-  - Time: 26m 24s → 26m 23s.
-- **Layers.** Only layer 17 changes. The other lines that differ are the M73 progress lines, the header (time, config ids) and the totals.
-- **Pictures:**
-  - `images/i135-layer17-18-zoom-master.png`: the long blue stubs stop in the white gap.
-  - `images/i135-layer17-18-zoom-fix.png`: the short stubs at (48.5, 61.7) and (30.3, 54.1).
-- **Guards**, identical G-code apart from the 6 header lines (timestamp, config ids):
-  - i135 with `--perimeter-generator classic`;
-  - i135 Arachne with `--support-material everywhere` (the tails are kept: 4.50 mm on both).
+- They are flanked by the loops bridging the strips.
+- Overhang perimeter goes from 185.6 to 173.5 mm (−12.1 mm). No other role changes.
+- Only layer 17 changes; the other differing lines are the M73 progress and the totals. Filament is 4.97 → 4.96 g, and time 26m 20s → 26m 19s.
+- Diff: `excerpts/i135-arachne-z3.4.diff`.
+- Pictures:
+  - `images/i135-layer17-18-zoom-master.png`: the long blue stubs stop in the white gap;
+  - `images/i135-layer17-18-zoom-fix.png`: the short stubs.
 
-**Corpus, 8 Arachne models** (`--perimeter-generator arachne`; a 3MF with its own config, otherwise the XL set of the E15 corpus; manual support unless the project sets otherwise):
-- **No change:** i141, i142, i143, i146, i150, i153 and i162 have identical G-code apart from the 6 header lines.
-  - None of them has an open Arachne line ending over air with a supported part.
-  - i153 has support in its own config.
-- **i140** writes binary G-code from its own config, so the text comparison does not apply.
-  - `scripts/bgcode_blocks.py` shows that only the file metadata and slicer metadata blocks differ, which hold the time and config ids; every G-code block is byte-identical (`transcripts/i140-blocks.txt`).
-  - The note in the first run that i140 "produced no G-code" was this binary output.
+**Probes that change** (STL from `scripts/gen135.py`, the XL set of the E15 corpus, `--perimeter-generator arachne`):
+
+| probe | tails master → fix | Overhang perimeter master → fix |
+|---|---|---|
+| `p-narrowing-bar` (the scenario's bar) | 4.29 → 0.45 mm | 23.5 → 19.7 mm |
+| `p-middle-post-bar` (1.5 mm, free tails at both ends) | 3.26 and 3.23 → 0.45 and 0.45 mm | 41.6 → 36.1 mm |
+
+Diffs: `excerpts/p-narrowing-bar-z6.2.diff` and `excerpts/p-middle-post-bar-z6.2.diff`.
+
+**Identical**, after the filter:
+- **i135** with `--perimeter-generator classic`, and i135 Arachne with `--support-material everywhere` (tails kept: 4.50 mm on both).
+- **Lone fins** 0.5 mm wide protruding 1, 2, 3 and 5 mm: their tails of 0.55, 1.55, 2.55 and 4.55 mm are kept. `excerpts/p-fin-3mm-z6.2.gcode` is the first fin layer, the same on both builds.
+- **Thin walls** 0.5 mm wide leaning 1.0 and 2.0 mm per layer: tails of up to 0.55 and 1.55 mm per layer are kept, as they are lone beads.
+- **A middle wall lying only over a gap** (`p-wall-over-gap-only`).
+- **The corpus:**
+  - i141, i142, i143, i146, i150 and i162 with the XL set;
+  - i147, i149 and i153 with their own configs.
+- **i140** writes binary G-code from its own config.
+  - `scripts/bgcode_blocks.py` shows that only the file metadata and slicer metadata blocks differ.
+  - Both are the same with the time and the random ids taken out, and every G-code block is byte-identical (`transcripts/i140-blocks.txt`).
 
 ## Needs a print test
 
-The fix removes 4.5 mm of extrusion hanging in the air at three places in the reporter's project and leaves a 0.45 mm stub. Whether the strip prints better without the dangling wall, and whether the unextruded sliver it leaves (about 0.45 × 4 mm per strip) matters, is not measured.
+The fix removes 4.5 mm of extrusion hanging in the air at three places in the reporter's project and leaves a 0.45 mm stub. It leaves an unextruded sliver of about 0.45 × 4 mm in each strip, which the next layer bridges between the loops beside it. Whether that prints better than the dangling wall is not measured.
 
 ## Scripts
 
-- `run135.sh`: build, tests and slices on the build server.
+- `run135.sh`: build, tests and slices of master against the fix on the build server. `B` is the build dir, named `build`.
+- `gen135.py`: the probes as STL (`python3 -B`, with trimesh).
 - `post135.sh`, `tails135.py`, `roles.py`, `gcodeparse.py`, `runs135.py`: measurement.
-- `plot135.py`: pictures; the extra argument names the build in the title.
 - `bgcode_blocks.py`: block comparison of binary G-code.
+- `plot135.py`: the pictures.
 - `reduce135.py`: the one-filament reduction from the triage.

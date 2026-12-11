@@ -12,3 +12,8 @@ for d in "$R"/out/fix/*/; do c=$(basename "$d")
 done
 for d in "$R"/out/fix/*/; do c=$(basename "$d"); echo "== roles $c"
   python3 -B "$P/roles.py" "$P" "$R/out/master/$c/out.gcode" "$R/out/fix/$c/out.gcode"; done
+# Binary G-code (a project's own configuration may ask for it): the blocks that differ.
+for d in "$R"/out/fix/*/; do c=$(basename "$d")
+  if [ "$(head -c 4 "$R/out/fix/$c/out.gcode" 2>/dev/null)" = GCDE ]; then
+    echo "== binary $c"; python3 -B "$P/bgcode_blocks.py" "$R/out/master/$c/out.gcode" "$R/out/fix/$c/out.gcode"; fi
+done

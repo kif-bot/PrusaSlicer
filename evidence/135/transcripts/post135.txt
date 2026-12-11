@@ -42,6 +42,14 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == tails i146-bugreport-stand-prusa fix
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i147-TPUDuckNoInfillBugSample master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i147-TPUDuckNoInfillBugSample fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i149-hot-wheels-launcher-snug-bridges master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails i149-hot-wheels-launcher-snug-bridges fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == tails i150-PolyPearl_Tower master
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == tails i150-PolyPearl_Tower fix
@@ -54,8 +62,44 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == tails i162-DetectThinWalls fix
 open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails p-fin-1mm master
+open ends in air: 1, overhang tails at them 0.6 mm; longest: 0.55 mm at z 6.2
+== tails p-fin-1mm fix
+open ends in air: 1, overhang tails at them 0.6 mm; longest: 0.55 mm at z 6.2
+== tails p-fin-2mm master
+open ends in air: 1, overhang tails at them 1.6 mm; longest: 1.55 mm at z 6.2
+== tails p-fin-2mm fix
+open ends in air: 1, overhang tails at them 1.6 mm; longest: 1.55 mm at z 6.2
+== tails p-fin-3mm master
+open ends in air: 1, overhang tails at them 2.6 mm; longest: 2.55 mm at z 6.2
+== tails p-fin-3mm fix
+open ends in air: 1, overhang tails at them 2.6 mm; longest: 2.55 mm at z 6.2
+== tails p-fin-5mm master
+open ends in air: 1, overhang tails at them 4.6 mm; longest: 4.55 mm at z 6.2
+== tails p-fin-5mm fix
+open ends in air: 1, overhang tails at them 4.6 mm; longest: 4.55 mm at z 6.2
+== tails p-middle-post-bar master
+open ends in air: 2, overhang tails at them 6.5 mm; longest: 3.26 mm at z 6.2, 3.23 mm at z 6.2
+== tails p-middle-post-bar fix
+open ends in air: 2, overhang tails at them 0.9 mm; longest: 0.45 mm at z 6.2, 0.45 mm at z 6.2
+== tails p-narrowing-bar master
+open ends in air: 1, overhang tails at them 4.3 mm; longest: 4.29 mm at z 6.2
+== tails p-narrowing-bar fix
+open ends in air: 1, overhang tails at them 0.5 mm; longest: 0.45 mm at z 6.2
+== tails p-wall-lean-1mm master
+open ends in air: 14, overhang tails at them 7.7 mm; longest: 0.55 mm at z 3.6, 0.55 mm at z 3.4, 0.55 mm at z 3.2
+== tails p-wall-lean-1mm fix
+open ends in air: 14, overhang tails at them 7.7 mm; longest: 0.55 mm at z 3.6, 0.55 mm at z 3.4, 0.55 mm at z 3.2
+== tails p-wall-lean-2mm master
+open ends in air: 14, overhang tails at them 21.7 mm; longest: 1.55 mm at z 3.6, 1.55 mm at z 3.4, 1.55 mm at z 3.2
+== tails p-wall-lean-2mm fix
+open ends in air: 14, overhang tails at them 21.7 mm; longest: 1.55 mm at z 3.6, 1.55 mm at z 3.4, 1.55 mm at z 3.2
+== tails p-wall-over-gap-only master
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
+== tails p-wall-over-gap-only fix
+open ends in air: 0, overhang tails at them 0.0 mm; longest: 
 == roles i135-arachne
-  Overhang perimeter               master      185.7  fix      173.6  diff     -12.1
+  Overhang perimeter               master      185.6  fix      173.5  diff     -12.1
 == roles i135-arachne-support
   Support material                 master     2145.5  fix     2145.5  diff      +0.0
   Support material interface       master      756.6  fix      756.6  diff      +0.0
@@ -65,8 +109,27 @@ open ends in air: 0, overhang tails at them 0.0 mm; longest:
 == roles i142-Overhang_Flower
 == roles i143-perimetersAndBridges
 == roles i146-bugreport-stand-prusa
+== roles i147-TPUDuckNoInfillBugSample
+== roles i149-hot-wheels-launcher-snug-bridges
+  Support material                 master    11790.1  fix    11790.1  diff      +0.0
+  Support material interface       master     2862.1  fix     2862.1  diff      +0.0
 == roles i150-PolyPearl_Tower
 == roles i153-Overhang
   Support material                 master      855.7  fix      855.7  diff      +0.0
   Support material interface       master      318.2  fix      318.2  diff      +0.0
 == roles i162-DetectThinWalls
+== roles p-fin-1mm
+== roles p-fin-2mm
+== roles p-fin-3mm
+== roles p-fin-5mm
+== roles p-middle-post-bar
+  Overhang perimeter               master       41.6  fix       36.1  diff      -5.6
+== roles p-narrowing-bar
+  Overhang perimeter               master       23.5  fix       19.7  diff      -3.8
+== roles p-wall-lean-1mm
+== roles p-wall-lean-2mm
+== roles p-wall-over-gap-only
+== binary i140-Prusa2.7.0bridgeissue
+23 and 23 blocks
+block 0 (file metadata) differs
+block 8 (slicer metadata) differs

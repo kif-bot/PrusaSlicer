@@ -1,3 +1,3 @@
 23 and 23 blocks
-block 0 (file metadata) differs
-block 8 (slicer metadata) differs
+block 0 (file metadata) differs, the same without the time and ids
+block 8 (slicer metadata) differs, the same without the time and ids
