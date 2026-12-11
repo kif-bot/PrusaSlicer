@@ -14,9 +14,11 @@ The classic generator drops these bars from layer 19 entirely, because they are 
 2.9.7 gives the same as master (`sheets/layer-19.png`), so this is new behaviour, not parity.
 
 ## Fix
-Branch `epic/16-overhangs-over-unprinted`, head `0a79c4eb36` (on master `0f0072fd7f`). The tests and the corpus below ran on the same change on master `6602255a79` (after #777); `rebased/` holds the tests on the head.
+Branch `epic/16-overhangs-over-unprinted`, head `62699b0582` (on master `0f0072fd7f`). `r1/` holds the tests and the targeted corpus on this head. The rest of this README (except the corrections marked r1) describes the first version, `0a79c4eb36`.
 
-Before growing them, the lower slices used for overhang detection are opened by half `min_feature_size`, resolved as `Arachne::WallToolPaths` does (a percentage of the smallest nozzle diameter). This is `offset2(lower, -mfs/2, mfs/2 + nozzle/2)` in place of `offset(lower, nozzle/2)`, in a helper `lower_slices_for_overhangs` used by both generators.
+Before growing them, the lower slices used for overhang detection are opened by half `min_feature_size`, resolved as `Arachne::WallToolPaths` does (a percentage of the smallest nozzle diameter). The opened shape is used only when the opening leaves something out (a tolerance of 0.01 mm absorbs the rounding of the two offsets). A layer without parts too thin to print keeps exactly `offset(lower, nozzle/2)`, as on master. This is in a helper `lower_slices_for_overhangs` used by both generators.
+
+First version (`0a79c4eb36`): `offset2(lower, -mfs/2, mfs/2 + nozzle/2)` on every layer. The opening moved the outlines of every layer by rounding, which flipped the anchors of #777 on models without slivers (see the r1 correction under the corpus).
 
 Only the overhang-detection cache changes; no other consumer of the lower slices is touched. That cache feeds:
 - the overhang classification of perimeters (`traverse_loops_classic`, `traverse_extrusions`);
@@ -52,10 +54,15 @@ The 54 models of the E15 corpus (`../e15-corpus/`), sliced with the XL profile, 
 
 In every case, `External perimeter` is reclassified as `Overhang perimeter`, and the total length doesn't change. `sheets/i140-z3.8.png`: master left, head right, overhang perimeters in red.
 
-`--overhangs --extra-perimeters-on-overhangs` (`changed-files-extra-perimeters.txt`), which shows the effect on the bridge anchors of #777: 14 of 108 change. Besides the files above, the change is in `i131-BridgeTestQuad` z 2.6, a ring of bridged segments resting on thin bars:
-- Classic: 0 → 1067 mm of bridge infill. On master the whole ring had overhang perimeters; on the head four segments are bridged.
-- Arachne: 1164 → 714 mm. Three segments that were bridged get overhang perimeters.
+`--overhangs --extra-perimeters-on-overhangs` (`changed-files-extra-perimeters.txt`), which shows the effect on the bridge anchors of #777: on the first version, 14 of 108 change. Besides the files above, the change is in `i131-BridgeTestQuad` z 2.6, a ring of bridged segments, and under 25 mm in `i136-Variera_Lid_bigger_2` (classic) and `i160-magnet_bar` (Arachne). `sheets/i131-z2.6-classic.png`, `sheets/i131-z2.6-Arachne.png`: master left, first version right, bridge infill in blue.
 
-The anchors and the floating edge test of #777 are computed from these lower slices. Without the slivers of the thin bars, the verdict of several segments changes, in opposite directions for the two generators. The results of the two generators move closer together, but they still differ. I haven't traced each segment's verdict.
+**Correction (r1).** These three changes did not come from slivers. The opening moved the outlines of every layer by rounding, and the verdicts of #777 flip on changes that small (follow-up #834). With the r1 head they are gone.
 
-`sheets/i131-z2.6-classic.png`, `sheets/i131-z2.6-Arachne.png`: master left, head right, bridge infill in blue. The other changes are under 25 mm: `i136-Variera_Lid_bigger_2` (classic) and `i160-magnet_bar` (Arachne).
+## r1: head `62699b0582`
+Run on `0f0072fd7f` (`r1/`):
+- the scenario: master 2 of 6 assertions fail (`test-on-master.txt`), first version and head 6 pass (`test-on-r0.txt`, `test-on-head.txt`);
+- `[Perimeters]` 415 pass, `[Bridging]` 214 pass, ctest all 22 test suites pass;
+- the 10 models the first version changed, sliced with master and the head, classic and Arachne, as above: with `--overhangs` (`changed-files-overhangs.txt`) and with `--extra-perimeters-on-overhangs` added (`changed-files-extra-perimeters.txt`), 9 of 20 G-code files change each time: the reclassifications of the table above, with the same lengths, except the 1 mm of classic `i151-pi3b-hextop` (3MF), which no longer changes. `i131`, `i136` and `i160-magnet_bar` no longer change either.
+
+The full 54-model corpus was not re-run on r1: corpus sweeps are on hold while the build servers are short of memory. The 44 models the first version left unchanged are not expected to change: r1 only drops the rounding of the first version, and the opened shape is still used only where a sliver is removed.
+

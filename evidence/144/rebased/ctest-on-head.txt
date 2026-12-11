@@ -1,4 +1,4 @@
-Test project build-prusaslicer3-u26
+Test project build
       Start  1: slic3r-base-tests
  1/22 Test  #1: slic3r-base-tests ....................   Passed    0.02 sec
       Start  2: slic3r-domain-tests
