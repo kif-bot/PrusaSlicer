@@ -493,6 +493,13 @@ TEST_CASE_METHOD(
         );
         REQUIRE(payload != nullptr);
         CHECK(payload->object_name == "Wide");
+
+        // Without a name, the generic warning, as the arrange gives it.
+        const std::vector<Biz::Slicing::Warning> unnamed =
+            warnings_of(config, {{"", {100., 100.}, 30., 300.}, {"Small", {700., 700.}, 10.}});
+        REQUIRE(unnamed.size() == 1);
+        CHECK(unnamed.front().code == Biz::Slicing::WarningCode::SequentialCollisionCheckFailed);
+        CHECK(std::holds_alternative<std::monostate>(unnamed.front().payload));
     }
     SECTION("Not a sequential print")
     {
