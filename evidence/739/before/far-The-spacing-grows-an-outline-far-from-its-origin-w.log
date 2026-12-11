@@ -1,0 +1,29 @@
+Filters: "Sequential check and arrange of a mesh far from its origin\, near the end of coord_t"
+Randomness seeded to: 3787377487
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check and arrange of a mesh far from its origin, near the end of
+coord_t
+  The spacing grows an outline far from its origin within the range
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1171
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1193: FAILED:
+  CHECK( edge_result.status == SequentialArrangeStatus::ObjectOutOfRange )
+with expansion:
+  0 == 3
+
+tests/fff_print/test_sequential_clearance.cpp:1194: FAILED:
+  CHECK( edge_result.out_of_range_instance_id == std::optional<std::size_t>{id_of(edge, 0)} )
+with expansion:
+  {?} == {?}
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 53 | 51 passed | 2 failed
+

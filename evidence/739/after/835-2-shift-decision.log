@@ -1,0 +1,19 @@
+Filters: "The check moves an object about its center exactly when the arrangement does"
+Randomness seeded to: 1987260358
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3682
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3757: warning:
+  in place 145, moved 56, of which in the band 2
+
+===============================================================================
+All tests passed (807 assertions in 1 test case)
+

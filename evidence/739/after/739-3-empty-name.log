@@ -1,0 +1,7 @@
+Filters: "Print reports a sequential collision as a warning"
+Randomness seeded to: 1265668845
+[2026-12-11 17:24:58.489] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-11 17:24:58.895] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+

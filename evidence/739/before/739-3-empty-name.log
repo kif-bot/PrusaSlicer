@@ -1,0 +1,25 @@
+Filters: "Print reports a sequential collision as a warning"
+Randomness seeded to: 4281354046
+[2026-12-11 17:05:37.010] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-11 17:05:38.841] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Print reports a sequential collision as a warning
+  A check that cannot be done for the range of the coordinates
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_collision.cpp:478
+...............................................................................
+
+tests/fff_print/test_sequential_collision.cpp:502: FAILED:
+  CHECK( std::holds_alternative<std::monostate>(unnamed.front().payload) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 7 passed | 1 failed
+
