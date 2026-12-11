@@ -573,6 +573,39 @@ TEST_CASE(
         CHECK(path.back().height_fraction == Approx(0.625f));
     }
 
+    SECTION("across a vertex and onto a vertex")
+    {
+        // The flow and height ramp down over three linear segments of 1 mm.
+        ArcWelder::Path path{
+            {Point{0, 0}},
+            {Point{scaled(1.), 0}},
+            {Point{scaled(2.), 0}},
+            {Point{scaled(3.), 0}}
+        };
+        const std::vector<std::pair<float, float>>
+            ramp{{1.f, 1.f}, {0.6f, 0.8f}, {0.3f, 0.6f}, {0.f, 0.4f}};
+        for (size_t i = 0; i < path.size(); ++i) {
+            path[i].e_fraction      = ramp[i].first;
+            path[i].height_fraction = ramp[i].second;
+        }
+
+        // Removes the last segment and a quarter of the one before it.
+        ArcWelder::Path across{path};
+        REQUIRE(ArcWelder::clip_end(across, scaled(1.25)) == 0.);
+        REQUIRE(across.size() == 3);
+        CHECK(across.back().point == Point{scaled(1.75), 0});
+        CHECK(across.back().e_fraction == Approx(0.375f));
+        CHECK(across.back().height_fraction == Approx(0.65f));
+
+        // Removes exactly the last segment: the path ends at the vertex with its own values.
+        ArcWelder::Path onto{path};
+        REQUIRE(ArcWelder::clip_end(onto, scaled(1.)) == 0.);
+        REQUIRE(onto.size() == 3);
+        CHECK(onto.back().point == Point{scaled(2.), 0});
+        CHECK(onto.back().e_fraction == 0.3f);
+        CHECK(onto.back().height_fraction == 0.6f);
+    }
+
     SECTION("path without a ramp")
     {
         // Paths at full flow and height stay exactly there.

@@ -2881,6 +2881,17 @@ struct SmoothPathGenerator
                 GCode::SmoothPath smooth_path_extension            = result;
 
                 clip_end(smooth_path_extension, smooth_path_extension_cut_length, scaled<double>(GCode::ExtrusionOrder::min_gcode_segment_length));
+                // The extension copies the start of the loop, which may carry the scarf ramp, and
+                // clip_end() interpolates the ramp at the new end point. End the extension at full
+                // height and flow, so that the moves after the loop (wipe, retract) run at the
+                // layer height, not below it.
+                if (!smooth_path_extension.empty()) {
+                    Geometry::ArcWelder::Segment& extension_end{
+                        smooth_path_extension.back().path.back()
+                    };
+                    extension_end.height_fraction = 1.f;
+                    extension_end.e_fraction      = 1.f;
+                }
                 Slic3r::append(result, smooth_path_extension);
             }
 

@@ -723,8 +723,8 @@ double clip_start(Path &path, const double len)
 // length measured back from the end. Give it the flow and height fractions of that position:
 // the scarf seam ramps them linearly along the path, so the defaults of full flow and height
 // would jump off the ramp.
-static Segment interpolate_fractions(
-    Segment clipped,
+static void interpolate_fractions(
+    Segment& clipped,
     const Segment& start,
     const Segment& end,
     const double ratio_from_end
@@ -734,7 +734,6 @@ static Segment interpolate_fractions(
     { return at_end + float(ratio_from_end) * (at_start - at_end); };
     clipped.height_fraction = interpolate(end.height_fraction, start.height_fraction);
     clipped.e_fraction      = interpolate(end.e_fraction, start.e_fraction);
-    return clipped;
 }
 
 double clip_end(Path &path, double distance)
@@ -749,13 +748,13 @@ double clip_end(Path &path, double distance)
             Vec2d  v    = (path.back().point - last.point).cast<double>();
             double lsqr = v.squaredNorm();
             if (lsqr > sqr(distance)) {
-                const double ratio = distance / sqrt(lsqr);
-                path.push_back(interpolate_fractions(
-                    {last.point + (v * ratio).cast<coord_t>()},
+                path.push_back({ last.point + (v * (distance / sqrt(lsqr))).cast<coord_t>() });
+                interpolate_fractions(
                     path.back(),
+                    path[path.size() - 2],
                     last,
-                    ratio
-                ));
+                    distance / sqrt(lsqr)
+                );
                 // Length to go is zero.
                 return 0;
             }
@@ -776,24 +775,9 @@ double clip_end(Path &path, double distance)
                 // Otherwise, we must flip the radius sign to take the shorter angle.
                 const bool flip_radius_sign = last.radius < 0 && std::abs(angle) > M_PI && std::abs(angle - rotate_by_angle) <= M_PI;
 
-                path.push_back(interpolate_fractions(
-                    {Domain::rotated(
-                         last.point,
-                         rotate_by_angle,
-                         arc_center(
-                             path.back().point.cast<double>(),
-                             last.point.cast<double>(),
-                             double(last.radius),
-                             last.ccw()
-                         )
-                             .cast<coord_t>()
-                     ),
-                     (flip_radius_sign ? -last.radius : last.radius),
-                     last.orientation},
-                    path.back(),
-                    last,
-                    distance / len
-                ));
+                path.push_back({Domain::rotated(last.point, rotate_by_angle, arc_center(path.back().point.cast<double>(), last.point.cast<double>(), double(last.radius), last.ccw()).cast<coord_t>()),
+                                (flip_radius_sign ? -last.radius : last.radius), last.orientation});
+                interpolate_fractions(path.back(), path[path.size() - 2], last, distance / len);
 
                 // Length to go is zero.
                 return 0;
