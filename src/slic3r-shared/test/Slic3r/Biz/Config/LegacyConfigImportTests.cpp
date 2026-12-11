@@ -1549,6 +1549,38 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "Legacy configuration of a 2.x 3MF project with a key new in PrusaSlicer 3.0 is imported",
+    "[config][legacy_import]"
+)
+{
+    // Fork-Issue #774: Import Config from Project (2.x only) accepts a configuration member with
+    // the generator line of PrusaSlicer 2.x and a key new in 3.0. It is migrated from 2.x
+    // (filament_change_time from the load and unload times), and the key keeps its value.
+    std::vector<std::string> lines{read_lines("legacy_2_9_7_mk4s_e2e.ini")};
+    lines.push_back("first_layer_solid_infill_speed = 30");
+    const Temp3mf project{
+        {{"3D/3dmodel.model", MODEL}, {"Metadata/Slic3r_PE.config", project_config_of(lines)}}
+    };
+    std::optional<Biz::LegacyConfigImport> imported;
+    REQUIRE_NOTHROW(imported.emplace(Biz::import_legacy_config_from_3mf(project.path())));
+    INFO(describe(imported->report));
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(imported->config)};
+    CHECK(fdm.printer.items.opt("filament_change_time").get<double>() == Catch::Approx(10.5));
+    CHECK(
+        fdm.print.items.opt("first_layer_solid_infill_speed")
+            .get<Domain::FloatOrPercentage>()
+            .float_value()
+        == Catch::Approx(30.0)
+    );
+    const Biz::LegacyImportIssue* kept{
+        find_issue(imported->report, "first_layer_solid_infill_speed")
+    };
+    REQUIRE(kept != nullptr);
+    CHECK(kept->kind == Biz::LegacyImportIssue::Kind::Check);
+    CHECK(kept->new_value == "30");
+}
+
+TEST_CASE(
     "Legacy import of PrusaSlicer 2.x only refuses a configuration of PrusaSlicer 3.0",
     "[config][legacy_import]"
 )
