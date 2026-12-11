@@ -791,9 +791,11 @@ ExtrusionPaths sort_extra_perimeters(const ExtrusionPaths& extra_perims, int ind
 #define EXTRA_PERIMETER_OFFSET_PARAMETERS ClipperLib::jtSquare, 0.
 // #define EXTRA_PERIM_DEBUG_FILES
 // Function will generate extra perimeters clipped over nonbridgeable areas of the provided surface and returns both the new perimeters and
-// Polygons filled by those clipped perimeters
+// Polygons filled by those clipped perimeters. The island is the whole surface, perimeters included: an overhang bordering the
+// perimeters that rest on the layer below is anchored there, as a bridge is.
 std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over_overhangs(
     ExPolygons infill_area,
+    const Polygons& island,
     const Polygons& lower_slices_polygons,
     int perimeter_count,
     const Flow& overhang_flow,
@@ -814,6 +816,33 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
     Polygons                            inset_anchors       = diff(anchors,
                                                                    expand(overhangs, anchors_size + 0.1 * overhang_flow.scaled_width(), EXTRA_PERIMETER_OFFSET_PARAMETERS));
     Polygons                            inset_overhang_area = diff(infill_area, inset_anchors);
+
+    // The anchors of a bridge over the overhang: the whole island resting on the layer below, the perimeters included, not
+    // only its infill. The ceiling of a closed box rests on walls no wider than its perimeters with its perimeters only.
+    const Polygons bridge_anchors = intersection(
+        island,
+        ClipperUtils::clip_clipper_polygons_with_subject_bbox(
+            lower_slices_polygons,
+            BB::inflated(get_extents(island), SCALED_EPSILON)
+        )
+    );
+    // An edge of the overhang is held where the perimeters between it and the layer below rest on that layer, as on the
+    // walls of a closed box. The anchors are widened for that along such perimeters only: perimeters hanging out over air,
+    // around a band overhanging on one side, do not hold the edge of the band.
+    Polygons edge_anchors;
+    {
+        const Polygons perimeters = diff(island, Algorithms::ExPolygon::to_polygons(infill_area));
+        edge_anchors              = union_(
+            bridge_anchors,
+            intersection(
+                expand(
+                    intersection(perimeters, bridge_anchors),
+                    float((perimeter_count + 0.5) * overhang_flow.scaled_spacing())
+                ),
+                perimeters
+            )
+        );
+    }
 
 #ifdef EXTRA_PERIM_DEBUG_FILES
     {
@@ -846,10 +875,39 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
         Polygons perimeter_polygon = offset(union_(expand(overhang_to_cover, 0.1 * overhang_flow.scaled_spacing()), anchoring),
                                             -overhang_flow.scaled_spacing() * 0.6);
 
-        Polygon anchoring_convex_hull = Geometry::convex_hull(anchoring);
+        // Whether a bridge would hold over the overhang: its anchors around it, and its edges hanging in the air.
+        Polygon anchoring_convex_hull = Geometry::convex_hull(union_(
+            anchoring,
+            intersection(
+                expand(overhang_to_cover, float(anchors_size + overhang_flow.scaled_spacing())),
+                bridge_anchors
+            )
+        ));
         double  unbridgeable_area     = Algorithms::Polygon::area(diff(real_overhang, {anchoring_convex_hull}));
+        // A piece of the overhang next to an anchored one, e.g. a band hanging out beside the ceiling of a box with thin
+        // walls, falls in the hull of their anchors together. Each piece is to be held by the anchors around itself.
+        bool pieces_held = true;
+        if (const ExPolygons pieces = union_ex(real_overhang); pieces.size() > 1) {
+            const Polygons all_anchors = union_(anchoring, bridge_anchors);
+            for (const ExPolygon& piece : pieces) {
+                const Polygons piece_polygons = Algorithms::ExPolygon::to_polygons(piece);
+                const double piece_area       = Algorithms::Polygon::area(piece_polygons);
+                if (piece_area < sqr(double(overhang_flow.scaled_spacing())))
+                    continue; // A sliver left over by the offsets.
+                const Polygon piece_hull = Geometry::convex_hull(intersection(
+                    expand(piece_polygons, float(anchors_size + overhang_flow.scaled_spacing())),
+                    all_anchors
+                ));
+                if (Algorithms::Polygon::area(diff(piece_polygons, {piece_hull}))
+                    >= 0.2 * piece_area)
+                {
+                    pieces_held = false;
+                    break;
+                }
+            }
+        }
 
-        auto [dir, unsupp_dist] = detect_bridging_direction(real_overhang, anchors);
+        auto [dir, unsupp_dist] = detect_bridging_direction(real_overhang, edge_anchors);
 
 #ifdef EXTRA_PERIM_DEBUG_FILES
         {
@@ -867,7 +925,10 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
         }
 #endif
 
-        if (unbridgeable_area < 0.2 * Algorithms::Polygon::area(real_overhang) && unsupp_dist < Algorithms::Polygon::total_length(real_overhang) * 0.2) {
+        if (pieces_held
+            && unbridgeable_area < 0.2 * Algorithms::Polygon::area(real_overhang)
+            && unsupp_dist < Algorithms::Polygon::total_length(real_overhang) * 0.2)
+        {
             inset_overhang_area_left_unfilled.insert(inset_overhang_area_left_unfilled.end(),overhang_to_cover.begin(),overhang_to_cover.end());
             perimeter_polygon.clear();
         } else {
@@ -991,6 +1052,40 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
     return {extra_perims, diff(inset_overhang_area, inset_overhang_area_left_unfilled)};
 }
 
+// The lower layer slices supporting a perimeter, for overhang detection. We consider overhang any part where the entire
+// nozzle diameter is not supported by the lower layer, so we take lower slices and offset them by half the nozzle diameter
+// used in the current layer. The parts of the lower slices thinner than the minimum feature size are left out first:
+// Arachne does not print them, so nothing is under a perimeter resting on them. (The classic generator does not print
+// them either, nor parts somewhat wider, up to about one perimeter, which stay in.) A layer without such parts keeps
+// exactly the lower slices grown by half the nozzle: the opening would move their outlines by rounding, and the anchors
+// of the extra perimeters over overhangs depend on them.
+static Polygons lower_slices_for_overhangs(
+    const PerimeterGenerator::Parameters& params,
+    const ExPolygons& lower_slices,
+    int extruder_id
+)
+{
+    const double nozzle_diameter =
+        Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
+    // As in Arachne::WallToolPaths: a percentage is of the smallest nozzle diameter.
+    const auto nozzle_diameters = Biz::Slicing::get_nozzle_diameters(params.config.hw_config());
+    const double min_nozzle_diameter =
+        *std::min_element(nozzle_diameters.begin(), nozzle_diameters.end());
+    const float min_feature_size = scaled<float>(
+        params.config.get<std::vector<Domain::FloatOrPercentage>>("min_feature_size")
+            .at(extruder_id)
+            .get_abs_value(min_nozzle_diameter)
+    );
+    const float half_nozzle = float(scale_(nozzle_diameter / 2));
+    const Polygons opened =
+        offset2(lower_slices, -0.5f * min_feature_size, 0.5f * min_feature_size);
+    // A tolerance well under the minimum feature size, for the rounding of the two offsets.
+    if (diff(Algorithms::ExPolygon::to_polygons(lower_slices), expand(opened, scaled<float>(0.01)))
+            .empty())
+        return offset(lower_slices, half_nozzle);
+    return expand(opened, half_nozzle);
+}
+
 // Thanks, Cura developers, for implementing an algorithm for generating perimeters with variable width (Arachne) that is based on the paper
 // "A framework for adaptive width control of dense contour-parallel toolpaths in fused deposition modeling"
 void PerimeterGenerator::process_arachne(
@@ -1024,11 +1119,8 @@ void PerimeterGenerator::process_arachne(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different
@@ -1183,6 +1275,7 @@ void PerimeterGenerator::process_arachne(
         // Generate extra perimeters on overhang areas, and cut them to these parts only, to save print time and material
         auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(
             infill_areas,
+            Algorithms::ExPolygon::to_polygons(surface.expolygon),
             lower_slices_polygons_cache,
             loop_number + 1,
             params.overhang_flow,
@@ -1250,11 +1343,8 @@ void PerimeterGenerator::process_classic(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used 
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different
@@ -1585,11 +1675,15 @@ void PerimeterGenerator::process_classic(
         && params.layer_id > params.config.get<int>("raft_layers"))
     {
         // Generate extra perimeters on overhang areas, and cut them to these parts only, to save print time and material
-        auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(infill_areas,
-                                                                                        lower_slices_polygons_cache,
-                                                                                        loop_number + 1,
-                                                                                        params.overhang_flow, params.scaled_resolution,
-                                                                                        params.config);
+        auto [extra_perimeters, filled_area] = generate_extra_perimeters_over_overhangs(
+            infill_areas,
+            Algorithms::ExPolygon::to_polygons(surface.expolygon),
+            lower_slices_polygons_cache,
+            loop_number + 1,
+            params.overhang_flow,
+            params.scaled_resolution,
+            params.config
+        );
         if (!extra_perimeters.empty()) {
             ExtrusionEntityCollection &this_islands_perimeters = static_cast<ExtrusionEntityCollection&>(*out_loops.entities.back());
             ExtrusionEntitiesPtr       old_entities;

@@ -309,6 +309,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SearchObservableList.cpp
         include/Slic3r/App/SearchResultRow.hpp
         src/Slic3r/App/SearchResultRow.cpp
+        include/Slic3r/App/ConfigExport.hpp
+        src/Slic3r/App/ConfigExport.cpp
         include/Slic3r/App/ConfigSettingsDialog.hpp
         src/Slic3r/App/ConfigSettingsDialog.cpp
         include/Slic3r/App/PreferencesDialog.hpp
@@ -391,6 +393,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Config/ObservableOverrideCategorizer.cpp
         include/Slic3r/App/Config/ConfigItemSubstitutions.hpp
         src/Slic3r/App/Config/ConfigItemSubstitutions.cpp
+        include/Slic3r/App/Config/ConfigItemPostProcessors.hpp
+        src/Slic3r/App/Config/ConfigItemPostProcessors.cpp
         include/Slic3r/App/Config/ConfigItemExtruderSelection.hpp
         src/Slic3r/App/Config/ConfigItemExtruderSelection.cpp
         include/Slic3r/App/Config/ConfigItemRammingParams.hpp
@@ -639,6 +643,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/OpenFiles/OpenFilesDialog.cpp
         include/Slic3r/App/LegacyImport/LegacyImportFlow.hpp
         src/Slic3r/App/LegacyImport/LegacyImportFlow.cpp
+        include/Slic3r/App/LegacyImport/LegacyImportOffer.hpp
+        src/Slic3r/App/LegacyImport/LegacyImportOffer.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportModel.hpp
         src/Slic3r/App/LegacyImport/LegacyImportReportModel.cpp
         include/Slic3r/App/LegacyImport/LegacyImportReportDialog.hpp
@@ -1051,9 +1057,11 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Slicing/BackgroundProcessState.hpp
         include/Slic3r/Biz/Slicing/IBackgroundProcessStateListener.hpp
         include/Slic3r/Biz/Slicing/IPostProcessPlanResolver.hpp
+        include/Slic3r/Biz/Slicing/PostProcessView.hpp
         include/Slic3r/Biz/Slicing/SlicingInteractor.hpp
         src/Slic3r/Biz/Slicing/BackgroundProcess.cpp
         src/Slic3r/Biz/Slicing/SlicingInteractor.cpp
+        src/Slic3r/Biz/Slicing/PostProcessView.cpp
 
         include/Slic3r/Biz/FDMResultCache.hpp
         src/Slic3r/Biz/FDMResultCache.cpp
@@ -1067,6 +1075,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/ResultExport/ResultExportInteractor.hpp
         include/Slic3r/Biz/ResultExport/IResultExportBinarizeListener.hpp
         include/Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp
+        include/Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp
         include/Slic3r/Biz/ResultExport/IGCodeExportHook.hpp
         include/Slic3r/Biz/ResultExport/PluginStore.hpp
         src/Slic3r/Biz/ResultExport/PluginStore.cpp
@@ -1251,6 +1260,8 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/Config/ConfigLoad.hpp
         src/Slic3r/Biz/Config/ConfigLoad.cpp
+        include/Slic3r/Biz/Config/ConfigFile.hpp
+        src/Slic3r/Biz/Config/ConfigFile.cpp
         src/Slic3r/Biz/Config/ConfigJson.hpp
         src/Slic3r/Biz/Config/ConfigJson.cpp
 
@@ -1450,6 +1461,10 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/Lua/PostProcessPlugins.cpp
         include/Slic3r/App/Lua/PostProcessPlanResolver.hpp
         src/Slic3r/App/Lua/PostProcessPlanResolver.cpp
+        include/Slic3r/App/Lua/PostProcessorList.hpp
+        src/Slic3r/App/Lua/PostProcessorList.cpp
+        include/Slic3r/App/Lua/PostProcessorEntryActions.hpp
+        src/Slic3r/App/Lua/PostProcessorEntryActions.cpp
         include/Slic3r/App/Lua/GCodePostProcessorRunner.hpp
         src/Slic3r/App/Lua/GCodePostProcessorRunner.cpp
         src/Slic3r/App/Lua/GCodePostProcessorApi.hpp
@@ -1802,20 +1817,25 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
             test/Slic3r/App/OpenFiles/OpenFilesDialogModelTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportFlowTests.cpp
+            test/Slic3r/App/LegacyImport/LegacyImportOfferTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
+            test/Slic3r/App/ConfigExportTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
             test/Slic3r/App/Lua/PluginTypesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorTests.cpp
+            test/Slic3r/App/Lua/PostProcessorListTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
+            test/Slic3r/App/Config/ConfigItemCheckBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp
+            test/Slic3r/App/Config/ConfigItemUtilsTests.cpp
 
             test/Slic3r/App/Undo/ToolStateSerializeTests.cpp
 
@@ -1870,6 +1890,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/ExportGcodeTests.cpp
             test/Slic3r/Biz/ResultExport/BedExportTests.cpp
             test/Slic3r/Biz/ResultExport/CaseFoldingTests.cpp
+            test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
             test/Slic3r/Biz/ResultExport/PluginStoreTests.cpp
             test/Slic3r/Biz/ResultExport/ResultExportDataFinalizerTests.cpp
             test/Slic3r/Biz/ResultExport/SLA/ZipperTests.cpp
@@ -1883,6 +1904,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
             test/Slic3r/Biz/Scene/VirtualBedPreviewTests.cpp
             test/Slic3r/Biz/ObjectList/ObjectListSelectionTests.cpp
+            test/Slic3r/Biz/ObjectSettingsObservableListTests.cpp
             test/Slic3r/Biz/WeakerPointerTests.cpp
             test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
             test/Slic3r/Biz/ObservableListSortFilterTests.cpp
@@ -1928,13 +1950,18 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ActionsTests.cpp
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
+            test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp
+            test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp
+            test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp
 
             test/Slic3r/Biz/Config/ConfigLegacyTests.cpp
             test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp
             test/Slic3r/Biz/Config/ConfigLoadTests.cpp
+            test/Slic3r/Biz/Config/ConfigFileTests.cpp
             test/Slic3r/Biz/Config/ConfigRoundtripTests.cpp
 
             test/Slic3r/Biz/Config/HwConfigJsonTests.cpp

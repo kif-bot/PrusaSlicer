@@ -362,7 +362,8 @@ SupportGeneratorLayersPtr generate_raft_base(
     const SupportGeneratorLayersPtr   &interface_layers,
     const SupportGeneratorLayersPtr   &base_interface_layers,
     const SupportGeneratorLayersPtr   &base_layers,
-    SupportGeneratorLayerStorage      &layer_storage)
+    SupportGeneratorLayerStorage      &layer_storage,
+    const Polygons                    &first_layer_obstacles)
 {
     // If there is brim to be generated, calculate the trimming regions.
     Polygons brim;
@@ -540,6 +541,8 @@ SupportGeneratorLayersPtr generate_raft_base(
             // Expand the bases of the support columns in the 1st layer.
             Polygons &support_columns = columns_base->polygons;
             Polygons  trimming = offset(object.layers().front()->lslices, (float)scale_(support_params.gap_xy), SUPPORT_SURFACES_OFFSET_PARAMETERS);
+            if (! first_layer_obstacles.empty())
+                trimming = union_(trimming, offset(first_layer_obstacles, (float)scale_(support_params.gap_xy), SUPPORT_SURFACES_OFFSET_PARAMETERS));
             if (inflate_factor_1st_layer > SCALED_EPSILON) {
                 // Inflate in multiple steps to avoid leaking of the support 1st layer through object walls.
                 auto  nsteps = std::max(5, int(ceil(inflate_factor_1st_layer / support_params.first_layer_flow.scaled_width())));

@@ -389,6 +389,9 @@ public:
     bool                        has_support()           const { return m_config.get<Domain::SupportMode>("support_material") != Domain::SupportMode::None || m_config.get<int>("support_material_enforce_layers") > 0; }
     // Whether the object has any support enforcer (an enforcer volume or painted enforcer facets).
     bool                        has_support_enforcers() const;
+    // Whether support material is generated for the object: support everywhere, enforced layers,
+    // or support of the enforcers only with an enforcer on the object.
+    bool                        is_support_generated() const;
     bool                        has_raft()              const { return m_config.get<int>("raft_layers") > 0; }
     bool                        has_support_material()  const { return this->has_support() || this->has_raft(); }
     // Checks if the model object is painted using the multi-material painting gizmo.
@@ -458,8 +461,9 @@ private:
     void discover_horizontal_shells();
     void combine_infill();
     void _generate_support_material();
-    std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> prepare_adaptive_infill_data(
-        const std::vector<std::pair<const Surface*, float>>& surfaces_w_bottom_z) const;
+    FillAdaptive::Octrees prepare_adaptive_infill_data(
+        const std::vector<std::pair<const Surface*, float>>& surfaces_w_bottom_z
+    ) const;
     FillLightning::GeneratorPtr prepare_lightning_infill_data();
 
     // XYZ in scaled coordinates
@@ -485,7 +489,7 @@ private:
     // so that next call to make_perimeters() performs a union() before computing loops
     bool                    				m_typed_slices = false;
 
-    std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> m_adaptive_fill_octrees;
+    FillAdaptive::Octrees m_adaptive_fill_octrees;
     FillLightning::GeneratorPtr m_lightning_generator;
 };
 
@@ -664,6 +668,11 @@ public:
 
     // Returns an empty string if valid, otherwise returns an error message.
     Biz::Slicing::ValidationResult validate() const;
+    /**
+     * @brief The checks of the configuration values that validate() runs first, as 2.x did: the
+     * values of the print, its objects and regions as they are set, of the used tools.
+     */
+    std::vector<Biz::Slicing::Error> validate_config() const;
     double              skirt_first_layer_height() const;
     Flow                brim_flow() const;
     Flow                skirt_flow() const;

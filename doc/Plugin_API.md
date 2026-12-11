@@ -23,6 +23,12 @@ Tip: for license field you can use Tab key to complete (or list known license id
 To run the plugin in PrusaSlicer you will need to symlink (or copy) the `com.example.my-plugin` 
 to `<config_dir>/lua/com.example.my-plugin` and run Plugins -> Rescan menu item command in Prusa Slicer. 
 
+`plugin init --type gcode.post_processor` creates a bundle with a G-code post-processor instead. On the
+command line, `--plugin-dir <dir>` loads the bundles of a directory for one run without installing them,
+`--print-post-processors <bundle id>.<plugin id>` runs a post-processor when slicing, and
+`plugin post-process --plugin <bundle id>.<plugin id> -o <output> <G-code file>` runs one on an existing
+G-code file. See `--help` for the details.
+
 
 ## Plugin anatomy
 

@@ -43,6 +43,12 @@ enum class SequentialArrangeStatus
     Canceled,
     // An object does not fit on the bed (with the allowed rotations).
     ObjectTooLarge,
+    // An object is out of the range of coordinates of the solver
+    // (Sequential::ObjectOutOfRangeException), even if it fits on the bed: with the extruder and
+    // gantry it is larger than that range, or its position on the bed, relative to the origin of
+    // its mesh, cannot be represented there. See
+    // SequentialArrangeResult::out_of_range_instance_id.
+    ObjectOutOfRange,
     // The solver placed an object outside the contour of a custom bed, which it sees as the
     // bounding rectangle of the contour.
     OutsideBed,
@@ -69,7 +75,9 @@ struct SequentialArrangePlacement
 struct SequentialArrangeOptions
 {
     // An object that does not fit on the bed as it is may be rotated around Z to fit. Objects
-    // that fit are not rotated.
+    // that fit are not rotated. Fitting means that an object can share a bed with other objects:
+    // an object that fits only alone on a bed as it is, but can share one when rotated, is
+    // rotated. That makes sharing possible, but the arrange may still put it on a bed of its own.
     bool allow_rotations{false};
     // Minimal distance between the objects, in millimetres, on top of what the extruder needs.
     double spacing{0.};
@@ -89,6 +97,9 @@ struct SequentialArrangeResult
     std::size_t bed_count{};
     // Message of the solver when it failed.
     std::string error;
+    // With SequentialArrangeStatus::ObjectOutOfRange, the id of the ModelInstance out of the
+    // range.
+    std::optional<std::size_t> out_of_range_instance_id;
 };
 
 /**

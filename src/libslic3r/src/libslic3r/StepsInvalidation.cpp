@@ -197,7 +197,8 @@ const std::map<std::string, std::vector<Step>> invalidated_by{
     {"chamber_temperature", steps({propagate(psGCodeExport)})},
     {"color_change_gcode", steps({propagate(psGCodeExport)})},
     {"colorprint_heights", steps({propagate(psGCodeExport)})},
-    {"complete_objects", steps({propagate(psWipeTower), propagate(psSkirtBrim)})},
+    {"complete_objects",
+     steps({propagate(psWipeTower), propagate(psSkirtBrim), propagate(posSupportMaterial)})},
     {"cooling", steps({propagate(psGCodeExport)})},
     {"cooling_perimeter_transition_distance", steps({propagate(psGCodeExport)})},
     {"cooling_slowdown_logic", steps({propagate(psGCodeExport)})},
@@ -424,7 +425,6 @@ const std::map<std::string, std::vector<Step>> invalidated_by{
     {"perimeter_generator", steps({propagate(posSlice)})},
     {"perimeter_speed", steps({propagate(psWipeTower), propagate(psGCodeExport)})},
     {"perimeters", steps({propagate(posPerimeters)})},
-    {"post_process", steps({propagate(psGCodeExport)})},
     {"prefer_clockwise_movements", steps({propagate(posSlice)})},
     {"print_post_processors", steps({propagate(psGCodeExport)})},
     {"printer_model", steps({propagate(psGCodeExport)})},
@@ -481,6 +481,7 @@ const std::map<std::string, std::vector<Step>> invalidated_by{
     {"slicing_mode", steps({propagate(posSlice)})},
     {"slowdown_below_layer_time", steps({propagate(psGCodeExport)})},
     {"small_perimeter_speed", steps({propagate(psGCodeExport)})},
+    {"solid_fill_angle", steps({propagate(posInfill)})},
     {"solid_infill_acceleration", steps({propagate(psGCodeExport)})},
     {"solid_infill_below_area", steps({propagate(posPrepareInfill)})},
     {"solid_infill_every_layers", steps({propagate(posPrepareInfill)})},
@@ -590,10 +591,11 @@ std::set<Step> handle_special_cases(
 {
     std::set<Step> result;
     for (const std::string& opt_key : diff) {
-        if (opt_key == "support_material") {
+        if (opt_key == "support_material" || opt_key == "support_material_enforce_layers") {
             if (new_config.get<double>("support_material_contact_distance") == 0.) {
                 // Enabling / disabling supports while soluble support interface is enabled.
                 // This changes the bridging logic (bridging enabled without supports, disabled with supports).
+                // The enforced layers are where the soluble support reaches, so they change it too.
                 // Reset everything.
                 // See GH #1482 for details.
                 result.insert(posSlice);

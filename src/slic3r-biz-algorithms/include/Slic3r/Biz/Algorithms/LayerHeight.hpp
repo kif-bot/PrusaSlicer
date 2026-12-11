@@ -259,6 +259,36 @@ Domain::ZHeightPairs layer_height_profile_from_ranges(
 );
 
 /**
+ * @brief Length of the transition between a height range that sets a layer height and the variable
+ * layer height profile next to it: three layers of the maximum layer height, so that the layer
+ * height changes by at most a third of the difference per layer.
+ */
+inline double range_transition_length(const double max_layer_height)
+{
+    return 3. * max_layer_height;
+}
+
+/**
+ * @brief Overrides a variable layer height profile by the height ranges that set a layer height.
+ *
+ * Inside such a range the layer height is the one of the range. Outside of it, the profile changes
+ * linearly from the range height at the edge of the range to the profile height at the distance
+ * @p transition_length from the edge, so that there is no step in the layer height. Where the
+ * transitions of two ranges overlap, the layer height changes linearly from one range height to the
+ * other. Ranges without a layer height keep the profile.
+ *
+ * @param layer_height_profile The variable layer height profile, its last z is the object height.
+ * @param layer_config_ranges The height ranges of the object.
+ * @param transition_length Length of the transition next to each edge of a range, in mm.
+ * @return The profile with the overrides, the input profile if no range sets a layer height.
+ */
+Domain::ZHeightPairs override_layer_height_profile_by_ranges(
+    const Domain::ZHeightPairs& layer_height_profile,
+    const Domain::LayerConfigRanges& layer_config_ranges,
+    double transition_length
+);
+
+/**
  * @brief Check whether the layer height profile describes a fixed layer height profile.
  *
  * @param layer_height The regular layer height, applied for all but the first layer, if not

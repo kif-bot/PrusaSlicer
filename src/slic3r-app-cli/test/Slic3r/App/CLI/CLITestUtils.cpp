@@ -21,6 +21,7 @@
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/nowide/fstream.hpp>
 
 using namespace Slic3r;
 using namespace Slic3r::Biz;
@@ -328,6 +329,25 @@ std::optional<std::string> read_zip_entry(
         return std::nullopt;
     }
     return content;
+}
+
+std::vector<std::string> read_gcode_commands(const boost::filesystem::path& path)
+{
+    boost::nowide::ifstream file(path.string());
+    if (!file) {
+        throw std::runtime_error("Cannot read " + path.string());
+    }
+    std::vector<std::string> commands;
+    for (std::string line; std::getline(file, line);) {
+        std::string command{line.substr(0, line.find(';'))};
+        while (!command.empty() && (command.back() == ' ' || command.back() == '\r')) {
+            command.pop_back();
+        }
+        if (!command.empty()) {
+            commands.push_back(std::move(command));
+        }
+    }
+    return commands;
 }
 
 } // namespace Slic3r::App::CLI::Test

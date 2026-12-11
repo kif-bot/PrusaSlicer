@@ -23,6 +23,8 @@ namespace Slic3r::App::LegacyImport {
 
 /// The job that reads and plans an import (nothing is written).
 inline constexpr const char* PLAN_JOB_NAME = "LegacyPresetImportPlan";
+/// The job that reads one configuration for Import Config (nothing is written).
+inline constexpr const char* CONFIG_JOB_NAME = "LegacyConfigImport";
 
 /**
  * @brief The import of presets of PrusaSlicer 2.9 in the desktop application (File > Import).
@@ -41,6 +43,20 @@ public:
     void import_config_bundle(const boost::filesystem::path& default_folder);
     /// Asks for a data directory of PrusaSlicer 2.9 (the first one detected by default), then start().
     void import_data_dir(const boost::filesystem::path& default_folder);
+    /// Import Config: asks for an INI, G-code or binary G-code file of PrusaSlicer 2.x, then
+    /// start_config().
+    void import_config(const boost::filesystem::path& default_folder);
+    /// Import Config from Project: asks for a 3MF project of PrusaSlicer 2.x, then start_config().
+    void import_config_from_project(const boost::filesystem::path& default_folder);
+
+    /**
+     * @brief Reads one configuration of PrusaSlicer 2.x in a job (load_legacy_config()), then opens
+     * a new project with it on the main thread, as a 2.x project is opened: the converted values
+     * are the presets of the project. A notification offers the report of the values not
+     * imported as they were; an error is an Error notification and opens no project. Does nothing
+     * while another import is busy.
+     */
+    void start_config(LegacyConfigSourceType type, const boost::filesystem::path& path);
 
     /**
      * @brief Reads and plans the import of the source in a job, then shows the report. Does nothing
@@ -73,6 +89,7 @@ private:
         const std::string& reload_error,
         std::size_t not_loaded
     );
+    void on_config_loaded(const boost::filesystem::path& path, LegacyConfigLoad loaded);
     void show_result();
     void notify_error(const std::string& message);
 
@@ -81,7 +98,7 @@ private:
     LegacyImportSession m_session;
     /// The plan the report dialog shows, until it is imported or cancelled.
     std::optional<Biz::Preset::LegacyPresetImportPlan> m_plan;
-    /// The report of the last import.
+    /// The report of the last import (of presets, or of one configuration).
     std::optional<LegacyImportReportModel> m_result;
 };
 

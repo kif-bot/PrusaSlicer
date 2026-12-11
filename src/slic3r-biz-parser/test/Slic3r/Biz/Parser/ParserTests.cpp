@@ -357,3 +357,54 @@ TEST_CASE("Placeholder parser reports the variables a template reads", "[Placeho
     CHECK(variables_read("{\"bed_number\"}").empty());
     CHECK(variables_read("bed_number.gcode").empty());
 }
+
+TEST_CASE("int() and ceil() of a value equal to an integer return that integer", "[PlaceholderParser]") {
+    // A print_z accumulated from 0.2 mm layers misses whole millimetres by a rounding error:
+    // ten layers give 1.9999999999999998, fifteen layers 3.0000000000000004.
+    double below_two{0.};
+    for (int i = 0; i < 10; ++i)
+        below_two += 0.2;
+    double above_three{0.};
+    for (int i = 0; i < 15; ++i)
+        above_three += 0.2;
+    REQUIRE(below_two < 2.);
+    REQUIRE(above_three > 3.);
+
+    PlaceholderParser parser;
+    parser.set("below_two", below_two);
+    parser.set("above_three", above_three);
+    parser.set("minus_below_two", -below_two);
+
+    SECTION("the values compare equal to the integers") {
+        REQUIRE(parser.process("{if below_two == 2}equal{endif}") == "equal");
+        REQUIRE(parser.process("{if above_three == 3}equal{endif}") == "equal");
+    }
+    SECTION("int() of a value just below an integer") { REQUIRE(parser.process("{int(below_two)}") == "2"); }
+    SECTION("int() of a negative value just above an integer") { REQUIRE(parser.process("{int(minus_below_two)}") == "-2"); }
+    SECTION("int() of a value just above an integer") { REQUIRE(parser.process("{int(above_three)}") == "3"); }
+    SECTION("ceil() of a value just above an integer") { REQUIRE(parser.process("{ceil(above_three)}") == "3"); }
+    SECTION("ceil() of a value just below an integer") { REQUIRE(parser.process("{ceil(below_two)}") == "2"); }
+    SECTION("ceil() of a negative value just above an integer") {
+        REQUIRE(parser.process("{ceil(minus_below_two)}") == "-2");
+    }
+    SECTION("values closer to an integer than the equality tolerance of 1e-8 snap to it") {
+        REQUIRE(parser.process("{int(1.999999995)}") == "2");
+        REQUIRE(parser.process("{ceil(3.000000005)}") == "3");
+    }
+    SECTION("values farther from an integer than the equality tolerance of 1e-8 do not snap to it") {
+        REQUIRE(parser.process("{int(1.99999998)}") == "1");
+        REQUIRE(parser.process("{ceil(3.00000002)}") == "4");
+    }
+    SECTION("assigning a value just below an integer to an integer variable") {
+        REQUIRE(parser.process("{local i = 0}{i = below_two}{i}", 0, nullptr, nullptr, nullptr) == "2");
+    }
+    SECTION("int() equals the value it was computed from (upstream report)") {
+        REQUIRE(parser.process("{if int(below_two) != below_two}failed{endif}").empty());
+    }
+    SECTION("values clearly off an integer are still truncated or rounded up") {
+        REQUIRE(parser.process("{int(2.99999)}") == "2");
+        REQUIRE(parser.process("{int(-2.99999)}") == "-2");
+        REQUIRE(parser.process("{ceil(3.00001)}") == "4");
+        REQUIRE(parser.process("{ceil(-2.99999)}") == "-2");
+    }
+}

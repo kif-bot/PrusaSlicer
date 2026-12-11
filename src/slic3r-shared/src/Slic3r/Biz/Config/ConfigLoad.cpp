@@ -5,6 +5,8 @@
 #include "Slic3r/Biz/Config/HwConfigJson.hpp"
 #include "Slic3r/Biz/Config/SelectedPresetJson.hpp"
 #include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
+#include "Slic3r/Domain/RemovedConfigOptions.hpp"
+#include "Slic3r/Log.hpp"
 
 
 namespace Slic3r::Biz::Config {
@@ -33,6 +35,9 @@ using Domain::Vec2d;
 using Domain::Percentage;
 using Domain::FloatOrPercentage;
 using Domain::is_std_vector_v;
+
+static BoxIssues
+load_box_impl(const ordered_json& json, Domain::ConfigBox& result, bool null_override_is_set);
 
 namespace {
 
@@ -175,7 +180,8 @@ BoxesLoadResult<Settings> load_boxes(const ordered_json& json)
     BoxesLoadResult<Settings> result;
     for (const ordered_json& box_json : json_per_box) {
         Settings settings;
-        const auto issues = load_box(box_json, settings);
+        // In the arrays of a boxes vector, null marks an override that this box does not use.
+        const auto issues = load_box_impl(box_json, settings, false);
         result.settings.push_back(settings);
         result.issues.push_back(issues);
     }
@@ -245,6 +251,14 @@ bool is_empty(const std::vector<BoxIssues>& issues)
 
 BoxIssues load_box(const ordered_json& json, Domain::ConfigBox& result)
 {
+    // A single box stores only the overrides it uses, so null is the value of an optional override that is set
+    // to "not set", for example a solid infill angle that follows the fill angle.
+    return load_box_impl(json, result, true);
+}
+
+static BoxIssues
+load_box_impl(const ordered_json& json, Domain::ConfigBox& result, const bool null_override_is_set)
+{
     ASSERT(json.is_object());
 
     BoxIssues issues;
@@ -274,12 +288,19 @@ BoxIssues load_box(const ordered_json& json, Domain::ConfigBox& result)
                 fill_item(item, *it) //
                     .map([&]() { overrides.enable(item.name()); })
                     .or_else([&](const ItemParsingIssue& issue) { issues[item.name()] = issue; });
+            } else if (null_override_is_set) {
+                // Only an optional value accepts null; any other override stays unused, as before.
+                (void)fill_item(item, *it).map([&]() { overrides.enable(item.name()); });
             }
             json_keys.erase(item.name());
         }
     }
 
     for (const std::string& key : json_keys) {
+        if (const std::optional<std::string_view> reason{Domain::removed_config_option_reason(key)})
+        {
+            SPDLOG_INFO("The removed option {} is ignored: {}", key, *reason);
+        }
         issues[key] = {ItemParsingIssueType::ExtraKey};
     }
 

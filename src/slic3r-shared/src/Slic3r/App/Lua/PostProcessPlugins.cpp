@@ -1,6 +1,7 @@
 #include "Slic3r/App/Lua/PostProcessPlugins.hpp"
 
 #include "Slic3r/App/AppConfig.hpp"
+#include "Slic3r/App/AppConfigInteractor.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/Lua/GCodePostProcessorRunner.hpp"
 #include "Slic3r/App/Lua/PluginSystem.hpp"
@@ -37,7 +38,8 @@ PostProcessPlugins::
             boost::filesystem::path{data_dir()} / "lua_store"
         )
     ),
-    m_rescan_scope(plugin_system, *this)
+    m_rescan_scope(plugin_system, *this),
+    m_app_config_scope(AppServices::instance().app_config_interactor(), *this)
 {
     m_project_interactor.slicing_interactor().set_post_processing(m_runner, m_resolver);
     m_project_interactor.set_gcode_export_hook(m_runner);
@@ -47,6 +49,24 @@ PostProcessPlugins::~PostProcessPlugins()
 {
     m_project_interactor.set_gcode_export_hook(nullptr);
     m_project_interactor.slicing_interactor().set_post_processing(nullptr, nullptr);
+}
+
+std::shared_ptr<const PostProcessPlanResolver> PostProcessPlugins::resolver() const
+{
+    return m_resolver;
+}
+
+void PostProcessPlugins::on_app_config_changed(const std::string& key)
+{
+    // The next run uses the new limits; a plate which failed on a limit is not sliced again until
+    // it changes.
+    if (key == PROCESS_TIMEOUT_PREFERENCE
+        || key == MEMORY_LIMIT_PREFERENCE
+        || key == OUTPUT_LIMIT_PREFERENCE
+        || key == EXPORT_TIMEOUT_PREFERENCE)
+    {
+        m_runner->set_limits(limits_from_app_config());
+    }
 }
 
 void PostProcessPlugins::on_plugins_scanned(const PluginRegistry& registry)

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <mutex>
+#include <tuple>
 #include <utility>
 #include <array>
 #include <iterator>
@@ -433,6 +434,43 @@ private:
     std::array<CacheLineAlignedMutex, 64> m_mutexes;
 };
 
+// The intersection lines of a slice are collected from facets sliced in parallel, so their order
+// depends on thread scheduling. The loops are chained starting from the first line in that order,
+// so sort the lines by their content to make the start points and the order of the loops, and with
+// them the whole slicing result, independent of the scheduling. Equal lines are interchangeable.
+static void sort_intersection_lines(std::vector<IntersectionLines>& lines)
+{
+    auto key = [](const IntersectionLine& l)
+    {
+        return std::make_tuple(
+            l.a.x(),
+            l.a.y(),
+            l.b.x(),
+            l.b.y(),
+            l.a_id,
+            l.b_id,
+            l.edge_a_id,
+            l.edge_b_id,
+            l.edge_type,
+            l.flags,
+            l.color
+        );
+    };
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, lines.size()),
+        [&lines, &key](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t slice_id = range.begin(); slice_id < range.end(); ++slice_id)
+                std::sort(
+                    lines[slice_id].begin(),
+                    lines[slice_id].end(),
+                    [&key](const IntersectionLine& l1, const IntersectionLine& l2)
+                    { return key(l1) < key(l2); }
+                );
+        }
+    );
+}
+
 template<typename TransformVertex>
 void slice_facet_at_zs(
     // Scaled or unscaled vertices. transform_vertex_fn may scale zs.
@@ -491,6 +529,7 @@ static inline std::vector<IntersectionLines> slice_make_lines(
             }
         }
     );
+    sort_intersection_lines(lines);
 
     return lines;
 }
@@ -938,6 +977,10 @@ inline std::pair<SlabLines, SlabLines> slice_slabs_make_lines(
             }
         }
     );
+    for (SlabLines* slab_lines : {&lines_top, &lines_bottom}) {
+        sort_intersection_lines(slab_lines->at_slice);
+        sort_intersection_lines(slab_lines->between_slices);
+    }
     return out;
 }
 

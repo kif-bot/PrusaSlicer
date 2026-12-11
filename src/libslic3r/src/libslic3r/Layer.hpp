@@ -36,7 +36,7 @@ class PrintRegion;
 class PrintObject;
 
 namespace FillAdaptive {
-    struct Octree;
+struct Octrees;
 }
 
 namespace FillLightning {
@@ -209,12 +209,15 @@ public:
         return false;
     }
     void                    make_perimeters();
-    void                    make_fills(FillAdaptive::Octree     *adaptive_fill_octree,
-                                       FillAdaptive::Octree     *support_fill_octree,
-                                       FillLightning::Generator *lightning_generator);
-    Polylines               generate_sparse_infill_polylines_for_anchoring(FillAdaptive::Octree *adaptive_fill_octree,
-                                                                           FillAdaptive::Octree *support_fill_octree,
-                                                                           FillLightning::Generator* lightning_generator) const;
+    // The adaptive and support cubic infill of each region is generated with the octree of that region.
+    void make_fills(
+        const FillAdaptive::Octrees& adaptive_fill_octrees,
+        FillLightning::Generator* lightning_generator
+    );
+    Polylines generate_sparse_infill_polylines_for_anchoring(
+        const FillAdaptive::Octrees& adaptive_fill_octrees,
+        FillLightning::Generator* lightning_generator
+    ) const;
     void 					make_ironing();
 
     void                    export_region_slices_to_svg(const char *path) const;

@@ -26,6 +26,7 @@ ConfigItemSpinBox::ConfigItemSpinBox(
 {
     set_width(80);
     m_value_validator = dynamic_cast<IntValidator*>(validator());
+    m_value_validator->set_keep_value_on_invalid_text(data.def().keep_value_on_invalid_text);
 
     callbacks().text_edited = [this]()
     {
@@ -84,6 +85,9 @@ void ConfigItemSpinBox::update_value(const Domain::ConfigValue& value)
         set_enabled(val.has_value());
         if (val.has_value()) {
             set_text(std::to_string(val.value()));
+        } else if (!m_state->def().nil_label.empty()) {
+            set_override_label(Biz::_u8(m_state->def().nil_label));
+            set_font_type(Render::ImguiFontType::Italic);
         }
     }
 }

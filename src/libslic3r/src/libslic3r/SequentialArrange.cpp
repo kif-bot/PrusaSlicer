@@ -191,16 +191,35 @@ SequentialArrangeResult sequential_arrange(
                 );
             }
         };
-        try {
-            plates = schedule(solver_objects());
-        } catch (const Sequential::ObjectTooLargeException&) {
-            if (!options.allow_rotations) {
-                throw;
-            }
-            // Rotate the objects that do not fit as they are, then arrange again.
-            const auto fits{
+        if (options.allow_rotations) {
+            // Rotate the objects that cannot share a plate with others as they are to a rotation
+            // at which they can, so that the solver can place them with the others (which it may
+            // or may not do). Failing that, such an object goes alone on a plate, rotated only if
+            // it does not fit alone as it is. The instances of an object have the same footprint
+            // unless rotated differently: the search is done once per distinct footprint.
+            const auto check_canceled{
+                [&]()
+                {
+                    if (canceled()) {
+                        throw CanceledException{};
+                    }
+                }
+            };
+            const auto fits_shared{
                 [&](const std::size_t index, const double rotation)
                 {
+                    check_canceled();
+                    return Sequential::check_ObjectFitsSharedPlate(
+                        solver_configuration,
+                        geometry,
+                        solver_object(index, rotation)
+                    );
+                }
+            };
+            const auto fits_alone{
+                [&](const std::size_t index, const double rotation)
+                {
+                    check_canceled();
                     Sequential::ObjectToPrint object{solver_object(index, rotation)};
                     object.glued_to_next = false;
                     try {
@@ -216,31 +235,55 @@ SequentialArrangeResult sequential_arrange(
                     return true;
                 }
             };
+            // The rotation found for each footprint searched so far.
+            std::vector<std::pair<decltype(placed[0].pgns_at_height), double>> searched;
             for (std::size_t i{}; i < placed.size(); ++i) {
-                if (canceled()) {
-                    throw CanceledException{};
+                check_canceled();
+                const auto known{std::ranges::find_if(
+                    searched,
+                    [&](const auto& entry) { return entry.first == placed[i].pgns_at_height; }
+                )};
+                double chosen{0.};
+                if (known != searched.end()) {
+                    chosen = known->second;
+                } else {
+                    if (!fits_shared(i, 0.)) {
+                        const std::vector<double> candidates{
+                            fitting_rotations(placed[i], get_extents(geometry.plate))
+                        };
+                        auto rotation{std::ranges::find_if(
+                            candidates,
+                            [&](const double r) { return fits_shared(i, r); }
+                        )};
+                        if (rotation == candidates.end() && !fits_alone(i, 0.)) {
+                            rotation = std::ranges::find_if(
+                                candidates,
+                                [&](const double r) { return fits_alone(i, r); }
+                            );
+                        }
+                        // Else as it is: alone on a plate, or too large for the arrange below.
+                        if (rotation != candidates.end()) {
+                            chosen = *rotation;
+                        }
+                    }
+                    searched.emplace_back(placed[i].pgns_at_height, chosen);
                 }
-                if (fits(i, 0.)) {
-                    continue;
-                }
-                const std::vector<double> candidates{
-                    fitting_rotations(placed[i], get_extents(geometry.plate))
-                };
-                const auto rotation{
-                    std::ranges::find_if(candidates, [&](const double r) { return fits(i, r); })
-                };
-                if (rotation == candidates.end()) {
-                    throw;
-                }
-                rotations[i] = *rotation;
-                for (auto& [height, polygon] : placed[i].pgns_at_height) {
-                    polygon.rotate(*rotation);
+                if (chosen != 0.) {
+                    rotations[i] = chosen;
+                    for (auto& [height, polygon] : placed[i].pgns_at_height) {
+                        polygon.rotate(chosen);
+                    }
                 }
             }
-            plates = schedule(solver_objects());
         }
+        plates = schedule(solver_objects());
     } catch (const CanceledException&) {
         result.status = SequentialArrangeStatus::Canceled;
+        return result;
+    } catch (const Sequential::ObjectOutOfRangeException& error) {
+        result.status                   = SequentialArrangeStatus::ObjectOutOfRange;
+        result.error                    = error.what();
+        result.out_of_range_instance_id = std::size_t(error.object_id);
         return result;
     } catch (const Sequential::ObjectTooLargeException& error) {
         result.status = SequentialArrangeStatus::ObjectTooLarge;

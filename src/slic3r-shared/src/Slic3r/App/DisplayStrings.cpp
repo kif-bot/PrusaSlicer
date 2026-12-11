@@ -47,6 +47,20 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L(
             "The Spiral vase option can only be used when printing single material objects."
         );
+    case ErrorCode::SpiralVasePerimeters:
+        return _u8L(
+            "Spiral vase mode can only print a single perimeter, so you need to set "
+            "Perimeters to 1."
+        );
+    case ErrorCode::SpiralVaseFillDensity:
+        return _u8L(
+            "Spiral vase mode can only print hollow objects, so you need to set Fill "
+            "density to 0."
+        );
+    case ErrorCode::SpiralVaseTopSolidLayers:
+        return _u8L("Spiral vase mode is not compatible with top solid layers.");
+    case ErrorCode::SpiralVaseSupportMaterial:
+        return _u8L("Spiral vase mode is not compatible with support material.");
     case ErrorCode::MachineLimitsWithKlipper:
         return _u8L(
             "Machine limits cannot be emitted to G-Code when Klipper firmware flavor is used. "
@@ -198,6 +212,28 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L("Material count is less than tool count");
     case ErrorCode::FailedToParseCustomParameters:
         return _u8L("Unable to parse custom parameters.");
+    case ErrorCode::ValueOutOfRange:
+        return _u8L("A setting is out of its allowed range.");
+    case ErrorCode::ValueNotPositive:
+        return _u8L("A setting must be greater than zero.");
+    case ErrorCode::FilamentDiameterTooSmall:
+        return _u8L("Filament diameter must be at least 1 mm.");
+    case ErrorCode::NozzleDiameterTooSmall:
+        return _u8L("Nozzle diameter must be at least 0.005 mm.");
+    case ErrorCode::FirmwareRetractionGCodeFlavor:
+        return _u8L(
+            "Firmware retraction is only supported by Marlin, Klipper, Smoothie, RepRapFirmware, "
+            "Repetier and Machinekit firmware. Prusa Buddy firmware has no firmware retraction."
+        );
+    case ErrorCode::FirmwareRetractionWithWipe:
+        return _u8L("Firmware retraction is not compatible with wipe while retracting.");
+    case ErrorCode::FillPatternNotSolid:
+        return _u8L("The selected fill pattern is not supposed to work at 100% density.");
+    case ErrorCode::InvalidFlow:
+        return _u8L(
+            "No valid extrusion flow results from the current settings. Check the extrusion "
+            "widths, the layer height and the flow ratios."
+        );
     case ErrorCode::UnsupportedOutputFormat:
         return _u8L("Unsupported output format.");
     case ErrorCode::PostProcessor:
@@ -237,6 +273,16 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
             ""
     };
     const std::string object_info{object != nullptr ? _u8L("\nObject: ") + object->name : ""};
+    std::string tool_info;
+    if (!error.tool_indices.empty()) {
+        std::vector<std::string> tools;
+        for (const std::size_t tool_index : error.tool_indices) {
+            tools.push_back(std::to_string(tool_index + 1));
+        }
+        // TRN The numbers of the tools whose settings are invalid, e.g. "Tool: 2" or "Tools: 1, 3".
+        const std::string format{tools.size() == 1 ? _u8L("Tool: {}") : _u8L("Tools: {}")};
+        tool_info = "\n" + fmt::format(fmt::runtime(format), boost::join(tools, ", "));
+    }
 
     switch (error.code) {
     case Biz::Slicing::ErrorCode::InvalidThumbnailRequest: {
@@ -292,7 +338,32 @@ std::string to_display_string(Biz::Slicing::Error error, const Domain::Project& 
         }
         return error_str + item_keys_info;
     }
-    default: return to_display_string(error.code) + item_keys_info + object_info;
+    case Biz::Slicing::ErrorCode::ValueOutOfRange: {
+        std::string error_str = to_display_string(error.code);
+        if (const auto* payload =
+                std::get_if<Biz::Slicing::ValueOutOfRangeErrorPayload>(&error.payload))
+        {
+            if (payload->min && payload->max) {
+                // TRN The limits of a setting, e.g. "Allowed range: 0 to 2".
+                error_str +=
+                    "\n"
+                    + fmt::format(
+                        fmt::runtime(_u8L("Allowed range: {} to {}")),
+                        *payload->min,
+                        *payload->max
+                    );
+            } else if (payload->min) {
+                // TRN The lower limit of a setting, e.g. "Minimum: 0".
+                error_str += "\n" + fmt::format(fmt::runtime(_u8L("Minimum: {}")), *payload->min);
+            } else if (payload->max) {
+                // TRN The upper limit of a setting, e.g. "Maximum: 2".
+                error_str += "\n" + fmt::format(fmt::runtime(_u8L("Maximum: {}")), *payload->max);
+            }
+        }
+        return error_str + item_keys_info + object_info + tool_info;
+    }
+    default:
+        return to_display_string(error.code) + item_keys_info + object_info + tool_info;
     }
 }
 
@@ -437,6 +508,19 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
     }
 
     case WarningCode::SequentialCollisionCheckFailed:
+        if (const auto* detail = std::get_if<
+                Biz::Slicing::SequentialCheckOutOfRangeWarningPayload>(&warning.payload))
+        {
+            // TRN: Placeholder contains the name of the object.
+            return fmt::format(
+                fmt::runtime(_u8L(
+                    "Sequential printing could not be checked for collisions: {0} with the "
+                    "extruder and gantry, or its position relative to the origin of its mesh, "
+                    "exceeds the coordinate range of the check."
+                )),
+                detail->object_name
+            );
+        }
         return _u8L(
             "Sequential printing could not be checked for collisions of the extruder with the "
             "printed objects. Check that every object fits the bed."
@@ -553,6 +637,18 @@ std::string to_display_string(Biz::Slicing::ProgressInfo info)
     return _u8L("Unknown progress");
 }
 
+std::string sequential_arrange_out_of_range_text(const std::string& object_name)
+{
+    // TRN: Placeholder contains the name of the object.
+    return fmt::format(
+        fmt::runtime(_u8L(
+            "{0} with the extruder and gantry, or its position relative to the origin of its "
+            "mesh, exceeds the coordinate range of the arrange for sequential print."
+        )),
+        object_name
+    );
+}
+
 std::string to_display_string(Biz::SequentialArrangeError error)
 {
     using Biz::SequentialArrangeError;
@@ -571,6 +667,11 @@ std::string to_display_string(Biz::SequentialArrangeError error)
         );
     case SequentialArrangeError::ObjectTooLarge:
         return _u8L("One of the objects is too large to fit the bed.");
+    case SequentialArrangeError::ObjectOutOfRange:
+        return _u8L(
+            "One of the objects with the extruder and gantry, or its position relative to the "
+            "origin of its mesh, exceeds the coordinate range of the arrange for sequential print."
+        );
     case SequentialArrangeError::OutsideBed:
         return _u8L(
             "The arrange for sequential print cannot place the objects inside the shape of this "

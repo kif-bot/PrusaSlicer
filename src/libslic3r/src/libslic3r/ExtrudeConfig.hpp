@@ -42,6 +42,7 @@ struct ExtrudeConfig
     std::vector<double> filament_max_volumetric_speed{};
     std::vector<double> filament_infill_max_crossing_speed{};
     std::vector<double> filament_infill_max_speed{};
+    std::vector<double> extrusion_multiplier{};
 
     std::vector<bool> enable_dynamic_overhang_speeds{};
     std::vector<Domain::FloatOrPercentage> overhang_speed_0{};

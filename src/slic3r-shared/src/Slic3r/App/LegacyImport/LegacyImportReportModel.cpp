@@ -206,6 +206,27 @@ LegacyImportReportModel LegacyImportReportModel::from_result(
     };
 }
 
+LegacyImportReportModel LegacyImportReportModel::
+    from_config_report(const Biz::LegacyImportReport& report, const std::string& source)
+{
+    LegacyImportReportModel model{Mode::Configuration, {}, 0, false};
+    model.m_source        = source;
+    model.m_config_report = report;
+    Row row;
+    // TRN Kind of the row of Import Config in the report of an import of PrusaSlicer 2.9: the configuration of a file.
+    row.kind    = Biz::_u8L("Configuration");
+    row.title   = source;
+    row.outcome = outcome_text(Mode::Result, Outcome::Imported);
+    // The value issues come from the importer in English, as in the rows of presets.
+    std::istringstream issues{Biz::format_legacy_import_report(report)};
+    for (std::string line; std::getline(issues, line);) {
+        row.details.push_back(line);
+    }
+    row.problem = !report.issues.empty();
+    model.m_rows.push_back(std::move(row));
+    return model;
+}
+
 bool LegacyImportReportModel::row_visible(std::size_t index) const
 {
     return !m_only_problems || m_rows.at(index).problem;
@@ -222,6 +243,9 @@ std::size_t LegacyImportReportModel::visible_row_count() const
 
 std::string LegacyImportReportModel::summary() const
 {
+    if (m_mode == Mode::Configuration) {
+        return result_notification_text() + ".";
+    }
     if (m_mode == Mode::Plan) {
         return fmt::format(
             // TRN Summary of the report of an import of presets of PrusaSlicer 2.9, before the import.
@@ -286,11 +310,46 @@ bool LegacyImportReportModel::can_import() const
 
 std::string LegacyImportReportModel::report_text() const
 {
+    if (m_mode == Mode::Configuration) {
+        // As format_legacy_preset_import_report() writes an entry.
+        std::string text =
+            fmt::format(
+                // TRN First line of the saved report of File > Import > Import Config. {} is a file name.
+                fmt::runtime(Biz::_u8L("{}: configuration: Imported.")),
+                m_source
+            )
+            + "\n";
+        std::istringstream issues{Biz::format_legacy_import_report(m_config_report)};
+        for (std::string line; std::getline(issues, line);) {
+            text += "    " + line + "\n";
+        }
+        return text;
+    }
     return Biz::Preset::format_legacy_preset_import_report(m_entries);
 }
 
 std::string LegacyImportReportModel::result_notification_text() const
 {
+    if (m_mode == Mode::Configuration) {
+        const int differences = static_cast<int>(m_config_report.issues.size());
+        if (differences == 0) {
+            // TRN Notification after File > Import > Import Config. {} is a file name.
+            return fmt::
+                format(fmt::runtime(Biz::_u8L("Imported the configuration of {}")), m_source);
+        }
+        return fmt::format(
+            // TRN Notification after File > Import > Import Config. The first {} is a file name, the second the number of values not imported as they were.
+            fmt::runtime(
+                Biz::_L_PLURAL_u8(
+                    "Imported the configuration of {} with {} difference",
+                    "Imported the configuration of {} with {} differences",
+                    differences
+                )
+            ),
+            m_source,
+            differences
+        );
+    }
     const std::string presets = fmt::format(
         // TRN Part of "Imported {presets} and {physical printers} from PrusaSlicer 2.9".
         fmt::runtime(

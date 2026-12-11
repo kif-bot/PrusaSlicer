@@ -36,6 +36,7 @@
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/Polyline.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/StepsInvalidation.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/I18N.hpp"
 #include "libslic3r/Layer.hpp"
@@ -465,17 +466,18 @@ void PrintObject::infill()
     if (this->set_started(posInfill)) {
         // TRN Status for the Print calculation 
         m_print->set_status(Domain::Percentage{45}, Biz::Slicing::ProgressInfo::MakingInfill);
-        const auto& adaptive_fill_octree = this->m_adaptive_fill_octrees.first;
-        const auto& support_fill_octree = this->m_adaptive_fill_octrees.second;
-
         SPDLOG_DEBUG("Filling layers in parallel - start");
         tbb::parallel_for(
             tbb::blocked_range<size_t>(0, m_layers.size()),
-            [this, &adaptive_fill_octree = adaptive_fill_octree, &support_fill_octree = support_fill_octree](const tbb::blocked_range<size_t>& range) {
+            [this](const tbb::blocked_range<size_t>& range)
+            {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
                 for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx) {
                     m_print->throw_if_canceled();
-                    m_layers[layer_idx]->make_fills(adaptive_fill_octree.get(), support_fill_octree.get(), this->m_lightning_generator.get());
+                    m_layers[layer_idx]->make_fills(
+                        this->m_adaptive_fill_octrees,
+                        this->m_lightning_generator.get()
+                    );
                 }
             }
         );
@@ -530,6 +532,20 @@ bool PrintObject::has_support_enforcers() const
         if (Algorithms::ModelVolume::has_support_enforcers(*model_volume)) {
             return true;
         }
+    }
+
+    return false;
+}
+
+bool PrintObject::is_support_generated() const
+{
+    const Domain::SupportMode support_mode{m_config.get<Domain::SupportMode>("support_material")};
+    if (support_mode == Domain::SupportMode::Everywhere) {
+        return true;
+    } else if (m_config.get<int>("support_material_enforce_layers") > 0) {
+        return true;
+    } else if (support_mode == Domain::SupportMode::EnforcersOnly) {
+        return this->has_support_enforcers();
     }
 
     return false;
@@ -869,14 +885,20 @@ void PrintObject::calculate_extrusion_speed_limits()
     }
 }
 
-std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare_adaptive_infill_data(
-    const std::vector<std::pair<const Surface *, float>> &surfaces_w_bottom_z) const
+FillAdaptive::Octrees PrintObject::prepare_adaptive_infill_data(
+    const std::vector<std::pair<const Surface*, float>>& surfaces_w_bottom_z
+) const
 {
     using namespace FillAdaptive;
 
-    auto [adaptive_line_spacing, support_line_spacing] = adaptive_fill_line_spacing(*this);
-    if ((adaptive_line_spacing == 0. && support_line_spacing == 0.) || this->layers().empty())
-        return std::make_pair(OctreePtr(), OctreePtr());
+    const std::vector<RegionLineSpacing> region_line_spacing = adaptive_fill_line_spacing(*this);
+    if (this->layers().empty()
+        || std::all_of(
+            region_line_spacing.begin(),
+            region_line_spacing.end(),
+            [](const RegionLineSpacing& s) { return s.line_spacing == 0.; }
+        ))
+        return {};
 
     indexed_triangle_set mesh = this->model_object()->raw_indexed_triangle_set();
     // Rotate mesh and build octree on it with axis-aligned (standart base) cubes.
@@ -904,9 +926,28 @@ std::pair<FillAdaptive::OctreePtr, FillAdaptive::OctreePtr> PrintObject::prepare
     for (size_t i = 1; i < overhangs.size(); ++ i)
         append(overhangs.front(), std::move(overhangs[i]));
 
-    return std::make_pair(
-        adaptive_line_spacing ? build_octree(mesh, overhangs.front(), adaptive_line_spacing, false) : OctreePtr(),
-        support_line_spacing  ? build_octree(mesh, overhangs.front(), support_line_spacing, true) : OctreePtr());
+    // One octree for each distinct line spacing, shared by the regions with that spacing.
+    Octrees out;
+    out.by_region.assign(region_line_spacing.size(), nullptr);
+    std::map<std::pair<double, bool>, Octree*> octree_by_spacing;
+    for (size_t region_id = 0; region_id < region_line_spacing.size(); ++region_id) {
+        const RegionLineSpacing& spacing = region_line_spacing[region_id];
+        if (spacing.line_spacing == 0.)
+            continue;
+        Octree*& octree = octree_by_spacing[{spacing.line_spacing, spacing.support_overhangs_only}];
+        if (octree == nullptr) {
+            m_print->throw_if_canceled();
+            out.octrees.emplace_back(build_octree(
+                mesh,
+                overhangs.front(),
+                spacing.line_spacing,
+                spacing.support_overhangs_only
+            ));
+            octree = out.octrees.back().get();
+        }
+        out.by_region[region_id] = octree;
+    }
+    return out;
 }
 
 FillLightning::GeneratorPtr PrintObject::prepare_lightning_infill_data()
@@ -974,7 +1015,21 @@ bool PrintObject::invalidate_step(FDMPrintObjectStep step)
         m_slicing_params.valid = false;
     }
 
-	return Inherited::invalidate_step(step);
+    bool invalidated = Inherited::invalidate_step(step);
+    // With soluble support the bottom surfaces are typed by where the support reaches them (detect_surfaces_type()), so
+    // they are typed again when the support changes, e.g. its enforcers or blockers.
+    if (step == posSupportMaterial
+        && this->has_support()
+        && m_config.get<double>("support_material_contact_distance") == 0)
+    {
+        for (const SlicingSync::Step& dependent : SlicingSync::propagate(posPrepareInfill)) {
+            if (const auto* object_step = std::get_if<FDMPrintObjectStep>(&dependent))
+                invalidated |= Inherited::invalidate_step(*object_step);
+            else
+                invalidated |= m_print->invalidate_step(std::get<FDMPrintStep>(dependent));
+        }
+    }
+    return invalidated;
 }
 
 bool PrintObject::invalidate_all_steps()
@@ -1026,6 +1081,38 @@ void PrintObject::detect_surfaces_type()
     bool interface_shells = ! spiral_vase && m_config.get<bool>("interface_shells");
     size_t num_layers     = spiral_vase ? std::min(size_t(this->printing_region(0).extruder_config_value<int>("bottom_solid_layers", FlowRole::frSolidInfill)), m_layers.size()) : m_layers.size();
 
+    // With soluble support (contact distance 0) a bottom hanging in the air is not bridged but squished against the soluble
+    // interface, where the support reaches it: everywhere with automatic support or in the enforced layers, except over the
+    // blockers (not in the enforced layers with tree or organic supports), and over the enforcers. Elsewhere nothing is
+    // under it and it is bridged.
+    const bool soluble_interface =
+        this->has_support() && m_config.get<double>("support_material_contact_distance") == 0;
+    const bool support_auto =
+        m_config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere;
+    const size_t support_enforce_layers =
+        size_t(std::max(0, m_config.get<int>("support_material_enforce_layers")));
+    // Tree and organic supports ignore the blockers in the enforced layers, snug and grid supports do not.
+    const Domain::SupportMaterialStyle support_style =
+        m_config.get<Domain::SupportMaterialStyle>("support_material_style");
+    const bool blockers_in_enforced_layers = support_style != Domain::SupportMaterialStyle::smsTree
+        && support_style != Domain::SupportMaterialStyle::smsOrganic;
+    std::vector<Polygons> support_enforcers;
+    std::vector<Polygons> support_blockers;
+    if (soluble_interface) {
+        support_enforcers = this->slice_support_enforcers();
+        support_blockers  = this->slice_support_blockers();
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::ENFORCER,
+            support_enforcers
+        );
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::BLOCKER,
+            support_blockers
+        );
+    }
+
     for (size_t region_id = 0; region_id < this->num_printing_regions(); ++ region_id) {
         SPDLOG_DEBUG("Detecting solid surfaces for region {} in parallel - start", region_id);
 #ifdef SLIC3R_DEBUG_SLICE_PROCESSING
@@ -1046,13 +1133,8 @@ void PrintObject::detect_surfaces_type()
             		((num_layers > 1) ? num_layers - 1 : num_layers) :
             		// In non-spiral vase mode, go over all layers.
             		m_layers.size()),
-            [this, region_id, interface_shells, &surfaces_new](const tbb::blocked_range<size_t>& range) {
+            [&, this, region_id, interface_shells](const tbb::blocked_range<size_t>& range) {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
-                // If we have soluble support material, don't bridge. The overhang will be squished against a soluble layer separating
-                // the support from the print.
-                SurfaceType surface_type_bottom_other =
-                    (this->has_support() && m_config.get<double>("support_material_contact_distance") == 0) ?
-                    stBottom : stBottomBridge;
                 for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++ idx_layer) {
                     m_print->throw_if_canceled();
                     // SPDLOG_TRACE("Detecting solid surfaces for region {} and layer {} at Z={}", region_id, idx_layer, m_layers[idx_layer]->print_z());
@@ -1095,12 +1177,44 @@ void PrintObject::detect_surfaces_type()
                             surface_type_bottom_other);
 #else
                         // Any surface lying on the void is a true bottom bridge (an overhang)
-                        surfaces_append(
-                            bottom,
-                            opening_ex(
-                                diff_ex(layerm->slices().surfaces, lower_layer->lslices, ApplySafetyOffset::Yes),
-                                filtering_offset),
-                            surface_type_bottom_other);
+                        ExPolygons overhangs = opening_ex(
+                            diff_ex(
+                                layerm->slices().surfaces,
+                                lower_layer->lslices,
+                                ApplySafetyOffset::Yes
+                            ),
+                            filtering_offset
+                        );
+                        if (soluble_interface && !overhangs.empty()) {
+                            // If we have soluble support material, don't bridge where the support reaches. The overhang will be
+                            // squished against a soluble layer separating the support from the print.
+                            Polygons supported;
+                            if (support_auto || idx_layer < support_enforce_layers) {
+                                supported = Algorithms::ExPolygon::to_polygons(overhangs);
+                                if ((blockers_in_enforced_layers
+                                     || idx_layer >= support_enforce_layers)
+                                    && idx_layer < support_blockers.size()
+                                    && !support_blockers[idx_layer].empty())
+                                    supported = diff(
+                                        supported,
+                                        expand(
+                                            union_(support_blockers[idx_layer]),
+                                            float(1000. * SCALED_EPSILON)
+                                        )
+                                    );
+                            }
+                            if (idx_layer < support_enforcers.size()
+                                && !support_enforcers[idx_layer].empty())
+                                supported = union_(
+                                    supported,
+                                    intersection(overhangs, support_enforcers[idx_layer])
+                                );
+                            ExPolygons bridges =
+                                opening_ex(diff_ex(overhangs, supported), filtering_offset);
+                            surfaces_append(bottom, diff_ex(overhangs, bridges), stBottom);
+                            overhangs = std::move(bridges);
+                        }
+                        surfaces_append(bottom, std::move(overhangs), stBottomBridge);
                         // if user requested internal shells, we need to identify surfaces
                         // lying on other slices not belonging to this region
                         if (interface_shells) {
@@ -2014,10 +2128,11 @@ void PrintObject::bridge_over_infill()
             PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
             for (size_t job_idx = r.begin(); job_idx < r.end(); job_idx++) {
                 size_t lidx = layers_to_generate_infill[job_idx];
-                infill_lines.at(
-                    lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(po->m_adaptive_fill_octrees.first.get(),
-                                                                                                po->m_adaptive_fill_octrees.second.get(),
-                                                                                                po->m_lightning_generator.get());
+                infill_lines
+                    .at(lidx) = po->get_layer(lidx)->generate_sparse_infill_polylines_for_anchoring(
+                    po->m_adaptive_fill_octrees,
+                    po->m_lightning_generator.get()
+                );
             }
         });
 #ifdef DEBUG_BRIDGE_OVER_INFILL
@@ -2967,6 +3082,13 @@ bool PrintObject::update_layer_height_profile(const Domain::ModelObject &model_o
         layer_height_profile = layer_height_profile_from_ranges(slicing_parameters, model_object.layer_config_ranges);
         // The layer height profile is already compressed.
         updated = true;
+    } else {
+        // The height ranges that set a layer height override the variable layer height profile.
+        layer_height_profile = Algorithms::LayerHeight::override_layer_height_profile_by_ranges(
+            layer_height_profile,
+            model_object.layer_config_ranges,
+            Algorithms::LayerHeight::range_transition_length(slicing_parameters.max_layer_height)
+        );
     }
 
     Algorithms::LayerHeight::clamp_layer_height_profile(

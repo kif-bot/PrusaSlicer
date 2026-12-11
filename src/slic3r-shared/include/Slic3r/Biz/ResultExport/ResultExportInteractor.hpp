@@ -4,6 +4,7 @@
 #include "Slic3r/Biz/Platform/WithListeners.hpp"
 #include "Slic3r/Biz/PrintHost/PrintHostJobManager.hpp"
 #include "Slic3r/Biz/ResultExport/IResultExportFailedListener.hpp"
+#include "Slic3r/Biz/ResultExport/IResultExportWarningsListener.hpp"
 #include "Slic3r/Biz/ResultExport/ResultExportDataFinalizer.hpp"
 
 #include <boost/filesystem.hpp>
@@ -15,7 +16,7 @@ class PrintHostJobManager;
 
 class ResultExportInteractor :
     public IResultExportBinarizeListener,
-    public WithListeners<IResultExportFailedListener>
+    public WithListeners<IResultExportFailedListener, IResultExportWarningsListener>
 {
 public:
     ResultExportInteractor(Platform::IMainThreadDispatcher& dispatcher);
@@ -41,6 +42,19 @@ public:
      * post-processor aborted it: notifies the IResultExportFailedListener listeners.
      */
     void report_failure(const std::string& msg);
+
+    /**
+     * @brief The G-code post-processors of an export warned: notifies the
+     * IResultExportWarningsListener listeners.
+     */
+    void report_warnings(const std::vector<std::string>& warnings);
+
+    /**
+     * @brief An export was cancelled before it was handed to perform(): while its G-code
+     * post-processors ran, or because the user declined to replace the file they renamed it to.
+     * Not a failure (D26): notifies IResultExportFailedListener::on_result_export_canceled().
+     */
+    void report_canceled();
 
 private:
     PrintHost::PrintHostJobManager m_print_host_job_manager;

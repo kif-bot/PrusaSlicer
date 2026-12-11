@@ -1,10 +1,14 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -17,6 +21,7 @@
 #include <libslic3r/Print.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
+#include <Slic3r/Biz/Algorithms/TriangleSelector.hpp>
 #include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
 #include <Slic3r/Domain/ConfigBoxesFDM.hpp>
 
@@ -347,6 +352,241 @@ SCENARIO("Bridge over a cavity enclosed by the perimeters spans the short side",
             const int direction = dominant_direction(it_ceiling->second);
             INFO("ceiling bridge " << direction << " deg at z " << it_ceiling->first);
             CHECK(direction_difference(direction, 90) <= 10);
+        }
+    }
+}
+
+SCENARIO(
+    "With soluble support only the overhangs reached by the support are not bridged",
+    "[Bridging]"
+)
+{
+    // A 40 x 10 mm roof on three posts, over two gaps 14 mm wide. With the support at contact
+    // distance 0 (soluble), the roof is printed on the soluble interface where the support reaches
+    // it, as a solid layer; it is bridged where nothing is under it.
+    Test::TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("support_material_contact_distance").set(0.);
+    const Domain::TriangleMesh mesh = boxes_mesh({
+        {{0., 0., 0.}, {4., 10., 6.}},
+        {{18., 0., 0.}, {4., 10., 6.}},
+        {{36., 0., 0.}, {4., 10., 6.}},
+        // The roof in two halves, so that the bottom of the left one can be painted.
+        {{0., 0., 6.}, {20., 10., 2.}},
+        {{20., 0., 6.}, {20., 10., 2.}},
+    });
+    // Over the whole gap between x = 4 and 18 mm, up to the first layer of the roof.
+    const Domain::TriangleMesh under_left_gap = boxes_mesh({{{3., -1., 0.}, {16., 12., 6.5}}});
+
+    // Lengths of the bridge infill over the left and the right gap on the first layer of the roof,
+    // the layer printed on the support. The object is placed on the bed, its left edge is the
+    // leftmost extrusion of that layer.
+    const auto bridges = [](const std::string& gcode)
+    {
+        const double roof = 6.2;
+        std::vector<std::tuple<double, double, double>> lines; // x of the ends, length
+        double left_edge = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && std::abs(self.z() - roof) < EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0
+                         && !role.starts_with("Support"))
+                {
+                    left_edge = std::min({left_edge, double(self.x()), double(line.new_X(self))});
+                    if (role == "Bridge infill")
+                        lines.emplace_back(self.x(), line.new_X(self), line.dist_XY(self));
+                }
+            }
+        );
+        // A bridge over both gaps may run along X across the middle post: a line is split at
+        // x = 20 mm, in proportion to its extent along X.
+        std::pair<double, double> out{0., 0.};
+        for (const auto& [x_start, x_end, length] : lines) {
+            const double from = std::min(x_start, x_end) - left_edge;
+            const double to   = std::max(x_start, x_end) - left_edge;
+            const double left = to - from < EPSILON ?
+                (from < 20. ? 1. : 0.) :
+                (std::clamp(20., from, to) - from) / (to - from);
+            out.first += left * length;
+            out.second += (1. - left) * length;
+        }
+        return out;
+    };
+    // Slices the mesh with a support enforcer or blocker of the given type.
+    const auto slice =
+        [&mesh](
+            const Test::TestConfig& config,
+            const Domain::TriangleMesh* volume,
+            Domain::ModelVolumeType type
+        )
+    {
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        if (volume)
+            Biz::Algorithms::ModelObject::add_volume(object, Domain::TriangleMesh{*volume}, type);
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        return Test::gcode(print);
+    };
+    // Some 14 / 0.5 lines 10 mm long over a gap.
+    const double gap_bridge = 14. * 10. / 0.5;
+
+    WHEN("the support is only from an enforcer under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_ENFORCER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the right gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere, but for a blocker under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, &under_left_gap, Domain::ModelVolumeType::SUPPORT_BLOCKER));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the left gap is bridged")
+        {
+            CHECK(left > 0.5 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is everywhere")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("neither gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is on enforcers only and enforced in the layers up to the roof")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        config.print.items.opt("support_material_enforce_layers").set(40);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("neither gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
+        }
+    }
+    WHEN("the support is on enforcers only and enforced in the first layers only")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        config.print.items.opt("support_material_enforce_layers").set(2);
+        const auto [left, right] =
+            bridges(slice(config, nullptr, Domain::ModelVolumeType::MODEL_PART));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("both gaps are bridged")
+        {
+            CHECK(left > 0.5 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+
+    // Paints the bottom of the left half of the roof as a support enforcer.
+    const auto paint_enforcer_under_left_gap = [](Domain::ModelVolume& volume)
+    {
+        const indexed_triangle_set& its = volume.mesh().its;
+        Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+        const auto enforcer = Domain::TriangleSelector::TriangleStateType::ENFORCER;
+        for (size_t facet = 0; facet < its.indices.size(); ++facet) {
+            const Vec3f& a         = its.vertices[its.indices[facet][0]];
+            const Vec3f& b         = its.vertices[its.indices[facet][1]];
+            const Vec3f& c         = its.vertices[its.indices[facet][2]];
+            const bool facing_down = (b - a).cross(c - a).z() < 0.f;
+            if (facing_down
+                && std::max({a.x(), b.x(), c.x()}) < 20.5f
+                && std::abs(a.z() - 6.f) < EPSILON
+                && std::abs(b.z() - 6.f) < EPSILON
+                && std::abs(c.z() - 6.f) < EPSILON)
+                selector.set_facet(int(facet), enforcer);
+        }
+        // Through set_data(), which touches the timestamp, so that a print already sliced sees the change.
+        volume.supported_facets.set_data(selector.serialize());
+    };
+    WHEN("the support is only from an enforcer painted under the left gap")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        paint_enforcer_under_left_gap(*Biz::Algorithms::ModelObject::add_volume(object, mesh));
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        const auto [left, right] = bridges(Test::gcode(print));
+        INFO(left << " mm of bridge infill over the left gap, " << right << " over the right one");
+        THEN("only the right gap is bridged")
+        {
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+    }
+    WHEN("the support changes on a print already sliced")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+        Print print;
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name += "object.stl";
+        Domain::ModelVolume* volume = Biz::Algorithms::ModelObject::add_volume(object, mesh);
+        object->add_instance();
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        const auto [left_before, right_before] = bridges(Test::gcode(print));
+        INFO(
+            "before: "
+            << left_before
+            << " mm over the left gap, "
+            << right_before
+            << " mm over the right one"
+        );
+        REQUIRE(left_before > 0.5 * gap_bridge);
+        REQUIRE(right_before > 0.5 * gap_bridge);
+        THEN("the bridges follow an enforcer painted under the left gap")
+        {
+            paint_enforcer_under_left_gap(*volume);
+            Test::update_print(print, model, config);
+            const auto [left, right] = bridges(Test::gcode(print));
+            INFO(
+                left << " mm of bridge infill over the left gap, " << right << " over the right one"
+            );
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right > 0.5 * gap_bridge);
+        }
+        THEN("the bridges follow the layers the support is enforced in")
+        {
+            config.print.items.opt("support_material_enforce_layers").set(40);
+            Test::update_print(print, model, config);
+            const auto [left, right] = bridges(Test::gcode(print));
+            INFO(
+                left << " mm of bridge infill over the left gap, " << right << " over the right one"
+            );
+            CHECK(left < 0.1 * gap_bridge);
+            CHECK(right < 0.1 * gap_bridge);
         }
     }
 }
@@ -1171,5 +1411,199 @@ SCENARIO("Bridge over a void crosses its short span", "[Bridging]")
         const int direction = dominant_direction(bridges.rbegin()->second);
         INFO(name << ": bridge " << direction << " deg at z " << bridges.rbegin()->first);
         CHECK(direction_difference(direction, expected) <= 10);
+    }
+}
+
+SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "[Bridging]")
+{
+    // A closed box: its ceiling is a bridge over the cavity, anchored on all four walls. With
+    // walls thinner than the two perimeters only the perimeters of the ceiling rest on them,
+    // the infill does not reach them. The bridge holds all the same and is not to be replaced by
+    // overhang perimeters going around the cavity. A slab sticking out from one post, far or by a
+    // narrow band held on one side only, the narrowing rim of a hole and a lip of the ceiling of a
+    // box sticking out beyond a wall are still covered by them.
+
+    // Lengths of the bridge infill and of the overhang perimeters on the first layer above z, in the
+    // given rectangle of the object (x0, y0, x1, y1). The object is placed on the bed: its corner is
+    // taken as the lowest x and y extruded on the layer.
+    const auto lengths_above =
+        [](const std::string& gcode,
+           double z,
+           const std::array<double, 4>& region = {-1e3, -1e3, 1e3, 1e3})
+    {
+        struct Line
+        {
+            std::string role;
+            double x, y, length;
+        };
+        std::vector<Line> lines;
+        double layer = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && self.z() > z + EPSILON
+                         && self.z() < layer + EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0)
+                {
+                    if (self.z() < layer - EPSILON) {
+                        layer = self.z();
+                        lines.clear();
+                    }
+                    lines.push_back(
+                        {role,
+                         0.5 * (self.x() + line.new_X(self)),
+                         0.5 * (self.y() + line.new_Y(self)),
+                         line.dist_XY(self)}
+                    );
+                }
+            }
+        );
+        double x_min = std::numeric_limits<double>::max();
+        double y_min = std::numeric_limits<double>::max();
+        for (const Line& line : lines) {
+            x_min = std::min(x_min, line.x);
+            y_min = std::min(y_min, line.y);
+        }
+        std::pair<double, double> out{0., 0.};
+        for (const Line& line : lines)
+            if (const double x = line.x - x_min, y = line.y - y_min;
+                x > region[0] && x < region[2] && y > region[1] && y < region[3])
+            {
+                if (line.role == "Bridge infill")
+                    out.first += line.length;
+                else if (line.role == "Overhang perimeter")
+                    out.second += line.length;
+            }
+        return out;
+    };
+    for (const auto generator :
+         {Domain::PerimeterGeneratorType::Classic, Domain::PerimeterGeneratorType::Arachne})
+    {
+        Test::TestConfig config;
+        config.print.items.opt("perimeters").set(2);
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("overhangs").set(true);
+        config.print.items.opt("extra_perimeters_on_overhangs").set(true);
+        config.print.items.opt("perimeter_generator").set(generator);
+        const char* const generator_name =
+            generator == Domain::PerimeterGeneratorType::Classic ? "classic" : "arachne";
+
+        for (const double wall : {0.6, 0.9, 3.}) {
+            const double cavity     = 20.;
+            const double side       = cavity + 2 * wall;
+            const std::string gcode = Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {side, side, 2.}},
+                    {{0., 0., 8.}, {side, side, 2.}},
+                    {{0., 0., 2.}, {side, wall, 6.}},
+                    {{0., side - wall, 2.}, {side, wall, 6.}},
+                    {{0., 0., 2.}, {wall, side, 6.}},
+                    {{side - wall, 0., 2.}, {wall, side, 6.}},
+                })},
+                config
+            );
+            const auto [bridge, overhang] = lengths_above(gcode, 8.);
+            INFO(generator_name << ", walls " << wall << " mm");
+            INFO(bridge << " mm of bridge infill, " << overhang << " mm of overhang perimeters");
+            // The cavity takes some 20 / 0.5 lines 20 mm long. The perimeters along the walls may
+            // overhang their inner edges, that is some 2 * 4 * 20 mm.
+            CHECK(bridge > 0.5 * cavity * cavity / 0.5);
+            CHECK(overhang < 0.5 * bridge);
+        }
+
+        // A 10 x 10 mm post with a 10 x 30 mm slab on it, 20 mm of it sticking out.
+        const std::string gcode = Test::slice(
+            {boxes_mesh({
+                {{0., 0., 0.}, {10., 10., 8.}},
+                {{0., 0., 8.}, {10., 30., 2.}},
+            })},
+            config
+        );
+        const auto [bridge, overhang] = lengths_above(gcode, 8.);
+        INFO(generator_name << ", slab");
+        INFO(bridge << " mm of bridge infill, " << overhang << " mm of overhang perimeters");
+        // The part sticking out takes some 10 * 20 / 0.5 mm.
+        CHECK(overhang > 0.5 * 10. * 20. / 0.5);
+
+        // A 40 mm long slab sticking out 3 mm only, by a band held on one side, as by a wall leaning out.
+        const auto [band_bridge, band_overhang] = lengths_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {40., 10., 8.}},
+                    {{0., 0., 8.}, {40., 13., 2.}},
+                })},
+                config
+            ),
+            8.,
+            {-1e3, 10.5, 1e3, 1e3} // the band
+        );
+        INFO(generator_name << ", band");
+        INFO(
+            band_bridge << " mm of bridge infill, " << band_overhang << " mm of overhang perimeters"
+        );
+        CHECK(band_overhang > 0.5 * 40. * 2. / 0.5);
+        CHECK(band_bridge < 0.1 * band_overhang);
+
+        // A 20 x 20 mm hole through a block narrowing to 16 x 16 mm: a band 2 mm wide hanging into
+        // the hole, held on its outer side only, as the rim of a lid. The block around anchors a
+        // bridge over the band from all sides, the band is still not to be bridged.
+        const auto [rim_bridge, rim_overhang] = lengths_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {40., 10., 8.}},
+                    {{0., 30., 0.}, {40., 10., 8.}},
+                    {{0., 10., 0.}, {10., 20., 8.}},
+                    {{30., 10., 0.}, {10., 20., 8.}},
+                    {{0., 0., 8.}, {40., 12., 2.}},
+                    {{0., 28., 8.}, {40., 12., 2.}},
+                    {{0., 12., 8.}, {12., 16., 2.}},
+                    {{28., 12., 8.}, {12., 16., 2.}},
+                })},
+                config
+            ),
+            8.,
+            {9.5, 9.5, 30.5, 30.5} // the hole
+        );
+        INFO(generator_name << ", rim");
+        INFO(
+            rim_bridge << " mm of bridge infill, " << rim_overhang << " mm of overhang perimeters"
+        );
+        // The band takes some (20 * 20 - 16 * 16) / 0.5 mm.
+        CHECK(rim_overhang > 0.5 * (20. * 20. - 16. * 16.) / 0.5);
+        CHECK(rim_bridge < 0.1 * rim_overhang);
+
+        // A closed box with walls thinner than the perimeters, its ceiling sticking out 3 mm beyond
+        // one wall: a band held on one side only, next to the bridge over the cavity. The band
+        // falls in the hull of the anchors of that bridge, it is still not to be bridged.
+        for (const double wall : {0.6, 0.9}) {
+            const double side                     = 20. + 2 * wall;
+            const auto [lip_bridge, lip_overhang] = lengths_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {side, side, 2.}},
+                        {{0., 0., 8.}, {side, side + 3., 2.}},
+                        {{0., 0., 2.}, {side, wall, 6.}},
+                        {{0., side - wall, 2.}, {side, wall, 6.}},
+                        {{0., 0., 2.}, {wall, side, 6.}},
+                        {{side - wall, 0., 2.}, {wall, side, 6.}},
+                    })},
+                    config
+                ),
+                8.,
+                {-1e3, side + 0.5, 1e3, 1e3} // the lip
+            );
+            INFO(generator_name << ", lip beyond walls " << wall << " mm");
+            INFO(lip_bridge << " mm of bridge infill");
+            INFO(lip_overhang << " mm of overhang perimeters");
+            CHECK(lip_overhang > 0.5 * side * 2. / 0.5);
+            CHECK(lip_bridge < 0.1 * lip_overhang);
+        }
     }
 }

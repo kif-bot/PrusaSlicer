@@ -5,6 +5,9 @@
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
+#include "Slic3r/Domain/ConfigDef.hpp"
+#include "Slic3r/Domain/MacroOverrides.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -19,6 +22,7 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <boost/nowide/iostream.hpp>
+#include <nlohmann/json.hpp>
 
 // --load of configurations written by PrusaSlicer 2.x (Export Config). The fixtures in test/data:
 // legacy_2_9_7_mk4s_full.ini was saved by PrusaSlicer 2.9.7 with the system presets of the
@@ -220,6 +224,44 @@ TEST_CASE("CLI loads several PrusaSlicer 2.x configurations as one", "[cli][lega
     CHECK(actual.at("retract_length") == "0.7");
 }
 
+TEST_CASE("CLI saves the vase mode of a PrusaSlicer 2.x configuration as the vase mode layer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path vase_path     = temp_dir.path() / "vase.ini";
+    write_file(vase_path, "binary_gcode = 0\nspiral_vase = 1\n");
+    const std::vector<fs::path> config_paths{data_path("legacy_2_9_7_mk4s_full.ini"), vase_path};
+
+    const fs::path gcode_path = temp_dir.path() / "vase.gcode";
+    REQUIRE(run_cli(make_legacy_params(config_paths, cube_stl_path, gcode_path)) == EXIT_SUCCESS);
+
+    // The import moves spiral vase to the vase mode layer of the project, as the desktop vase mode
+    // has it, and --save writes it so.
+    const fs::path saved_path = temp_dir.path() / "saved.json";
+    App::InitParams save_params;
+    for (const fs::path& config_path : config_paths)
+        save_params.input.config_files.push_back(config_path.string());
+    save_params.action.configuration_save = true;
+    save_params.misc.output               = saved_path.string();
+    REQUIRE(run_cli(save_params) == EXIT_SUCCESS);
+    nlohmann::ordered_json saved;
+    {
+        boost::nowide::ifstream file(saved_path.string());
+        saved = nlohmann::ordered_json::parse(file);
+    }
+    const nlohmann::ordered_json& configuration{
+        saved.at(std::string{Biz::Format::ProjectFileConstants::CONFIGURATION})
+    };
+    CHECK(configuration.at(Domain::get_location_name(Domain::FDMConfigLocation::Print)).at("spiral_vase") == false);
+    CHECK(configuration.at(Domain::get_location_name(Domain::FDMConfigLocation::MacroOverrides))
+              .contains(Domain::vase_mode_layer_id()));
+
+    // The saved configuration slices the same toolpaths.
+    const fs::path saved_gcode_path = temp_dir.path() / "vase-saved.gcode";
+    REQUIRE(run_cli(make_legacy_params({saved_path}, cube_stl_path, saved_gcode_path)) == EXIT_SUCCESS);
+    CHECK(read_gcode_commands(saved_gcode_path) == read_gcode_commands(gcode_path));
+}
+
 TEST_CASE("CLI refuses a JSON configuration with another configuration", "[cli][legacy_config]")
 {
     const ScopedTempDir temp_dir;
@@ -243,15 +285,64 @@ TEST_CASE("CLI refuses a PrusaSlicer 2.x configuration of an unknown printer", "
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
     const fs::path printer_path  = temp_dir.path() / "printer.ini";
-    write_file(printer_path, "printer_model = NO_SUCH_PRINTER\n");
+    // A printer of another vendor (#658).
+    write_file(
+        printer_path,
+        "printer_settings_id = My Ender\nprinter_model = NO_SUCH_PRINTER\n"
+        "printer_notes = PRINTER_VENDOR_CREALITY\\nPRINTER_MODEL_NO_SUCH_PRINTER\\n\n"
+    );
 
     const ErrorOutput errors;
     CHECK(
         run_cli(make_legacy_params({data_path("legacy_2_9_7_mk4s_full.ini"), printer_path}, cube_stl_path, gcode_path))
         == EXIT_FAILURE
     );
-    CHECK(errors.text().find("Cannot use the PrusaSlicer 2.x configuration for the printer model \"NO_SUCH_PRINTER\"")
-          != std::string::npos);
+    INFO(errors.text());
+    CHECK(
+        errors.text().find(
+            "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Ender\" of PrusaSlicer 2.x is for "
+            "the printer model \"NO_SUCH_PRINTER\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To "
+            "slice with a printer of PrusaSlicer 3.0, give a printer, a print and a material profile "
+            "(--printer-profile, --print-profile, --material-profile) instead of this configuration.\n"
+        )
+        != std::string::npos
+    );
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE(
+    "CLI refuses a PrusaSlicer 2.x configuration without a printer model",
+    "[cli][legacy_config]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path printer_path  = temp_dir.path() / "printer.ini";
+    // A custom printer (#658).
+    write_file(
+        printer_path,
+        "printer_settings_id = My Printer\nprinter_model = \nprinter_notes = \n"
+    );
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params(
+            {data_path("legacy_2_9_7_mk4s_full.ini"), printer_path},
+            cube_stl_path,
+            gcode_path
+        ))
+        == EXIT_FAILURE
+    );
+    INFO(errors.text());
+    CHECK(
+        errors.text().find(
+            "Cannot use the PrusaSlicer 2.x configuration: The printer preset \"My Printer\" of PrusaSlicer 2.x names "
+            "no printer model (a custom printer), so PrusaSlicer 3.0 has no printer profile for it. To slice with a "
+            "printer of PrusaSlicer 3.0, give a printer, a print and a material profile"
+        )
+        != std::string::npos
+    );
     CHECK_FALSE(fs::exists(gcode_path));
 }
 
@@ -603,6 +694,53 @@ TEST_CASE(
     CHECK(errors.text().find("MMU3") == std::string::npos);
 }
 
+TEST_CASE(
+    "CLI refuses a PrusaSlicer 2.x project of a printer without a profile, and slices its geometry with profiles",
+    "[cli][legacy_config]"
+)
+{
+    const ScopedTempDir temp_dir;
+    // A printer of another vendor (#658).
+    const fs::path project_path = write_semm_3mf(
+        temp_dir.path() / "ender.3mf",
+        {{"printer_model", "ENDER3V2"},
+         {"printer_settings_id", "Ender Dev"},
+         {"printer_notes", "PRINTER_VENDOR_CREALITY\\nPRINTER_MODEL_ENDER3V2\\n"},
+         {"single_extruder_multi_material", "0"}}
+    );
+    const fs::path output_path = temp_dir.path() / "out.3mf";
+
+    {
+        const ErrorOutput errors;
+        const int result = run_cli(make_export_3mf_params(project_path, output_path));
+        INFO(errors.text());
+        CHECK(result == EXIT_FAILURE);
+        CHECK_FALSE(fs::exists(output_path));
+        CHECK(
+            errors.text().find(
+                "ender.3mf: Loading file failed: The printer preset \"Ender Dev\" of PrusaSlicer 2.x is for the "
+                "printer model \"ENDER3V2\" by CREALITY, for which PrusaSlicer 3.0 has no printer profile. To slice "
+                "its objects with a printer of PrusaSlicer 3.0, load only its geometry: with File > Import > Import "
+                "STL/3MF in the application, or in the command line by giving a printer, a print and a material "
+                "profile (--printer-profile, --print-profile, --material-profile).\n"
+            )
+            != std::string::npos
+        );
+    }
+
+    // The way out of the command line: the geometry with a printer of PrusaSlicer 3.0.
+    const fs::path gcode_path = temp_dir.path() / "ender.gcode";
+    App::InitParams params    = make_params(resolved_profile_sets().front());
+    params.input.input_files.push_back(project_path.string());
+    params.action.export_gcode = true;
+    params.misc.output         = gcode_path.string();
+    const ErrorOutput errors;
+    const int result = run_cli(std::move(params));
+    INFO(errors.text());
+    CHECK(result == EXIT_SUCCESS);
+    CHECK(fs::is_regular_file(gcode_path));
+}
+
 TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[cli][legacy_config]")
 {
     const ScopedTempDir temp_dir;
@@ -616,4 +754,77 @@ TEST_CASE("CLI reports a PrusaSlicer 2.x configuration that cannot be read", "[c
     CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_FAILURE);
     CHECK(errors.text().find("Error while importing the PrusaSlicer 2.x configuration") != std::string::npos);
     CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE(
+    "CLI refuses a PrusaSlicer 2.x configuration marked as written by PrusaSlicer 3.0",
+    "[cli][legacy_config]"
+)
+{
+    // Fork-Issue #738: only the generator line names PrusaSlicer 3.0.
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path config_path   = temp_dir.path() / "marked_3_0.ini";
+    std::string content;
+    {
+        boost::nowide::ifstream
+            file(data_path("legacy_2_9_7_mk4s_e2e.ini").string(), std::ios::binary);
+        REQUIRE(bool(file));
+        std::ostringstream text;
+        text << file.rdbuf();
+        content = text.str();
+    }
+    const std::string marked_2_9_7{"# generated by PrusaSlicer 2.9.7 "};
+    REQUIRE(content.starts_with(marked_2_9_7));
+    content.replace(0, marked_2_9_7.size(), "# generated by PrusaSlicer 3.0.0-alpha1 ");
+    write_file(config_path, content);
+
+    const ErrorOutput errors;
+    CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_FAILURE);
+    CHECK(
+        errors.text().find("Error while importing the PrusaSlicer 2.x configuration")
+        != std::string::npos
+    );
+    CHECK(errors.text().find("its options are those of PrusaSlicer 2.x") != std::string::npos);
+    CHECK_FALSE(fs::exists(gcode_path));
+}
+
+TEST_CASE(
+    "CLI slices a configuration with a key new in PrusaSlicer 3.0 and the 2.x filament times",
+    "[cli][legacy_config]"
+)
+{
+    // Fork-Issue #738: the key makes it a configuration of PrusaSlicer 3.0, not migrated from 2.x.
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
+    const fs::path key_path      = temp_dir.path() / "key_of_3_0.ini";
+    write_file(key_path, "first_layer_solid_infill_speed = 30\n");
+
+    const ErrorOutput errors;
+    CHECK(
+        run_cli(make_legacy_params(
+            {data_path("legacy_2_9_7_mk4s_e2e.ini"), key_path},
+            cube_stl_path,
+            gcode_path
+        ))
+        == EXIT_FAILURE
+    );
+    CHECK(errors.text().find("cannot be loaded together") != std::string::npos);
+
+    // Alone, in one file.
+    std::string content;
+    {
+        boost::nowide::ifstream
+            file(data_path("legacy_2_9_7_mk4s_e2e.ini").string(), std::ios::binary);
+        REQUIRE(bool(file));
+        std::ostringstream text;
+        text << file.rdbuf();
+        content = text.str();
+    }
+    const fs::path config_path = temp_dir.path() / "with_key_of_3_0.ini";
+    write_file(config_path, content + "\nfirst_layer_solid_infill_speed = 30\n");
+    CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_SUCCESS);
+    CHECK(fs::exists(gcode_path));
 }

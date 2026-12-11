@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdlib>
+#include <future>
 #include <optional>
 #include <regex>
 #include <sstream>
@@ -445,5 +447,93 @@ TEST_CASE("Launcher saves the settings before it exits", "[launcher][settings]")
         CHECK(output.exit_code == EXIT_FAILURE);
         CHECK(output.err.find("No such file: " + missing.string()) != std::string::npos);
         CHECK(nlohmann::json::parse(read_file(settings), nullptr, false).is_object());
+    }
+}
+
+namespace {
+
+/**
+ * @brief The lines of the G-code at @p path without comments and without empty lines.
+ */
+std::vector<std::string> gcode_without_comments(const fs::path& path)
+{
+    std::vector<std::string> lines;
+    std::istringstream gcode{read_file(path)};
+    for (std::string line; std::getline(gcode, line);) {
+        line = line.substr(0, line.find(';'));
+        while (!line.empty() && (line.back() == ' ' || line.back() == '\r')) {
+            line.pop_back();
+        }
+        if (!line.empty()) {
+            lines.push_back(std::move(line));
+        }
+    }
+    return lines;
+}
+
+} // namespace
+
+TEST_CASE(
+    "Launcher slices the same input to the same G-code in every run",
+    "[launcher][determinism]"
+)
+{
+    // Parts of the slicing run in parallel. A result that depends on the thread scheduling, or on
+    // which thread first reaches some code, shows as G-code differing between the runs. Each run is
+    // a new process, so that no state is carried from one run to the next.
+    const fs::path model = fs::path{LAUNCHER_TEST_DATA_DIR} / "overhang.obj";
+    for (const std::string style : {"grid", "snug"}) {
+        DYNAMIC_SECTION("Support style " << style)
+        {
+            constexpr size_t runs = 6;
+            std::vector<ScopedTempDir> homes(runs);
+            std::vector<std::future<LauncherOutput>> outputs;
+            for (const ScopedTempDir& home : homes) {
+                outputs.push_back(
+                    std::async(
+                        std::launch::async,
+                        [&home, &model, &style]
+                        {
+                            return run_launcher(
+                                home.path(),
+                                {model.string(),
+                                 "--support-material",
+                                 "everywhere",
+                                 "--support-material-style",
+                                 style,
+                                 "--export-gcode",
+                                 "--output",
+                                 (home.path() / "out.gcode").string()}
+                            );
+                        }
+                    )
+                );
+            }
+            std::vector<std::vector<std::string>> gcodes;
+            for (size_t run = 0; run < runs; ++run) {
+                const LauncherOutput output = outputs[run].get();
+                INFO("run " << run << " stderr:\n" << output.err);
+                REQUIRE(output.exit_code == 0);
+                gcodes.push_back(gcode_without_comments(homes[run].path() / "out.gcode"));
+            }
+            REQUIRE_FALSE(gcodes.front().empty());
+            for (size_t run = 1; run < runs; ++run) {
+                const auto [first, other] = std::mismatch(
+                    gcodes.front().begin(),
+                    gcodes.front().end(),
+                    gcodes[run].begin(),
+                    gcodes[run].end()
+                );
+                INFO(
+                    "run "
+                    << run
+                    << " differs from run 0 first at G-code line "
+                    << (first - gcodes.front().begin())
+                    << " of "
+                    << gcodes.front().size()
+                );
+                CHECK((first == gcodes.front().end() && other == gcodes[run].end()));
+            }
+        }
     }
 }

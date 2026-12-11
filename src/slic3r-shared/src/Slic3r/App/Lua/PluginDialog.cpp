@@ -12,8 +12,17 @@
 #include "Slic3r/App/Yoga/ToggleButton.hpp"
 #include "Slic3r/App/Yoga/Validator.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Log.hpp"
+
+#include <fmt/format.h>
 
 namespace Slic3r::App::Lua {
+
+std::string Details::number_text(const double value)
+{
+    // The shortest text which reads back as the same value, e.g. 1e-07.
+    return fmt::format("{}", value);
+}
 
 namespace {
 
@@ -32,8 +41,11 @@ public:
     Yoga::Item& emplace_control(Yoga::Item& parent) override
     {
         std::string val;
-        if (m_init_value.has_value()) {
-            val = std::get<std::string>(m_init_value.value());
+        // A value of another type shows the default, e.g. from a parameter declared differently.
+        if (const std::string*
+                init{m_init_value ? std::get_if<std::string>(&*m_init_value) : nullptr})
+        {
+            val = *init;
         } else {
             val = std::visit(
                 []<typename T>(const T& val) -> std::string
@@ -73,8 +85,8 @@ public:
     {
         m_toggle_button = parent.emplace_back<Yoga::ToggleButton>(m_param_def.label);
         bool val{false};
-        if (m_init_value.has_value()) {
-            val = std::get<bool>(m_init_value.value());
+        if (const bool* init{m_init_value ? std::get_if<bool>(&*m_init_value) : nullptr}) {
+            val = *init;
         } else {
             val = std::visit(
                 []<typename T>(const T& val) -> bool
@@ -110,43 +122,58 @@ public:
 
     PluginParamValue value() const override
     {
+        // An unchanged field gives the value it was opened with, which its text may round.
+        if (m_init_number && m_textfield->text() == m_init_text) {
+            return *m_init_number;
+        }
         return static_cast<ValidatorType*>(m_textfield->validator())->value();
     }
 
     Yoga::Item& emplace_control(Yoga::Item& parent) override
     {
-        std::string s_val;
-        if (m_init_value.has_value()) {
-            if (auto* v = std::get_if<double>(&m_init_value.value())) {
-                s_val = std::to_string(*v);
-            } else if (auto* v = std::get_if<int>(&m_init_value.value())) {
-                s_val = std::to_string(*v);
+        m_init_number = number(m_init_value);
+        if (!m_init_number) {
+            m_init_number = number(m_param_def.default_value);
+        }
+        std::string s_val{"0"};
+        if (m_init_number) {
+            if constexpr (std::is_floating_point_v<NumType>) {
+                s_val = Details::number_text(*m_init_number);
+            } else {
+                s_val = std::to_string(*m_init_number);
             }
-        } else {
-            s_val = std::visit(
-                []<typename T>(const T& val) -> std::string
-                {
-                    if constexpr (std::is_same_v<T, std::string>) {
-                        return val;
-                    }
-                    if constexpr (std::is_integral_v<T> || std::is_floating_point_v<T>) {
-                        return std::to_string(val);
-                    }
-                    return "0";
-                },
-                m_param_def.default_value.value_or("0")
-            );
         }
         m_textfield = parent.emplace_back<Yoga::InputTextField>();
         auto validator = std::make_unique<ValidatorType>();
 
         m_textfield->set_validator(std::move(validator));
         m_textfield->set_text(s_val);
+        m_init_text = m_textfield->text();
         return *m_textfield;
     }
 private:
+    // The value as a number of the control, none for a value of another type.
+    static std::optional<NumType> number(const std::optional<PluginParamValue>& value)
+    {
+        if (!value) {
+            return std::nullopt;
+        }
+        if (const double* v{std::get_if<double>(&*value)}) {
+            if constexpr (std::is_floating_point_v<NumType>) {
+                return *v;
+            }
+            return std::nullopt;
+        }
+        if (const int* v{std::get_if<int>(&*value)}) {
+            return static_cast<NumType>(*v);
+        }
+        return std::nullopt;
+    }
+
     const PluginParamDef& m_param_def;
     std::optional<PluginParamValue> m_init_value;
+    std::optional<NumType> m_init_number;
+    std::string m_init_text;
     Yoga::InputTextField* m_textfield{nullptr};
 };
 
@@ -170,15 +197,27 @@ public:
         std::optional<PluginParamValue> val = init_value.has_value() ? init_value.value() : param_def.default_value;
         // A value of another type, e.g. the name of a font, selects nothing.
         if (const ValueT* init = val.has_value() ? std::get_if<ValueT>(&val.value()) : nullptr) {
+            m_init_value = *init;
             if (auto it = std::ranges::find(m_values, *init); it != m_values.end()) {
                 m_init_index = std::distance(m_values.begin(), it);
+            } else if constexpr (std::is_same_v<ValueT, std::string>) {
+                // A value which is not among the choices is offered too, so that the dialog
+                // applied unchanged keeps it.
+                m_init_index = m_values.size();
+                m_values.push_back(*init);
+                m_labels.push_back(*init);
             }
         }
     }
 
     PluginParamValue value() const override
     {
-        return m_values.at(m_combobox->current_index());
+        const int index{m_combobox->current_index()};
+        if (index < 0 || static_cast<std::size_t>(index) >= m_values.size()) {
+            // No choice, e.g. a plugin without allowed values or no font installed.
+            return m_init_value.value_or(ValueT{});
+        }
+        return m_values[static_cast<std::size_t>(index)];
     }
 
     Yoga::Item& emplace_control(Yoga::Item& parent) override
@@ -192,6 +231,7 @@ public:
 private:
     const PluginParamDef& m_param_def;
     std::optional<size_t> m_init_index;
+    std::optional<ValueT> m_init_value;
     Values m_values;
     Labels m_labels;
     Yoga::ComboBox* m_combobox{nullptr};
@@ -210,6 +250,11 @@ PluginDialog::PluginDialog(ProcessFunction process_function, FontsProvider fonts
     content_item()->set_modal(true);
     set_movable(true);
     content()->set_gap(5);
+}
+
+void PluginDialog::set_confirm_label(std::string label)
+{
+    m_confirm_label = std::move(label);
 }
 
 void
@@ -257,7 +302,13 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
         } else if (param.type == "font") {
             emplace_combobox_param(param, m_fonts, resolve_font(init_value, param.default_value));
         } else {
-            PANIC("Unsupported param type");
+            // The other parameters can still be edited; the value of this one is not changed.
+            SPDLOG_WARN(
+                "Parameter {} of plugin {} has an unsupported type {}, it is not shown.",
+                param.name,
+                plugin_meta.id,
+                param.type
+            );
         }
     }
     Item* buttons_row = content()->emplace_back<Item>();
@@ -269,7 +320,9 @@ PluginDialog::show_plugin(const PluginMeta& plugin_meta, const PluginParamValueM
 
     constexpr int button_height = 40;
 
-    LayoutButton* ok_btn = buttons_row->emplace_back<LayoutButton>(Biz::_u8L("Run"));
+    LayoutButton* ok_btn = buttons_row->emplace_back<LayoutButton>(
+        m_confirm_label.empty() ? Biz::_u8L("Run") : m_confirm_label
+    );
     ok_btn->set_content_padding(button_padding);
     // A font parameter needs a font to select.
     ok_btn->set_enabled(!has_font_param || !m_fonts.empty());
@@ -396,7 +449,8 @@ void PluginDialog::emplace_combobox_param(
     const std::optional<PluginParamValue>& default_value
 )
 {
-    auto& row = emplace_row();
+    // Labelled like the other parameters, a choice alone does not tell what it is for.
+    auto& row    = emplace_row(param.label.c_str());
     auto [it, _] = m_param_controls.emplace(
         param.name,
         std::make_unique<ComboBoxControl<std::string>>(param, allowed_values, allowed_values, default_value)

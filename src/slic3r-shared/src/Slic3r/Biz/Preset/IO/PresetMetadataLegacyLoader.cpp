@@ -75,6 +75,111 @@ static std::string describe_nozzle(const LegacyHwToolConfig& legacy_tool)
     return high_flow.value_or(false) ? _u8L("high flow") : _u8L("standard flow");
 }
 
+// The vendor a 2.x printer preset names in its printer notes (PRINTER_VENDOR_CREALITY: CREALITY),
+// empty when it names none.
+static std::string legacy_printer_vendor(const std::string& printer_notes)
+{
+    constexpr std::string_view keyword{"PRINTER_VENDOR_"};
+    const size_t start = printer_notes.find(keyword);
+    if (start == std::string::npos)
+        return {};
+    const auto first = printer_notes.begin() + static_cast<std::ptrdiff_t>(start + keyword.size());
+    const auto last  = std::find_if(
+        first,
+        printer_notes.end(),
+        [](const unsigned char c) { return std::isalnum(c) == 0 && c != '_'; }
+    );
+    return std::string{first, last};
+}
+
+// Why a 2.x configuration whose printer has no printer profile in PrusaSlicer 3.0 is not loaded
+// (#658): it names the printer preset and the printer model or the vendor of the 2.x printer.
+static LegacyPresetError no_printer_profile(const LegacyPresetMetadata& legacy_preset)
+{
+    const std::string& name  = legacy_preset.printer_settings_id;
+    const std::string& model = legacy_preset.printer_model;
+    const std::string vendor = legacy_printer_vendor(legacy_preset.printer_notes);
+    std::string message;
+    if (!model.empty()) {
+        const std::string printer = vendor.empty() ?
+            "\"" + model + "\"" :
+            fmt::format(
+                // TRN {0} is a printer model of PrusaSlicer 2.x (ENDER3V2), {1} its vendor (CREALITY).
+                fmt::runtime(_u8L("\"{0}\" by {1}")),
+                model,
+                vendor
+            );
+        message = name.empty() ?
+            fmt::format(
+                // TRN {0} is a printer model of PrusaSlicer 2.x, e.g. "ENDER3V2" by CREALITY.
+                fmt::runtime(_u8L("The configuration of PrusaSlicer 2.x is for the printer model "
+                    "{0}, for which PrusaSlicer 3.0 has no printer profile.")),
+                printer
+            ) :
+            fmt::format(
+                // TRN {0} is the name of a printer preset of PrusaSlicer 2.x, {1} its printer model,
+                // e.g. "ENDER3V2" by CREALITY.
+                fmt::runtime(_u8L("The printer preset \"{0}\" of PrusaSlicer 2.x is for the "
+                    "printer model {1}, for which PrusaSlicer 3.0 has no printer "
+                    "profile.")),
+                name,
+                printer
+            );
+    } else if (!vendor.empty()) {
+        message = name.empty() ?
+            fmt::format(
+                // TRN {0} is the vendor of a printer of PrusaSlicer 2.x (CREALITY).
+                fmt::runtime(_u8L("The configuration of PrusaSlicer 2.x names no printer model, "
+                    "only the vendor {0}, so PrusaSlicer 3.0 has no printer profile "
+                    "for it.")),
+                vendor
+            ) :
+            fmt::format(
+                // TRN {0} is the name of a printer preset of PrusaSlicer 2.x, {1} the vendor of its
+                // printer (CREALITY).
+                fmt::runtime(_u8L("The printer preset \"{0}\" of PrusaSlicer 2.x names no printer "
+                    "model, only the vendor {1}, so PrusaSlicer 3.0 has no printer "
+                    "profile for it.")),
+                name,
+                vendor
+            );
+    } else {
+        message = name.empty() ?
+            _u8L("The configuration of PrusaSlicer 2.x names no printer model (a "
+                "custom printer), so PrusaSlicer 3.0 has no printer profile for it.") :
+            fmt::format(
+                // TRN {0} is the name of a printer preset of PrusaSlicer 2.x.
+                fmt::runtime(_u8L("The printer preset \"{0}\" of PrusaSlicer 2.x names no printer "
+                    "model (a custom printer), so PrusaSlicer 3.0 has no printer "
+                    "profile for it.")),
+                name
+            );
+    }
+    return LegacyPresetError{
+        .kind    = LegacyPresetError::Kind::NoPrinterProfile,
+        .message = std::move(message)
+    };
+}
+
+std::string legacy_printer_way_out(const LegacyConfigSource source)
+{
+    switch (source) {
+    case LegacyConfigSource::Project:
+        // TRN "File > Import > Import STL/3MF" is a menu path of the application;
+        // --printer-profile, --print-profile and --material-profile are command line options.
+        return _u8L("To slice its objects with a printer of PrusaSlicer 3.0, load only its "
+            "geometry: with File > Import > Import STL/3MF in the application, or "
+            "in the command line by giving a printer, a print and a material "
+            "profile (--printer-profile, --print-profile, --material-profile).");
+    case LegacyConfigSource::CommandLineConfiguration:
+        // TRN --printer-profile, --print-profile and --material-profile are command line options.
+        return _u8L("To slice with a printer of PrusaSlicer 3.0, give a printer, a print "
+            "and a material profile (--printer-profile, --print-profile, "
+            "--material-profile) instead of this configuration.");
+    }
+    return {};
+}
+
 // Fits the tools of a printer configuration to the nozzles of the extruders of a 2.x printer: a
 // tool whose nozzle differs is replaced by a tool of the vendor with that nozzle. Why it cannot be
 // fitted otherwise. `renamed` is set when a tool was replaced (the name of the configuration names
@@ -420,7 +525,7 @@ std::optional<std::pair<Domain::Preset::HwPrinterConfig, LegacyMmuVariant>> mmu_
 
 } // namespace
 
-tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_preset_metadata(
+tl::expected<Domain::Preset::SelectedPresetMetadata, LegacyPresetError> load_legacy_preset_metadata(
     const LegacyPresetMetadata& legacy_preset,
     const Domain::ConfigPack& config,
     const Domain::Preset::Bundle& preset_bundle,
@@ -433,7 +538,7 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
     const auto printer_model = legacy_preset.printer_model;
 
     if (printer_model.empty())
-        return tl::unexpected{"Cannot find compatible printer HW config"};
+        return tl::unexpected{no_printer_profile(legacy_preset)};
 
     // Try to find template with given printer model name
     std::optional<std::tuple<
@@ -491,7 +596,7 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
             //     legacy_preset.tools.size()
             // );
 
-            return  tl::unexpected{"Cannot find compatible printer HW config"};
+            return tl::unexpected{no_printer_profile(legacy_preset)};
         }
 
     }
@@ -507,7 +612,7 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
         // tool for.
         if (std::optional<std::string> issue =
                 fit_printer_config(hw_config, vendor_bundle, legacy_preset.tools))
-            return tl::unexpected{std::move(*issue)};
+            return tl::unexpected{LegacyPresetError{.message = std::move(*issue)}};
 
         // A single extruder multi-material printer of a printer model without a multi-material
         // unit is loaded with the multi-material unit of its printer model (#695).
@@ -613,7 +718,9 @@ tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> load_legacy_pr
                 ),
                 slots
             );
-        return tl::unexpected{lists_filaments + " " + cannot_load + " " + advice};
+        return tl::unexpected{
+            LegacyPresetError{.message = lists_filaments + " " + cannot_load + " " + advice}
+        };
     }
 
     // Now we need to synthesize conditions for all presets
@@ -745,7 +852,7 @@ void fit_legacy_project_to_slots(Domain::ConfigPackFDM& config, std::size_t slot
     project.opt("wiping_volumes_matrix").set(std::move(matrix));
 }
 
-tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_config(
+tl::expected<Biz::Config::PresetAndConfig, LegacyPresetError> make_legacy_preset_and_config(
     const LegacyPresetMetadata& legacy_preset,
     Domain::ConfigPack config_pack,
     const Domain::Preset::Bundle& preset_bundle,
@@ -755,7 +862,7 @@ tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_c
     if (mmu_variant != nullptr)
         mmu_variant->reset();
     std::optional<LegacyMmuVariant> variant;
-    tl::expected<Domain::Preset::SelectedPresetMetadata, std::string> result{
+    tl::expected<Domain::Preset::SelectedPresetMetadata, LegacyPresetError> result{
         load_legacy_preset_metadata(legacy_preset, config_pack, preset_bundle, &variant)
     };
     if (!result.has_value()) {
@@ -803,9 +910,11 @@ tl::expected<Biz::Config::PresetAndConfig, std::string> make_legacy_preset_and_c
     tl::expected<Biz::Config::PresetAndConfig, std::string> checked{
         Biz::Config::PresetAndConfig::check(std::move(preset_metadata), std::move(config_pack))
     };
-    if (checked.has_value() && mmu_variant != nullptr)
+    if (!checked.has_value())
+        return tl::unexpected{LegacyPresetError{.message = std::move(checked.error())}};
+    if (mmu_variant != nullptr)
         *mmu_variant = std::move(variant);
-    return checked;
+    return std::move(checked.value());
 }
 
 std::string describe_legacy_mmu_variant(

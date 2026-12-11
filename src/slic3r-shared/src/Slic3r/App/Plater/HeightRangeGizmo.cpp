@@ -272,6 +272,7 @@ void HeightRangeGizmo::on_activated()
         m_selected_object_data.model_object->layer_height_profile.get(),
         m_layer_height_params.object_print_z_uncompensated_height
     );
+    this->update_layer_height_profile();
 
     this->set_dialog_layer_heights_profile_parameters();
     this->update_side_panel_layer_height_profile();
@@ -690,7 +691,19 @@ void HeightRangeGizmo::update_side_panel_height_ranges()
 void HeightRangeGizmo::update_layer_height_profile()
 {
     if (m_has_variable_layer_height_profile) {
-        // Variable layer height profile has priority, so we keep showing the painted profile.
+        // The height ranges that set a layer height override the painted profile, as when slicing.
+        m_layer_height_params.layer_height_profile =
+            Algorithms::LayerHeight::override_layer_height_profile_by_ranges(
+                m_selected_object_data.model_object->layer_height_profile.get(),
+                m_layer_config_ranges,
+                Algorithms::LayerHeight::
+                    range_transition_length(m_layer_height_params.max_layer_height)
+            );
+        Algorithms::LayerHeight::clamp_layer_height_profile(
+            m_layer_height_params.layer_height_profile,
+            m_layer_height_params.min_layer_height,
+            m_layer_height_params.max_layer_height
+        );
         return;
     }
 
@@ -1082,6 +1095,7 @@ void HeightRangeGizmo::rebuild_gizmo_state()
         m_selected_object_data.model_object->layer_height_profile.get(),
         m_layer_height_params.object_print_z_uncompensated_height
     );
+    this->update_layer_height_profile();
 
     this->set_dialog_layer_heights_profile_parameters();
     this->update_side_panel_layer_height_profile();

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <future>
 #include <chrono>
+#include <random>
 
 //#include "test_options.hpp"
 #include "test_data.hpp"
@@ -318,6 +319,53 @@ SCENARIO( "TriangleMeshSlicer: Cut behavior.") {
             THEN("Lower mesh has no open edges (is watertight)")
             {
                 REQUIRE(triangle_mesh::its_num_open_edges(lower) == 0);
+            }
+        }
+    }
+}
+
+SCENARIO(
+    "TriangleMeshSlicer: Slicing the same mesh twice gives the same polygons",
+    "[TriangleMeshSlicer]"
+)
+{
+    GIVEN("A finely tessellated sphere with its facets in a shuffled order")
+    {
+        // The facets of one slice are spread over the whole facet list, so they are sliced by
+        // different threads, as in a mesh loaded from a file.
+        indexed_triangle_set sphere = triangle_mesh::its_make_sphere(20., 2. * PI / 720.);
+        std::mt19937 rng(713);
+        std::shuffle(sphere.indices.begin(), sphere.indices.end(), rng);
+        std::vector<float> zs;
+        for (float z = -19.9f; z < 20.f; z += 0.2f)
+            zs.emplace_back(z);
+
+        WHEN("It is sliced repeatedly")
+        {
+            THEN("Every slice has the same polygons with the same start points")
+            {
+                const std::vector<Polygons> first = slice_mesh(sphere, zs, MeshSlicingParams{});
+                REQUIRE(first.size() == zs.size());
+                for (int run = 0; run < 10; ++run)
+                    REQUIRE(slice_mesh(sphere, zs, MeshSlicingParams{}) == first);
+            }
+            THEN("Every slab has the same polygons with the same start points")
+            {
+                std::vector<Polygons> first_top, first_bottom;
+                slice_mesh_slabs(
+                    sphere,
+                    zs,
+                    Transform3d::Identity(),
+                    &first_top,
+                    &first_bottom,
+                    []() {}
+                );
+                for (int run = 0; run < 10; ++run) {
+                    std::vector<Polygons> top, bottom;
+                    slice_mesh_slabs(sphere, zs, Transform3d::Identity(), &top, &bottom, []() {});
+                    REQUIRE(top == first_top);
+                    REQUIRE(bottom == first_bottom);
+                }
             }
         }
     }

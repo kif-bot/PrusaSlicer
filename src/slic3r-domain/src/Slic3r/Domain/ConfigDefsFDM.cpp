@@ -1667,6 +1667,24 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 360;
     def->init_fn = init_with(45.);
 
+    def = defs.add("solid_fill_angle", typeid(std::optional<int>));
+    def->location = Print;
+    def->overrides_in = Locations{ Object, Volume, MacroOverrides };
+    def->label = L("Solid infill angle");
+    def->option_group = ConfigItemDef::OptionGroup::Print_Infill_Advanced;
+    def->category = ConfigItemDef::Category::Print_Infill;
+    def->order = 4;
+    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->tooltip = L("Base angle for the solid infill, including the top and bottom surfaces. Cross-hatching "
+                   "will be applied to this. When not set, the solid infill uses the fill angle. Ironing "
+                   "always uses the fill angle. A bridge over sparse infill is laid across the sparse infill, "
+                   "and the solid layer above a bridge is laid across the bridge.");
+    def->nil_label = L("Fill angle");
+    def->units = {L("°")};
+    def->min = 0;
+    def->max = 360;
+    def->init_fn = init_with(std::optional<int>());
+
     def = defs.add("fill_density", typeid(Percentage));
     def->location = Print;
     def->overrides_in = Locations{ Tool, Object, Volume, MacroSlotOverrides };
@@ -3120,23 +3138,9 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 10000;
     def->init_fn = init_with(3);
 
-    def = defs.add("post_process", typeid(std::vector<std::string>));
-    def->location = Print;
-    def->label = L("Post-processing scripts");
-    def->option_group = ConfigItemDef::OptionGroup::Print_PrecisionSlicing_ScriptSubstitutions;
-    def->category = ConfigItemDef::Category::Hidden;
-    def->order = 1;
-    def->gui_type = ConfigItemDef::GUIType::textfield;
-    def->tooltip = L("If you want to process the output G-code through custom scripts, "
-                   "just list their absolute paths here. Separate multiple scripts with a semicolon. "
-                   "Scripts will be passed the absolute path to the G-code file as the first argument, "
-                   "and they can access the PrusaSlicer config settings by reading environment variables.");
-    def->multiline = true;
-    def->full_width = true;
-    def->height = 6;
-    def->init_fn = init_with(std::vector<std::string>{});
-
-    // Lists of Domain::PostProcessorEntry. Hidden until they have a list editor.
+    // Lists of Domain::PostProcessorEntry, edited by the list editor of the post-processors. Not
+    // command line options of their own: the CLI registers --print-post-processors and
+    // --printer-post-processors, which take the shorthand form of an entry too (spec E06, D21).
     const std::string post_processors_tooltip{L(
         "G-code post-processors (Lua plugins) which modify the G-code of the plate, in the order "
         "they run. The post-processors of the print settings run before those of the printer "
@@ -3146,8 +3150,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("print_post_processors", typeid(std::vector<std::string>));
     def->location     = Print;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing;
+    def->category     = ConfigItemDef::Category::Print_OutputOptions;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});
@@ -3155,8 +3161,10 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def               = defs.add("printer_post_processors", typeid(std::vector<std::string>));
     def->location     = Printer;
     def->label        = L("Post-processors");
-    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode;
-    def->category     = ConfigItemDef::Category::Hidden;
+    def->option_group = ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing;
+    def->category     = ConfigItemDef::Category::Printer_CustomGCode;
+    def->gui_type     = ConfigItemDef::GUIType::post_processors;
+    def->cli          = ConfigItemDef::nocli;
     def->tooltip      = post_processors_tooltip;
     def->full_width   = true;
     def->init_fn      = init_with(std::vector<std::string>{});
@@ -3715,6 +3723,7 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->gui_type = ConfigItemDef::GUIType::spinbox;
     def->tooltip = L("Height of skirt expressed in layers.");
     def->units = {L("layers")};
+    def->min = 0;
     def->init_fn = init_with(1);
 
     def = defs.add("draft_shield", typeid(EnumWrapper));
@@ -5003,7 +5012,12 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->label = L("Wipe into this object");
     def->tooltip = L("Object will be used to purge the nozzle after a toolchange to save material "
                      "that would otherwise end up in the wipe tower and decrease print time. "
-                     "Colours of the objects will be mixed as a result.");
+                     "Colours of the objects will be mixed as a result. "
+                     "The extruder settings of the object do not decide which tool prints it: "
+                     "it is printed by the tools that are active or need purging, and by its own "
+                     "extruder only if that tool prints on the layer anyway. Purging into the "
+                     "object needs the wipe tower. This does not apply to soluble materials or "
+                     "to sequential printing.");
     def->init_fn = init_with(false);
 
     def = defs.add("wipe_tower_bridging", typeid(double));

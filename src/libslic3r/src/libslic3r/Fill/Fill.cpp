@@ -214,9 +214,16 @@ static bool lays_long_lines(
     return total > 0. && in_long_lines >= 0.5 * total;
 }
 
+// The base angle of the solid infill of a region in degrees: solid_fill_angle, or fill_angle when it is not set.
+static double solid_fill_angle(const PrintRegionConfigView& config)
+{
+    const std::optional<int> angle = config.get<std::optional<int>>("solid_fill_angle");
+    return angle ? double(*angle) : config.get<double>("fill_angle");
+}
+
 // The first solid layer above a bridge is laid across it, so that its lines rest on many bridge lines instead of
 // running along them and dropping into the gaps between them. Where the direction of the solid infill of this layer
-// (fill_angle, turned by 90 degrees on every other layer) crosses a bridge of the layer below at less than 60
+// (the solid infill angle, turned by 90 degrees on every other layer) crosses a bridge of the layer below at less than 60
 // degrees, the internal solid surfaces are split by that bridge, grown by three extrusion spacings so that narrow
 // strips between the bridge and the edge of the surface go with it, but not onto the other bridges, which the layer
 // may already cross. Each part resting on such a bridge gets the angle across the bridge as its bridge_angle (which
@@ -382,7 +389,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
             layerm.fill_surfaces(),
             lower_bridges,
             layerm.flow(frSolidInfill).scaled_spacing(),
-            deg2rad(layerm.region().config().get<double>("fill_angle")),
+            deg2rad(solid_fill_angle(layerm.region().config())),
             layer.id() - layer.object()->get_layer(0)->id()
         );
 		region_to_surface_params[region_id].assign(region_surfaces[region_id].size(), nullptr);
@@ -422,7 +429,8 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
                 }
 		        // An internal solid surface resting on a bridge has the angle to fill it with in its bridge_angle.
 		        params.bridge_angle = surface.surface_type == stInternalSolid ? -1.f : float(surface.bridge_angle);
-		        params.angle 		= float(deg2rad(region_config.get<double>("fill_angle")));
+		        params.angle 		= float(deg2rad(
+		            surface.is_solid() ? solid_fill_angle(region_config) : region_config.get<double>("fill_angle")));
 		        params.solid_angle 	= surface.surface_type == stInternalSolid ? float(surface.bridge_angle) : -1.f;
 
 		        // Calculate the actual flow we'll be using for this infill.
@@ -552,7 +560,7 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	            params.pattern 		 = fill_type_monotonic(layerm.region().config().get<Domain::InfillPattern>("top_fill_pattern")) ? Domain::InfillPattern::ipMonotonic : Domain::InfillPattern::ipRectilinear;
 	            params.density 		 = 100.f;
 		        params.extrusion_role = ExtrusionRole::InternalInfill;
-		        params.angle 		= float(deg2rad(layerm.region().config().get<double>("fill_angle")));
+		        params.angle 		= float(deg2rad(solid_fill_angle(layerm.region().config())));
 		        params.solid_angle 	= -1.f;
 		        // calculate the actual flow we'll be using for this infill
 				params.flow = layerm.flow(frSolidInfill);
@@ -699,7 +707,10 @@ void Layer::clear_fills()
 			island.fills.clear();
 }
 
-void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive::Octree* support_fill_octree, FillLightning::Generator* lightning_generator)
+void Layer::make_fills(
+    const FillAdaptive::Octrees& adaptive_fill_octrees,
+    FillLightning::Generator* lightning_generator
+)
 {
 	this->clear_fills();
 
@@ -728,7 +739,7 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
         f->layer_id = this->id() - first_object_layer_id;
         f->z 		= this->print_z;
         f->angle 	= surface_fill.params.angle;
-        f->adapt_fill_octree   = (surface_fill.params.pattern == Domain::InfillPattern::ipSupportCubic) ? support_fill_octree : adaptive_fill_octree;
+        f->adapt_fill_octree = adaptive_fill_octrees.for_region(surface_fill.region_id);
         f->region_config = layerm.region().config();
 
         if (surface_fill.params.pattern == Domain::InfillPattern::ipLightning)
@@ -882,7 +893,10 @@ void Layer::make_fills(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive:
 #endif
 }
 
-Polylines Layer::generate_sparse_infill_polylines_for_anchoring(FillAdaptive::Octree* adaptive_fill_octree, FillAdaptive::Octree* support_fill_octree,  FillLightning::Generator* lightning_generator) const
+Polylines Layer::generate_sparse_infill_polylines_for_anchoring(
+    const FillAdaptive::Octrees& adaptive_fill_octrees,
+    FillLightning::Generator* lightning_generator
+) const
 {
     std::vector<SurfaceFill>      surface_fills = group_fills(*this);
     const Domain::BoundingBox2crd bbox          = this->object()->bounding_box();
@@ -930,7 +944,7 @@ Polylines Layer::generate_sparse_infill_polylines_for_anchoring(FillAdaptive::Oc
         f->layer_id = this->id() - this->object()->get_layer(0)->id(); // We need to subtract raft layers.
         f->z        = this->print_z;
         f->angle    = surface_fill.params.angle;
-        f->adapt_fill_octree   = (surface_fill.params.pattern == Domain::InfillPattern::ipSupportCubic) ? support_fill_octree : adaptive_fill_octree;
+        f->adapt_fill_octree = adaptive_fill_octrees.for_region(surface_fill.region_id);
         f->region_config = layerm.region().config();
 
         if (surface_fill.params.pattern == Domain::InfillPattern::ipLightning)

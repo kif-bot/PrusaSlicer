@@ -61,6 +61,10 @@ enum class ErrorCode
     AvoidCrossingPerimetersAndAvoidCurledOverhangs,
     SpiralVaseMultipleObjects,
     SpiralVaseMultipleMaterials,
+    SpiralVasePerimeters,
+    SpiralVaseFillDensity,
+    SpiralVaseTopSolidLayers,
+    SpiralVaseSupportMaterial,
     MachineLimitsWithKlipper,
     ShrinkageCompensationExceedsHeight,
     ObjectExceedsHeight,
@@ -97,6 +101,18 @@ enum class ErrorCode
     HwConfigLessMaterialsThanTools,
     NoHwConfigTools,
     FailedToParseCustomParameters,
+    // A numeric value lies outside of the <min, max> range of its definition.
+    ValueOutOfRange,
+    // A value that has to be greater than zero is not.
+    ValueNotPositive,
+    FilamentDiameterTooSmall,
+    NozzleDiameterTooSmall,
+    FirmwareRetractionGCodeFlavor,
+    FirmwareRetractionWithWipe,
+    // A full fill density with a sparse fill pattern, which does not fill the volume.
+    FillPatternNotSolid,
+    // No valid extrusion flow results from the settings.
+    InvalidFlow,
     FatalError,
 
     // FDM
@@ -133,6 +149,10 @@ struct PostProcessorErrorPayload
     std::string message;
     // Where the error happened in the plugin (e.g. "main.lua:12"), if known.
     std::string location;
+    // What the user can do about it, e.g. install the post-processor or disable its entry.
+    Domain::PostProcessorIssueKind kind{Domain::PostProcessorIssueKind::Other};
+    // The config value of the entry when the error happened, if known.
+    std::string entry_value;
 };
 
 /**
@@ -148,12 +168,22 @@ struct InvalidGCodeSubstitutionsPayload
     std::string message;
 };
 
+/**
+ * @brief The limits of a value out of range (ErrorCode::ValueOutOfRange).
+ */
+struct ValueOutOfRangeErrorPayload
+{
+    std::optional<double> min;
+    std::optional<double> max;
+};
+
 using ErrorPayload = std::variant<
     std::monostate,
     PlaceholderParserErrorPayload,
     InvalidThumbnailRequestPayload,
     PostProcessorErrorPayload,
-    InvalidGCodeSubstitutionsPayload>;
+    InvalidGCodeSubstitutionsPayload,
+    ValueOutOfRangeErrorPayload>;
 
 struct Error {
     ErrorCode code{ErrorCode::None};
@@ -162,6 +192,8 @@ struct Error {
     std::vector<std::string> item_keys;
     std::optional<Domain::ObjectID> model_object_id;
     ErrorPayload payload;
+    // The 0-based tools whose values are invalid, empty if the error is not about some tools.
+    std::vector<std::size_t> tool_indices;
 };
 
 enum class WarningCode
@@ -186,6 +218,8 @@ enum class WarningCode
     PostProcessor,
     SequentialCollision,
     // The sequential collision check could not be done, e.g. for an object larger than the bed.
+    // With SequentialCheckOutOfRangeWarningPayload when an object was out of the range of the
+    // check.
     SequentialCollisionCheckFailed
 };
 
@@ -229,6 +263,13 @@ struct SequentialCollisionWarningPayload
     std::array<std::string, 2> object_names;
 };
 
+// Sequential printing: the collision check could not be done because the object with the extruder
+// and gantry is larger than the range of coordinates of the check, although it may fit the bed.
+struct SequentialCheckOutOfRangeWarningPayload
+{
+    std::string object_name;
+};
+
 using WarningPayload = std::variant<
     std::monostate,
     StabilityWarningPayload,
@@ -237,7 +278,8 @@ using WarningPayload = std::variant<
     InvalidToolchangeWarningPayload,
     GCodeConflictWarningPayload,
     PostProcessorWarningPayload,
-    SequentialCollisionWarningPayload>;
+    SequentialCollisionWarningPayload,
+    SequentialCheckOutOfRangeWarningPayload>;
 
 enum class WarningSeverity {
     LOW,

@@ -4,9 +4,12 @@
 #include "Slic3r/Domain/ConfigDefsFDM.hpp"
 #include "Slic3r/Domain/PostProcessPlan.hpp"
 #include "Slic3r/Domain/PostProcessorEntry.hpp"
+#include "Slic3r/Domain/RemovedConfigOptions.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -271,6 +274,226 @@ TEST_CASE("The post-processor options are lists of entries", "[PostProcessorEntr
             list == PostProcessorList::Print ? FDMConfigLocation::Print : FDMConfigLocation::Printer
         };
         CHECK(it->location == location);
+        // Shown in the settings by the list editor, so that a change makes the preset dirty; the
+        // CLI has options of its own for the lists.
+        CHECK(it->category != ConfigItemDef::Category::Hidden);
+        CHECK(it->gui_type == ConfigItemDef::GUIType::post_processors);
+        CHECK(it->cli == ConfigItemDef::nocli);
+        CHECK(it->full_width);
+    }
+}
+
+TEST_CASE("The short form of a post-processor entry is read strictly", "[PostProcessorEntry]")
+{
+    SECTION("Without a version")
+    {
+        const auto shorthand{PostProcessorShorthand::parse("com.example.tools.pause")};
+        REQUIRE(shorthand.has_value());
+        CHECK(shorthand->plugin == "com.example.tools.pause");
+        CHECK_FALSE(shorthand->version.has_value());
+        // The installed version is given to the entry, which is enabled without parameters.
+        const PostProcessorEntry entry{shorthand->entry("1.2.0")};
+        CHECK(
+            entry.serialize()
+            == R"({"plugin":"com.example.tools.pause","version":"1.2.0","enabled":true,"params":{}})"
+        );
+    }
+    SECTION("With a version")
+    {
+        const auto shorthand{PostProcessorShorthand::parse("com.example.tools.pause@2.0.1")};
+        REQUIRE(shorthand.has_value());
+        CHECK(shorthand->plugin == "com.example.tools.pause");
+        CHECK(shorthand->version == std::optional<std::string>{"2.0.1"});
+        // The given version wins over the installed one.
+        CHECK(shorthand->entry("1.2.0").version == "2.0.1");
+        CHECK(PostProcessorEntry::parse(shorthand->entry("1.2.0").serialize()).has_value());
+    }
+    SECTION("Invalid text")
+    {
+        for (const std::string text :
+             {"",
+              "pause",
+              "com.example..pause",
+              ".com.example",
+              "com.example.",
+              "com.example/pause",
+              "C:\\plugins\\pause.lua",
+              "com.example.pause@",
+              "com.example.pause@1.2",
+              "com.example.pause@x.y.z",
+              "com.example.pause@1.2.0@1.2.0",
+              "@1.2.0"})
+        {
+            INFO(text);
+            const auto shorthand{PostProcessorShorthand::parse(text)};
+            REQUIRE_FALSE(shorthand.has_value());
+            CHECK_FALSE(shorthand.error().empty());
+        }
+    }
+}
+
+TEST_CASE(
+    "A post-processor entry on the command line is JSON when it starts with a brace",
+    "[PostProcessorEntry]"
+)
+{
+    CHECK(is_post_processor_json_text(valid_entry));
+    CHECK(is_post_processor_json_text("  \n{"));
+    // An invalid JSON entry is still an entry, kept as it is (D20).
+    CHECK(is_post_processor_json_text("{not json"));
+    CHECK_FALSE(is_post_processor_json_text("com.example.tools.pause"));
+    CHECK_FALSE(is_post_processor_json_text(""));
+    CHECK_FALSE(is_post_processor_json_text("   "));
+}
+
+TEST_CASE("post_process is a removed option", "[PostProcessorEntry]")
+{
+    const auto& defs{get_defs_fdm().defs()};
+    CHECK(std::ranges::find(defs, "post_process", &ConfigItemDef::name) == defs.end());
+    const std::optional<std::string_view> reason{removed_config_option_reason("post_process")};
+    REQUIRE(reason.has_value());
+    CHECK(reason->find("post-processor") != std::string_view::npos);
+    CHECK_FALSE(removed_config_option_reason("layer_height").has_value());
+    CHECK_FALSE(removed_config_option_reason("unknown_key").has_value());
+}
+
+TEST_CASE("An edited post-processor entry keeps what it does not know", "[PostProcessorEntry]")
+{
+    const auto disable = [](PostProcessorEntry& entry) { entry.enabled = false; };
+
+    SECTION("a valid entry is changed")
+    {
+        const auto edited{edit_post_processor_entry(valid_entry, disable)};
+        REQUIRE(edited);
+        const auto entry{PostProcessorEntry::parse(*edited)};
+        REQUIRE(entry);
+        CHECK_FALSE(entry->enabled);
+        CHECK(entry->plugin == "com.example.tools.pause");
+        CHECK(entry->params.size() == 4);
+        CHECK(is_disabled_post_processor_entry(*edited));
+        CHECK_FALSE(is_disabled_post_processor_entry(valid_entry));
+    }
+    SECTION("the keys of a newer version stay")
+    {
+        const std::string newer{
+            R"({"plugin":"com.example.tools.pause","version":"1.2.0","schedule":{"every":2},"note":"x"})"
+        };
+        const auto edited{edit_post_processor_entry(newer, disable)};
+        REQUIRE(edited);
+        CHECK(
+            *edited
+            == R"({"plugin":"com.example.tools.pause","version":"1.2.0","enabled":false,"params":{},"schedule":{"every":2},"note":"x"})"
+        );
+    }
+    SECTION("an invalid entry cannot be edited")
+    {
+        for (const std::string text :
+             {std::string{"not json"},
+              std::string{R"({"plugin":"x","version":"1.2.0","enabled":false})"},
+              std::string{R"({"version":"1.2.0"})"}})
+        {
+            INFO(text);
+            CHECK_FALSE(edit_post_processor_entry(text, disable));
+        }
+    }
+    SECTION("an edit which makes the entry invalid is refused")
+    {
+        const auto edited{edit_post_processor_entry(
+            valid_entry,
+            [](PostProcessorEntry& entry) { entry.version = "1.2"; }
+        )};
+        CHECK_FALSE(edited);
+    }
+    SECTION("an invalid entry may be disabled")
+    {
+        CHECK(is_disabled_post_processor_entry(R"({"plugin":"x","enabled":false})"));
+        CHECK_FALSE(is_disabled_post_processor_entry(R"({"plugin":"x","enabled":"no"})"));
+        CHECK_FALSE(is_disabled_post_processor_entry("[1]"));
+        CHECK_FALSE(is_disabled_post_processor_entry("not json"));
+    }
+}
+
+TEST_CASE(
+    "A post-processor entry stores only UTF-8 texts and finite numbers",
+    "[PostProcessorEntry]"
+)
+{
+    PostProcessorEntry entry{*PostProcessorEntry::parse(valid_entry)};
+    REQUIRE(entry.validate());
+
+    SECTION("valid UTF-8 is stored")
+    {
+        // "°C", "€", "𝄞" and a text with every length of a UTF-8 sequence.
+        for (const char* text :
+             {"\xC2\xB0"
+              "C",
+              "\xE2\x82\xAC",
+              "\xF0\x9D\x84\x9E",
+              "a\xC3\xA9\xE2\x82\xAC\xF0\x9D\x84\x9E"})
+        {
+            entry.params.insert_or_assign("text", std::string{text});
+            CHECK(entry.validate());
+            CHECK(PostProcessorEntry::parse(entry.serialize())->params == entry.params);
+        }
+    }
+    SECTION("a text which is not UTF-8 is refused, also in a name")
+    {
+        // Latin-1 "°C", a lone continuation byte, an overlong '/', a surrogate, above U+10FFFF and
+        // a truncated sequence.
+        for (const char* text :
+             {"\xB0"
+              "C",
+              "\x80",
+              "\xC0\xAF",
+              "\xED\xA0\x80",
+              "\xF4\x90\x80\x80",
+              "\xE2\x82"})
+        {
+            INFO(text);
+            entry.params.insert_or_assign("text", std::string{text});
+            CHECK_FALSE(entry.validate());
+            CHECK(post_processor_param_problem("text", std::string{text}));
+            // Serialising never throws.
+            CHECK_NOTHROW(entry.serialize());
+            entry.params.erase("text");
+            entry.params.insert_or_assign(std::string{text}, 1);
+            CHECK_FALSE(entry.validate());
+            entry.params.erase(std::string{text});
+        }
+        CHECK(entry.validate());
+    }
+    SECTION("a number which is not finite is refused")
+    {
+        for (const double number :
+             {std::numeric_limits<double>::quiet_NaN(),
+              std::numeric_limits<double>::infinity(),
+              -std::numeric_limits<double>::infinity()})
+        {
+            entry.params.insert_or_assign("z", number);
+            CHECK_FALSE(entry.validate());
+        }
+    }
+    SECTION("an edit to a value which cannot be stored is refused, not thrown")
+    {
+        tl::expected<std::string, std::string> edited;
+        CHECK_NOTHROW(
+            edited = edit_post_processor_entry(
+                valid_entry,
+                [](PostProcessorEntry& e)
+                { e.params.insert_or_assign("text", std::string{"\xB0"}); }
+            )
+        );
+        REQUIRE_FALSE(edited);
+        CHECK(edited.error().find("UTF-8") != std::string::npos);
+        CHECK_NOTHROW(
+            edited = edit_post_processor_entry(
+                valid_entry,
+                [](PostProcessorEntry& e)
+                { e.params.insert_or_assign("z", std::numeric_limits<double>::quiet_NaN()); }
+            )
+        );
+        REQUIRE_FALSE(edited);
+        CHECK(edited.error().find("finite") != std::string::npos);
     }
 }
 

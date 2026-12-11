@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/Preset/LegacyPresetImporter.hpp"
 
 #include <boost/filesystem/path.hpp>
@@ -16,7 +17,8 @@ namespace Slic3r::App::LegacyImport {
  * presets, the filter, the summary, the hint about passwords and whether the import can be started.
  *
  * Of a plan (before anything is written, the user confirms the import), or of the result of an
- * import (read only).
+ * import (read only), or of one configuration of PrusaSlicer 2.x imported into a new project
+ * (Import Config, read only).
  */
 class LegacyImportReportModel
 {
@@ -24,7 +26,9 @@ public:
     enum class Mode
     {
         Plan,
-        Result
+        Result,
+        /// One configuration (Import Config): a single row of its values not imported as they were.
+        Configuration
     };
 
     struct Row
@@ -69,6 +73,13 @@ public:
         const Biz::Preset::LegacyPresetImportResult& result,
         std::size_t planned_printer_configs
     );
+
+    /**
+     * @brief Of Import Config: the values of the configuration of `source` (a file name) that were
+     * not imported as they were, in one row.
+     */
+    static LegacyImportReportModel
+    from_config_report(const Biz::LegacyImportReport& report, const std::string& source);
 
     Mode mode() const
     {
@@ -116,7 +127,8 @@ public:
     std::string report_text() const;
 
     /// The text of the notification after an import, e.g. "Imported 3 presets and 1 physical
-    /// printer from PrusaSlicer 2.9 (2 skipped)".
+    /// printer from PrusaSlicer 2.9 (2 skipped)", or "Imported the configuration of a.ini with 2
+    /// differences" (Configuration).
     std::string result_notification_text() const;
 
     bool has_failures() const
@@ -136,6 +148,9 @@ private:
     std::vector<Biz::Preset::LegacyPresetImportEntry> m_entries;
     std::vector<Row> m_rows;
     Counts m_counts;
+    /// Configuration: the file and the values not imported as they were.
+    std::string m_source;
+    Biz::LegacyImportReport m_config_report;
     bool m_writes{false};
     bool m_only_problems{false};
 };

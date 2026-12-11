@@ -40,6 +40,7 @@ add_executable(${_TEST_NAME}_tests
 	test_perimeters.cpp
     test_post_process_hook.cpp
 	test_print.cpp
+	test_config_validation.cpp
 	test_printgcode.cpp
 	test_printobject.cpp
     test_retraction.cpp

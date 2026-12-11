@@ -7,9 +7,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Slic3r::Biz::ResultExport {
+
+// The prefix of the names of the jobs which run the `on_export` entry points of an export.
+inline constexpr std::string_view GCODE_EXPORT_HOOK_JOB_PREFIX{"post_process_export_"};
 
 /**
  * @brief What one export or upload of the G-code of a plate passes to the `on_export` entry points

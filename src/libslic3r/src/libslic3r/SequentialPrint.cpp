@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <sstream>
 
 #include <boost/algorithm/string/replace.hpp>
@@ -11,6 +12,7 @@
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
@@ -247,6 +249,20 @@ Sequential::PrinterGeometry printer_geometry(
     return out;
 }
 
+// The offset of an instance in millimetres as a position of the check. An offset whose scaled value
+// does not fit coord_t is out of the range of the check, reported for the instance.
+coord_t scheduled_coordinate(const double offset, const int instance_id)
+{
+    const double value = offset / Algorithms::Scaling::SCALING_FACTOR;
+    // Converted by truncation, as scaled(): any value strictly between these bounds fits.
+    if (!(value > double(std::numeric_limits<coord_t>::min()) - 1.
+          && value < double(std::numeric_limits<coord_t>::max()) + 1.))
+    {
+        throw Sequential::ObjectOutOfRangeException(instance_id);
+    }
+    return scaled(offset);
+}
+
 } // namespace
 
 Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config)
@@ -337,6 +353,18 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
     return objects;
 }
 
+std::string sequential_object_name(const Domain::Model& model, const int instance_id)
+{
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (int(instance->id().id) == instance_id) {
+                return model_object->name;
+            }
+        }
+    }
+    return {};
+}
+
 std::optional<std::pair<std::string, std::string>>
 check_sequential_conflict(const Domain::Model& model, const PrintConfigView& config)
 {
@@ -359,10 +387,11 @@ std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
     for (const Domain::ModelObject* model_object : model.objects) {
         for (const Domain::ModelInstance* instance : model_object->instances) {
             if (instance->printable) {
+                const int instance_id = int(instance->id().id);
                 plate.scheduled_objects.emplace_back(
-                    int(instance->id().id),
-                    scaled(instance->get_offset().x()),
-                    scaled(instance->get_offset().y())
+                    instance_id,
+                    scheduled_coordinate(instance->get_offset().x(), instance_id),
+                    scheduled_coordinate(instance->get_offset().y(), instance_id)
                 );
             }
         }
@@ -380,18 +409,10 @@ std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
         return std::nullopt;
     }
 
-    std::pair<std::string, std::string> names;
-    for (const Domain::ModelObject* model_object : model.objects) {
-        for (const Domain::ModelInstance* instance : model_object->instances) {
-            if (int(instance->id().id) == conflict->first) {
-                names.first = model_object->name;
-            }
-            if (int(instance->id().id) == conflict->second) {
-                names.second = model_object->name;
-            }
-        }
-    }
-    return names;
+    return std::pair{
+        sequential_object_name(model, conflict->first),
+        sequential_object_name(model, conflict->second)
+    };
 }
 
 } // namespace Slic3r

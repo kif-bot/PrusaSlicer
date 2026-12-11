@@ -1,5 +1,9 @@
 #include "Slic3r/Domain/ConfigDef.hpp"
 
+#include <algorithm>
+#include <limits>
+#include <optional>
+
 static const std::string& L(const std::string& s)
 {
     return s;
@@ -88,6 +92,8 @@ std::string ConfigItemDef::translate_category(Category category, const PrinterTe
         return L("Services");
     case ConfigItemDef::Category::AppConfig_Mouse3D:
         return L("3D mouse");
+    case ConfigItemDef::Category::AppConfig_Plugins:
+        return L("Plugins");
     case ConfigItemDef::Category::PhysicalPrinter_General:
         return L("General");
     }
@@ -216,6 +222,9 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Hollowing");
     case ConfigItemDef::OptionGroup::Print_OutputOptions_OutputFile:
         return L("Output file");
+    case ConfigItemDef::OptionGroup::Print_OutputOptions_PostProcessing:
+    case ConfigItemDef::OptionGroup::Printer_CustomGCode_PostProcessing:
+        return L("Post-processing");
     case ConfigItemDef::OptionGroup::Print_CustomGCode:
         return L("Custom G-code");
     case ConfigItemDef::OptionGroup::Print_Notes_Notes:
@@ -325,6 +334,8 @@ std::string ConfigItemDef::translate_option_group(OptionGroup option_group)
         return L("Deadzone");
     case ConfigItemDef::OptionGroup::AppConfig_Mouse3D_Options:
         return L("Options");
+    case ConfigItemDef::OptionGroup::AppConfig_Plugins_PostProcessing:
+        return L("Limits of G-code post-processors");
     }
 
     return {};
@@ -382,6 +393,55 @@ std::string get_location_name(const ConfigLocation& location)
             [](const AppConfigLocation location) { return "app_config_settings"; },
         },
         location
+    );
+}
+
+namespace {
+template <typename T>
+std::optional<double> range_number(const T& value)
+{
+    if constexpr (std::is_same_v<T, int> || std::is_same_v<T, double>) {
+        return static_cast<double>(value);
+    } else if constexpr (std::is_same_v<T, std::optional<int>>) {
+        return value.has_value() ? std::optional<double>{*value} : std::nullopt;
+    } else if constexpr (std::is_same_v<T, Percentage>) {
+        return value.value;
+    } else if constexpr (std::is_same_v<T, FloatOrPercentage>) {
+        return value.is_percentage() ? value.percentage().value : value.float_value();
+    } else {
+        return std::nullopt;
+    }
+}
+} // namespace
+
+bool is_in_range(const ConfigItemDef& def, const ConfigValue& value)
+{
+    if (!def.min.has_value() && !def.max.has_value()) {
+        return true;
+    }
+    const auto in_range = [&def](const std::optional<double> number)
+    {
+        // NaN is not in any range.
+        return !number.has_value()
+            || (*number >= def.min.value_or(-std::numeric_limits<double>::infinity())
+                && *number <= def.max.value_or(std::numeric_limits<double>::infinity()));
+    };
+    return value.visit(
+        [&in_range]<typename T>(const T& typed_value)
+        {
+            if constexpr (is_std_vector_v<T>) {
+                if constexpr (std::is_same_v<T, std::vector<bool>>) {
+                    return true;
+                } else {
+                    return std::ranges::all_of(
+                        typed_value,
+                        [&in_range](const auto& element) { return in_range(range_number(element)); }
+                    );
+                }
+            } else {
+                return in_range(range_number(typed_value));
+            }
+        }
     );
 }
 

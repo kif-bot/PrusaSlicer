@@ -1,5 +1,6 @@
 #include "Slic3r/App/CLI/LoadPrintData.hpp"
 
+#include "Slic3r/App/CLI/CLIPostProcessing.hpp"
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
 #include "Slic3r/App/CLI/ConfigOptionSelection.hpp"
@@ -8,6 +9,7 @@
 #include "Slic3r/App/CLI/ProfilePresetSelection.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/Point.hpp"
+#include "Slic3r/Biz/Config/ConfigFile.hpp"
 #include "Slic3r/Biz/Config/ConfigLoad.hpp"
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
@@ -50,7 +52,6 @@ using Slic3r::Domain::ConfigLocation;
 using Slic3r::Domain::ConfigPack;
 using Slic3r::Domain::ConfigPackFDM;
 using Slic3r::Domain::ConfigPackSLA;
-using Slic3r::Domain::ConstFindResult;
 using Slic3r::Domain::FDMConfigLocation;
 using Slic3r::Domain::Model;
 using Slic3r::Domain::PrinterTechnology;
@@ -68,6 +69,7 @@ namespace Slic3r::App::CLI {
 static std::optional<PresetAndConfig> load_config_file(const std::string& file_path)
 {
     // Only Config::load_preset_and_config() creates a PresetAndConfig, there is no empty one.
+    // Config::load_configuration_file() adds the virtual extruders to it.
     std::optional<tl::expected<PresetAndConfig, std::string>> preset_and_config;
     try {
         std::ifstream file(file_path);
@@ -81,7 +83,7 @@ static std::optional<PresetAndConfig> load_config_file(const std::string& file_p
 
         nlohmann::ordered_json json_document;
         file >> json_document;
-        preset_and_config.emplace(Config::load_preset_and_config(json_document));
+        preset_and_config.emplace(Config::load_configuration_file(json_document));
     } catch (const std::exception& exception) {
         boost::nowide::cerr
             << "Error while reading config file \""
@@ -127,7 +129,9 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             << std::flush;
     }
 
-    tl::expected<PresetAndConfig, std::string> preset_and_config{tl::unexpected{std::string{}}};
+    tl::expected<PresetAndConfig, Biz::Preset::IO::LegacyPresetError> preset_and_config{
+        tl::unexpected{Biz::Preset::IO::LegacyPresetError{}}
+    };
     std::optional<Biz::Preset::IO::LegacyMmuVariant> mmu_variant;
     try {
         preset_and_config = Biz::Preset::IO::make_legacy_preset_and_config(
@@ -137,14 +141,28 @@ load_legacy_config_files(const CLIRuntime& runtime, const std::vector<std::strin
             &mmu_variant
         );
     } catch (const std::exception& exception) {
-        preset_and_config = tl::unexpected{std::string{exception.what()}};
+        preset_and_config =
+            tl::unexpected{Biz::Preset::IO::LegacyPresetError{.message = exception.what()}};
     }
     if (!preset_and_config.has_value()) {
+        const Biz::Preset::IO::LegacyPresetError& error = preset_and_config.error();
+        if (error.kind == Biz::Preset::IO::LegacyPresetError::Kind::NoPrinterProfile) {
+            // The message names the printer (#658).
+            boost::nowide::cerr
+                << "Cannot use the PrusaSlicer 2.x configuration: "
+                << error.message
+                << " "
+                << Biz::Preset::IO::legacy_printer_way_out(
+                       Biz::Preset::IO::LegacyConfigSource::CommandLineConfiguration
+                   )
+                << std::endl;
+            return std::nullopt;
+        }
         boost::nowide::cerr
             << "Cannot use the PrusaSlicer 2.x configuration for the printer model \""
             << imported->metadata.printer_model
             << "\": "
-            << preset_and_config.error()
+            << error.message
             << std::endl;
         return std::nullopt;
     }
@@ -295,8 +313,13 @@ static bool apply_preset_and_config(CLIRuntime& runtime, const PresetAndConfig& 
         Domain::overloaded{
             [&project_interactor](const ConfigPackFDM& config_pack_fdm)
             {
-                project_interactor.selected_config_container().project_settings() =
-                    config_pack_fdm.project;
+                ConfigContainer& config_container = project_interactor.selected_config_container();
+                config_container.project_settings() = config_pack_fdm.project;
+                // Those of the configuration file replace those of the project; a file without
+                // any keeps those of the project, which its objects may use.
+                if (!config_pack_fdm.virtual_extruders.empty()) {
+                    config_container.virtual_extruders() = config_pack_fdm.virtual_extruders;
+                }
             },
             [&project_interactor](const ConfigPackSLA& config_pack_sla)
             {
@@ -839,6 +862,14 @@ apply_config_overrides(CLIRuntime& runtime, const std::vector<ConfigItem>& confi
 }
 
 /**
+ * @return The configuration option is a list of G-code post-processors (D21).
+ */
+static bool is_post_processor_list(const std::string& key)
+{
+    return key == "print_post_processors" || key == "printer_post_processors";
+}
+
+/**
  * @brief Converts the configuration options given for the selected printer (config container) for
  * its technology and applies them to it.
  *
@@ -893,7 +924,30 @@ static bool apply_printer_config_options(
                 << std::endl;
             continue;
         }
-        config_items.push_back(std::move(converted->value()));
+        ConfigItem item = converted->value();
+        if (const CLIPostProcessing* post_processing = runtime.post_processing();
+            post_processing != nullptr && is_post_processor_list(item.def().name))
+        {
+            // The short forms of the entries are completed with the installed versions (D21).
+            const tl::expected<std::vector<std::string>, std::string> entries =
+                expand_post_processor_entries(
+                    item.get<std::vector<std::string>>(),
+                    post_processing->resolver()
+                );
+            if (!entries.has_value()) {
+                boost::nowide::cerr
+                    << "Error"
+                    << (printer_name.empty() ? std::string{} : " for the printer " + printer_name)
+                    << ": "
+                    << config_option.option->option
+                    << ": "
+                    << entries.error()
+                    << std::endl;
+                return false;
+            }
+            item.set(entries.value());
+        }
+        config_items.push_back(std::move(item));
     }
     return apply_config_overrides(runtime, config_items);
 }
@@ -1120,54 +1174,6 @@ bool load_print_data(
     }
 
     return true;
-}
-
-bool
-is_needed_post_processing(const CLIRuntime& runtime, const std::vector<SelectionId>& project_ids)
-{
-    const ProjectInteractor& project_interactor = runtime.project_interactor();
-
-    std::vector<std::string> post_process_scripts;
-    for (const SelectionId project_id : project_ids) {
-        const Project& project = project_interactor.project(project_id);
-        for (const std::unique_ptr<ConfigContainer>& config_container : project.config_containers())
-        {
-            const ConfigPack config_pack = config_container->build_print_config();
-            if (!std::holds_alternative<ConfigPackFDM>(config_pack)) {
-                continue;
-            }
-
-            const ConstFindResult result =
-                std::get<ConfigPackFDM>(config_pack).print.find("post_process");
-            if (result.item == nullptr) {
-                continue;
-            }
-
-            for (const std::string& script : result.item->get<std::vector<std::string>>()) {
-                if (std::find(post_process_scripts.begin(), post_process_scripts.end(), script)
-                    == post_process_scripts.end())
-                {
-                    post_process_scripts.push_back(script);
-                }
-            }
-        }
-    }
-
-    if (post_process_scripts.empty()) {
-        return false;
-    }
-
-    boost::nowide::cout << "\nA post-processing script has been detected in the config data:\n\n";
-    for (const std::string& post_process_script : post_process_scripts) {
-        boost::nowide::cout << "> " << post_process_script << "\n";
-    }
-
-    boost::nowide::cout << "\nContinue(Y/N) ? ";
-
-    char user_answer = 0;
-    boost::nowide::cin >> user_answer;
-
-    return user_answer != 'Y' && user_answer != 'y';
 }
 
 } // namespace Slic3r::App::CLI

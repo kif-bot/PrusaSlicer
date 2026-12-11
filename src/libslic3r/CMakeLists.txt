@@ -370,6 +370,7 @@ set(SLIC3R_SOURCES
     src/libslic3r/SlicesToTriangleMesh.cpp
     src/libslic3r/SlicesToTriangleMesh.hpp
     src/libslic3r/Slicing.cpp
+    src/libslic3r/ConfigValidation.cpp
     src/libslic3r/SlicingInput.cpp
     src/libslic3r/SlicingInput.hpp
     src/libslic3r/StepsInvalidation.cpp
@@ -434,6 +435,7 @@ set(SLIC3R_PUBLIC_HEADERS
     include/libslic3r/Slicing.hpp
     include/libslic3r/ThumbnailImageRequest.hpp
     include/libslic3r/TriangleMeshSlicer.hpp
+    include/libslic3r/ConfigValidation.hpp
     include/libslic3r/SlicingStatus.hpp
 )
 

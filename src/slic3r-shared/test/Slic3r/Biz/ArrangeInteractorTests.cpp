@@ -363,12 +363,21 @@ struct SequentialArrangeEventsListener : Biz::IArrangeEventsListener
         errors.push_back(error);
     }
 
+    void on_sequential_arrange_object_out_of_range(
+        Domain::SelectionId,
+        const std::string& object_name
+    ) override
+    {
+        out_of_range_objects.push_back(object_name);
+    }
+
     void on_sequential_arrange_kept_other_printers(Domain::SelectionId) override
     {
         ++kept_other_printers;
     }
 
     std::vector<Biz::SequentialArrangeError> errors;
+    std::vector<std::string> out_of_range_objects;
     int kept_other_printers{0};
 };
 
@@ -855,6 +864,47 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     SequentialArrangeFixture,
+    "Sequential arrange names an object out of the coordinate range",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    // A 1000 mm bed of a printer without gantry data: the generic gantry spans the bed on both
+    // sides of the nozzle. A 300 mm box taller than the clearance height fits the bed, but with
+    // the gantry it leaves the range of coordinates of the solver, among other objects.
+    {
+        Domain::Preset::SelectedPreset& preset{config_container->mutable_selected_preset()};
+        Domain::ConfigPack config{preset.config()};
+        auto& fdm{std::get<Domain::ConfigPackFDM>(config)};
+        fdm.printer.items.opt("printer_model").set(std::string{});
+        fdm.printer.items.opt("printer_notes").set(std::string{});
+        fdm.printer.items.opt("bed_shape")
+            .set(std::vector<Domain::Vec2d>{{0., 0.}, {1000., 0.}, {1000., 1000.}, {0., 1000.}});
+        fdm.printer.items.opt("extruder_clearance_height").set(20.);
+        preset = Domain::Preset::SelectedPreset::make(preset.metadata(), config);
+    }
+    add_cube(0.5);
+    const Domain::ElementRefs refs{scene_interactor.new_object_from_mesh(
+        Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::make_cube(300., 300., 30.)},
+        "Wide"
+    )};
+    REQUIRE(refs.size() == 1);
+    const Domain::ModelInstance* wide{
+        project->find_instance_by_id(refs.front().object_id, refs.front().instance_id)
+    };
+    REQUIRE(wide);
+    add_cube(0.5);
+    const Domain::Vec3d offset_before{wide->get_offset()};
+
+    arrange_all();
+
+    CHECK(sequential_listener.out_of_range_objects == std::vector<std::string>{"Wide"});
+    CHECK(sequential_listener.errors.empty());
+    CHECK_FALSE(applied);
+    CHECK(wide->get_offset().isApprox(offset_before));
+}
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
     "Sequential arrange of beds with transformed copies split between them",
     "[ArrangeInteractor][SequentialArrange]"
 )
@@ -914,6 +964,94 @@ TEST_CASE_METHOD(
     CHECK(config_container->bed_instances().size() == beds_before);
     CHECK(large->get_offset().isApprox(offset_before));
     CHECK(copy->get_offset().isApprox(copy_offset_before));
+}
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
+    "Sequential arrange of a bed puts an object that fits only alone on a new bed",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    // A square 1 mm smaller than the bed fits it only alone: the arrange gives it a bed of its
+    // own. Arranging one bed of two, the new bed is added; the other bed keeps its object.
+    const double side{cube_size / 0.7 - 1.};
+    const Domain::ModelInstance* small{add_box(20., 10.)};
+    const Domain::ModelInstance* large{add_box(side, 10.)};
+    const Domain::BedInstance* bed{bed_of(large)};
+    REQUIRE(bed);
+    REQUIRE(bed_of(small) == bed);
+    const Domain::BedInstance& other_bed{
+        scene_interactor.add_bed_instance(config_container->id().id)
+    };
+    const Domain::ModelInstance* other{add_box(20., 10.)};
+    move_to_bed(other, other_bed, Domain::Vec2d{50., 50.});
+    REQUIRE(bed_of(other) == &other_bed);
+    const Domain::Vec3d other_offset_before{other->get_offset()};
+    const std::size_t beds_before{config_container->bed_instances().size()};
+
+    arrange_bed(*bed);
+
+    CHECK(sequential_listener.errors.empty());
+    CHECK(applied);
+    CHECK(config_container->bed_instances().size() == beds_before + 1);
+    CHECK(bed_of(small) == bed);
+    REQUIRE(bed_of(large) != nullptr);
+    CHECK(bed_of(large) != bed);
+    CHECK(bed_of(large) != &other_bed);
+    CHECK(bed_of(other) == &other_bed);
+    CHECK(other->get_offset().isApprox(other_offset_before));
+    check_beds_printable();
+}
+
+TEST_CASE_METHOD(
+    SequentialArrangeFixture,
+    "Sequential arrange of a bed refuses instances that fit only alone when the printer has other beds",
+    "[ArrangeInteractor][SequentialArrange]"
+)
+{
+    // Two instances of a square 1 mm smaller than the bed: one bed each. Arranging one bed of two
+    // refuses that (the object would be split between beds); on the only bed, beds are added.
+    const double side{cube_size / 0.7 - 1.};
+    const Domain::ModelInstance* large{add_box(side, 10.)};
+    const Domain::ModelInstance* copy{add_overlapping_instances(large, 1).front()};
+    const Domain::BedInstance* bed{bed_of(large)};
+    REQUIRE(bed);
+    REQUIRE(bed_of(copy) == bed);
+
+    SECTION("The printer has another bed: refused, nothing moves")
+    {
+        scene_interactor.add_bed_instance(config_container->id().id);
+        const std::size_t beds_before{config_container->bed_instances().size()};
+        const Domain::Vec3d offset_before{large->get_offset()};
+        const Domain::Vec3d copy_offset_before{copy->get_offset()};
+
+        arrange_bed(*bed);
+
+        CHECK(
+            sequential_listener.errors == std::vector{Biz::SequentialArrangeError::ScattersObject}
+        );
+        CHECK_FALSE(applied);
+        CHECK(config_container->bed_instances().size() == beds_before);
+        CHECK(large->get_offset().isApprox(offset_before));
+        CHECK(copy->get_offset().isApprox(copy_offset_before));
+    }
+
+    SECTION("The only bed: new beds are added for the instances")
+    {
+        const std::size_t beds_before{config_container->bed_instances().size()};
+        REQUIRE(beds_before == 1);
+
+        arrange_bed(*bed);
+
+        CHECK(sequential_listener.errors.empty());
+        CHECK(applied);
+        // The cube of the fixture on the arranged bed, then a new bed for each instance.
+        CHECK(config_container->bed_instances().size() == 3);
+        REQUIRE(bed_of(large) != nullptr);
+        REQUIRE(bed_of(copy) != nullptr);
+        CHECK(bed_of(large) != bed_of(copy));
+        check_beds_printable();
+    }
 }
 
 TEST_CASE_METHOD(

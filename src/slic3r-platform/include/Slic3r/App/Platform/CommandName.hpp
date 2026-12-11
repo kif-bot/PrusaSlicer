@@ -97,10 +97,13 @@ struct CommandName
     static constexpr const char* ImportZip      = "import-zip";
     static constexpr const char* ImportConfigBundle  = "import-config-bundle";
     static constexpr const char* ImportLegacyPresets = "import-legacy-presets";
+    static constexpr const char* ImportConfig            = "import-config";
+    static constexpr const char* ImportConfigFromProject = "import-config-from-project";
 
     static constexpr const char* ExportGcode        = "export-gcode";
     static constexpr const char* SendGcode          = "send-gcode";
     static constexpr const char* ExportGcodeToFlash = "export-gcode-to-flash";
+    static constexpr const char* ExportConfig       = "export-config";
 
     static constexpr const char* OnlinePresetUpdate = "online-preset-update";
     static constexpr const char* PresetReposManagement = "preset-repos-management";

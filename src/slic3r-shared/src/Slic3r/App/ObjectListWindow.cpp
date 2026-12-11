@@ -54,6 +54,11 @@ void ObjectListWindow::update_sliced_info()
     m_sliced_info->update();
 }
 
+void ObjectListWindow::set_post_process_view(const Biz::Slicing::PostProcessView view)
+{
+    m_sliced_info->set_post_process_view(view);
+}
+
 void ObjectListWindow::set_bed_instance_icons(const Plater::BedThumbnailTextures& icons)
 {
     m_object_list->set_bed_instance_icons(icons);

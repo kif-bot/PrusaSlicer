@@ -28,6 +28,7 @@
 #include "libslic3r/CustomParametersHandling.hpp"
 #include "libslic3r/InstanceTransformations.hpp"
 #include "libslic3r/ExtruderCandidates.hpp"
+#include "libslic3r/ConfigValidation.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <float.h>
@@ -37,6 +38,7 @@
 #include <limits>
 #include <set>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <boost/filesystem/path.hpp>
 #include <boost/format.hpp>
@@ -519,7 +521,17 @@ Biz::Slicing::UpdateResult Print::update(
             std::holds_alternative<ApplyStatus::Changed>(result.status)
             || (m_invalid && std::holds_alternative<ApplyStatus::Unchanged>(result.status))
         ) {
-            Biz::Slicing::ValidationResult validation_result{validate()};
+            Biz::Slicing::ValidationResult validation_result;
+            try {
+                validation_result = validate();
+            } catch (const FlowError& error) {
+                // Settings the checks of the configuration let through may still give no valid
+                // flow. It is an error of these settings, not a reason to end the update.
+                SPDLOG_ERROR("Validation failed on an invalid flow: {}", error.what());
+                validation_result.errors.push_back(
+                    Biz::Slicing::Error{Biz::Slicing::ErrorCode::InvalidFlow}
+                );
+            }
             if (!validation_result.errors.empty()) {
                 result = Biz::Slicing::UpdateResult{
                     ApplyStatus::InvalidData{std::move(validation_result.errors)}};
@@ -532,6 +544,15 @@ Biz::Slicing::UpdateResult Print::update(
 
             for (const Biz::Slicing::Warning& warning : validation_result.warnings) {
                 std::get<ApplyStatus::Changed>(result.status).warrnings.push_back(warning);
+            }
+        } else if (std::holds_alternative<ApplyStatus::Unchanged>(result.status)) {
+            // A change of a value as it is set may leave every value as it is sliced unchanged,
+            // for example -10 % instead of 10 % of a speed of 0 (automatic). The checks of the
+            // values as they are set run again, they are cheap.
+            std::vector<Biz::Slicing::Error> errors{validate_config()};
+            if (!errors.empty()) {
+                result = Biz::Slicing::UpdateResult{ApplyStatus::InvalidData{std::move(errors)}};
+                return;
             }
         }
     });
@@ -693,7 +714,77 @@ bool Print::has_brim() const
 
 
 // Matches "G92 E0" with various forms of writing the zero and with an optional comment.
-boost::regex regex_g92e0 { "^[ \\t]*[gG]92[ \\t]*[eE](0(\\.0*)?|\\.0+)[ \\t]*(;.*)?$" };
+boost::regex regex_g92e0{"^[ \\t]*[gG]92[ \\t]*[eE](0(\\.0*)?|\\.0+)[ \\t]*(;.*)?$"};
+
+/**
+ * @brief Checks the composite configuration as 2.x did before slicing: the values of the presets,
+ * the project, the objects, the volumes and the macro overrides as they are sliced.
+ *
+ * The values are checked as they are set, before the percentages are resolved and the values of
+ * the tools are reduced to the used ones: these can turn an invalid value into a valid one.
+ */
+static void check_config_views(
+    const PrintConfigView& config,
+    const PrintObjectPtrs& objects,
+    const Biz::Slicing::ValidationContext& context,
+    std::vector<Biz::Slicing::Error>& errors
+)
+{
+    using Biz::Slicing::Error;
+    using Biz::Slicing::ErrorCode;
+
+    const Biz::Slicing::ConfigValues& print_values{config.declared_values()};
+    std::vector<Error> config_errors{
+        Biz::Slicing::validate_print_config(print_values, config.hw_config(), context)
+    };
+    for (const PrintObject* object : objects) {
+        const Domain::ObjectID object_id{object->model_object()->id()};
+        Biz::Slicing::validate_config_values(
+            object->config().declared_values(),
+            &print_values,
+            object_id,
+            context,
+            config_errors
+        );
+        for (const PrintRegion& region : object->all_regions()) {
+            Biz::Slicing::validate_config_values(
+                region.config().declared_values(),
+                &print_values,
+                object_id,
+                context,
+                config_errors
+            );
+        }
+    }
+    // An override of an object is seen in the object and in each of its regions.
+    std::set<std::tuple<ErrorCode, std::vector<std::string>, std::optional<size_t>>> seen;
+    for (Error& error : config_errors) {
+        const std::optional<size_t> object_id{
+            error.model_object_id ? std::optional<size_t>{error.model_object_id->id} : std::nullopt
+        };
+        if (seen.emplace(error.code, error.item_keys, object_id).second) {
+            errors.push_back(std::move(error));
+        }
+    }
+}
+
+std::vector<Biz::Slicing::Error> Print::validate_config() const
+{
+    // The values of the tools that print nothing are not checked.
+    Biz::Slicing::ValidationContext context{
+        .wipe_tower = can_have_wipe_tower(),
+        .used_slots = extruders(),
+    };
+    const Domain::Preset::HwPrinterConfig& hw_config{m_config.hw_config()};
+    for (std::size_t slot{0}; slot < hw_config.material_slot_count(); ++slot) {
+        context.slot_tools.push_back(
+            Domain::Preset::MaterialIterator::from_slot_index(hw_config, slot).tool_index()
+        );
+    }
+    std::vector<Biz::Slicing::Error> errors;
+    check_config_views(m_config, m_objects, context, errors);
+    return errors;
+}
 
 // Precondition: Print::validate() requires the Print::apply() to be called its invocation.
 Biz::Slicing::ValidationResult Print::validate() const
@@ -756,6 +847,13 @@ DONE:;
         errors.push_back(Error{ErrorCode::NoExtruders});
     }
 
+    append(errors, validate_config());
+    if (!errors.empty()) {
+        // The checks below compute flows and geometry from these values, an invalid value can
+        // make them throw instead of reporting it.
+        return result;
+    }
+
     if (m_config.get<bool>("avoid_crossing_perimeters")
         && m_config.get<bool>("avoid_crossing_curled_overhangs"))
     {
@@ -778,6 +876,52 @@ DONE:;
         ASSERT(m_objects.size() > 0);
         if (m_objects.front()->all_regions().size() > 1) {
             errors.push_back(Error{ErrorCode::SpiralVaseMultipleMaterials, {"spiral_vase"}});
+        }
+
+        // The vase mode layer sets these for every object and region (apply_vase_mode_layer()),
+        // another print mode layer can still change them. The spiral would be left out on every
+        // layer they make incompatible.
+        bool perimeters{false};
+        bool fill_density{false};
+        bool top_solid_layers{false};
+        bool support_material{false};
+        for (const PrintObject* object : m_objects) {
+            // Support of the enforcers only is rejected only when the object has an enforcer: there
+            // is no support layer without one.
+            support_material = support_material || object->is_support_generated();
+            for (const PrintRegion& region : object->all_regions()) {
+                perimeters = perimeters
+                    || region.extruder_config_value<int>("perimeters", FlowRole::frPerimeter) != 1;
+                fill_density = fill_density
+                    || region.extruder_config_value<
+                           Domain::Percentage>("fill_density", FlowRole::frInfill)
+                        > Domain::Percentage{0};
+                top_solid_layers = top_solid_layers
+                    || region.extruder_config_value<
+                           int>("top_solid_layers", FlowRole::frTopSolidInfill)
+                        > 0;
+            }
+        }
+        if (perimeters) {
+            errors.push_back(Error{ErrorCode::SpiralVasePerimeters, {"spiral_vase", "perimeters"}});
+        }
+        if (fill_density) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseFillDensity, {"spiral_vase", "fill_density"}}
+            );
+        }
+        if (top_solid_layers) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseTopSolidLayers, {"spiral_vase", "top_solid_layers"}}
+            );
+        }
+        if (support_material) {
+            errors.push_back(
+                Error{
+                    ErrorCode::SpiralVaseSupportMaterial,
+                    {"spiral_vase", "support_material", "support_material_enforce_layers"}
+                }
+            );
         }
     }
 
@@ -1544,6 +1688,20 @@ void Print::process()
         std::optional<std::pair<std::string, std::string>> conflict;
         try {
             conflict = check_sequential_conflict(model(), config());
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
+            this->append_warning_callback(
+                Biz::Slicing::Warning{
+                    .code            = Biz::Slicing::WarningCode::SequentialCollisionCheckFailed,
+                    .item_keys       = {},
+                    .model_object_id = std::nullopt,
+                    .payload =
+                        Biz::Slicing::SequentialCheckOutOfRangeWarningPayload{
+                            .object_name = sequential_object_name(model(), error.object_id)
+                        },
+                    .severity = Biz::Slicing::WarningSeverity::HIGH
+                }
+            );
         } catch (const std::exception& error) {
             // Not a reason to stop the slicing, but it is not a print without collision either.
             SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
@@ -1687,7 +1845,7 @@ void Print::slice(
     IThumbnailImageGenerator& thumbnail_generator,
     const std::optional<SliceUntilStep> slice_until_step
 )
-{
+try {
     if (this->is_step_done(psGCodeExport)) {
         // This is a special case. Print::slice is not in most cases called when
         // GCodeExport is finished, but in a special case of invalid
@@ -1767,6 +1925,11 @@ void Print::slice(
     }
 
     m_on_fdm_result(std::move(payload));
+} catch (const FlowError& error) {
+    // Settings the validation lets through may still give no valid flow. It is a slicing error
+    // of these settings, not a reason to end the application.
+    SPDLOG_ERROR("Slicing failed on an invalid flow: {}", error.what());
+    throw Biz::Slicing::Exception{Biz::Slicing::Error{Biz::Slicing::ErrorCode::InvalidFlow}};
 }
 
 void Print::_make_skirt()
@@ -2056,24 +2219,8 @@ void Print::alert_when_supports_needed()
         // vector of pairs of object and its issues, where each issue is a pair of type and critical flag
         std::vector<std::pair<const PrintObject *, std::vector<std::pair<SupportSpotsGenerator::SupportPointCause, bool>>>> objects_isssues;
 
-        // True when support material actually is generated for the object.
-        const auto is_support_generated = [](const PrintObject& print_object) -> bool
-        {
-            const PrintObjectConfigView& config = print_object.config();
-            const SupportMode support_mode      = config.get<SupportMode>("support_material");
-            if (support_mode == SupportMode::Everywhere) {
-                return true;
-            } else if (config.get<int>("support_material_enforce_layers") > 0) {
-                return true;
-            } else if (support_mode == SupportMode::EnforcersOnly) {
-                return print_object.has_support_enforcers();
-            }
-
-            return false;
-        };
-
         for (const PrintObject* object : m_objects) {
-            if (is_support_generated(*object)) {
+            if (object->is_support_generated()) {
                 continue;
             } else if (!object->m_shared_regions->generated_support_points.has_value()) {
                 continue;
