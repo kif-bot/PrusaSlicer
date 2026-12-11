@@ -1052,6 +1052,40 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
     return {extra_perims, diff(inset_overhang_area, inset_overhang_area_left_unfilled)};
 }
 
+// The lower layer slices supporting a perimeter, for overhang detection. We consider overhang any part where the entire
+// nozzle diameter is not supported by the lower layer, so we take lower slices and offset them by half the nozzle diameter
+// used in the current layer. The parts of the lower slices thinner than the minimum feature size are left out first:
+// Arachne does not print them, so nothing is under a perimeter resting on them. (The classic generator does not print
+// them either, nor parts somewhat wider, up to about one perimeter, which stay in.) A layer without such parts keeps
+// exactly the lower slices grown by half the nozzle: the opening would move their outlines by rounding, and the anchors
+// of the extra perimeters over overhangs depend on them.
+static Polygons lower_slices_for_overhangs(
+    const PerimeterGenerator::Parameters& params,
+    const ExPolygons& lower_slices,
+    int extruder_id
+)
+{
+    const double nozzle_diameter =
+        Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
+    // As in Arachne::WallToolPaths: a percentage is of the smallest nozzle diameter.
+    const auto nozzle_diameters = Biz::Slicing::get_nozzle_diameters(params.config.hw_config());
+    const double min_nozzle_diameter =
+        *std::min_element(nozzle_diameters.begin(), nozzle_diameters.end());
+    const float min_feature_size = scaled<float>(
+        params.config.get<std::vector<Domain::FloatOrPercentage>>("min_feature_size")
+            .at(extruder_id)
+            .get_abs_value(min_nozzle_diameter)
+    );
+    const float half_nozzle = float(scale_(nozzle_diameter / 2));
+    const Polygons opened =
+        offset2(lower_slices, -0.5f * min_feature_size, 0.5f * min_feature_size);
+    // A tolerance well under the minimum feature size, for the rounding of the two offsets.
+    if (diff(Algorithms::ExPolygon::to_polygons(lower_slices), expand(opened, scaled<float>(0.01)))
+            .empty())
+        return offset(lower_slices, half_nozzle);
+    return expand(opened, half_nozzle);
+}
+
 // Thanks, Cura developers, for implementing an algorithm for generating perimeters with variable width (Arachne) that is based on the paper
 // "A framework for adaptive width control of dense contour-parallel toolpaths in fused deposition modeling"
 void PerimeterGenerator::process_arachne(
@@ -1085,11 +1119,8 @@ void PerimeterGenerator::process_arachne(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different
@@ -1312,11 +1343,8 @@ void PerimeterGenerator::process_classic(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used 
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different

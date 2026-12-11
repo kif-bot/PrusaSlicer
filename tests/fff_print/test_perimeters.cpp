@@ -15,6 +15,7 @@
 #include "Slic3r/Biz/Algorithms/Line.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 
@@ -798,4 +799,129 @@ TEST_CASE(
                 append(outer, entity->as_polylines());
     REQUIRE(!outer.empty());
     CHECK(distance_inside_convex_hull(outer) > 0.1);
+}
+
+SCENARIO("A perimeter resting only on a part too thin to print overhangs", "[Perimeters]")
+{
+    // Two posts 10 x 10 x 8 mm, 60 mm apart, joined by a bar with a diamond cross-section (2 mm
+    // high and wide) lying along X, its lower edge at z = bottom. The first layer of the bar is
+    // one extrusion wide, and the layer below it holds only a sliver of the bar, too thin to be
+    // printed. Over the gap the bar rests on nothing printed: it overhangs.
+    const auto mesh = [](double bottom)
+    {
+        indexed_triangle_set its;
+        for (const double x : {0., 70.}) {
+            indexed_triangle_set post = Biz::Algorithms::TriangleMesh::its_make_cube(10., 10., 8.);
+            for (stl_vertex& vertex : post.vertices)
+                vertex.x() += float(x);
+            Domain::its_merge(its, std::move(post));
+        }
+        indexed_triangle_set bar;
+        // The cross-section: the lower edge, the side at y = 6, the upper edge, the side at y = 4.
+        const std::array<Vec2f, 4> section{Vec2f{5.f, 0.f}, {6.f, 1.f}, {5.f, 2.f}, {4.f, 1.f}};
+        for (const float x : {5.f, 75.f})
+            for (const Vec2f& yz : section)
+                bar.vertices.emplace_back(x, yz.x(), float(bottom) + yz.y());
+        bar.indices = {
+            {0, 2, 1},
+            {0, 3, 2},
+            {4, 5, 6},
+            {4, 6, 7},
+            {0, 1, 5},
+            {0, 5, 4},
+            {1, 2, 6},
+            {1, 6, 5},
+            {2, 3, 7},
+            {2, 7, 6},
+            {3, 0, 4},
+            {3, 4, 7},
+        };
+        Domain::its_merge(its, std::move(bar));
+        return Domain::TriangleMesh{std::move(its)};
+    };
+    // Lengths of the perimeters and of the overhang perimeters over the gap, on the layer at z.
+    const auto lengths_over_gap = [](const std::string& gcode, double z)
+    {
+        std::vector<std::tuple<std::string, double, double>> lines; // role, x of the middle, length
+        double left_edge = std::numeric_limits<double>::max();
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1")
+                         && std::abs(self.z() - z) < EPSILON
+                         && line.extruding(self)
+                         && line.dist_XY(self) > 0)
+                {
+                    left_edge = std::min({left_edge, double(self.x()), double(line.new_X(self))});
+                    lines.emplace_back(
+                        role,
+                        0.5 * (self.x() + line.new_X(self)),
+                        line.dist_XY(self)
+                    );
+                }
+            }
+        );
+        std::pair<double, double> out{0., 0.};
+        for (const auto& [line_role, x, length] : lines) {
+            if (x - left_edge < 12. || x - left_edge > 68.)
+                continue;
+            if (line_role == "Overhang perimeter")
+                out.second += length;
+            else if (line_role == "Perimeter" || line_role == "External perimeter")
+                out.first += length;
+        }
+        return out;
+    };
+
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("overhangs").set(true);
+    config.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Arachne);
+
+    WHEN("the layer below the first layer of the bar holds a sliver 0.03 mm wide")
+    {
+        // Layers are sliced in their middle: the layer at 6.2 at 6.1, where the bar is 0.03 mm
+        // wide, the layer at 6.4 at 6.3, where it is 0.43 mm wide.
+        const auto [perimeter, overhang] =
+            lengths_over_gap(Slic3r::Test::slice({mesh(6.085)}, config), 6.4);
+        INFO(perimeter << " mm of perimeters, " << overhang << " mm of overhang perimeters");
+        THEN("the bar is an overhang perimeter over the gap")
+        {
+            CHECK(overhang > 0.8 * 56.);
+            CHECK(perimeter < 0.1 * 56.);
+        }
+    }
+    WHEN("the layer below holds a sliver 0.13 mm wide, just above the minimum feature size")
+    {
+        // The minimum feature size is 25 % of the nozzle, 0.1 mm: Arachne prints this sliver. The
+        // layer at 6.2 is sliced at 6.1, where the bar is 0.13 mm wide.
+        const auto [perimeter, overhang] =
+            lengths_over_gap(Slic3r::Test::slice({mesh(6.035)}, config), 6.4);
+        INFO(perimeter << " mm of perimeters, " << overhang << " mm of overhang perimeters");
+        THEN("the bar is mostly a plain perimeter over the gap")
+        {
+            CHECK(perimeter > 0.8 * 56.);
+            CHECK(overhang < 0.5 * perimeter);
+        }
+    }
+    WHEN("the layer below holds a printed line of the bar")
+    {
+        // The layer at 6.2 sliced at 6.1, where the bar is 0.43 mm wide, the layer at 6.4 at 6.3,
+        // where it is 0.83 mm wide.
+        const auto [perimeter, overhang] =
+            lengths_over_gap(Slic3r::Test::slice({mesh(5.885)}, config), 6.4);
+        INFO(perimeter << " mm of perimeters, " << overhang << " mm of overhang perimeters");
+        THEN("the bar is mostly a plain perimeter over the gap")
+        {
+            CHECK(perimeter > 0.8 * 56.);
+            CHECK(overhang < 0.5 * perimeter);
+        }
+    }
 }
