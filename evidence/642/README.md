@@ -44,3 +44,6 @@ Runs:
 
 ## Review round 1
 See [`round-1`](round-1/README.md): a cancelled request is silent again, the stop bound is stated correctly, the tests are deterministic, and there are new runs, also under load.
+
+## Review round 2
+See [`round-2`](round-2/README.md): the stop bound while the host name is resolved is corrected, and a new test runs the cancel through the real `HttpCurl`.

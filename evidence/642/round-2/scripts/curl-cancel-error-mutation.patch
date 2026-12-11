@@ -1,0 +1,12 @@
+--- a/src/slic3r-shared/src/Slic3r/Biz/Network/HttpCurl.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/Network/HttpCurl.cpp
+@@ -508,6 +508,9 @@
+                 if (progressfn) {
+                     progressfn(dummy_progress, cancel);
+                 }
++                if (errorfn) {
++                    errorfn(std::move(m_buffer), "The request was cancelled.", 0);
++                }
+             } else {
+                 // The abort comes from the CURLOPT_READFUNCTION callback, which means reading file failed
+                 if (errorfn) {

@@ -1,0 +1,29 @@
+Filters: "A request job reports a real request which its progress callback cancels as cancelled"
+Randomness seeded to: 2631678523
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A request job reports a real request which its progress callback cancels as
+cancelled
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:271
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:302: FAILED:
+  CHECK( response->cancelled )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp:304: FAILED:
+  CHECK( response->error.empty() )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+
+exit code: 42

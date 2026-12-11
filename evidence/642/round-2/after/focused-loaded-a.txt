@@ -1,0 +1,6 @@
+Filters: [HttpRequestJobs],[ConnectPrinterService]
+Randomness seeded to: 1420901313
+===============================================================================
+All tests passed (46 assertions in 11 test cases)
+
+exit code: 0

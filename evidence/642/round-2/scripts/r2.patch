@@ -1,0 +1,104 @@
+diff --git a/src/slic3r-shared/include/Slic3r/Biz/Network/HttpRequestJobs.hpp b/src/slic3r-shared/include/Slic3r/Biz/Network/HttpRequestJobs.hpp
+index b2fa654bb8..b431572034 100644
+--- a/src/slic3r-shared/include/Slic3r/Biz/Network/HttpRequestJobs.hpp
++++ b/src/slic3r-shared/include/Slic3r/Biz/Network/HttpRequestJobs.hpp
+@@ -19,9 +19,14 @@ namespace Slic3r::Biz::Network {
+  * The HTTP layer can stop a request only in its progress and retry callbacks. Between retries it
+  * calls the retry callback every second, and libcurl calls the progress callback about every
+  * second once it is connected. It calls neither while it resolves the host and connects (libcurl
+- * 8.21.0), so a request stopped in that phase ends only with the connection or with the connect
+- * timeout, 10 s by default. Its job keeps running that long, and destroying the job manager at
+- * exit joins it: the exit can wait up to about 10 s when a server does not answer.
++ * 8.21.0):
++ * - a request stopped while it connects ends with the connection or with the connect timeout,
++ *   10 s by default;
++ * - a request stopped while the system resolves the host name ends only when the resolution
++ *   does. The connect timeout does not limit that: with the glibc defaults an unreachable DNS
++ *   server takes about 10 s, each further one as long again.
++ * Its job keeps running that long, and destroying the job manager at exit joins it, so the exit
++ * waits as well.
+  *
+  * A member of the owner, declared after everything the response callbacks use. All functions
+  * must be called on the main thread.
+diff --git a/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp b/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
+index 6b599dddfb..82c9055b9d 100644
+--- a/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
++++ b/src/slic3r-shared/test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
+@@ -1,6 +1,8 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
++#include "Slic3r/Biz/Network/HttpCurl.hpp"
++#include "Slic3r/Biz/Network/HttpFactory.hpp"
+ #include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
+ #include "Slic3r/Biz/Network/MockHttp.hpp"
+ #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
+@@ -8,6 +10,11 @@
+ #include "Slic3r/TestUtils/FinishedJobsCounter.hpp"
+ #include "Slic3r/TestUtils/JobManagerScope.hpp"
+ 
++#include <boost/asio/io_context.hpp>
++#include <boost/asio/ip/address_v4.hpp>
++#include <boost/asio/ip/tcp.hpp>
++#include <fmt/format.h>
++
+ #include <atomic>
+ #include <chrono>
+ #include <functional>
+@@ -243,3 +250,56 @@ TEST_CASE_METHOD(
+     CHECK(cancelled);
+     CHECK_FALSE(delivered);
+ }
++
++namespace {
++// Makes the HTTP layer of the application create real requests, as without the mock.
++struct CurlHttpFactoryScope
++{
++    CurlHttpFactoryScope()
++    {
++        Network::HttpFactory::instance().set_create_fn(Network::HttpCurl::creator({}));
++    }
++    // Back to the default, which the next use fills in, or a test configures.
++    ~CurlHttpFactoryScope() { Network::HttpFactory::instance().set_create_fn(nullptr); }
++    CurlHttpFactoryScope(const CurlHttpFactoryScope&)            = delete;
++    CurlHttpFactoryScope& operator=(const CurlHttpFactoryScope&) = delete;
++};
++} // namespace
++
++// The cancelled flag relies on HttpCurl calling neither on_complete nor on_error for a request
++// that a callback cancelled. Through libcurl, not the mock.
++TEST_CASE(
++    "A request job reports a real request which its progress callback cancels as cancelled",
++    "[HttpRequestJobs]"
++)
++{
++    // A server which never answers: the system accepts the connection of a listening socket.
++    boost::asio::io_context context;
++    const boost::asio::ip::tcp::acceptor silent_server{
++        context, {boost::asio::ip::address_v4::loopback(), 0}
++    };
++    const std::string url{
++        fmt::format("http://127.0.0.1:{}/list", silent_server.local_endpoint().port())
++    };
++    const CurlHttpFactoryScope curl_factory;
++    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
++    std::optional<HttpRequestJobs::Response> response;
++    {
++        const Tests::JobManagerScope job_manager_scope{dispatcher};
++        HttpRequestJobs requests{"http_request_jobs_curl_test"};
++        requests.start(
++            Network::IHttp::RequestMethod::Get,
++            url,
++            {},
++            [&](HttpRequestJobs::Response received) { response = std::move(received); },
++            {},
++            [](Network::IHttp::Progress, bool& cancel) { cancel = true; }
++        );
++        REQUIRE(Tests::dispatch_until(dispatcher, [&]() { return response.has_value(); }));
++    }
++    dispatcher.close();
++
++    CHECK(response->cancelled);
++    CHECK_FALSE(response->completed);
++    CHECK(response->error.empty());
++}
