@@ -1,0 +1,107 @@
+==> NEW TESTS (slic3r-shared-tests)
+Filters: "PresetUpdater keeps a file whose download cannot be written","A certificate file which cannot be stored is reported","An avatar picture which cannot be written is not kept"
+Randomness seeded to: 4001667133
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A certificate file which cannot be stored is reported
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Network/ServerTrustTests.cpp:340
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Network/ServerTrustTests.cpp:396: FAILED:
+  CHECK_FALSE( Slic3r::App::ConnectLocalTrust::certificate_file_trust(server, source, trust).empty() )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/Network/ServerTrustTests.cpp:400: FAILED:
+  CHECK( trust == ServerTrust{} )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Network/ServerTrustTests.cpp:401: FAILED:
+  CHECK( read(candidate) == CA_PEM )
+with expansion:
+  "-----BEGIN CERTIFICATE-----
+  MIIBvjCCAWWgAwIBAgIUFeFRNzUee68GSTGA0aq7iOAxLQ8wCgYIKoZIzj0EAwIw
+  MjETMBEGA1UECgwKUHJ1c2EgVGVzdDEbMBkGA1UEAwwSY29ubmVjdC1sb2NhbC50
+  ZXN0MCAXDTI2MTExMjE2NTY1NloYDzIxMjYxMDE5MTY1NjU2WjAyMRMwEQYDVQQK
+  DApQcnVzYSBUZXN0MRswGQYDVQQDDBJjb25uZWN0LWxvY2FsLnRlc3QwWTATBgcq
+  hkjOPQIBBggqhkjOPQMBBwNCAASTTgjD0wxq2t541Iva"
+  ==
+  "-----BEGIN CERTIFICATE-----
+  MIIBdzCCARygAwIBAgIULg8vUOMgQT/bmwzs/db2MNpyI6owCgYIKoZIzj0EAwIw
+  GDEWMBQGA1UEAwwNVGVzdCBMb2NhbCBDQTAgFw0yNjExMTIxNjU2NTZaGA8yMTI2
+  MTAxOTE2NTY1NlowGDEWMBQGA1UEAwwNVGVzdCBMb2NhbCBDQTBZMBMGByqGSM49
+  AgEGCCqGSM49AwEHA0IABJhg11wSMoF0+Bhn+MiW3q7ZD4tPmiMaN/3iDy0SHSio
+  ncUVCPYqaR3/iUD0uWd/el9iK+SsYTtSIlU0zmf/C92jQjBAMB0GA1UdDgQWBBRH
+  we+6S/5SaBHtIjgDK/qKRAQtiDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQE
+  AwIBBjAKBggqhkjOPQQDAgNJADBGAiEAqILEo81J9EuB1qBZkHaBlDgfFSIWUDB6
+  NnxhsYqyLi4CIQDIuCSasMJAxlU+kLik5yS11jje5TnjcC9zXuduC0eNWw==
+  -----END CERTIFICATE-----
+  "
+
+-------------------------------------------------------------------------------
+An avatar picture which cannot be written is not kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/UserAccount/UserAccountPairingTests.cpp:1179
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/UserAccount/UserAccountPairingTests.cpp:1232: FAILED:
+  CHECK_FALSE( fs::exists(avatar) )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+PresetUpdater keeps a file whose download cannot be written
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:133
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:202: FAILED:
+  CHECK_FALSE( repository.get_file("vendor.ini", target, &process_status) )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/Biz/PresetUpdater/PresetUpdaterActionTests.cpp:204: FAILED:
+  CHECK( read_file(target) == previous )
+with expansion:
+  <32755 bytes "n" (abridged): the first half of the download>
+  nnnnnnnnnnnnn"
+  ==
+  "previous content"
+
+===============================================================================
+test cases:  3 |  0 passed | 3 failed
+assertions: 33 | 27 passed | 6 failed
+
+exit 42
+==> NEW TESTS (slic3r-shared-wx-tests)
+
+Filters: "Font list cache which cannot be written is not kept"
+Randomness seeded to: 302079116
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-wx-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Font list cache which cannot be written is not kept
+-------------------------------------------------------------------------------
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:227
+...............................................................................
+
+src/slic3r-shared-wx/test/Slic3r/Biz/WX/FontManagerTests.cpp:245: FAILED:
+  CHECK( boost::filesystem::is_empty(data_dir.path()) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 7 passed | 1 failed
+
+exit 42
+==> Done.

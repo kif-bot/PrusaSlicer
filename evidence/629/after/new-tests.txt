@@ -1,0 +1,13 @@
+==> NEW TESTS (slic3r-shared-tests)
+Filters: "PresetUpdater keeps a file whose download cannot be written","A certificate file which cannot be stored is reported","An avatar picture which cannot be written is not kept"
+Randomness seeded to: 3282046841
+===============================================================================
+All tests passed (33 assertions in 3 test cases)
+
+==> NEW TESTS (slic3r-shared-wx-tests)
+
+Filters: "Font list cache which cannot be written is not kept"
+Randomness seeded to: 1079585262
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+
