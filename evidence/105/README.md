@@ -6,7 +6,7 @@ Before: fork master `0c6aaad790` (the base of the stack). After: `5eeef64d3d574b
 ## CLI executable
 
 `inputs/run.sh` runs the CLI executable of the build (`slic3r-app-launcher`, Linux, Release). Staging:
-a folder `e08ev/` next to the build folder `build-prusaslicer3-u26/` of the source tree, with
+a folder `e08ev/` next to the build folder `build/` of the source tree, with
 `run.sh`, `print.ini` (from `inputs/`), `cube.stl` (a 20 mm cube), and from
 `src/slic3r-shared/test/data/` of the fix: `legacy_2_9_7_mk4s_e2e.ini`, `legacy_2_9_7_mk4s_full.ini`,
 `legacy_2_9_7_mk4s.gcode`, `legacy_2_9_7_mk4s.bgcode` (exported by PrusaSlicer 2.9.7 from

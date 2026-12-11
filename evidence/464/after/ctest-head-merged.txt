@@ -1,4 +1,4 @@
-$ cmake --build build-prusaslicer3-u26 && ctest -j4 --timeout 3000 (build of the head 7f1cc7748e, which merges master 9537b611d9, in a new configuration; last lines), then fff_print_tests "[LineContext]" and slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
+$ cmake --build build && ctest -j4 --timeout 3000 (build of the head 7f1cc7748e, which merges master 9537b611d9, in a new configuration; last lines), then fff_print_tests "[LineContext]" and slic3r-shared-tests "[PostProcessor],[PostProcessHook]"
 BUILD=0
       Start 13: slic3r-platform-tests
  9/20 Test #13: slic3r-platform-tests ..............   Passed    0.09 sec

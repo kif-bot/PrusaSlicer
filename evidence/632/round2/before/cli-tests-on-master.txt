@@ -1,4 +1,4 @@
-Test project <workdir>/build-prusaslicer3-u26
+Test project <workdir>/build
     Start 11: slic3r-app-cli-tests
 1/1 Test #11: slic3r-app-cli-tests .............   Passed
 100% tests passed, 0 tests failed out of 1

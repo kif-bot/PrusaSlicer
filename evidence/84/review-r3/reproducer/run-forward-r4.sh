@@ -19,7 +19,7 @@
 #   dotdot       the first instance runs; the second, in directory dir-<FF> next to part.stl,
 #                asks for ../part.stl.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 DISPLAY_NUM=${DISPLAY_NUM:-:96}
 P=${PORT_BASE:-18100}   # test server ports P+1 (first), P+2 (second), P+3 (third)
 P1=$((P+1)); P2=$((P+2)); P3=$((P+3))

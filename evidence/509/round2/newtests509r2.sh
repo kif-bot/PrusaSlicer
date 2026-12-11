@@ -1,6 +1,6 @@
 # Runs the tests added or changed in review round 2 of #509; $1 names the output file.
 set -u
-B=$(find build-prusaslicer3-u26 -name slic3r-shared-tests -type f -perm -u+x | head -1)
+B=$(find build -name slic3r-shared-tests -type f -perm -u+x | head -1)
 mkdir -p evidence-509
 O=evidence-509/$1
 : > $O

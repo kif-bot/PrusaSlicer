@@ -1,6 +1,6 @@
 # Helpers for the E05 GUI evidence. Sourced from the workdir root, inside the build env.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 AUTH="Authorization: Basic $(printf 'test:pw' | base64)"
 URL=http://127.0.0.1:18080
 export HOME=/tmp/e5-home   # throwaway profile; neutral path, it shows in the Preferences

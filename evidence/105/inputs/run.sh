@@ -1,7 +1,7 @@
 #!/bin/sh
 # --load of PrusaSlicer 2.x configurations with the CLI of this workdir's build.
 cd "$(dirname "$0")"
-L=../build-prusaslicer3-u26/src/slic3r-app-launcher/slic3r-app-launcher
+L=../build/src/slic3r-app-launcher/slic3r-app-launcher
 rm -rf out dd; mkdir -p out dd
 run() {
   echo "\$ slic3r-app-launcher $*"

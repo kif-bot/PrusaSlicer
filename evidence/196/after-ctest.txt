@@ -1,5 +1,5 @@
 # Full ctest of 44815c36b3 (on master ebdad07e7b). fff_print_tests failed on the first version of the new test only (see README).
-Test project build-prusaslicer3-u26
+Test project build
       Start 11: slic3r-app-cli-tests
       Start 16: slic3r-shared-tests
       Start 21: fff_print_tests
@@ -52,12 +52,12 @@ Total Test time (real) = 862.88 sec
 The following tests FAILED:
 	 21 - fff_print_tests (Failed)
 Errors while running CTest
-Output from these tests are in: build-prusaslicer3-u26/Testing/Temporary/LastTest.log
+Output from these tests are in: build/Testing/Temporary/LastTest.log
 Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
 CTEST_EXIT=8
 
 # fff_print_tests of ac1692c8d7 (the corrected test, same code)
-Test project build-prusaslicer3-u26
+Test project build
     Start 21: fff_print_tests
 1/1 Test #21: fff_print_tests ..................   Passed  132.54 sec
 

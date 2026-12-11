@@ -3,7 +3,7 @@
 # Usage, from the root of a source tree with a Release build: evidence-4/reproducer/run-all.sh LABEL
 set -u
 LABEL=$1
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$HERE/../$LABEL
 mkdir -p "$OUT"

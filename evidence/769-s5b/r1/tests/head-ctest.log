@@ -1,4 +1,4 @@
-Test project ./build-prusaslicer3-u26
+Test project ./build
       Start 11: slic3r-app-cli-tests
       Start 16: slic3r-shared-tests
  1/22 Test #16: slic3r-shared-tests ..................   Passed  1971.68 sec

@@ -1,4 +1,4 @@
-Test project <src>/build-prusaslicer3-u26
+Test project <src>/build
       Start 11: slic3r-app-cli-tests
       Start 16: slic3r-shared-tests
       Start 21: fff_print_tests

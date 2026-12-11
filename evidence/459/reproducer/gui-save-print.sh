@@ -8,7 +8,7 @@
 # UNTICK="<y> ..." unticks the check boxes at these heights in the save dialog first (bottom up),
 # to save the print settings only where the dialog allows it.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 L=$PWD/$BUILD/src/slic3r-app-launcher/slic3r-app-launcher
 OUT=$1
 mkdir "$OUT" || { echo "$OUT must be a new directory"; exit 1; }

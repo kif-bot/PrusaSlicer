@@ -16,7 +16,7 @@
 #                instance asks for part.stl. The first instance is used only to create the lock
 #                file and is closed before.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 PORT=${PORT:-18091}
 PORT2=${PORT2:-18092}
 DISPLAY_NUM=${DISPLAY_NUM:-:97}

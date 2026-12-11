@@ -1,5 +1,5 @@
 # End-to-end run of the launcher with the test post-processor bundle (#466).
-B=$PWD/build-prusaslicer3-u26/src/slic3r-app-launcher/slic3r-app-launcher
+B=$PWD/build/src/slic3r-app-launcher/slic3r-app-launcher
 SRC=$PWD
 P=$PWD/src/slic3r-app-cli/test/data/post-processors
 T=$(mktemp -d)

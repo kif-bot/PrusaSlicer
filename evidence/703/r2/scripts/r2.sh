@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Round 2: build, targeted tests, the round 1 CLI cases, the full test suite.
 set -u
-B=build-prusaslicer3-u26
+B=build
 T=evidence-703/r2/tests
 while read f; do [ -e "$f" ] && touch "$f"; done < evidence-703/touch.txt
 cmake -S . -B $B -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" > cfg-r2.log 2>&1; echo CFG=$?

@@ -6,7 +6,7 @@ All tests passed (7 assertions in 1 test case)
 All tests passed (10 assertions in 1 test case)
 
 ## Full ctest
-Test project build-prusaslicer3-u26
+Test project build
       Start 11: slic3r-app-cli-tests
       Start 16: slic3r-shared-tests
       Start 12: slic3r-app-launcher-tests

@@ -3,7 +3,7 @@
 # screenshots. Run from the workdir root inside the build environment:
 #   bash evidence-494/scripts/gui-save-failure.sh <new output dir>
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 L=$BUILD/src/slic3r-app-launcher/slic3r-app-launcher
 OUT=$1
 mkdir "$OUT" || { echo "$OUT must be a new directory"; exit 1; }

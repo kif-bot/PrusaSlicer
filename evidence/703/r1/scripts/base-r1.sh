@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Round 1 on master: the new cases with the master error codes, and the CLI reproductions.
 set -u
-B=build-prusaslicer3-u26
+B=build
 cp evidence-703/test_config_validation_base.cpp tests/fff_print/test_config_validation.cpp
 grep -q test_config_validation.cpp tests/fff_print/CMakeLists.txt || sed -i "s/\ttest_print.cpp/\ttest_print.cpp\n\ttest_config_validation.cpp/" tests/fff_print/CMakeLists.txt
 cp evidence-703/ConfigValidationSlicingTests_head.cpp src/slic3r-shared/test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp

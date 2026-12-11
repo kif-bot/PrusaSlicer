@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens the text tool (key T creates a text object) on an empty bed and records what happens.
 # Usage: text-tool.sh <out dir> <fonts: system|none>
-BUILD=build-prusaslicer3-u26; OUT=$1; FONTS=$2
+BUILD=build; OUT=$1; FONTS=$2
 . evidence-9/gui.sh
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 if [ "$FONTS" = none ]; then

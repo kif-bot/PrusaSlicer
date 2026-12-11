@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Round 1: build, targeted tests, CLI reproductions.
 set -u
-B=build-prusaslicer3-u26
+B=build
 while read f; do [ -e "$f" ] && touch "$f"; done < evidence-703/touch.txt
 cmake -S . -B $B -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$DEPS_PREFIX" > cfg-r1.log 2>&1; echo CFG=$?
 cmake --build $B -j6 > build-r1.log 2>&1; echo BUILD_EXIT=$?; grep -m8 -A8 "error:" build-r1.log

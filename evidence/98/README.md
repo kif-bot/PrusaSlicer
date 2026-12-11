@@ -175,7 +175,7 @@ Changes after the first review, shown by the current files:
 
 ## Tests
 
-On the head build 23cdfc2048 (Release, `prusaslicer3-u26`, a fresh build
+On the head build 23cdfc2048 (Release, `<env>`, a fresh build
 directory on master 9aad4e85e6):
 
 - `libseqarrange_tests "exclude:[NotWorking]" "exclude:[Slow]"`: all tests

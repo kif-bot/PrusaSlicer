@@ -14,7 +14,7 @@
 #   option-value the second one gets "--printer-profile draft.3mf project.3mf": only project.3mf is
 #                an input file, draft.3mf is the value of an option.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 PORT=${PORT:-18091}
 DISPLAY_NUM=${DISPLAY_NUM:-:97}
 HERE=$(cd "$(dirname "$0")" && pwd)

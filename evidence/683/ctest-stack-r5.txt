@@ -1,4 +1,4 @@
-Test project <tree>/build-prusaslicer3-u26
+Test project <tree>/build
       Start  1: slic3r-base-tests
  1/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
       Start  2: slic3r-domain-tests

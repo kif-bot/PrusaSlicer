@@ -1,7 +1,7 @@
 #!/bin/bash
 # #707 r1: tools, CLI reproduction and probes, replays, jitter and the #96 boundary scan, with the r1 build.
 set -u
-BD=build-prusaslicer3-u26
+BD=build
 OUT=i707/out_r1; mkdir -p $OUT
 python3 i707/tools/patch_tree.py . 30 i707/tools || exit 1
 SA=src/libseqarrange

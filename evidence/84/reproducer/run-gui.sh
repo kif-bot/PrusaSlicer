@@ -7,7 +7,7 @@
 # FILE names are created in OUT_DIR first: *.stl is a generated 20 mm cube, project.3mf is
 # exported from such a cube by the CLI of the same build, *.gcode is a two-line G-code file.
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 PORT=${PORT:-18090}
 DISPLAY_NUM=${DISPLAY_NUM:-:98}
 HERE=$(cd "$(dirname "$0")" && pwd)

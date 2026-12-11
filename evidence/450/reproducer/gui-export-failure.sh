@@ -3,7 +3,7 @@
 # written, and takes screenshots. Run from the workdir root inside the build environment:
 #   bash evidence-450/gui-export-failure.sh <output-dir>
 set -u
-BUILD=${BUILD:-build-prusaslicer3-u26}
+BUILD=${BUILD:-build}
 OUT=$1
 mkdir "$OUT" || { echo "$OUT must be a new directory"; exit 1; }
 export HOME=$PWD/$OUT/home; mkdir -p "$HOME"     # throwaway profile

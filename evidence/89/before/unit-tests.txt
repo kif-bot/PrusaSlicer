@@ -68,7 +68,7 @@ test cases: 1 | 1 failed
 assertions: 3 | 2 passed | 1 failed
 
 === A settings section which is not an object does not lose the file
-evidence-5/unit.sh: line 1:   482 Aborted                    ./build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests "$t" > one.log 2>&1
+evidence-5/unit.sh: line 1:   482 Aborted                    ./build/src/slic3r-shared/slic3r-shared-tests "$t" > one.log 2>&1
 exit=134
 src/slic3r-shared/test/Slic3r/App/AppConfigPersistenceTests.cpp:351: FAILED:
 due to a fatal error condition:

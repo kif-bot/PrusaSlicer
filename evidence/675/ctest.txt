@@ -1,4 +1,4 @@
-Test project <tree>/build-prusaslicer3-u26
+Test project <tree>/build
       Start 21: fff_print_tests
       Start 11: slic3r-app-cli-tests
  1/22 Test #21: fff_print_tests ......................   Passed  211.95 sec

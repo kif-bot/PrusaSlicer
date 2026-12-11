@@ -3,7 +3,7 @@ import base64, json, os, subprocess, sys, time, urllib.request
 
 AUTH = "Basic " + base64.b64encode(b"test:pw").decode()
 BASE = "http://127.0.0.1:18080"
-BUILD = os.environ.get("BUILD", "build-prusaslicer3-u26")
+BUILD = os.environ.get("BUILD", "build")
 OUT = os.environ.get("OUT", "out")
 LOG = []
 

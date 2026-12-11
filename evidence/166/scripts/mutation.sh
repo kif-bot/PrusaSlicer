@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mutation check of "A small perimeter of a speed modifier is not faster than the walls of the modifier".
 cd "$(dirname "$0")/.."
-B=build-prusaslicer3-u26; F=src/libslic3r/src/libslic3r/GCode.cpp; T=$B/tests/fff_print/fff_print_tests
+B=build; F=src/libslic3r/src/libslic3r/GCode.cpp; T=$B/tests/fff_print/fff_print_tests
 cp $F evidence-166/GCode.cpp.orig
 t() {
   for n in "A small perimeter of a speed modifier is not faster than the walls of the modifier" "A speed modifier keeps its small perimeter speed"; do

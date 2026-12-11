@@ -2,7 +2,7 @@
 # Review round 1 fixes: build, [SpeedModifier] x3, ctest -j4, mutations (the gate slices ran with corpus.sh).
 cd "$(dirname "$0")/.."
 P=${DEPS_PREFIX:?set to the dependencies prefix}
-B=build-prusaslicer3-u26; E=evidence-166
+B=build; E=evidence-166
 cmake -S . -B $B -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$P -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link > $E/cmake7.log 2>&1 || { echo "cmake failed"; tail -20 $E/cmake7.log; exit 1; }
 cmake --build $B -j6 > $E/build7.log 2>&1 || { echo "build failed"; grep -E "error" $E/build6.log | head -40; exit 1; }
 echo "==> head built"

@@ -14,7 +14,7 @@ Base: fork master f8926ab4f7 for the "before" runs. Head: the PR branch rebased 
 | `after-ctest.txt` | Head (the merge result): full ctest, 22/22 suites pass. |
 | `after-post-processor-tests.txt` | Head: the `[post_processor]` CLI end-to-end tests, the launcher tests of the new options and the preset test, by test case. 18 CLI cases (228 assertions), 4 launcher cases, the preset case, 10 `[PostProcessorEntry]` domain cases and 42 `[LineContext]` libpgcode cases. All pass. |
 | `after-e2e-demo.txt` | Head: the launcher run by hand with the test bundle of the CLI tests (`e2e-demo.sh`): ASCII and binary slicing with a post-processor, a rename by `on_export()`, `plugin post-process` on the binary result, a failing, warning and missing post-processor, and a 2.9.7 INI with a `post_process` script, which slices without a prompt and reports that the script is not imported. |
-| `e2e-demo.sh` | The script of `after-e2e-demo.txt`, run in the source directory with the build in `build-prusaslicer3-u26`. |
+| `e2e-demo.sh` | The script of `after-e2e-demo.txt`, run in the source directory with the build in `build`. |
 
 Note on `before-preset-test.txt`: on the base, the last check of that run was
 `lines.find("Invalid key") == npos`. The test profiles also log other invalid keys, so the head

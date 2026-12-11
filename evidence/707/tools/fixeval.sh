@@ -4,7 +4,7 @@
 # Usage: fixeval.sh <jobs>
 set -u
 J=$1
-BD=build-prusaslicer3-u26
+BD=build
 OUT=i707/out; mkdir -p $OUT
 python3 i707/tools/patch_tree.py . 30 i707/tools || exit 1
 SA=src/libseqarrange

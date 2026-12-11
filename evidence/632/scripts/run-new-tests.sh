@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the tests of #632; $1 = output prefix.
-S=$(find build-prusaslicer3-u26 -name slic3r-shared-tests -type f | head -1)
+S=$(find build -name slic3r-shared-tests -type f | head -1)
 "$S" 'Destroying the settings does not save them*' > "$1-destructor.txt" 2>&1; echo "exit code: $?" >> "$1-destructor.txt"
 "$S" '[AppServices]' > "$1-appservices.txt" 2>&1; echo "exit code: $?" >> "$1-appservices.txt"
-L=$(find build-prusaslicer3-u26 -name slic3r-app-launcher-tests -type f | head -1)
+L=$(find build -name slic3r-app-launcher-tests -type f | head -1)
 if [ -n "$L" ]; then "$L" '[settings]' > "$1-launcher.txt" 2>&1; echo "exit code: $?" >> "$1-launcher.txt"; fi

@@ -1,18 +1,18 @@
-### build-prusaslicer3-u26/src/slic3r-domain/slic3r-domain-tests [FDMConfig]
+### build/src/slic3r-domain/slic3r-domain-tests [FDMConfig]
 Filters: [FDMConfig]
 Randomness seeded to: 3426472740
 ===============================================================================
 All tests passed (101 assertions in 26 test cases)
 
 ### exit 0
-### build-prusaslicer3-u26/tests/fff_print/fff_print_tests [SpiralVase]
+### build/tests/fff_print/fff_print_tests [SpiralVase]
 Filters: [SpiralVase]
 Randomness seeded to: 3736568595
 ===============================================================================
 All tests passed (122 assertions in 5 test cases)
 
 ### exit 0
-### build-prusaslicer3-u26/src/slic3r-app-cli/slic3r-app-cli-tests CLI slices spiral vase of a configuration file in vase mode
+### build/src/slic3r-app-cli/slic3r-app-cli-tests CLI slices spiral vase of a configuration file in vase mode
 Filters: "CLI slices spiral vase of a configuration file in vase mode"
 Randomness seeded to: 2844403197
 Slicing result exported to <tmp>/vase.gcode
@@ -20,7 +20,7 @@ Slicing result exported to <tmp>/vase.gcode
 All tests passed (856 assertions in 1 test case)
 
 ### exit 0
-### build-prusaslicer3-u26/src/slic3r-shared/slic3r-shared-tests Legacy spiral_vase is converted to the vase mode layer
+### build/src/slic3r-shared/slic3r-shared-tests Legacy spiral_vase is converted to the vase mode layer
 Filters: "Legacy spiral_vase is converted to the vase mode layer"
 Randomness seeded to: 3861704877
 ===============================================================================

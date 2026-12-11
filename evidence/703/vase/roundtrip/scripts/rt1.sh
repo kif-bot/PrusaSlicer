@@ -2,7 +2,7 @@
 # Round 2 (save path): build the head, focused tests, round trip, full ctest; then the old-head
 # variant (the two writers back on build_print_config()) for the fail-on-old-head evidence.
 set -o pipefail
-B=build-prusaslicer3-u26; SHA=$(cat ev703/HEAD_SHA); O=$PWD/out703/save-$SHA
+B=build; SHA=$(cat ev703/HEAD_SHA); O=$PWD/out703/save-$SHA
 mkdir -p $O
 bash ev703/build.sh 8 || exit 1
 T=$O/tests.txt; : > $T

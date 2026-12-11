@@ -2,7 +2,7 @@
 # #707: the full V3 corpus run with the fix build, the check dumps of every layout as given, and
 # the containment of the 2.9.7 decimated polygons in the 3.0 envelopes.
 set -u
-BD=build-prusaslicer3-u26
+BD=build
 OUT=i707/out_r2; mkdir -p $OUT
 rm -rf v3/out30r2 $OUT/c30fix
 export P30="$BD/src/slic3r-app-launcher/slic3r-app-launcher --datadir /tmp/ddr2"
