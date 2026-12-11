@@ -230,16 +230,34 @@ private:
 
     Polyline get_layer_change_xy_path(const Vec3d &from, const Vec3d &to, const Biz::Slicing::ExtrudeConfig& object_config);
 
-    std::string get_ramping_layer_change_gcode(
-        const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
+    /** @brief G-code of a ramping layer change, split before its last move. */
+    struct RampingLayerChange
+    {
+        // The moves up to the one before the last.
+        std::string travel;
+        // The last move, which ends above the first point of the layer.
+        std::string last_move;
+    };
+
+    RampingLayerChange get_ramping_layer_change_gcode(
+        const Vec3d& from,
+        const Vec3d& to,
+        const unsigned extruder_id,
+        const Biz::Slicing::ExtrudeConfig& config
     );
 
     /** @brief Generates ramping travel gcode for layer change. */
-    std::string generate_ramping_layer_change_gcode(
-        const Polyline &xy_path,
+    RampingLayerChange generate_ramping_layer_change_gcode(
+        const Polyline& xy_path,
         const double initial_elevation,
-        const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
+        const GCode::Impl::Travels::ElevatedTravelParams& elevation_params
     );
+
+    /**
+     * @brief The deferred last move of a ramping layer change, see m_pending_layer_change_move. Empty if there is
+     * none. Once taken, it is no longer pending.
+     */
+    std::string take_pending_layer_change_move();
 
     std::vector<GCode::ExtrusionOrder::ExtruderExtrusions> get_sorted_extrusions(
         const Print &print,
@@ -579,6 +597,12 @@ private:
     std::optional<Vec3d>                m_previous_layer_last_position;
     std::optional<Vec3d>                m_previous_layer_last_position_before_wipe;
     bool                                m_moved_to_first_layer_point{false};
+    // The last move of a ramping layer change, which ends above the first point of the layer. change_layer()
+    // defers it: travel_to_first_position() emits it after the layer G-code and after the label of the object which
+    // starts the layer, so that the travel into the object belongs to its label block and the nozzle returns to the
+    // first point after a layer G-code which moves it. Any other move takes it first, see
+    // take_pending_layer_change_move(). The writer and last_position already are at its end.
+    std::string                         m_pending_layer_change_move;
 
     // This needs to be populated during the layer processing!
     std::unique_ptr<CoolingBuffer>      m_cooling_buffer;

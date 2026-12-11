@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <map>
 #include <sstream>
@@ -375,4 +376,247 @@ TEST_CASE_METHOD(
             "M486 S2 cube (Instance 3)"
         }
     );
+}
+
+namespace {
+
+// A move of the G-code: its object label (-1 outside every label block), the position before and after it, the axes it
+// gives and whether it extrudes.
+struct LabelledMove
+{
+    int label{-1};
+    Vec3d from{Vec3d::Zero()};
+    Vec3d to{Vec3d::Zero()};
+    std::array<bool, 3> has_axis{false, false, false};
+    bool extrudes{false};
+};
+
+bool has_word(const std::string& line, const char word)
+{
+    const std::string code{line.substr(0, line.find(';'))};
+    return code.find(std::string{" "} + word) != std::string::npos;
+}
+
+double word_value(const std::string& line, const char word, const double current)
+{
+    const std::string code{line.substr(0, line.find(';'))};
+    for (std::size_t i{code.find(' ')}; i != std::string::npos && i + 1 < code.size();
+         i = code.find(' ', i + 1))
+    {
+        if (code[i + 1] == word)
+            return std::stod(code.substr(i + 2));
+    }
+    return current;
+}
+
+// The moves of a G-code in absolute XYZ and relative E, with the label block of the firmware labels (M486) each is in.
+std::vector<LabelledMove> labelled_moves(const std::string& gcode)
+{
+    std::vector<LabelledMove> moves;
+    std::istringstream lines{gcode};
+    Vec3d position{Vec3d::Zero()};
+    int label{-1};
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("M486 S")) {
+            label = std::stoi(line.substr(6));
+            continue;
+        }
+        if (!(line.starts_with("G0 ")
+              || line.starts_with("G1 ")
+              || line.starts_with("G2 ")
+              || line.starts_with("G3 ")))
+            continue;
+        LabelledMove move;
+        move.label = label;
+        move.from  = position;
+        move.to    = Vec3d{
+            word_value(line, 'X', position.x()),
+            word_value(line, 'Y', position.y()),
+            word_value(line, 'Z', position.z())
+        };
+        move.has_axis = {has_word(line, 'X'), has_word(line, 'Y'), has_word(line, 'Z')};
+        move.extrudes =
+            word_value(line, 'E', 0.0) > 0.0 && (move.to - move.from).head<2>().norm() > EPSILON;
+        position = move.to;
+        moves.push_back(move);
+    }
+    return moves;
+}
+
+// The number of moves which put the nozzle at the start of an object and are not inside the label block of that object:
+// the last move in XY before the first extrusion of an object after an extrusion of another one.
+std::size_t entries_outside_object_block(const std::vector<LabelledMove>& moves)
+{
+    std::size_t count{0};
+    int last_extrusion_label{-1};
+    const LabelledMove* last_xy_move{nullptr};
+    for (const LabelledMove& move : moves) {
+        if (move.extrudes) {
+            if (move.label != last_extrusion_label
+                && last_extrusion_label != -1
+                && last_xy_move != nullptr
+                && last_xy_move->label != move.label)
+                ++count;
+            last_extrusion_label = move.label;
+        } else if ((move.to - move.from).head<2>().norm() > EPSILON) {
+            last_xy_move = &move;
+        }
+    }
+    return count;
+}
+
+// Simulates a firmware which cancels the object `cancelled`: it skips the moves in its label block, X, Y, Z and E
+// (the Prusa firmware drops G0 to G3 while the current object is cancelled). Returns the number of extrusions which
+// start elsewhere than the G-code expects, i.e. which extrude across the bed.
+std::size_t
+extrusions_from_wrong_position(const std::vector<LabelledMove>& moves, const int cancelled)
+{
+    std::size_t count{0};
+    Vec3d nozzle{Vec3d::Zero()};
+    for (const LabelledMove& move : moves) {
+        if (move.label == cancelled)
+            continue;
+        if (move.extrudes && (nozzle - move.from).head<2>().norm() > 0.01)
+            ++count;
+        // The firmware moves only the axes the line gives.
+        for (int axis{0}; axis < 3; ++axis)
+            if (move.has_axis[axis])
+                nozzle[axis] = move.to[axis];
+    }
+    return count;
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "The ramping layer change into an object belongs to the label block of the object",
+    "[CancelObject][RampingLift]"
+)
+{
+    // Three objects, so that a layer ends with an object which differs from the one which starts the next layer.
+    Domain::Model model;
+    add_object(model, "first", 0);
+    add_object(model, "second", 0, {30.0, 0.0, 0.0});
+    add_object(model, "third", 0, {15.0, 30.0, 0.0});
+    for (const Domain::ModelObject* object : model.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+
+    bool ramping_lift{true};
+    SECTION("Ramping lift")
+    {
+        config.print.items.opt("wipe").set(false);
+    }
+    SECTION("Ramping lift with wipe")
+    {
+        config.print.items.opt("wipe").set(true);
+    }
+    SECTION("Without ramping lift")
+    {
+        ramping_lift = false;
+    }
+    config.print.items.opt("travel_ramping_lift").set(ramping_lift);
+    config.print.items.opt("travel_max_lift").set(1.5);
+    config.print.items.opt("travel_slope").set(3.);
+
+    Print print;
+    const auto preset_metadata = create_dummy_selected_preset_metadata(create_dummy_hw_config());
+    const auto metadata        = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+    print.update(
+        model,
+        config,
+        bed_instance,
+        preset_metadata,
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
+    );
+    print.validate();
+    const std::string gcode{Test::gcode(print)};
+    const std::vector<LabelledMove> moves{labelled_moves(gcode)};
+    if (ramping_lift)
+        REQUIRE(gcode.find("; layer change") != std::string::npos);
+
+    CHECK(entries_outside_object_block(moves) == 0);
+    for (const int cancelled : {0, 1, 2}) {
+        INFO("Cancelled object " << cancelled);
+        CHECK(extrusions_from_wrong_position(moves, cancelled) == 0);
+    }
+}
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "A layer starts at its first point after a layer G-code which moves the nozzle",
+    "[CancelObject][RampingLift]"
+)
+{
+    config.print.items.opt("travel_ramping_lift").set(true);
+    config.print.items.opt("travel_max_lift").set(1.5);
+    config.print.items.opt("travel_slope").set(3.);
+
+    for (const Domain::ModelObject* object : two_cubes.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+
+    const auto slice = [&](const std::string& layer_gcode)
+    {
+        config.printer.items.opt("layer_gcode").set(layer_gcode);
+        Print print;
+        const auto preset_metadata =
+            create_dummy_selected_preset_metadata(create_dummy_hw_config());
+        const auto metadata = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+        print.update(
+            two_cubes,
+            config,
+            bed_instance,
+            preset_metadata,
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
+        );
+        print.validate();
+        return Test::gcode(print);
+    };
+
+    // The start of the first extrusion after every layer change.
+    const auto layer_starts = [](const std::string& gcode)
+    {
+        std::vector<Vec2d> starts;
+        std::istringstream lines{gcode};
+        Vec2d position{Vec2d::Zero()};
+        bool layer_started{false};
+        for (std::string line; std::getline(lines, line);) {
+            if (line.starts_with(";LAYER_CHANGE"))
+                layer_started = true;
+            if (!line.starts_with("G1 "))
+                continue;
+            const Vec2d
+                to{word_value(line, 'X', position.x()), word_value(line, 'Y', position.y())};
+            if (layer_started
+                && word_value(line, 'E', 0.0) > 0.0
+                && (to - position).norm() > EPSILON)
+            {
+                starts.push_back(position);
+                layer_started = false;
+            }
+            position = to;
+        }
+        return starts;
+    };
+
+    // A parking move, e.g. for a time-lapse photo.
+    const std::string parking{"G1 X5 Y5 F6000 ; park"};
+    const std::string parked_gcode{slice(parking)};
+    REQUIRE(parked_gcode.find("; layer change") != std::string::npos);
+    REQUIRE(parked_gcode.find(parking) != std::string::npos);
+    const std::vector<Vec2d> expected{layer_starts(slice(";AFTER_LAYER_CHANGE"))};
+    const std::vector<Vec2d> starts{layer_starts(parked_gcode)};
+    REQUIRE(starts.size() == expected.size());
+    std::size_t parked_starts{0};
+    for (std::size_t i{0}; i < starts.size(); ++i) {
+        INFO("Layer " << i << " starts at " << starts[i].x() << ", " << starts[i].y());
+        CHECK((starts[i] - expected[i]).norm() < 0.01);
+        if ((starts[i] - Vec2d{5., 5.}).norm() < 0.01)
+            ++parked_starts;
+    }
+    CHECK(parked_starts == 0);
 }
