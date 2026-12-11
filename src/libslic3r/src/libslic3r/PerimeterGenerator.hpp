@@ -42,6 +42,13 @@ using PerimeterRegions = std::vector<PerimeterRegion>;
 
 namespace Slic3r::PerimeterGenerator {
 
+// The number of object layers from the bottom in which the overhanging tails of open Arachne lines are kept as they
+// are: all of them with automatic support, the enforced support layers otherwise. The support is not in the lower
+// slices the overhangs are detected against, and in these layers it may hold a tail. Above them a tail flanked by
+// other lines is cut back. The painted support enforcers of the manual support are not considered: the perimeters
+// would then depend on the painting. The perimeters are recomputed when this number changes.
+int layers_keeping_overhang_tails(const Domain::ConfigView& config);
+
 struct Parameters {    
     Parameters(
         double                      layer_height,

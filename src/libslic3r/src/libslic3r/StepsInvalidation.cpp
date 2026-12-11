@@ -4,6 +4,7 @@
 
 #include "Slic3r/Domain/Constants.hpp"
 
+#include "libslic3r/PerimeterGenerator.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/SpeedRegions.hpp"
 
@@ -600,6 +601,11 @@ std::set<Step> handle_special_cases(
                 // Reset everything.
                 // See GH #1482 for details.
                 result.insert(posSlice);
+            } else if (PerimeterGenerator::layers_keeping_overhang_tails(old_config)
+                       != PerimeterGenerator::layers_keeping_overhang_tails(new_config))
+            {
+                // The Arachne perimeters keep or cut back the overhanging tails of their open lines.
+                result.insert(posPerimeters);
             }
         } else if (opt_key == "fill_density") {
             // One likely wants to reslice only when switching between zero infill to simulate boolean difference (subtracting volumes),
