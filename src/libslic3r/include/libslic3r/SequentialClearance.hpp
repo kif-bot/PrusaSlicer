@@ -68,14 +68,14 @@ struct SequentialClearanceShape
     std::vector<Domain::Polygon> nozzle_polygons;
 
     /**
-     * @brief The plate of the printer as the solver sees it (scaled), with a gantry model.
+     * @brief The plate of the printer as the solver sees it (scaled).
      */
     Domain::Polygon plate;
 
     /**
      * @brief The slices of the gantry model above the nozzle level, from the lowest one, that
-     * the plater draws (see sequential_clearance_shape()). Empty when the printer has no gantry
-     * model.
+     * the plater draws (see sequential_clearance_shape()). When the printer has no gantry model,
+     * the gantry box of the generic model of the check at `extruder_clearance_height`.
      */
     std::vector<SequentialGantrySlice> higher_slices;
 
