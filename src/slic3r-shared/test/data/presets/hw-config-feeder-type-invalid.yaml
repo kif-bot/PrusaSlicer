@@ -1,0 +1,10 @@
+kind: feeder
+technology: fff
+id: 'invalid feeder_type'
+name: 'Unknown'
+condition: 'true'
+feeder_type: conveyor
+slot_count: 4
+model:
+  base_model: UNKNOWN
+  model: UNKNOWN
