@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -577,4 +578,76 @@ TEST_CASE("The small perimeter speed does not speed up a slower perimeter", "[GC
         CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
         CHECK(feed_rates.at("Perimeter") == std::set<double>{60. * 60.});
     }
+}
+
+TEST_CASE("The scarf seam ramps the flow down to the end of the clipped loop", "[GCode][Scarf]")
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("scarf_seam_placement").set(Domain::ScarfSeamPlacement::everywhere);
+    // The default seam gap clips the end of each loop.
+    config.print.items.opt("seam_gap_distance").set(FloatOrPercentage{Domain::Percentage{15.}});
+    const auto arc_fitting =
+        GENERATE(Domain::ArcFittingType::Disabled, Domain::ArcFittingType::EmitCenter);
+    config.print.items.opt("arc_fitting").set(arc_fitting);
+    INFO("arc fitting " << int(arc_fitting));
+
+    const std::string gcode{slice(
+        {Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(15., 3., 2. * std::numbers::pi / 128.)
+        }},
+        config
+    )};
+
+    // E per mm of the moves of each external perimeter loop, which ends with a travel or a retract.
+    std::vector<std::vector<double>> loops;
+    std::string role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+                role    = std::string(comment.substr(5));
+                in_loop = false;
+            } else if (line.extruding(self)
+                       && line.dist_XY(self) > 0
+                       && role == "External perimeter") {
+                if (!in_loop)
+                    loops.emplace_back();
+                loops.back().push_back(line.dist_E(self) / line.dist_XY(self));
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || line.dist_E(self) < 0) {
+                in_loop = false;
+            }
+        }
+    );
+
+    int ramped_loops{0};
+    for (const std::vector<double>& loop : loops) {
+        if (loop.size() < 3)
+            continue;
+        std::vector<double> sorted{loop};
+        std::sort(sorted.begin(), sorted.end());
+        const double nominal{sorted[sorted.size() / 2]};
+        // A scarf loop ramps the flow down towards its end.
+        if (loop[loop.size() - 2] > 0.5 * nominal)
+            continue;
+        ++ramped_loops;
+        INFO(
+            "loop "
+            << ramped_loops
+            << ": the last two moves extrude "
+            << loop[loop.size() - 2] / nominal
+            << " and "
+            << loop.back() / nominal
+            << " of the nominal E per mm"
+        );
+        CHECK(loop.back() <= 0.5 * nominal);
+    }
+    CHECK(ramped_loops > 0);
 }
