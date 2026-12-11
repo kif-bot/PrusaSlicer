@@ -1,0 +1,63 @@
+box_h20.stl box_h20 core
+box_h25.stl box_h25 core
+box_h30.stl box_h30 core
+box_h35.stl box_h35 core
+box_h40.stl box_h40 core
+box_h50.stl box_h50 core
+box_w21_h20.stl box_w21_h20 core
+box_w21_h30.stl box_w21_h30 core
+box_w21_h40.stl box_w21_h40 core
+bridge_arch.stl bridge_arch core
+bridge_cyl.stl bridge_cyl core
+cup_h20.stl cup_h20 core
+cup_h30.stl cup_h30 core
+cup_h40.stl cup_h40 core
+lidbox_h20.stl lidbox_h20 core
+lidbox_h25.stl lidbox_h25 core
+lidbox_h30.stl lidbox_h30 core
+lidbox_h40.stl lidbox_h40 core
+rbox_r3_h20.stl rbox_r3_h20 core
+rbox_r3_h25.stl rbox_r3_h25 core
+rbox_r3_h30.stl rbox_r3_h30 core
+rbox_r3_h35.stl rbox_r3_h35 core
+rbox_r3_h40.stl rbox_r3_h40 core
+rbox_r3_h50.stl rbox_r3_h50 core
+rbox_r6_h20.stl rbox_r6_h20 core
+rbox_r6_h25.stl rbox_r6_h25 core
+rbox_r6_h30.stl rbox_r6_h30 core
+rbox_r6_h35.stl rbox_r6_h35 core
+rbox_r6_h40.stl rbox_r6_h40 core
+rbox_r6_h50.stl rbox_r6_h50 core
+scarf_box.stl scarf_box core
+scarf_cyl.stl scarf_cyl core
+painted_cyl.3mf painted_cyl core
+unpainted_cyl.3mf unpainted_cyl core
+scarf_cyl.stl scarf_cyl_scarf core --scarf-seam-placement everywhere
+cup_h20.stl cup_h20_scarf core --scarf-seam-placement everywhere
+bridge_cyl.stl bridge_cyl_scarf core --scarf-seam-placement everywhere
+i166.3mf i166 proj
+i167.3mf i167 proj
+i168.3mf i168 proj
+i169.3mf i169 proj
+i171.3mf i171 proj
+i172.3mf i172 proj
+i173.3mf i173 proj
+i167.3mf i167_scarf proj --scarf-seam-placement everywhere
+painted_cyl.3mf painted_cyl_xyp015 core --xy-size-compensation 0.15
+painted_cyl.3mf painted_cyl_xym01 core --xy-size-compensation -0.1
+painted_cyl.3mf painted_cyl_xyp015_ef0 core --xy-size-compensation 0.15 --elefant-foot-compensation 0
+painted_cyl.3mf painted_cyl_xym01_ef0 core --xy-size-compensation -0.1 --elefant-foot-compensation 0
+unpainted_cyl.3mf unpainted_cyl_xyp015 core --xy-size-compensation 0.15
+unpainted_cyl.3mf unpainted_cyl_xym01 core --xy-size-compensation -0.1
+box_h20.stl box_h20_xyp015 core --xy-size-compensation 0.15
+box_h20.stl box_h20_xym01 core --xy-size-compensation -0.1
+rbox_r6_h20.stl rbox_r6_h20_xyp015 core --xy-size-compensation 0.15
+rbox_r6_h20.stl rbox_r6_h20_xym01 core --xy-size-compensation -0.1
+cup_h20.stl cup_h20_xyp015 core --xy-size-compensation 0.15
+cup_h20.stl cup_h20_xym01 core --xy-size-compensation -0.1
+bridge_cyl.stl bridge_cyl_xyp015 core --xy-size-compensation 0.15
+bridge_cyl.stl bridge_cyl_xym01 core --xy-size-compensation -0.1
+lidbox_h20.stl lidbox_h20_xym01 core --xy-size-compensation -0.1
+scarf_cyl.stl scarf_cyl_scarf_xyp015 core --scarf-seam-placement everywhere --xy-size-compensation 0.15
+i167.3mf i167_xyp015 proj --xy-size-compensation 0.15
+i173.3mf i173_xym01 proj --xy-size-compensation -0.1

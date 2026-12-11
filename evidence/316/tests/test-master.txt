@@ -1,0 +1,71 @@
+Filters: "Painted seam holds with XY size compensation"
+Randomness seeded to: 1662171284
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:308
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:365: FAILED:
+  CHECK( off_paint == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst angle 89.9242
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:308
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:365: FAILED:
+  CHECK( off_paint == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst angle 89.994
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:308
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:365: FAILED:
+  CHECK( off_paint == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation 0.15
+  50 of 50 seams are off the painted strip, worst angle 89.9762
+
+-------------------------------------------------------------------------------
+Painted seam holds with XY size compensation
+-------------------------------------------------------------------------------
+tests/fff_print/test_seam_perimeters.cpp:308
+...............................................................................
+
+tests/fff_print/test_seam_perimeters.cpp:365: FAILED:
+  CHECK( off_paint == 0 )
+with expansion:
+  50 == 0
+with messages:
+  elefant_foot_compensation 0.2
+  xy_size_compensation -0.1
+  50 of 50 seams are off the painted strip, worst angle 87.0998
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 18 | 14 passed | 4 failed
+

@@ -1,0 +1,18 @@
+## master
+painted_cyl.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: 5.6/5.7/5.8 deg, radius median 9.751, max arc dist from strip 0.02 mm
+painted_cyl_xym01_ef0.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -90.1/-90.0/-90.0 deg, radius median 9.651, max arc dist from strip 14.25 mm
+painted_cyl_xym01.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -84.4/-84.4/-84.2 deg, radius median 9.651, max arc dist from strip 13.30 mm
+painted_cyl_xyp015_ef0.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -90.0/-90.0/-90.0 deg, radius median 9.901, max arc dist from strip 14.61 mm
+painted_cyl_xyp015.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -90.0/-90.0/-90.0 deg, radius median 9.901, max arc dist from strip 14.61 mm
+unpainted_cyl.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -87.2/-87.2/-87.2 deg, radius median 9.763, max arc dist from strip 13.90 mm
+unpainted_cyl_xym01.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -84.4/-84.4/-84.2 deg, radius median 9.651, max arc dist from strip 13.30 mm
+unpainted_cyl_xyp015.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -90.0/-90.0/-90.0 deg, radius median 9.901, max arc dist from strip 14.61 mm
+## head
+painted_cyl.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: 5.6/5.7/5.8 deg, radius median 9.751, max arc dist from strip 0.02 mm
+painted_cyl_xym01_ef0.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: 5.6/5.7/5.8 deg, radius median 9.651, max arc dist from strip 0.03 mm
+painted_cyl_xym01.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: 5.5/5.7/5.8 deg, radius median 9.651, max arc dist from strip 0.03 mm
+painted_cyl_xyp015_ef0.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: -5.7/-5.7/-5.6 deg, radius median 9.901, max arc dist from strip 0.00 mm
+painted_cyl_xyp015.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 50, angle min/median/max: -5.7/-5.7/-5.6 deg, radius median 9.901, max arc dist from strip 0.00 mm
+unpainted_cyl.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -87.2/-87.2/-87.2 deg, radius median 9.763, max arc dist from strip 13.90 mm
+unpainted_cyl_xym01.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -84.5/-84.5/-84.2 deg, radius median 9.652, max arc dist from strip 13.31 mm
+unpainted_cyl_xyp015.gcode: layers 50, seam on painted strip (arc dist < 0.3 mm): 0, angle min/median/max: -90.0/-90.0/-90.0 deg, radius median 9.901, max arc dist from strip 14.61 mm

@@ -1,0 +1,4 @@
+i173_bed1 master-vs-head=1152864 head-vs-head-rerun=1153348
+i173_bed2 master-vs-head=804218 head-vs-head-rerun=804055
+i173_xym01_bed1 master-vs-head=1174644 head-vs-head-rerun=1139717
+i173_xym01_bed2 master-vs-head=804716 head-vs-head-rerun=805214

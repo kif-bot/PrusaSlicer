@@ -1,0 +1,5 @@
+Filters: "Painted seam holds with XY size compensation"
+Randomness seeded to: 3679914561
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+
