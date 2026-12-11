@@ -1,0 +1,24 @@
+$ python3 -B tools/validate_vendor.py specs/presets/vendor-schema.json <bundles>   # schema of base 23fb0871a5
+== resources/presets/prusa-research-fff/PrusaResearch/vendor.yaml
+  vendor: 1 documents, 1 invalid against $defs/vendor-def, 1 invalid against the top-level oneOf
+  printer: 17 documents, 0 invalid against $defs/printer-def, 0 invalid against the top-level oneOf
+  tool: 10 documents, 0 invalid against $defs/tool-def, 0 invalid against the top-level oneOf
+  feeder: 2 documents, 0 invalid against $defs/feeder-def, 0 invalid against the top-level oneOf
+  sheet: 6 documents, 0 invalid against $defs/sheet-def, 0 invalid against the top-level oneOf
+  printer_config: 32 documents, 0 invalid against $defs/printer-config-template, 0 invalid against the top-level oneOf
+    vendor: 1x Additional properties are not allowed ('deprecated_ids', 'printer_families' were unexpected)
+== resources/presets/prusa-research-sla/PrusaResearchSLA/vendor.yaml
+  vendor: 1 documents, 0 invalid against $defs/vendor-def, 0 invalid against the top-level oneOf
+  printer: 2 documents, 0 invalid against $defs/printer-def, 0 invalid against the top-level oneOf
+  tool: 1 documents, 0 invalid against $defs/tool-def, 0 invalid against the top-level oneOf
+  printer_config: 2 documents, 2 invalid against $defs/printer-config-template, 2 invalid against the top-level oneOf
+    printer_config: 2x 'sheet' is a required property
+== src/slic3r-shared/test/data/presets/hw-config-vendor-without-features.yaml
+  vendor: 1 documents, 0 invalid against $defs/vendor-def, 0 invalid against the top-level oneOf
+  printer: 1 documents, 1 invalid against $defs/printer-def, 1 invalid against the top-level oneOf
+  sheet: 1 documents, 0 invalid against $defs/sheet-def, 0 invalid against the top-level oneOf
+  printer_config: 1 documents, 1 invalid against $defs/printer-config-template, 1 invalid against the top-level oneOf
+    printer: 1x 'tool_count' is a required property
+    printer_config: 1x 'sheet' is a required property
+    printer_config: 1x 'tools' is a required property
+exit=1

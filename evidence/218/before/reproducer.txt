@@ -1,0 +1,36 @@
+Filters: "Load HW Config of a vendor without features"
+Randomness seeded to: 2836905930
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Load HW Config of a vendor without features
+  Full load
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:65
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:68: FAILED:
+  REQUIRE_NOTHROW( loader.load(filename) )
+due to unexpected exception with message:
+  [file: :0:0]: Required field 'features' not found
+
+-------------------------------------------------------------------------------
+Load HW Config of a vendor without features
+  Vendor info only
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:83
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:86: FAILED:
+  REQUIRE_NOTHROW( info = IO::HwConfigLoader::load_info_only(filename) )
+due to unexpected exception with message:
+  [file: :0:0]: Required field 'features' not found
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+
+red exit=42

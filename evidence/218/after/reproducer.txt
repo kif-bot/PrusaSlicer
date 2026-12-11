@@ -1,0 +1,6 @@
+Filters: "Load HW Config of a vendor without features"
+Randomness seeded to: 4286999627
+===============================================================================
+All tests passed (16 assertions in 1 test case)
+
+green exit=0
