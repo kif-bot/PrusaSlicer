@@ -84,8 +84,9 @@ private:
     /// Writes the file of @p printer. @return The reason, for the user, when it cannot be written.
     tl::expected<void, std::string> save_one(const PhysicalPrinterConfig& printer) const;
     /**
-     * Deletes loaded files whose name is not the uuid of a printer held in memory, then saves the
-     * printers. Files which were not loaded (kept_files) are never deleted or written.
+     * When a loaded file is not named by the uuid of its printer, saves the printers, and deletes
+     * such a file once the file of its printer is written. Files which were not loaded (kept_files)
+     * are never deleted or written.
      */
     void consolidate_files(
         const std::map<std::string, std::string>& loaded_files,

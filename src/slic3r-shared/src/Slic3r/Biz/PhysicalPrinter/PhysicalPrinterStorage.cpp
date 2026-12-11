@@ -185,7 +185,8 @@ void PhysicalPrinterStorage::consolidate_files(
         move_aside_from_file_of(uuid, loaded_files, kept_files);
     }
 
-    bool needs_save = false;
+    // Loaded files which are not named by the uuid of their printer, and that uuid.
+    std::vector<std::pair<fs::path, std::string>> misnamed;
     for (const auto& entry : it) {
         // A file which was not loaded is never touched.
         const auto loaded = loaded_files.find(entry.path().filename().string());
@@ -194,15 +195,30 @@ void PhysicalPrinterStorage::consolidate_files(
         }
         std::string current_stem = entry.path().stem().string();
         if (m_map.find(current_stem) == m_map.end()) {
-            fs::remove(entry.path(), ec);
-            needs_save = true;
+            misnamed.emplace_back(entry.path(), loaded->second);
         }
     }
-    if (needs_save) {
-        for (const auto& [uuid, printer] : m_map) {
-            if (const tl::expected<void, std::string> written = save_one(printer); !written) {
-                SPDLOG_ERROR("Physical printer {} is not saved: {}", uuid, written.error());
-            }
+    if (misnamed.empty()) {
+        return;
+    }
+    std::set<std::string> saved;
+    for (const auto& [uuid, printer] : m_map) {
+        const tl::expected<void, std::string> written = save_one(printer);
+        if (written) {
+            saved.insert(uuid);
+        } else {
+            SPDLOG_ERROR("Physical printer {} is not saved: {}", uuid, written.error());
+        }
+    }
+    for (const auto& [path, uuid] : misnamed) {
+        // Deleted only once the printer is in the file of its uuid, so that it is not lost.
+        if (saved.contains(uuid)) {
+            fs::remove(path, ec);
+        } else {
+            SPDLOG_ERROR(
+                "Physical printer file {} is kept, its printer is not saved.",
+                path.string()
+            );
         }
     }
 }

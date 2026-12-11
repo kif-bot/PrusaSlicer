@@ -364,6 +364,34 @@ TEST_CASE_METHOD(
     const PhysicalPrinterStorage reloaded{dir};
     CHECK(reloaded.all_printers().contains(UUID));
 }
+
+TEST_CASE_METHOD(
+    OwnFolderFixture,
+    "A differently named printer file is kept while the file of its uuid cannot be written",
+    "[PhysicalPrinterStorage]"
+)
+{
+    const fs::path copy{dir / "printer-backup.json"};
+    const std::string content{stored_printer(UUID, "copy.local").dump(4)};
+    write_file(copy, content);
+    {
+        // The file of the uuid cannot be written, as on a full disk.
+        const Tests::ScopedFileSizeLimit limit(content.size() / 2);
+        const PhysicalPrinterStorage storage{dir};
+        REQUIRE(storage.all_printers().contains(UUID));
+        CHECK(storage.all_printers().at(UUID).host == "copy.local");
+    }
+    // Not deleted before the printer is stored in the file of its uuid, so it is not lost.
+    REQUIRE(fs::exists(copy));
+    CHECK(read_file(copy) == content);
+    CHECK_FALSE(fs::exists(canonical));
+
+    const PhysicalPrinterStorage reloaded{dir};
+    REQUIRE(reloaded.all_printers().contains(UUID));
+    CHECK(reloaded.all_printers().at(UUID).host == "copy.local");
+    CHECK_FALSE(fs::exists(copy));
+    CHECK(read_file(canonical) == written(reloaded, UUID));
+}
 #endif
 
 TEST_CASE_METHOD(
