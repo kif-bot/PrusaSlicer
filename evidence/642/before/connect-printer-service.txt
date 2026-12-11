@@ -1,0 +1,45 @@
+Filters: [ConnectPrinterService]
+Randomness seeded to: 1249528236
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A printer list request does not call back after the service is destroyed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:110
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:134: FAILED:
+  CHECK_FALSE( called_back )
+with expansion:
+  !1
+
+-------------------------------------------------------------------------------
+Destroying the service stops its printer list request
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:138
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:150: FAILED:
+  CHECK( request->cancelled )
+with expansion:
+  0
+
+-------------------------------------------------------------------------------
+A printer list response reaches the caller on the main thread
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:153
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp:178: FAILED:
+  CHECK( called_on == main_thread )
+with expansion:
+  124674098849472 == 124674110320320
+
+===============================================================================
+test cases: 3 | 3 failed
+assertions: 9 | 6 passed | 3 failed
+
+exit code: 42
