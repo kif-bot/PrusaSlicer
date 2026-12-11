@@ -1,0 +1,12 @@
+./tests/fff_print/test_shells.cpp:710
+...............................................................................
+
+./tests/fff_print/test_shells.cpp:713: FAILED:
+  CHECK( max_top_solid_infill_over_air(print, 15., 3.) < 0.2 )
+with expansion:
+  2.67696420756987985 < 0.20000000000000001
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

@@ -1,0 +1,221 @@
+## A-0
+role                                 master          fix      diff
+Bridge infill                        809.20       809.20     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 10771.35     10771.35     +0.00
+Perimeter                          10882.82     10882.82     +0.00
+Solid infill                        5369.58      5369.58     +0.00
+Top solid infill                     959.63       959.63     +0.00
+
+## A-15
+role                                 master          fix      diff
+Bridge infill                        810.70       810.70     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 10771.35     10771.35     +0.00
+Internal infill                    10542.84     10542.84     +0.00
+Perimeter                          10882.82     10882.82     +0.00
+Solid infill                        5339.27      5339.27     +0.00
+Top solid infill                     959.63       959.63     +0.00
+
+## cube_with_concave_hole-0
+role                                 master          fix      diff
+Bridge infill                        465.10       465.10     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  5965.17      5965.17     +0.00
+Perimeter                           5912.08      5912.08     +0.00
+Solid infill                        3068.12      3068.12     +0.00
+Top solid infill                     538.99       538.99     +0.00
+
+## cube_with_concave_hole-15
+role                                 master          fix      diff
+Bridge infill                        461.35       461.35     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  5965.17      5965.17     +0.00
+Internal infill                     5074.36      5074.36     +0.00
+Perimeter                           5912.08      5912.08     +0.00
+Solid infill                        3057.74      3057.74     +0.00
+Top solid infill                     538.99       538.99     +0.00
+
+## cube_with_hole-0
+role                                 master          fix      diff
+Bridge infill                        468.96       468.96     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  5974.75      5974.75     +0.00
+Perimeter                           5939.39      5939.39     +0.00
+Solid infill                        3063.68      3063.68     +0.00
+Top solid infill                     544.30       544.30     +0.00
+
+## cube_with_hole-15
+role                                 master          fix      diff
+Bridge infill                        462.22       462.22     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  5974.75      5974.75     +0.00
+Internal infill                     5128.35      5128.35     +0.00
+Perimeter                           5939.39      5939.39     +0.00
+Solid infill                        3055.03      3055.03     +0.00
+Top solid infill                     544.30       544.30     +0.00
+
+## cube_with_sliver-0
+role                                 master          fix      diff
+Bridge infill                        756.99       756.99     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  7812.20      7812.20     +0.00
+Perimeter                           7486.20      7486.20     +0.00
+Solid infill                        4962.67      4962.67     +0.00
+Top solid infill                     896.71       896.71     +0.00
+
+## cube_with_sliver-15
+role                                 master          fix      diff
+Bridge infill                        756.30       756.30     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  7812.20      7812.20     +0.00
+Internal infill                    14426.17     14426.17     +0.00
+Perimeter                           7486.20      7486.20     +0.00
+Solid infill                        4951.06      4951.06     +0.00
+Top solid infill                     896.71       896.71     +0.00
+
+## duck-0
+role                                 master          fix      diff
+Bridge infill                       1539.88      1539.88     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 75433.86     75433.86     +0.00
+Perimeter                          76617.15     76617.15     +0.00
+Solid infill                       65175.53     65175.53     +0.00
+Top solid infill                     953.79       952.11     -1.68  <--
+
+## duck-15
+role                                 master          fix      diff
+Bridge infill                        456.27       456.27     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 75433.86     75433.86     +0.00
+Internal infill                   241057.04    241057.04     +0.00
+Perimeter                          76617.15     76617.15     +0.00
+Solid infill                       65253.55     65253.55     +0.00
+Top solid infill                     954.50       952.82     -1.68  <--
+
+## extruder_idler-0
+role                                 master          fix      diff
+Bridge infill                       1095.36      1095.36     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 13695.69     13695.69     +0.00
+Overhang perimeter                   469.80       469.80     +0.00
+Perimeter                          12472.84     12472.84     +0.00
+Solid infill                        5356.27      5356.27     +0.00
+Top solid infill                     920.67       920.67     +0.00
+
+## extruder_idler-15
+role                                 master          fix      diff
+Bridge infill                       1063.62      1063.62     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 13695.69     13695.69     +0.00
+Internal infill                     7454.09      7454.09     +0.00
+Overhang perimeter                   469.80       469.80     +0.00
+Perimeter                          12472.84     12472.84     +0.00
+Solid infill                        5359.02      5359.02     +0.00
+Top solid infill                     920.67       920.67     +0.00
+
+## frog_legs-0
+role                                 master          fix      diff
+Bridge infill                        813.54       813.54     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  2674.81      2674.81     +0.00
+Perimeter                           2499.20      2499.20     +0.00
+Solid infill                        6593.89      6593.89     +0.00
+Top solid infill                    1163.30      1163.30     +0.00
+
+## frog_legs-15
+role                                 master          fix      diff
+Bridge infill                        815.57       815.57     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  2674.81      2674.81     +0.00
+Internal infill                      325.11       325.11     +0.00
+Perimeter                           2499.20      2499.20     +0.00
+Solid infill                        6593.67      6593.67     +0.00
+Top solid infill                    1163.30      1163.30     +0.00
+
+## ipadstand-0
+role                                 master          fix      diff
+Bridge infill                       1892.73      1892.73     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 22917.96     22917.96     +0.00
+Perimeter                          21933.52     21933.52     +0.00
+Solid infill                       12532.13     12532.13     +0.00
+Top solid infill                    2016.19      2016.19     +0.00
+
+## ipadstand-15
+role                                 master          fix      diff
+Bridge infill                       1746.35      1746.35     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 22917.96     22917.96     +0.00
+Internal infill                    24673.28     24673.28     +0.00
+Perimeter                          21933.52     21933.52     +0.00
+Solid infill                       12409.60     12409.60     +0.00
+Top solid infill                    2016.19      2016.19     +0.00
+
+## pyramid-0
+role                                 master          fix      diff
+Custom                                45.00        45.00     +0.00
+External perimeter                  7629.83      7629.83     +0.00
+Perimeter                           7005.68      7005.68     +0.00
+Solid infill                        2334.19      2334.19     +0.00
+
+## pyramid-15
+role                                 master          fix      diff
+Custom                                45.00        45.00     +0.00
+External perimeter                  7629.83      7629.83     +0.00
+Internal infill                    10094.47     10094.47     +0.00
+Perimeter                           7005.68      7005.68     +0.00
+Solid infill                        2334.19      2334.19     +0.00
+
+## roof_on_block-0
+role                                 master          fix      diff
+Bridge infill                       6852.92      6852.92     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  3868.05      3868.05     +0.00
+Overhang perimeter                   258.06       258.06     +0.00
+Perimeter                           3592.93      3592.93     +0.00
+Solid infill                       25417.02     25417.02     +0.00
+Top solid infill                    5011.62      5011.62     +0.00
+
+## roof_on_block-15
+role                                 master          fix      diff
+Bridge infill                       6859.22      6859.22     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                  3868.05      3868.05     +0.00
+Internal infill                     3196.18      3196.18     +0.00
+Overhang perimeter                   258.06       258.06     +0.00
+Perimeter                           3592.93      3592.93     +0.00
+Solid infill                       25345.16     25345.16     +0.00
+Top solid infill                    5011.62      5011.62     +0.00
+
+## sloping_hole-0
+role                                 master          fix      diff
+Bridge infill                       2142.68      2142.68     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 11787.79     11787.79     +0.00
+Perimeter                          11723.22     11723.22     +0.00
+Solid infill                       16524.36     16524.36     +0.00
+Top solid infill                    2581.89      2581.89     +0.00
+
+## sloping_hole-15
+role                                 master          fix      diff
+Bridge infill                       2155.26      2155.26     +0.00
+Custom                                45.00        45.00     +0.00
+External perimeter                 11787.79     11787.79     +0.00
+Internal infill                    15952.76     15952.76     +0.00
+Perimeter                          11723.22     11723.22     +0.00
+Solid infill                       16505.29     16505.29     +0.00
+Top solid infill                    2581.89      2581.89     +0.00
+
+## two_hollow_squares-0
+role                                 master          fix      diff
+Custom                                45.00        45.00     +0.00
+External perimeter                  1968.52      1968.52     +0.00
+Perimeter                              5.26         5.26     +0.00
+
+## two_hollow_squares-15
+role                                 master          fix      diff
+Custom                                45.00        45.00     +0.00
+External perimeter                  1968.52      1968.52     +0.00
+Perimeter                              5.26         5.26     +0.00
+

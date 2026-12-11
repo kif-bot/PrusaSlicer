@@ -1,0 +1,12 @@
+./tests/fff_print/test_shells.cpp:748
+...............................................................................
+
+./tests/fff_print/test_shells.cpp:750: FAILED:
+  CHECK( top_solid_infill_length(print, 10.2) > 10. )
+with expansion:
+  0.0 > 10.0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+
