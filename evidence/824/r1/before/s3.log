@@ -1,0 +1,145 @@
+Filters: "Sequential check keeps a clearance for a tip or an edge exactly at a slice height"
+Randomness seeded to: 4197416820
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check keeps a clearance for a tip or an edge exactly at a slice
+height
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_gantry_zones.cpp:626
+...............................................................................
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  pyramid of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 1
+with message:
+  pyramid of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  pyramid of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  pyramid of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 1
+with message:
+  pyramid of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  pyramid of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  pyramid of 33 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 1
+with message:
+  pyramid of 33 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  pyramid of 33 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  wedge of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 2
+with message:
+  wedge of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  wedge of 2 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  wedge of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 2
+with message:
+  wedge of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  wedge of 23 mm, turned by 0
+
+tests/fff_print/test_sequential_gantry_zones.cpp:700: FAILED:
+  CHECK( conflict(test.height) == std::optional<std::pair<std::string, std::string>>{{test.name, "probe"}} )
+with expansion:
+  {?} == {?}
+with message:
+  wedge of 23 mm, turned by 1.5708
+
+tests/fff_print/test_sequential_gantry_zones.cpp:716: FAILED:
+  CHECK( top_hull.points.size() == (test.name == "pyramid" ? 1u : 2u) )
+with expansion:
+  0 == 2
+with message:
+  wedge of 23 mm, turned by 1.5708
+
+tests/fff_print/test_sequential_gantry_zones.cpp:726: FAILED:
+  CHECK( overlaps(probe, sequential_gantry_zone(top_hull, slice, shape.plate)) )
+with expansion:
+  false
+with message:
+  wedge of 23 mm, turned by 1.5708
+
+===============================================================================
+test cases:  1 |  0 passed |  1 failed
+assertions: 49 | 31 passed | 18 failed
+
+exit 42

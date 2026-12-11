@@ -1,0 +1,26 @@
+Filters: "Sequential arrange keeps the clearance of a tip exactly at a slice height"
+Randomness seeded to: 1331327239
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential arrange keeps the clearance of a tip exactly at a slice height
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_arrange.cpp:615
+...............................................................................
+
+tests/fff_print/test_sequential_arrange.cpp:679: FAILED:
+  CHECK( Biz::Algorithms::ClipperUtils::intersection(footprint, zone).empty() )
+with expansion:
+  false
+with messages:
+  spacing 0
+  Pyramid A before Pyramid B
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 15 | 14 passed | 1 failed
+
+exit 42

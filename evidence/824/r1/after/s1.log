@@ -1,0 +1,6 @@
+Filters: "The solver polygons of a tip or an edge contain those of the check\, which contain the old ones"
+Randomness seeded to: 2531092731
+===============================================================================
+All tests passed (440 assertions in 1 test case)
+
+exit 0

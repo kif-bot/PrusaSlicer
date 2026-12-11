@@ -1,0 +1,6 @@
+Filters: "Sequential outline keeps the points that have no hull","Sequential outline above a height keeps a tip and an edge","Sequential outline is grown also when it has no hull"
+Randomness seeded to: 630301772
+===============================================================================
+All tests passed (21 assertions in 3 test cases)
+
+exit 0

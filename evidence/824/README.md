@@ -7,11 +7,11 @@ Base: `d7ba7a356f` (master). Head: `b30b83b345` (branch `epic/7-824-degenerate-o
 New tests in `tests/fff_print`:
 
 - `Sequential check keeps a clearance for a tip or an edge exactly at a slice height`
-  (`test_sequential_gantry_zones.cpp`). The printer is a CORE One (`printer_model` COREONE, 250 x 220 mm bed). Each object has a 10 mm base:
-  - a pyramid whose apex lies exactly at the 2 mm or 23 mm slice;
-  - a wedge whose two-vertex edge lies exactly at the 2 mm or 23 mm slice.
+  (`test_sequential_gantry_zones.cpp`). The printer is a CORE One (`printer_model` COREONE, 250 x 220 mm bed). The objects:
+  - a pyramid of a 10 x 10 mm base whose apex lies exactly at the 2 mm or 23 mm slice;
+  - a wedge of a 20 x 10 mm base whose two-vertex edge, 10 mm long, lies exactly at the 2 mm or 23 mm slice.
 
-  A 5 mm probe, printed after the object, sits 55 mm (2 mm slice) or 85 mm (23 mm slice) in -Y.
+  A probe of 5 x 5 mm, printed after the object, sits 55 mm (2 mm slice) or 85 mm (23 mm slice) in -Y.
   Only the zone of that slice reaches it. Expected:
   - a conflict (object, probe);
   - no conflict with the object 0.5 mm lower;
@@ -43,3 +43,7 @@ The outline of a point or of a segment is empty. The 0.5 mm lower controls pass.
 - `after/helper-tests.log`: all tests passed (21 assertions in 3 test cases).
 - `after/sequential-print-tests.log`: all `[SequentialPrint]` tests passed (7831 assertions in 30 test cases).
 - `after/ctest-summary.log`: full ctest, 22 of 22 suites passed.
+
+## Review round 1
+
+See `r1/README.md`: more probes, the arrange, the libseqarrange invariant, and the cleanup.

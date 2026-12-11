@@ -1,0 +1,6 @@
+Filters: "Sequential check keeps a clearance for a tip or an edge exactly at a slice height"
+Randomness seeded to: 2023606128
+===============================================================================
+All tests passed (52 assertions in 1 test case)
+
+exit 0
