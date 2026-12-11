@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <libslic3r/GCode/SeamGeometry.hpp>
+#include <libslic3r/GCode/SeamPlacer.hpp>
 #include <libslic3r/Geometry.hpp>
 #include <libslic3r/Print.hpp>
 #include <Slic3r/Biz/Algorithms/ModelObject.hpp>
@@ -562,4 +563,365 @@ TEST_CASE("Painted seam holds with XY size compensation", "[Seams][SeamPerimeter
         CHECK(count_off_paint(starts, 90.0, 7.0, count) == 0);
         CHECK(count == 50);
     }
+}
+
+namespace {
+
+// The lines of a counter-clockwise rectangle, as the slices of a layer below.
+std::optional<Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>>
+layer_below(const Vec2d& min, const Vec2d& max)
+{
+    const std::vector<Vec2d> corners{min, {max.x(), min.y()}, max, {min.x(), max.y()}};
+    Linesf lines;
+    for (std::size_t i{0}; i < corners.size(); ++i) {
+        lines.emplace_back(corners[i], corners[(i + 1) % corners.size()]);
+    }
+    return Biz::Algorithms::AABBTreeLines::LinesDistancer<Linef>{std::move(lines)};
+}
+
+Perimeters::PerimeterPoint perimeter_point(
+    const double x,
+    const double y,
+    const Perimeters::PointClassification classification,
+    const bool is_overhang_path_end = false
+)
+{
+    Perimeters::PerimeterPoint result;
+    result.position             = Vec2d{x, y};
+    result.classification       = classification;
+    result.is_overhang_path_end = is_overhang_path_end;
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("Common points next to an overhang rank as overhangs", "[Seams][SeamPerimeters]")
+{
+    // A 10 mm square; the edge from (4, 0) to (6, 0) overhangs. The layer below ends at
+    // x = 3.55, so the perimeter leaves it there.
+    using Perimeters::PointClassification;
+    using Perimeters::PointType;
+    constexpr PointClassification common{PointClassification::common};
+    constexpr PointClassification embedded{PointClassification::embedded};
+    constexpr PointClassification overhang{PointClassification::overhang};
+    const bool path_end{GENERATE(false, true)};
+    INFO("the overhang points end an overhanging extrusion path: " << path_end);
+    Perimeters::PerimeterPoints points{
+        perimeter_point(0.0, 0.0, common),
+        perimeter_point(2.8, 0.0, common),
+        perimeter_point(4.0, 0.0, overhang, path_end),
+        perimeter_point(6.0, 0.0, overhang, path_end),
+        perimeter_point(6.5, 0.0, embedded),
+        perimeter_point(10.0, 0.0, common),
+        perimeter_point(10.0, 10.0, common),
+        perimeter_point(0.0, 10.0, common),
+    };
+    const auto below{layer_below({-5.0, -5.0}, {3.55, 15.0})};
+
+    SECTION("within the distance")
+    {
+        // (2.8, 0) is 1.2 mm from the overhanging point, but only 0.75 mm from where the
+        // perimeter leaves the layer below: penalised only from the end of an overhanging path.
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == (path_end ? overhang : common));
+        CHECK(points[4].classification == overhang);
+        CHECK(points[5].classification == common);
+        CHECK(points[6].classification == common);
+    }
+    SECTION("measured from where the perimeter leaves the layer below")
+    {
+        // The layer below ends at x = 3.9, 1.1 mm from (2.8, 0).
+        Perimeters::Impl::classify_overhang_neighbourhood(
+            points,
+            0.9,
+            0.45,
+            layer_below({-5.0, -5.0}, {3.9, 15.0})
+        );
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == overhang);
+    }
+    SECTION("extended by max_extension at most")
+    {
+        // The layer below ends at x = 2: the overhang is extended to x = 3.55 only. (2.6, 0) is
+        // 0.95 mm from there and stays common; a longer extension would reach it. (2.8, 0) is
+        // 0.75 mm from there; a shorter extension would not reach it.
+        points.insert(points.begin() + 1, perimeter_point(2.6, 0.0, common));
+        Perimeters::Impl::classify_overhang_neighbourhood(
+            points,
+            0.9,
+            0.45,
+            layer_below({-5.0, -5.0}, {2.0, 15.0})
+        );
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == common);
+        CHECK(points[2].classification == (path_end ? overhang : common));
+    }
+    SECTION("without a layer below")
+    {
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, std::nullopt);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == overhang);
+    }
+    SECTION("an overhang point on its own")
+    {
+        points[3].classification = common;
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[1].classification == (path_end ? overhang : common));
+        CHECK(points[3].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("an overhang across the start of the loop")
+    {
+        std::rotate(points.begin(), points.begin() + 3, points.end());
+        // Now (6, 0), (6.5, 0), (10, 0), (10, 10), (0, 10), (0, 0), (2.8, 0), (4, 0).
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[1].classification == overhang);
+        CHECK(points[2].classification == common);
+        CHECK(points[5].classification == common);
+        CHECK(points[6].classification == (path_end ? overhang : common));
+    }
+    SECTION("disabled")
+    {
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.0, 0.45, below);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("painted points keep their classification")
+    {
+        points[1].type = PointType::enforcer;
+        points[4].type = PointType::blocker;
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("no common point left")
+    {
+        // Every common point is near the overhang: there is nowhere to move the seam to.
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 20.0, 0.45, below);
+        CHECK(points[0].classification == common);
+        CHECK(points[1].classification == common);
+        CHECK(points[4].classification == embedded);
+    }
+    SECTION("the whole loop overhangs")
+    {
+        for (Perimeters::PerimeterPoint& point : points) {
+            point.classification = overhang;
+        }
+        Perimeters::Impl::classify_overhang_neighbourhood(points, 0.9, 0.45, below);
+        for (const Perimeters::PerimeterPoint& point : points) {
+            CHECK(point.classification == overhang);
+        }
+    }
+}
+
+TEST_CASE("Overhang neighbourhood of a loop of three points", "[Seams][SeamPerimeters]")
+{
+    using Perimeters::PointClassification;
+    Perimeters::PerimeterPoints points{
+        perimeter_point(0.0, 0.0, PointClassification::overhang, true),
+        perimeter_point(10.0, 0.0, PointClassification::common),
+        perimeter_point(5.0, 5.0, PointClassification::common),
+    };
+    // The layer below ends at x = -1, out of the reach of the extension.
+    Perimeters::Impl::
+        classify_overhang_neighbourhood(points, 8.0, 0.45, layer_below({-5.0, -5.0}, {-1.0, 15.0}));
+    CHECK(points[0].classification == PointClassification::overhang);
+    CHECK(points[1].classification == PointClassification::common);
+    CHECK(points[2].classification == PointClassification::overhang);
+}
+
+TEST_CASE("Nearest corner skips a corner next to an overhang", "[Seams][SeamPerimeters]")
+{
+    using Perimeters::AngleType;
+    using Perimeters::PointClassification;
+    using Perimeters::PointType;
+    // A square with a convex corner at (0, 0) that ranks as an overhang, and smooth common points
+    // on its sides.
+    const auto perimeter{
+        [](const PointClassification side_classification)
+        {
+            std::vector<Vec2d> positions{{0.0, 0.0}, {5.0, 0.0}, {5.0, 5.0}, {0.0, 5.0}};
+            return Perimeters::Perimeter{
+                0.2,
+                1,
+                false,
+                std::move(positions),
+                std::vector<double>(4, 0.0),
+                std::vector<PointType>(4, PointType::common),
+                {PointClassification::overhang,
+                 side_classification,
+                 side_classification,
+                 side_classification},
+                {AngleType::convex, AngleType::smooth, AngleType::smooth, AngleType::smooth}
+            };
+        }
+    };
+    const Seams::NearestCorner nearest_corner{Vec2d{0.0, 0.0}};
+
+    SECTION("a supported common point exists")
+    {
+        const Perimeters::Perimeter square{perimeter(PointClassification::common)};
+        CHECK(!nearest_corner(square, PointType::common, PointClassification::overhang));
+        // The nearest point takes over.
+        CHECK(!Seams::maybe_choose_seam_point(square, nearest_corner));
+    }
+    SECTION("every common point overhangs")
+    {
+        const Perimeters::Perimeter square{perimeter(PointClassification::overhang)};
+        const std::optional<SeamChoice> choice{
+            Seams::maybe_choose_seam_point(square, nearest_corner)
+        };
+        REQUIRE(choice);
+        CHECK(choice->previous_index == 0);
+        CHECK(choice->next_index == 0);
+    }
+}
+
+namespace {
+
+struct PerimeterStart
+{
+    Vec2d position{Vec2d::Zero()};
+    double z{};
+};
+
+// Start points of the external perimeter loops and of the loops that start overhanging, and the
+// heights of the layers that bridge (print bridge infill or overhanging perimeters).
+std::pair<std::vector<PerimeterStart>, std::vector<double>>
+external_loop_starts(const std::string& gcode, Vec2d& bounding_box_centre)
+{
+    using Biz::GCodeReader::GCodeReader;
+    std::vector<PerimeterStart> starts;
+    std::vector<double> bridge_layers;
+    Vec2d bb_min{Vec2d::Constant(std::numeric_limits<double>::max())};
+    Vec2d bb_max{Vec2d::Constant(std::numeric_limits<double>::lowest())};
+    std::string role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment{line.comment()}; comment.starts_with("TYPE:")) {
+                role = std::string{comment.substr(5)};
+                return;
+            }
+            const bool extruding{line.extruding(self) && line.dist_XY(self) > 0};
+            const bool bridging{role == "Overhang perimeter" || role == "Bridge infill"};
+            if (extruding
+                && bridging
+                && (bridge_layers.empty() || bridge_layers.back() != self.z())) {
+                bridge_layers.push_back(self.z());
+            }
+            if (extruding
+                && (role == "External perimeter"
+                    || role == "Perimeter"
+                    || role == "Overhang perimeter"))
+            {
+                if (role == "External perimeter") {
+                    const Vec2d to{line.new_X(self), line.new_Y(self)};
+                    bb_min = bb_min.cwiseMin(to);
+                    bb_max = bb_max.cwiseMax(to);
+                }
+                // A loop changes its role where it starts and ends overhanging; only a loop
+                // that starts after a travel starts at its seam.
+                if (!in_loop && role != "Perimeter") {
+                    starts.push_back({Vec2d{self.x(), self.y()}, self.z()});
+                }
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || extruding || line.dist_Z(self) != 0) {
+                in_loop = false;
+            }
+        }
+    );
+    bounding_box_centre = (bb_min + bb_max) / 2.0;
+    return {starts, bridge_layers};
+}
+
+} // namespace
+
+TEST_CASE("Seam keeps away from the anchors of a bridge", "[Seams][SeamPerimeters][Integration]")
+{
+    // Two cylinders (r 6 mm, 25 mm high, 30 mm apart) joined by a 6 mm wide slab at z 15..20.
+    // Its first layer bridges the 18.4 mm gap between them.
+    constexpr double radius{6.0};
+    constexpr double distance{30.0};
+    constexpr double step{2.0 * std::numbers::pi / 64};
+    indexed_triangle_set its{Biz::Algorithms::TriangleMesh::its_make_cylinder(radius, 25.0, step)};
+    indexed_triangle_set second{
+        Biz::Algorithms::TriangleMesh::its_make_cylinder(radius, 25.0, step)
+    };
+    for (stl_vertex& vertex : second.vertices) {
+        vertex.x() += float(distance);
+    }
+    Domain::its_merge(its, std::move(second));
+    indexed_triangle_set slab{Biz::Algorithms::TriangleMesh::its_make_cube(distance, 6.0, 5.0)};
+    for (stl_vertex& vertex : slab.vertices) {
+        vertex += Vec3f{0.0f, -3.0f, 15.0f};
+    }
+    Domain::its_merge(its, std::move(slab));
+
+    // The bridge is anchored in the four concave corners where the long sides of the slab meet
+    // the cylinders. In mesh coordinates they are where the lines y = -3 and y = 3 cross the
+    // circles; the outline is symmetric, so the mesh origin is the centre of the bounding box
+    // of the external perimeters shifted by half the distance.
+    const double dx{std::sqrt(radius * radius - 9.0)};
+    const std::vector<Vec2d>
+        anchors{{dx, -3.0}, {dx, 3.0}, {distance - dx, -3.0}, {distance - dx, 3.0}};
+
+    const Domain::SeamPosition seam_position{
+        GENERATE(Domain::SeamPosition::spAligned, Domain::SeamPosition::spNearest)
+    };
+    INFO("seam_position " << int(seam_position));
+
+    Test::TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(1);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(Domain::FloatOrPercentage{0.2});
+    config.print.items.opt("seam_position").set(seam_position);
+
+    Print print;
+    Domain::Model model;
+    Test::init_print({Domain::TriangleMesh{std::move(its)}}, print, model, config);
+    Vec2d centre;
+    const auto [starts, bridge_layers]{external_loop_starts(Test::gcode(print), centre)};
+    const Vec2d origin{centre - Vec2d{distance / 2.0, 0.0}};
+    // The seam placer keeps the seam candidates twice the external perimeter width away from the
+    // overhangs, and so from the anchors of a bridge.
+    const Layer& top_layer{*print.objects().front()->layers().back()};
+    const double min_distance{2.0 * top_layer.regions().front()->flow(frExternalPerimeter).width()};
+    INFO("seams have to be " << min_distance << " mm from the bridge anchors");
+
+    REQUIRE(!bridge_layers.empty());
+    int count{0};
+    int near_anchor{0};
+    double closest{std::numeric_limits<double>::max()};
+    for (const PerimeterStart& start : starts) {
+        if (std::find(bridge_layers.begin(), bridge_layers.end(), start.z) == bridge_layers.end()) {
+            continue;
+        }
+        ++count;
+        double anchor_distance{std::numeric_limits<double>::max()};
+        for (const Vec2d& anchor : anchors) {
+            anchor_distance = std::min(anchor_distance, (start.position - origin - anchor).norm());
+        }
+        closest = std::min(closest, anchor_distance);
+        near_anchor += anchor_distance < min_distance;
+    }
+    INFO(
+        near_anchor
+        << " of "
+        << count
+        << " seams on "
+        << bridge_layers.size()
+        << " bridge layers lie too close to a bridge anchor, closest "
+        << closest
+    );
+    REQUIRE(count > 0);
+    CHECK(near_anchor == 0);
 }
