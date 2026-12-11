@@ -1,0 +1,40 @@
+==> mutation: ironing_speed back in speed_type_options
+### A modifier setting only the ironing speed does not split the extrusions
+Filters: "A modifier setting only the ironing speed does not split the extrusions"
+RNG seed: 1501584206
+test cases:  1 |  1 failed
+assertions: 23 | 6 passed | 17 failed
+restored src/libslic3r/src/libslic3r/SpeedRegions.hpp
+==> mutation: over bridge flag only from the region storing the fills
+### A speed modifier keeps its speed over bridges
+Filters: "A speed modifier keeps its speed over bridges"
+RNG seed: 2335914101
+test cases:  1 |  0 passed | 1 failed
+assertions: 18 | 17 passed | 1 failed
+restored src/libslic3r/src/libslic3r/PrintObject.cpp
+==> mutation: gap fills not split by speed regions
+### A speed modifier keeps its gap fill speed
+Filters: "A speed modifier keeps its gap fill speed"
+RNG seed: 1780108003
+test cases: 1 | 1 failed
+assertions: 5 | 3 passed | 2 failed
+restored src/libslic3r/src/libslic3r/Layer.cpp
+==> mutation: no overhang data for walls tagged with a region with dynamic speeds
+### Dynamic overhang speeds of a speed modifier
+Filters: "Dynamic overhang speeds of a speed modifier"
+RNG seed: 2117175910
+test cases: 1 | 1 failed
+assertions: 5 | 3 passed | 2 failed
+restored src/libslic3r/src/libslic3r/PrintObject.cpp
+==> mutation: B: a tagged small loop gets the small perimeter speed of the island
+### A speed modifier keeps its small perimeter speed
+Filters: "A speed modifier keeps its small perimeter speed"
+RNG seed: 592556774
+test cases: 1 | 1 failed
+assertions: 7 | 5 passed | 2 failed
+restored src/libslic3r/src/libslic3r/GCode.cpp
+==> reverted
+===============================================================================
+All tests passed (151 assertions in 12 test cases)
+
+==> All done.

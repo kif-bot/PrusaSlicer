@@ -55,3 +55,31 @@ Every project is sliced to text G-code by `scripts/corpus.sh`, using `scripts/jo
 `perf.md`: wall time and peak RSS of the launcher, master\* vs head, 3 alternating runs on a shared machine. No difference shows above the run-to-run spread: medians are within 7 % in time and 1 % in RSS.
 
 Print test: **needed** (`needs-print-test`). Print a box with a speed-only modifier over half of it (the #166 project) and check two things: the walls are continuous across the modifier border, and the surface looks the same where the speed changes.
+
+## Round 2: review r1 fixes
+Head `6e04e9621d` (commit 3, "Slicing: Ignore the ironing speed, keep a modifier's over bridge speed") on `3f9a03ef7c`, master `c15ffa8c86`. Files: `review-r1/`, script `scripts/review-r1.sh`.
+
+Changes:
+- `ironing_speed` is no longer a speed-type option. A modifier that sets only `ironing_speed` shares the walls and fills and tags nothing, as on master.
+- `calculate_extrusion_speed_limits` also splits the solid infill over bridges of a layer region whose fills have parts tagged with a region with a non-zero `over_bridge_speed`. Before, a fill stored in a region with `over_bridge_speed` 0 ignored the non-zero over bridge speed of a modifier sharing it.
+- New tests check feed rates in the G-code: the ironing-only modifier, the gap fill speed (1.2 mm thin wall, Classic), the over bridge speed (object/modifier 19/7, 0/7, 19/0, on a slab bridging between front and back legs, so the solid infill above the bridge is shared by both halves), and the dynamic overhang speed (a model that overhangs in both halves). The small perimeter test now checks the speed of every wall of each half.
+
+Tests:
+
+| Build | Runs | Result |
+|---|---|---|
+| head, `[SpeedModifier]` | 3 | 12 of 12 (151 assertions) — `review-r1/test-head.txt`, list `review-r1/test-list.txt` |
+| head, full ctest | 1 | 22/22 — `review-r1/ctest-head.txt` |
+
+Mutations, each built and run alone, then reverted (`review-r1/mutation.txt`):
+
+| Mutation | Test | Result |
+|---|---|---|
+| `ironing_speed` back in `speed_type_options` | ironing speed modifier | fails, 17 of 23 assertions |
+| over bridge split only in regions with their own non-zero speed | over bridge speed | fails in the 0/7 case |
+| gap fills not split by speed regions | gap fill speed | fails, 2 assertions |
+| no overhang data for walls tagged with a region with dynamic speeds | dynamic overhang speeds | fails: no tagged overhang data, no extrusion at the overhang speed |
+| a tagged small loop gets the small perimeter speed of the island (B) | small perimeter speed | fails on the speed checks; the extent check passes |
+| reverted | `[SpeedModifier]` | 12 of 12 |
+
+Gate (`review-r1/gate-raw.txt`): the projects without a speed modifier, sliced with a launcher built from the code of `6e04e9621d` (only the test file changed after that build), against the master `c15ffa8c86` outputs of the final round. All are **byte-identical**: i167, i168, i168-noper, i168-onlyper, i169, i170-range, i170-vlh, i170-vlh-range, g-density, i171, i172, i173-nofuzzy (both beds). Second runs of i171, i172 and i173-nofuzzy are identical to the first and to master's second run.

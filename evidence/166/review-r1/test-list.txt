@@ -1,0 +1,28 @@
+Matching test cases:
+  Speed-type options are the speeds a modifier can override
+      [Perimeters][SpeedModifier]
+  A speed modifier does not cut the perimeters
+      [Perimeters][SpeedModifier]
+  A modifier with speed-type options only does not split the perimeters
+      [Perimeters][SpeedModifier]
+  A speed modifier keeps its small perimeter speed
+      [Perimeters][SpeedModifier]
+  A small perimeter of a speed modifier is not faster than the walls of the
+  modifier
+      [Perimeters][SpeedModifier]
+  A modifier without speed options does not split the extrusions
+      [Perimeters][SpeedModifier]
+  Changing a speed of a modifier updates the speeds of the walls
+      [Perimeters][SpeedModifier]
+  A modifier setting only the ironing speed does not split the extrusions
+      [Fill][SpeedModifier]
+  A speed modifier keeps its gap fill speed
+      [Perimeters][SpeedModifier]
+  A speed modifier keeps its speed over bridges
+      [Fill][SpeedModifier]
+  Dynamic overhang speeds of a speed modifier
+      [Perimeters][SpeedModifier]
+  A speed modifier keeps its infill speeds
+      [Fill][SpeedModifier]
+12 matching test cases
+

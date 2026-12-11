@@ -1,0 +1,15 @@
+==> run 1
+Randomness seeded to: 4060319284
+===============================================================================
+All tests passed (151 assertions in 12 test cases)
+
+==> run 2
+Randomness seeded to: 1149456589
+===============================================================================
+All tests passed (151 assertions in 12 test cases)
+
+==> run 3
+Randomness seeded to: 447788109
+===============================================================================
+All tests passed (151 assertions in 12 test cases)
+
