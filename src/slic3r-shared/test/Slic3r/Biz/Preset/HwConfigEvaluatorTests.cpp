@@ -117,3 +117,58 @@ TEST_CASE("HwConfigEvaluator", "[preset]")
         REQUIRE(printer_config.visual.bed_model == "mk4s_bed.stl");
     }
 }
+
+TEST_CASE("apply_selected_hw_items stores the selected tools and sheet", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+
+    const std::string filename = Tests::get_datadir().string() + "/presets/hw-config.yaml";
+    IO::HwConfigLoader loader;
+    loader.load(filename);
+    const VendorData& vendor_data = loader.result();
+    const auto& hw_defs = vendor_data.defs.find(Slic3r::Domain::PrinterTechnology::FFF)->second;
+
+    const HwToolConfigDef& tool_04    = hw_defs.tools.at("0.4");
+    const HwToolConfigDef& tool_04_hf = hw_defs.tools.at("0.4HF");
+    const HwSheetConfigDef& smooth    = hw_defs.sheets.at("pei_smooth");
+    const HwSheetConfigDef satin{.id = "pei_satin", .name = "PEI Satin", .type = "pei_satin"};
+
+    HwPrinterConfig config{
+        .technology = Slic3r::Domain::PrinterTechnology::FFF,
+        .tool_count = 1,
+        .tools      = {from_def(vendor_data, tool_04)},
+        .sheet      = from_def(vendor_data, satin),
+    };
+    // A stored value that a definition would reset: an unchanged tool must keep it.
+    config.tools[0].features["nozzle_diameter"] = 0.6;
+
+    SECTION("a different sheet is stored")
+    {
+        apply_selected_hw_items(vendor_data, {&tool_04}, &smooth, config);
+        CHECK(config.sheet.id == "pei_smooth");
+        CHECK(config.sheet.name == "PEI Smooth");
+        CHECK(config.sheet.type == "pei_smooth");
+    }
+
+    SECTION("a different tool is stored")
+    {
+        apply_selected_hw_items(vendor_data, {&tool_04_hf}, &satin, config);
+        CHECK(config.tools[0].id == "0.4HF");
+        CHECK(std::get<bool>(config.tools[0].features.at("nozzle_high_flow")) == true);
+        CHECK(config.sheet.id == "pei_satin");
+    }
+
+    SECTION("an unchanged selection keeps the stored values")
+    {
+        const HwPrinterConfig stored = config;
+        apply_selected_hw_items(vendor_data, {&tool_04}, &satin, config);
+        CHECK(config.tools == stored.tools);
+        CHECK(config.sheet == stored.sheet);
+    }
+
+    SECTION("no sheet leaves the stored sheet alone")
+    {
+        apply_selected_hw_items(vendor_data, {&tool_04}, nullptr, config);
+        CHECK(config.sheet.id == "pei_satin");
+    }
+}

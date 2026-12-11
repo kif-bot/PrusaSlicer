@@ -263,17 +263,15 @@ void PhysicalPrinterForm::build_form()
     m_combo_sheets->set_source_list(m_sheet_observable_list.get());
     m_combo_sheets->set_flex_shrink(0);
 
-    // TODO: @zaraka what is point of this callback, the hw_config we create in this form is not yet
-    // set to SelectedPreset, but this call updates SelectedPreset's hw_config's sheet
-    // m_combo_sheets->callbacks().selection_changed = [this](int sheet_index)
-    // {
-    //     if (sheet_index >= 0) {
-    //         m_project_interactor.preset_interactor().select_printer_sheet(
-    //             m_project_interactor.preset_interactor().sheet_items().items().at(sheet_index).id,
-    //             true
-    //         );
-    //     }
-    // };
+    // The combo box only shows the list's selection; store the user's choice in the list, which
+    // edited_config() reads. The sheet is part of the validated configuration, as the nozzles are.
+    m_combo_sheets->callbacks().selection_changed = [this](int sheet_index)
+    {
+        if (sheet_index >= 0) {
+            m_sheet_observable_list->set_selected_index(static_cast<size_t>(sheet_index));
+            update_save_button_state();
+        }
+    };
 
     Text* label = emplace_back<Text>(_u8L("Nozzles"), Render::ImguiFontType::Bold);
     label->set_margin(Margins(0, 10_fpx, 0, 0));
@@ -571,23 +569,24 @@ PhysicalPrinterConfig PhysicalPrinterForm::edited_config(bool update_hw_config) 
 
         ASSERT(m_tool_observable_list->size() == config.hw_config->tools.size());
         ASSERT(m_tool_observable_list->size() == config.hw_config->tool_count);
+        std::vector<const Domain::Preset::HwToolConfigDef*> selected_tools;
+        selected_tools.reserve(m_tool_observable_list->size());
         for (size_t i = 0; i < m_tool_observable_list->size(); i++) {
-            const auto& tool_list         = m_tool_observable_list->at(i);
-            const auto& selected_tool_def = tool_list.items().at(tool_list.selected_index());
-            if (config.hw_config->tools.at(i).id != selected_tool_def.id) {
-                config.hw_config->tools[i] =
-                    Preset::from_def(vendor_bundle.vendor_data, selected_tool_def);
-            }
+            const auto& tool_list = m_tool_observable_list->at(i);
+            selected_tools.push_back(&tool_list.items().at(tool_list.selected_index()));
         }
 
+        const Domain::Preset::HwSheetConfigDef* selected_sheet = nullptr;
         if (config.hw_config.value().technology == Domain::PrinterTechnology::FFF) {
-            const auto& selected_sheet_def =
-                m_sheet_observable_list->items().at(m_sheet_observable_list->selected_index());
-            if (config.hw_config->sheet.id == selected_sheet_def.id) {
-                config.hw_config->sheet =
-                    Preset::from_def(vendor_bundle.vendor_data, selected_sheet_def);
-            }
+            selected_sheet =
+                &m_sheet_observable_list->items().at(m_sheet_observable_list->selected_index());
         }
+        Preset::apply_selected_hw_items(
+            vendor_bundle.vendor_data,
+            selected_tools,
+            selected_sheet,
+            config.hw_config.value()
+        );
         config.hw_config->name = Domain::Preset::
             suggest_name(config.hw_config.value(), vendor_bundle.vendor_data, false);
         config.hw_config->short_name =

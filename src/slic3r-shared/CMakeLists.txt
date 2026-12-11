@@ -1814,6 +1814,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/DialogNavigationTests.cpp
             test/Slic3r/App/LoadingProgressDialogTests.cpp
             test/Slic3r/App/AppSettingsAdvancedTests.cpp
+            test/Slic3r/App/PhysicalPrinterFormTests.cpp
             test/Slic3r/App/Browser/BrowserCookieTests.cpp
             test/Slic3r/App/Browser/ConnectPageAuthTests.cpp
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
