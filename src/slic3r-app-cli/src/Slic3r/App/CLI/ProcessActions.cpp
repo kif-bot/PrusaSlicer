@@ -1,8 +1,10 @@
 #include "Slic3r/App/CLI/ProcessActions.hpp"
 
+#include "Slic3r/App/CLI/CLIPostProcessing.hpp"
 #include "Slic3r/App/CLI/CLIRuntime.hpp"
 #include "Slic3r/App/CLI/CLIUtils.hpp"
 #include "Slic3r/App/CLI/OutputFileReservations.hpp"
+#include "Slic3r/App/CLI/PluginPostProcess.hpp"
 #include "Slic3r/App/CLI/ProcessTransform.hpp"
 #include "Slic3r/App/CLI/ProfilesSharingUtils.hpp"
 #include "Slic3r/App/ConfigModelDump.hpp"
@@ -710,15 +712,78 @@ slice_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
 }
 
 /**
+ * @brief Prints the warnings of the `on_export` entry points of the post-processors of an export
+ * (spec E06, 10).
+ */
+struct ExportWarningsPrinter final : public Biz::ResultExport::IResultExportWarningsListener
+{
+    /** "Bed N: " when several beds are exported, empty otherwise. */
+    std::string prefix;
+
+    void on_result_export_warnings(const std::vector<std::string>& warnings) override
+    {
+        for (const std::string& warning : warnings) {
+            boost::nowide::cerr
+                << "Warning: "
+                << prefix
+                << "Post-processor "
+                << warning
+                << std::endl;
+        }
+    }
+};
+
+/**
  * @brief Exports the slicing result of the selected bed into its output file.
+ * @param other_outputs The output files of the other beds of the run, which a post-processor must
+ * not rename the output to.
+ * @param several_beds Several beds are exported, the messages name the bed.
  * @return The error of the export.
  */
-static std::optional<std::string>
-export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
+static std::optional<std::string> export_selected_bed(
+    CLIRuntime& runtime,
+    const BedExport& bed_export,
+    const std::vector<fs::path>& other_outputs,
+    const bool several_beds,
+    fs::path& written_path
+)
 {
     ProjectInteractor& project_interactor = runtime.project_interactor();
 
     PlatformServices& platform_services = PlatformServices::instance();
+    ExportWarningsPrinter warnings_printer;
+    if (several_beds) {
+        warnings_printer.prefix = "Bed " + bed_export.label + ": ";
+    }
+    project_interactor.result_export_interactor()
+        .add_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings_printer);
+    // A post-processor may rename the output (spec E06, 7.6): --output naming a file wins, another
+    // name is used unless another bed is written into it.
+    std::optional<fs::path> renamed_path;
+    project_interactor.set_renamed_export_policy(
+        [&](const fs::path& planned, const fs::path& renamed) -> tl::expected<fs::path, std::string>
+        {
+            std::vector<std::string> warnings;
+            tl::expected<fs::path, std::string> decided = decide_renamed_output(
+                planned,
+                renamed,
+                bed_export.requested_path.has_value(),
+                other_outputs,
+                warnings
+            );
+            for (const std::string& warning : warnings) {
+                boost::nowide::cerr
+                    << "Warning: "
+                    << warnings_printer.prefix
+                    << warning
+                    << std::endl;
+            }
+            if (decided.has_value()) {
+                renamed_path = decided.value();
+            }
+            return decided;
+        }
+    );
     ExportFinishedJobManagerStatusListener export_finished_listener;
     platform_services.job_manager().add_listener<IJobManagerStatusChangedListener>(
         &export_finished_listener
@@ -753,15 +818,20 @@ export_selected_bed(CLIRuntime& runtime, const BedExport& bed_export)
     project_interactor.result_export_interactor().remove_listener<IResultExportFailedListener>(
         &export_finished_listener
     );
+    project_interactor.result_export_interactor()
+        .remove_listener<Biz::ResultExport::IResultExportWarningsListener>(&warnings_printer);
+    project_interactor.set_renamed_export_policy(nullptr);
 
     if (export_finished_listener.export_error.has_value()) {
         return export_finished_listener.export_error;
     }
 
-    boost::nowide::cout
-        << "Slicing result exported to "
-        << export_path.string()
-        << std::endl;
+    // Named as given, relative to the working directory, also after a rename.
+    const fs::path exported_path = renamed_path.has_value() ?
+        export_path.parent_path() / renamed_path->filename() :
+        export_path;
+    written_path                 = renamed_path.value_or(fs::absolute(export_path));
+    boost::nowide::cout << "Slicing result exported to " << exported_path.string() << std::endl;
     return std::nullopt;
 }
 
@@ -867,22 +937,27 @@ std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParam
     return EXIT_SUCCESS;
 }
 
-bool process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params)
+std::optional<int> process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params)
 {
     if (auto* action = std::get_if<PluginInitActionParams>(&init_params.action.subcommand_action)) {
         Lua::plugin_init(*action);
-        return true;
+        return EXIT_SUCCESS;
     }
     if (auto* action = std::get_if<PluginKeygenActionParams>(&init_params.action.subcommand_action)) {
         Lua::plugin_keygen(*action);
-        return true;
+        return EXIT_SUCCESS;
     }
     if (auto* action = std::get_if<PluginSignActionParams>(&init_params.action.subcommand_action)) {
         Lua::plugin_sign(*action);
-        return true;
+        return EXIT_SUCCESS;
+    }
+    if (const auto* action =
+            std::get_if<PluginPostProcessActionParams>(&init_params.action.subcommand_action))
+    {
+        return plugin_post_process(*action, init_params.misc, runtime.preset_bundle());
     }
 
-    return false;
+    return std::nullopt;
 }
 
 namespace IO {
@@ -1183,9 +1258,10 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
 }
 
 /**
- * @brief Prints the sequential collisions, the failures of the sequential collision check and the
- * conflicts of G-code paths of different objects, of the sliced beds, also of those that failed
- * later. The desktop app shows them as slicing warnings.
+ * @brief Prints the sequential collisions, the failures of the sequential collision check, the
+ * conflicts of G-code paths of different objects and the warnings of the G-code post-processors,
+ * of the sliced beds, also of those that failed later. The desktop app shows them as slicing
+ * warnings.
  * @return Whether there is any sequential collision or failure of its check.
  */
 static bool
@@ -1209,7 +1285,10 @@ report_collision_warnings(CLIRuntime& runtime, const std::vector<ProjectExport>&
             for (const Slicing::Warning& warning : status->warrnings) {
                 const bool sequential = warning.code == Slicing::WarningCode::SequentialCollision
                     || warning.code == Slicing::WarningCode::SequentialCollisionCheckFailed;
-                if (!sequential && warning.code != Slicing::WarningCode::GCodeConflict) {
+                if (!sequential
+                    && warning.code != Slicing::WarningCode::GCodeConflict
+                    && warning.code != Slicing::WarningCode::PostProcessor)
+                {
                     continue;
                 }
                 found = found || sequential;
@@ -1396,6 +1475,19 @@ static int perform_slicing_exports(
         return EXIT_FAILURE;
     }
 
+    // The output files of the beds to export, those already written as they were written (a
+    // post-processor may have renamed them), so that no rename overwrites another output.
+    std::map<const BedExport*, fs::path> outputs;
+    for (const ProjectExport& project_export : project_exports) {
+        for (const BedExport& bed_export : project_export.beds) {
+            if (!bed_export.error.has_value() && !bed_export.output_error.has_value()) {
+                if (const std::optional<fs::path> path = bed_export.export_path()) {
+                    outputs.emplace(&bed_export, fs::absolute(path.value()));
+                }
+            }
+        }
+    }
+
     bool success = true;
     for (ProjectExport& project_export : project_exports) {
         project_interactor.select_project(project_export.project_id);
@@ -1407,7 +1499,26 @@ static int perform_slicing_exports(
             }
             if (!bed_export.error.has_value()) {
                 select_bed(runtime, bed_export);
-                bed_export.error = export_selected_bed(runtime, bed_export);
+                std::vector<fs::path> other_outputs;
+                for (const auto& [other, path] : outputs) {
+                    if (other != &bed_export) {
+                        other_outputs.push_back(path);
+                    }
+                }
+                fs::path written_path;
+                bed_export.error = export_selected_bed(
+                    runtime,
+                    bed_export,
+                    other_outputs,
+                    project_export.several_beds,
+                    written_path
+                );
+                if (bed_export.error.has_value()) {
+                    // Nothing was written for the bed.
+                    outputs.erase(&bed_export);
+                } else {
+                    outputs.insert_or_assign(&bed_export, written_path);
+                }
             }
             if (!bed_export.error.has_value()) {
                 continue;

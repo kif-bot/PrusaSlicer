@@ -96,6 +96,10 @@ struct PrintObjectInstance
 // the line contexts attached to it do.
 void set_line_context_markers_enabled(bool enabled);
 
+// The configuration of the analysis of the G-code of a print with the configuration @p config, as
+// the export of the G-code analyses it.
+Biz::libpgcode::ProcessorConfig make_processor_config(const Domain::ConfigView& config);
+
 } // namespace GCode
 
 class GCodeGenerator {

@@ -38,6 +38,18 @@ public:
     {
         return m_preset;
     }
+
+    /**
+     * @brief The configuration as the user set it: the selected presets, the project settings and
+     * the macro overrides. The configuration file and the 3MF project store it.
+     */
+    ConfigPack build_saved_config() const;
+
+    /**
+     * @brief The configuration the beds of this printer are sliced with: build_saved_config(),
+     * where spiral vase set as a print value slices in vase mode (apply_vase_mode_layer()).
+     * Not for saving: the vase mode layer added here is not what the user set.
+     */
     ConfigPack build_print_config() const;
 
     Domain::ProjectSettings& project_settings()

@@ -70,6 +70,7 @@ using Slic3r::Domain::ModelObject;
 using Slic3r::Domain::ModelVolume;
 using Slic3r::Domain::ObjectID;
 using Slic3r::Domain::SlicingId;
+using Slic3r::Domain::SupportMode;
 using Slic3r::Domain::VirtualExtruder;
 using Slic3r::Domain::VolumeSettings;
 
@@ -875,6 +876,52 @@ DONE:;
         ASSERT(m_objects.size() > 0);
         if (m_objects.front()->all_regions().size() > 1) {
             errors.push_back(Error{ErrorCode::SpiralVaseMultipleMaterials, {"spiral_vase"}});
+        }
+
+        // The vase mode layer sets these for every object and region (apply_vase_mode_layer()),
+        // another print mode layer can still change them. The spiral would be left out on every
+        // layer they make incompatible.
+        bool perimeters{false};
+        bool fill_density{false};
+        bool top_solid_layers{false};
+        bool support_material{false};
+        for (const PrintObject* object : m_objects) {
+            // Support of the enforcers only is rejected only when the object has an enforcer: there
+            // is no support layer without one.
+            support_material = support_material || object->is_support_generated();
+            for (const PrintRegion& region : object->all_regions()) {
+                perimeters = perimeters
+                    || region.extruder_config_value<int>("perimeters", FlowRole::frPerimeter) != 1;
+                fill_density = fill_density
+                    || region.extruder_config_value<
+                           Domain::Percentage>("fill_density", FlowRole::frInfill)
+                        > Domain::Percentage{0};
+                top_solid_layers = top_solid_layers
+                    || region.extruder_config_value<
+                           int>("top_solid_layers", FlowRole::frTopSolidInfill)
+                        > 0;
+            }
+        }
+        if (perimeters) {
+            errors.push_back(Error{ErrorCode::SpiralVasePerimeters, {"spiral_vase", "perimeters"}});
+        }
+        if (fill_density) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseFillDensity, {"spiral_vase", "fill_density"}}
+            );
+        }
+        if (top_solid_layers) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseTopSolidLayers, {"spiral_vase", "top_solid_layers"}}
+            );
+        }
+        if (support_material) {
+            errors.push_back(
+                Error{
+                    ErrorCode::SpiralVaseSupportMaterial,
+                    {"spiral_vase", "support_material", "support_material_enforce_layers"}
+                }
+            );
         }
     }
 

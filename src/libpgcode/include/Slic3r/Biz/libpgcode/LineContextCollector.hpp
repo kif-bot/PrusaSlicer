@@ -72,4 +72,23 @@ private:
  */
 bool attach_contexts(LineView& gcode, const LineView& source, const std::vector<MoveKind>& kinds);
 
+/**
+ * @brief Gives a G-code without line contexts, e.g. an exported file, best-effort contexts derived
+ * from the reserved tags of the generator (spec E06, 12):
+ *
+ * - `;LAYER_CHANGE` starts the next layer (the first one is 0) at the height of the `;Z:` tag
+ *   following it,
+ * - `;TYPE:` sets the role,
+ * - a tool change `T<n>` sets the tool,
+ * - the move kinds are those the G-code processor detected (see ProcessorResult::line_kinds),
+ *   MoveKind::Other for every line if `kinds` is empty.
+ * .
+ * Each tag line has the context it starts. The object, the loop, the perimeter and the island are
+ * not known; the source is LineSource::Generated. The object table is cleared.
+ *
+ * Returns false and leaves `gcode` without contexts if `kinds` is neither empty nor of the size of
+ * `gcode`.
+ */
+bool set_tag_contexts(LineView& gcode, const std::vector<MoveKind>& kinds);
+
 } // namespace Slic3r::Biz::libpgcode

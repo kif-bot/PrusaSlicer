@@ -17,9 +17,4 @@ bool load_print_data(
     const InitParams& init_params
 );
 
-bool is_needed_post_processing(
-    const CLIRuntime& runtime,
-    const std::vector<Domain::SelectionId>& project_ids
-);
-
 } // namespace Slic3r::App::CLI

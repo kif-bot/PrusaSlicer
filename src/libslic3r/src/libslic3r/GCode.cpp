@@ -567,7 +567,7 @@ namespace DoExport {
         return ret;
     }
 
-    static MachineLimitsConfig convert(const PrintConfigView& config)
+    static MachineLimitsConfig convert(const Domain::ConfigView& config)
     {
         MachineLimitsConfig ret;
         ret.usage = MachineLimitsUsageType(int(config.get<Domain::MachineLimitsUsage>("machine_limits_usage")));
@@ -593,7 +593,7 @@ namespace DoExport {
     }
 
     static ProcessorConfig populate_processor_config(
-        const PrintConfigView& config,
+        const Domain::ConfigView& config,
         const Domain::Preset::HwPrinterConfig& hw_printer_config
     )
     {
@@ -696,6 +696,11 @@ namespace DoExport {
     }
 
 } // namespace DoExport
+
+Biz::libpgcode::ProcessorConfig GCode::make_processor_config(const Domain::ConfigView& config)
+{
+    return DoExport::populate_processor_config(config, config.hw_config());
+}
 
 GCodeGenerator::GCodeGenerator(const Print* print) :
     m_origin(Vec2d::Zero()),

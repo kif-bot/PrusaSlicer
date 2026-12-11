@@ -151,6 +151,20 @@ void PostProcessPlanResolver::update(const PluginRegistry& registry)
     ++m_revision;
 }
 
+std::optional<Semver> PostProcessPlanResolver::installed_version(const std::string& id) const
+{
+    std::shared_ptr<const std::map<std::string, Installed>> installed;
+    {
+        const std::lock_guard lock{m_mutex};
+        installed = m_installed;
+    }
+    const auto it{installed->find(id)};
+    if (it == installed->end()) {
+        return std::nullopt;
+    }
+    return it->second.bundle_version;
+}
+
 std::size_t PostProcessPlanResolver::revision() const
 {
     const std::lock_guard lock{m_mutex};

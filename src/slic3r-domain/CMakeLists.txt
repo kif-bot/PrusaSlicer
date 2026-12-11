@@ -176,6 +176,8 @@ add_library(slic3r-domain STATIC
     src/Slic3r/Domain/PostProcessorEntry.cpp
     include/Slic3r/Domain/PostProcessPlan.hpp
     src/Slic3r/Domain/PostProcessPlan.cpp
+    include/Slic3r/Domain/RemovedConfigOptions.hpp
+    src/Slic3r/Domain/RemovedConfigOptions.cpp
 
     include/Slic3r/Domain/JobStatus.hpp
 

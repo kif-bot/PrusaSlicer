@@ -47,6 +47,20 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L(
             "The Spiral vase option can only be used when printing single material objects."
         );
+    case ErrorCode::SpiralVasePerimeters:
+        return _u8L(
+            "Spiral vase mode can only print a single perimeter, so you need to set "
+            "Perimeters to 1."
+        );
+    case ErrorCode::SpiralVaseFillDensity:
+        return _u8L(
+            "Spiral vase mode can only print hollow objects, so you need to set Fill "
+            "density to 0."
+        );
+    case ErrorCode::SpiralVaseTopSolidLayers:
+        return _u8L("Spiral vase mode is not compatible with top solid layers.");
+    case ErrorCode::SpiralVaseSupportMaterial:
+        return _u8L("Spiral vase mode is not compatible with support material.");
     case ErrorCode::MachineLimitsWithKlipper:
         return _u8L(
             "Machine limits cannot be emitted to G-Code when Klipper firmware flavor is used. "
