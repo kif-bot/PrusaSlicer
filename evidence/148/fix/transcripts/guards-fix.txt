@@ -1,0 +1,20 @@
+Filters: "A part with the perimeter extruder of the box gets no interface"
+Randomness seeded to: 2526226328
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+Filters: "A part resting on the top of the box gets no interface"
+Randomness seeded to: 2642560231
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+
+Filters: "A single material object has no walls between regions"
+Randomness seeded to: 3776301647
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
+Filters: "A modifier with another perimeter count gets no interface"
+Randomness seeded to: 3101787365
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+

@@ -1,0 +1,192 @@
+=== master
+layer z=1.4 tool T1; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3075.3, 'Top solid infill/T1': 294.9}
+  Perimeter: air 364.7, on External perimeter/T1 0.0, on Internal infill/T1 38.5, on Perimeter/T1 1194.7, on Top solid infill/T1 48.2, total 1644.1  -> 22% over air
+  External perimeter: air 347.5, on External perimeter/T1 1211.9, on Internal infill/T1 41.8, on Perimeter/T1 16.5, on Top solid infill/T1 42.9, total 1657.5  -> 21% over air
+  Solid infill: air 142.5, on External perimeter/T1 0.0, on Internal infill/T1 102.0, on Perimeter/T1 0.0, on Top solid infill/T1 1.3, total 244.9  -> 58% over air
+  unsupported spans (mm): n 648 max [19.95, 19.02, 17.93, 17.92, 17.76, 17.47, 15.1, 15.09, 14.96, 14.78] mean 1.32
+layer z=1.4 tool T2; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3075.3, 'Top solid infill/T1': 294.9}
+  Internal infill: air 285.2, on External perimeter/T1 0.0, on Internal infill/T1 6892.4, on Perimeter/T1 65.6, on Top solid infill/T1 0.1, total 7186.2  -> 4% over air
+  Perimeter: air 309.3, on External perimeter/T1 0.0, on Internal infill/T1 33.7, on Perimeter/T1 0.0, on Top solid infill/T1 0.0, total 343.0  -> 90% over air
+  External perimeter: air 331.2, on External perimeter/T1 0.0, on Internal infill/T1 35.5, on Perimeter/T1 0.0, on Top solid infill/T1 0.0, total 366.7  -> 90% over air
+  unsupported spans (mm): n 307 max [21.36, 17.64, 17.12, 16.81, 16.21, 15.9, 15.66, 15.3, 14.7, 14.55] mean 3.02
+layer z=1.4 tool T4; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3075.3, 'Top solid infill/T1': 294.9}
+  unsupported spans (mm): n 0 max [] mean 0.0
+layer z=10.8 tool T1; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1097.2}
+  Perimeter: air 46.1, on External perimeter/T1 0.0, on Internal infill/T1 5.0, on Perimeter/T1 807.8, total 858.9  -> 5% over air
+  External perimeter: air 34.9, on External perimeter/T1 813.0, on Internal infill/T1 6.0, on Perimeter/T1 0.0, total 853.9  -> 4% over air
+  unsupported spans (mm): n 565 max [12.62, 10.08, 4.91, 4.31, 4.0, 3.83, 3.81, 3.72, 3.47, 3.46] mean 0.14
+layer z=10.8 tool T2; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1097.2}
+  Internal infill: air 19.4, on External perimeter/T1 0.0, on Internal infill/T1 2501.3, on Perimeter/T1 98.6, total 2524.5  -> 1% over air
+  Perimeter: air 11.5, on External perimeter/T1 0.0, on Internal infill/T1 2.5, on Perimeter/T1 0.0, total 13.9  -> 82% over air
+  External perimeter: air 19.9, on External perimeter/T1 0.0, on Internal infill/T1 1.7, on Perimeter/T1 0.0, total 21.6  -> 92% over air
+  unsupported spans (mm): n 59 max [7.22, 7.21, 4.65, 4.64, 3.7, 3.19, 2.48, 1.96, 1.84, 1.8] mean 0.86
+layer z=10.8 tool T4; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1097.2}
+  Perimeter: air 3.0, on External perimeter/T1 0.0, on Internal infill/T1 1.7, on Perimeter/T1 0.0, total 4.7  -> 64% over air
+  External perimeter: air 5.4, on External perimeter/T1 0.0, on Internal infill/T1 1.8, on Perimeter/T1 0.0, total 7.2  -> 75% over air
+  Internal infill: air 0.4, on External perimeter/T1 0.0, on Internal infill/T1 1.9, on Perimeter/T1 0.0, total 2.4  -> 19% over air
+  unsupported spans (mm): n 8 max [2.01, 1.91, 1.23, 1.14, 1.03, 0.8, 0.44, 0.26] mean 1.1
+z=1.0: {'External perimeter/T1': 1425.2, 'Internal infill/T1': 7130.2, 'Perimeter/T1': 1421.2, 'Solid infill/T1': 867.8, 'Wipe tower/T1': 490.0}
+z=1.2: {'External perimeter/T1': 1432.3, 'Internal infill/T1': 7143.1, 'Perimeter/T1': 1428.2, 'Top solid infill/T1': 757.2, 'Wipe tower/T1': 490.0}
+z=1.4: {'External perimeter/T1': 1657.5, 'External perimeter/T2': 366.7, 'Internal infill/T2': 7186.2, 'Perimeter/T1': 1644.1, 'Perimeter/T2': 343.0, 'Solid infill/T1': 244.9, 'Wipe tower/T1': 323.5, 'Wipe tower/T2': 521.9}
+z=10.4: {'External perimeter/T1': 812.7, 'Internal infill/T1': 2548.4, 'Perimeter/T1': 807.6, 'Wipe tower/T1': 490.0}
+z=10.6: {'External perimeter/T1': 813.2, 'Internal infill/T1': 2547.1, 'Perimeter/T1': 808.0, 'Wipe tower/T1': 490.0}
+z=10.8: {'External perimeter/T1': 853.9, 'External perimeter/T2': 21.6, 'External perimeter/T4': 7.2, 'Internal infill/T2': 2524.5, 'Internal infill/T4': 2.4, 'Perimeter/T1': 858.9, 'Perimeter/T2': 13.9, 'Perimeter/T4': 4.7, 'Wipe tower/T1': 323.5, 'Wipe tower/T2': 697.0, 'Wipe tower/T4': 342.8}
+bed 1 totals (mm): {'Bridge infill': 69185, 'Custom': 125, 'External perimeter': 111345, 'Internal infill': 228874, 'Overhang perimeter': 166, 'Perimeter': 110415, 'Solid infill': 394360, 'Top solid infill': 68303, 'Wipe tower': 64441}
+=== fix
+layer z=1.4 tool T1; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3046.5, 'Top solid infill/T1': 294.9, 'Solid infill/T1': 850.6}
+  Perimeter: air 17.4, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 1194.7, on Solid infill/T1 385.9, on Top solid infill/T1 48.2, total 1644.1  -> 1% over air
+  External perimeter: air 11.1, on External perimeter/T1 1211.9, on Internal infill/T1 0.0, on Perimeter/T1 16.5, on Solid infill/T1 378.2, on Top solid infill/T1 42.9, total 1657.5  -> 1% over air
+  Solid infill: air 143.0, on External perimeter/T1 0.0, on Internal infill/T1 102.0, on Perimeter/T1 0.0, on Solid infill/T1 2.3, on Top solid infill/T1 1.3, total 247.7  -> 58% over air
+  unsupported spans (mm): n 727 max [9.16, 9.16, 9.16, 9.16, 9.16, 8.69, 8.69, 8.69, 8.69, 8.69] mean 0.24
+layer z=1.4 tool T2; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3046.5, 'Top solid infill/T1': 294.9, 'Solid infill/T1': 850.6}
+  Internal infill: air 174.5, on External perimeter/T1 0.0, on Internal infill/T1 6783.7, on Perimeter/T1 65.6, on Solid infill/T1 219.8, on Top solid infill/T1 0.1, total 7184.1  -> 2% over air
+  Perimeter: air 15.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 328.0, on Top solid infill/T1 0.0, total 343.0  -> 4% over air
+  External perimeter: air 4.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 362.7, on Top solid infill/T1 0.0, total 366.7  -> 1% over air
+  unsupported spans (mm): n 580 max [10.57, 10.57, 10.57, 10.57, 10.57, 6.52, 3.78, 3.77, 3.52, 3.45] mean 0.33
+layer z=1.4 tool T4; lower layer z=1.2; lower roles: {'Perimeter/T1': 639.8, 'External perimeter/T1': 641.7, 'Internal infill/T1': 3046.5, 'Top solid infill/T1': 294.9, 'Solid infill/T1': 850.6}
+  unsupported spans (mm): n 0 max [] mean 0.0
+layer z=10.8 tool T1; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1086.2, 'Solid infill/T1': 153.6}
+  Perimeter: air 0.6, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 807.8, on Solid infill/T1 50.5, total 858.9  -> 0% over air
+  External perimeter: air 0.6, on External perimeter/T1 813.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 40.3, total 853.9  -> 0% over air
+  Solid infill: air 136.3, on External perimeter/T1 0.0, on Internal infill/T1 40.8, on Perimeter/T1 0.0, on Solid infill/T1 235.3, total 409.4  -> 33% over air
+  unsupported spans (mm): n 728 max [6.09, 5.17, 4.62, 4.6, 3.81, 3.76, 3.43, 3.43, 3.41, 3.18] mean 0.19
+layer z=10.8 tool T2; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1086.2, 'Solid infill/T1': 153.6}
+  Internal infill: air 28.2, on External perimeter/T1 0.0, on Internal infill/T1 2451.8, on Perimeter/T1 91.6, on Solid infill/T1 0.0, total 2483.8  -> 1% over air
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 13.9, total 13.9  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 21.6, total 21.6  -> 0% over air
+  unsupported spans (mm): n 56 max [3.75, 3.04, 2.83, 2.14, 1.91, 1.91, 1.91, 1.84, 1.8, 0.99] mean 0.5
+layer z=10.8 tool T4; lower layer z=10.6; lower roles: {'Perimeter/T1': 363.1, 'External perimeter/T1': 365.4, 'Internal infill/T1': 1086.2, 'Solid infill/T1': 153.6}
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 4.7, total 4.7  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 7.2, total 7.2  -> 0% over air
+  Internal infill: air 0.2, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 2.1, total 2.4  -> 9% over air
+  unsupported spans (mm): n 5 max [0.06, 0.05, 0.04, 0.04, 0.02] mean 0.04
+z=1.0: {'Bridge infill/T1': 5279.3, 'External perimeter/T1': 1425.2, 'Internal infill/T1': 6634.5, 'Perimeter/T1': 1421.2, 'Solid infill/T1': 867.8, 'Wipe tower/T1': 490.0}
+z=1.2: {'External perimeter/T1': 1432.3, 'Internal infill/T1': 7087.9, 'Perimeter/T1': 1428.2, 'Solid infill/T1': 2222.2, 'Top solid infill/T1': 757.2, 'Wipe tower/T1': 490.0}
+z=1.4: {'External perimeter/T1': 1657.5, 'External perimeter/T2': 366.7, 'Internal infill/T2': 7184.1, 'Perimeter/T1': 1644.1, 'Perimeter/T2': 343.0, 'Solid infill/T1': 247.7, 'Wipe tower/T1': 323.5, 'Wipe tower/T2': 521.9}
+z=10.4: {'Bridge infill/T1': 766.1, 'External perimeter/T1': 812.7, 'Internal infill/T1': 2497.3, 'Perimeter/T1': 807.6, 'Wipe tower/T1': 490.0}
+z=10.6: {'External perimeter/T1': 813.2, 'Internal infill/T1': 2522.4, 'Perimeter/T1': 808.0, 'Solid infill/T1': 398.3, 'Wipe tower/T1': 490.0}
+z=10.8: {'External perimeter/T1': 853.9, 'External perimeter/T2': 21.6, 'External perimeter/T4': 7.2, 'Internal infill/T2': 2483.8, 'Internal infill/T4': 2.4, 'Perimeter/T1': 858.9, 'Perimeter/T2': 13.9, 'Perimeter/T4': 4.7, 'Solid infill/T1': 409.4, 'Wipe tower/T1': 323.5, 'Wipe tower/T2': 697.0, 'Wipe tower/T4': 342.8}
+bed 1 totals (mm): {'Bridge infill': 78601, 'Custom': 125, 'External perimeter': 111345, 'Internal infill': 227533, 'Overhang perimeter': 166, 'Perimeter': 110415, 'Solid infill': 401571, 'Top solid infill': 68303, 'Wipe tower': 64441}
+=== mmu-funnel master
+layer z=4.2 tool T2; lower layer z=4.0; lower roles: {'Perimeter/T1': 69.5, 'External perimeter/T1': 71.0, 'Internal infill/T1': 197.7}
+  Perimeter: air 10.5, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, total 10.5  -> 100% over air
+  External perimeter: air 13.1, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, total 13.1  -> 100% over air
+  unsupported spans (mm): n 2 max [13.07, 10.51] mean 11.79
+layer z=5.0 tool T2; lower layer z=4.8; lower roles: {'Perimeter/T2': 10.1, 'External perimeter/T2': 11.2, 'Perimeter/T1': 83.2, 'External perimeter/T1': 83.5, 'Internal infill/T1': 194.5}
+  Perimeter: air 0.0, on External perimeter/T1 26.8, on External perimeter/T2 0.5, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 26.9  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 28.2, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Perimeter/T1 29.3, on Perimeter/T2 0.0, total 29.4  -> 0% over air
+  Internal infill: air 0.1, on External perimeter/T1 0.0, on External perimeter/T2 15.1, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Perimeter/T2 9.0, total 23.8  -> 1% over air
+  unsupported spans (mm): n 13 max [0.07, 0.03, 0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.0, 0.0] mean 0.01
+layer z=6.0 tool T2; lower layer z=5.8; lower roles: {'Perimeter/T1': 92.4, 'External perimeter/T1': 92.7, 'Internal infill/T1': 158.8, 'Perimeter/T2': 19.3, 'External perimeter/T2': 20.4, 'Internal infill/T2': 17.0}
+  Perimeter: air 0.0, on External perimeter/T1 47.3, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 47.3  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 48.6, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 49.9, on Perimeter/T2 0.0, total 49.9  -> 0% over air
+  Internal infill: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 8.3, on Internal infill/T1 0.0, on Internal infill/T2 35.6, on Perimeter/T1 0.0, on Perimeter/T2 3.0, total 47.2  -> 2% over air
+  unsupported spans (mm): n 5 max [0.2, 0.2, 0.2, 0.2, 0.03] mean 0.16
+layer z=7.0 tool T2; lower layer z=6.8; lower roles: {'Perimeter/T2': 28.5, 'External perimeter/T2': 29.6, 'Internal infill/T2': 53.9, 'Perimeter/T1': 101.6, 'External perimeter/T1': 101.9, 'Internal infill/T1': 143.5}
+  Perimeter: air 0.0, on External perimeter/T1 67.7, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 67.7  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 69.1, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 70.2, on Perimeter/T2 0.0, total 70.3  -> 0% over air
+  Internal infill: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 18.5, on Internal infill/T1 0.0, on Internal infill/T2 84.4, on Perimeter/T1 0.0, on Perimeter/T2 8.4, total 110.3  -> 1% over air
+  unsupported spans (mm): n 11 max [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.04, 0.01, 0.0, 0.0] mean 0.09
+layer z=8.2 tool T2; lower layer z=8.0; lower roles: {'Perimeter/T2': 39.5, 'External perimeter/T2': 40.6, 'Internal infill/T2': 90.4, 'Perimeter/T1': 112.6, 'External perimeter/T1': 112.9, 'Internal infill/T1': 94.8}
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on External perimeter/T2 90.1, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 90.1  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 92.7, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 92.7  -> 0% over air
+  Internal infill: air 0.2, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 180.9, on Perimeter/T1 0.0, on Perimeter/T2 35.0, total 213.8  -> 0% over air
+  unsupported spans (mm): n 15 max [0.13, 0.02, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] mean 0.01
+=== mmu-funnel fix
+layer z=4.2 tool T2; lower layer z=4.0; lower roles: {'Perimeter/T1': 69.5, 'External perimeter/T1': 71.0, 'Internal infill/T1': 197.7, 'Solid infill/T1': 47.5}
+  Perimeter: air 0.7, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 9.9, total 10.5  -> 6% over air
+  External perimeter: air 0.5, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Solid infill/T1 12.5, total 13.1  -> 4% over air
+  unsupported spans (mm): n 5 max [0.37, 0.24, 0.24, 0.18, 0.15] mean 0.24
+layer z=5.0 tool T2; lower layer z=4.8; lower roles: {'Perimeter/T2': 10.1, 'External perimeter/T2': 11.2, 'Perimeter/T1': 83.2, 'External perimeter/T1': 83.5, 'Solid infill/T1': 62.6, 'Internal infill/T1': 186.1}
+  Perimeter: air 0.0, on External perimeter/T1 26.8, on External perimeter/T2 0.5, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 26.9  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 28.2, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Perimeter/T1 29.3, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 29.4  -> 0% over air
+  Internal infill: air 0.1, on External perimeter/T1 0.0, on External perimeter/T2 15.1, on Internal infill/T1 0.0, on Perimeter/T1 0.0, on Perimeter/T2 9.0, on Solid infill/T1 0.0, total 23.8  -> 1% over air
+  unsupported spans (mm): n 13 max [0.07, 0.03, 0.02, 0.01, 0.01, 0.01, 0.01, 0.01, 0.0, 0.0] mean 0.01
+layer z=6.0 tool T2; lower layer z=5.8; lower roles: {'Perimeter/T1': 92.4, 'External perimeter/T1': 92.7, 'Internal infill/T1': 152.5, 'Solid infill/T1': 98.8, 'Perimeter/T2': 19.3, 'External perimeter/T2': 20.4, 'Internal infill/T2': 17.0}
+  Perimeter: air 0.0, on External perimeter/T1 47.3, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 47.3  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 48.6, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 49.9, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 49.9  -> 0% over air
+  Internal infill: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 8.3, on Internal infill/T1 0.0, on Internal infill/T2 35.6, on Perimeter/T1 0.0, on Perimeter/T2 3.0, on Solid infill/T1 0.0, total 47.2  -> 2% over air
+  unsupported spans (mm): n 5 max [0.2, 0.2, 0.2, 0.2, 0.03] mean 0.16
+layer z=7.0 tool T2; lower layer z=6.8; lower roles: {'Perimeter/T2': 28.5, 'External perimeter/T2': 29.6, 'Internal infill/T2': 53.9, 'Perimeter/T1': 101.6, 'External perimeter/T1': 101.9, 'Internal infill/T1': 133.4, 'Solid infill/T1': 130.9}
+  Perimeter: air 0.0, on External perimeter/T1 67.7, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 67.7  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 69.1, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 70.2, on Perimeter/T2 0.0, on Solid infill/T1 0.0, total 70.3  -> 0% over air
+  Internal infill: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 18.5, on Internal infill/T1 0.0, on Internal infill/T2 84.4, on Perimeter/T1 0.0, on Perimeter/T2 8.4, on Solid infill/T1 0.0, total 110.3  -> 1% over air
+  unsupported spans (mm): n 11 max [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.04, 0.01, 0.0, 0.0] mean 0.09
+layer z=8.2 tool T2; lower layer z=8.0; lower roles: {'Perimeter/T2': 39.5, 'External perimeter/T2': 40.6, 'Internal infill/T2': 90.4, 'Perimeter/T1': 112.6, 'External perimeter/T1': 112.9, 'Internal infill/T1': 94.8}
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on External perimeter/T2 90.1, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 90.1  -> 0% over air
+  External perimeter: air 0.0, on External perimeter/T1 92.7, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 92.7  -> 0% over air
+  Internal infill: air 0.2, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 180.9, on Perimeter/T1 0.0, on Perimeter/T2 35.0, total 213.8  -> 0% over air
+  unsupported spans (mm): n 15 max [0.13, 0.02, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] mean 0.01
+=== mmu-sphere master
+layer z=4.2 tool T2; lower layer z=4.0; lower roles: {'Perimeter/T1': 96.1, 'External perimeter/T1': 96.4, 'Internal infill/T1': 156.3, 'Perimeter/T2': 23.0, 'External perimeter/T2': 24.1, 'Internal infill/T2': 39.1}
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on External perimeter/T2 52.2, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 51.5, total 52.6  -> 0% over air
+  External perimeter: air 1.2, on External perimeter/T1 0.0, on External perimeter/T2 54.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 55.2  -> 2% over air
+  Internal infill: air 0.3, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 86.6, on Perimeter/T1 0.0, on Perimeter/T2 24.1, total 93.3  -> 0% over air
+  unsupported spans (mm): n 110 max [0.29, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02] mean 0.01
+layer z=5.0 tool T2; lower layer z=4.8; lower roles: {'Perimeter/T1': 98.0, 'External perimeter/T1': 98.3, 'Internal infill/T1': 151.6, 'Perimeter/T2': 24.9, 'External perimeter/T2': 26.1, 'Internal infill/T2': 43.0}
+  Perimeter: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 55.7, total 56.6  -> 2% over air
+  External perimeter: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 58.3, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 59.2  -> 2% over air
+  Internal infill: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 99.9, on Perimeter/T1 0.0, on Perimeter/T2 22.3, total 101.9  -> 0% over air
+  unsupported spans (mm): n 213 max [0.24, 0.23, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.01
+layer z=6.0 tool T2; lower layer z=5.8; lower roles: {'Perimeter/T2': 26.8, 'External perimeter/T2': 28.0, 'Internal infill/T2': 46.3, 'Perimeter/T1': 100.0, 'External perimeter/T1': 100.3, 'Internal infill/T1': 151.3}
+  Perimeter: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 60.0, total 60.8  -> 1% over air
+  External perimeter: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 62.5, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 63.3  -> 1% over air
+  Internal infill: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 109.2, on Perimeter/T1 0.0, on Perimeter/T2 23.6, total 111.9  -> 1% over air
+  unsupported spans (mm): n 137 max [0.2, 0.2, 0.19, 0.18, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.02
+layer z=7.0 tool T2; lower layer z=6.8; lower roles: {'Perimeter/T1': 101.5, 'External perimeter/T1': 101.9, 'Internal infill/T1': 159.0, 'Perimeter/T2': 28.4, 'External perimeter/T2': 29.6, 'Internal infill/T2': 52.2}
+  Perimeter: air 0.6, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 63.5, total 64.2  -> 1% over air
+  External perimeter: air 0.6, on External perimeter/T1 0.0, on External perimeter/T2 66.1, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 66.7  -> 1% over air
+  Internal infill: air 2.2, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 120.8, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 122.9  -> 2% over air
+  unsupported spans (mm): n 271 max [0.35, 0.34, 0.34, 0.33, 0.17, 0.08, 0.08, 0.08, 0.08, 0.08] mean 0.01
+layer z=8.2 tool T2; lower layer z=8.0; lower roles: {'Perimeter/T1': 103.0, 'External perimeter/T1': 103.3, 'Internal infill/T1': 141.0, 'Perimeter/T2': 29.9, 'External perimeter/T2': 31.0, 'Internal infill/T2': 51.5}
+  Perimeter: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 66.8, total 67.2  -> 1% over air
+  External perimeter: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 69.3, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 69.8  -> 1% over air
+  Internal infill: air 7.7, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 112.8, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 120.5  -> 6% over air
+  unsupported spans (mm): n 205 max [3.87, 1.87, 1.83, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.04
+=== mmu-sphere fix
+layer z=4.2 tool T2; lower layer z=4.0; lower roles: {'Perimeter/T1': 96.1, 'External perimeter/T1': 96.4, 'Internal infill/T1': 156.3, 'Perimeter/T2': 23.0, 'External perimeter/T2': 24.1, 'Internal infill/T2': 39.1}
+  Perimeter: air 0.0, on External perimeter/T1 0.0, on External perimeter/T2 52.2, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 51.5, total 52.6  -> 0% over air
+  External perimeter: air 1.2, on External perimeter/T1 0.0, on External perimeter/T2 54.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 55.2  -> 2% over air
+  Internal infill: air 0.3, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 86.6, on Perimeter/T1 0.0, on Perimeter/T2 24.1, total 93.3  -> 0% over air
+  unsupported spans (mm): n 110 max [0.29, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02] mean 0.01
+layer z=5.0 tool T2; lower layer z=4.8; lower roles: {'Perimeter/T1': 98.0, 'External perimeter/T1': 98.3, 'Internal infill/T1': 151.6, 'Perimeter/T2': 24.9, 'External perimeter/T2': 26.1, 'Internal infill/T2': 43.0}
+  Perimeter: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 55.7, total 56.6  -> 2% over air
+  External perimeter: air 0.9, on External perimeter/T1 0.0, on External perimeter/T2 58.3, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 59.2  -> 2% over air
+  Internal infill: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 99.9, on Perimeter/T1 0.0, on Perimeter/T2 22.3, total 101.9  -> 0% over air
+  unsupported spans (mm): n 213 max [0.24, 0.23, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.01
+layer z=6.0 tool T2; lower layer z=5.8; lower roles: {'Perimeter/T2': 26.8, 'External perimeter/T2': 28.0, 'Internal infill/T2': 46.3, 'Perimeter/T1': 100.0, 'External perimeter/T1': 100.3, 'Internal infill/T1': 151.3}
+  Perimeter: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 60.0, total 60.8  -> 1% over air
+  External perimeter: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 62.5, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 63.3  -> 1% over air
+  Internal infill: air 0.8, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 109.2, on Perimeter/T1 0.0, on Perimeter/T2 23.6, total 111.9  -> 1% over air
+  unsupported spans (mm): n 137 max [0.2, 0.2, 0.19, 0.18, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.02
+layer z=7.0 tool T2; lower layer z=6.8; lower roles: {'Perimeter/T1': 101.5, 'External perimeter/T1': 101.9, 'Internal infill/T1': 159.0, 'Perimeter/T2': 28.4, 'External perimeter/T2': 29.6, 'Internal infill/T2': 52.2}
+  Perimeter: air 0.6, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 63.5, total 64.2  -> 1% over air
+  External perimeter: air 0.6, on External perimeter/T1 0.0, on External perimeter/T2 66.1, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 66.7  -> 1% over air
+  Internal infill: air 2.2, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 120.8, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 122.9  -> 2% over air
+  unsupported spans (mm): n 271 max [0.35, 0.34, 0.34, 0.33, 0.17, 0.08, 0.08, 0.08, 0.08, 0.08] mean 0.01
+layer z=8.2 tool T2; lower layer z=8.0; lower roles: {'Perimeter/T1': 103.0, 'External perimeter/T1': 103.3, 'Internal infill/T1': 141.0, 'Perimeter/T2': 29.9, 'External perimeter/T2': 31.0, 'Internal infill/T2': 51.5}
+  Perimeter: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 66.8, total 67.2  -> 1% over air
+  External perimeter: air 0.5, on External perimeter/T1 0.0, on External perimeter/T2 69.3, on Internal infill/T1 0.0, on Internal infill/T2 0.0, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 69.8  -> 1% over air
+  Internal infill: air 7.7, on External perimeter/T1 0.0, on External perimeter/T2 0.0, on Internal infill/T1 0.0, on Internal infill/T2 112.8, on Perimeter/T1 0.0, on Perimeter/T2 0.0, total 120.5  -> 6% over air
+  unsupported spans (mm): n 205 max [3.87, 1.87, 1.83, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01] mean 0.04
+=== bed 4, z 8.2 (track pieces, extruder-5 inlay start)
+== master
+layer z=8.2 tool T1; lower layer z=8.0; 
+  Perimeter: air 2085.8, on External perimeter/T1 0.0, on Internal infill/T1 227.7, on Perimeter/T1 1974.7, total 4283.8  -> 49% over air
+  External perimeter: air 2112.8, on External perimeter/T1 2091.7, on Internal infill/T1 265.9, on Perimeter/T1 72.0, total 4531.1  -> 47% over air
+  unsupported spans (mm): n 2336 max [9.59, 9.59, 9.59, 9.59, 9.59, 9.59, 9.59, 9.59, 9.59, 9.59] mean 1.8
+layer z=8.2 tool T4; lower layer z=8.0; 
+  Perimeter: air 2228.4, on External perimeter/T1 0.0, on Internal infill/T1 266.7, on Perimeter/T1 109.4, total 2595.7  -> 86% over air
+  External perimeter: air 2173.9, on External perimeter/T1 174.6, on Internal infill/T1 265.9, on Perimeter/T1 72.0, total 2675.1  -> 81% over air
+  unsupported spans (mm): n 1469 max [12.37, 12.37, 12.37, 12.37, 12.37, 12.37, 12.37, 12.37, 12.37, 12.37] mean 3.55
+== fix
+layer z=8.2 tool T1; lower layer z=8.0; 
+  Perimeter: air 9.4, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 1974.7, on Solid infill/T1 2349.3, total 4283.8  -> 0% over air
+  External perimeter: air 15.0, on External perimeter/T1 2091.7, on Internal infill/T1 0.0, on Perimeter/T1 72.0, on Solid infill/T1 2373.5, total 4531.1  -> 0% over air
+  unsupported spans (mm): n 3113 max [0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42] mean 0.08
+layer z=8.2 tool T4; lower layer z=8.0; 
+  Perimeter: air 9.0, on External perimeter/T1 0.0, on Internal infill/T1 0.0, on Perimeter/T1 109.4, on Solid infill/T1 2511.9, total 2595.7  -> 0% over air
+  External perimeter: air 5.8, on External perimeter/T1 174.6, on Internal infill/T1 0.0, on Perimeter/T1 72.0, on Solid infill/T1 2446.8, total 2675.1  -> 0% over air
+  unsupported spans (mm): n 680 max [2.23, 2.23, 2.23, 2.23, 2.23, 2.23, 2.23, 2.23, 2.23, 2.23] mean 0.22
+
+[exited with code 0]

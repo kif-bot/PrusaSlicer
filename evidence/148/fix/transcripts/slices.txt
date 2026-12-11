@@ -1,0 +1,32 @@
+extruder_idler: 4.09 -> 4.09 g (+0.00 %), 0.46 -> 0.46 h (+0.00 %)
+  out.gcode 4.09 -> 4.09 g, 28 -> 28 min, identical
+frog_legs: 1.47 -> 1.47 g (+0.00 %), 0.09 -> 0.09 h (+0.00 %)
+  out.gcode 1.47 -> 1.47 g, 5 -> 5 min, identical
+i135: 3.72 -> 3.72 g (+0.00 %), 0.19 -> 0.19 h (+0.00 %)
+  out.gcode 3.72 -> 3.72 g, 11 -> 11 min, identical
+i147: 13.46 -> 13.46 g (+0.00 %), 1.92 -> 1.92 h (+0.00 %)
+  out.gcode 13.46 -> 13.46 g, 115 -> 115 min, identical
+i148-interface-shells: 719.60 -> 719.60 g (+0.00 %), 31.87 -> 31.87 h (+0.00 %)
+  out_bed1.gcode 118.39 -> 118.39 g, 294 -> 294 min, identical
+  out_bed2.gcode 107.99 -> 107.99 g, 221 -> 221 min, identical
+  out_bed3.gcode 80.19 -> 80.19 g, 337 -> 337 min, identical
+  out_bed4.gcode 128.94 -> 128.94 g, 321 -> 321 min, identical
+  out_bed5.gcode 156.15 -> 156.15 g, 418 -> 418 min, identical
+  out_bed6.gcode 127.94 -> 127.94 g, 321 -> 321 min, identical
+i148: 663.71 -> 685.61 g (+3.30 %), 28.85 -> 29.91 h (+3.70 %)  ABOVE +3 % FILAMENT
+  out_bed1.gcode 113.73 -> 115.86 g, 278 -> 285 min, differs
+  out_bed2.gcode 107.99 -> 107.99 g, 221 -> 221 min, identical
+  out_bed3.gcode 75.96 -> 77.17 g, 311 -> 316 min, differs
+  out_bed4.gcode 113.72 -> 119.55 g, 278 -> 294 min, differs
+  out_bed5.gcode 138.28 -> 145.28 g, 360 -> 381 min, differs
+  out_bed6.gcode 114.03 -> 119.76 g, 282 -> 298 min, differs
+i149: 13.98 -> 13.98 g (+0.00 %), 0.58 -> 0.58 h (+0.00 %)
+  out.gcode 13.98 -> 13.98 g, 35 -> 35 min, identical
+mmu-columns: 42.86 -> 42.86 g (+0.00 %), 3.38 -> 3.38 h (+0.00 %)
+  out.gcode 42.86 -> 42.86 g, 203 -> 203 min, identical
+mmu-funnel: 25.48 -> 25.95 g (+1.84 %), 1.62 -> 1.64 h (+1.65 %)
+  out.gcode 25.48 -> 25.95 g, 97 -> 99 min, differs
+mmu-sphere: 28.06 -> 28.06 g (+0.00 %), 1.93 -> 1.93 h (+0.00 %)
+  out.gcode 28.06 -> 28.06 g, 116 -> 116 min, identical
+seam_test_object: 12.16 -> 12.16 g (+0.00 %), 1.06 -> 1.06 h (+0.00 %)
+  out.gcode 12.16 -> 12.16 g, 64 -> 64 min, identical

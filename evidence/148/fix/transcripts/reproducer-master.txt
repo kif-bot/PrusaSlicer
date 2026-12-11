@@ -1,0 +1,83 @@
+Filters: "Walls of a part starting inside another region get a bridge and a solid layer under them"
+Randomness seeded to: 1329037108
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Walls of a part starting inside another region get a bridge and a solid layer
+under them
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1019
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1036: PASSED:
+  REQUIRE( part_id < object.layers().front()->regions().size() )
+with expansion:
+  1 < 2
+
+tests/fff_print/test_multi.cpp:1038: PASSED:
+  REQUIRE( start >= 4 )
+with expansion:
+  15 >= 4
+
+tests/fff_print/test_multi.cpp:1039: PASSED:
+  REQUIRE( start < object.layers().size() )
+with expansion:
+  15 < 30
+
+tests/fff_print/test_multi.cpp:1040: PASSED:
+  REQUIRE( slices_with_walls_between_regions(object) > 0 )
+with expansion:
+  15 > 0
+
+tests/fff_print/test_multi.cpp:1052: PASSED:
+  REQUIRE( under_walls_area > 0. )
+with expansion:
+  128000000000000.0 > 0.0
+
+tests/fff_print/test_multi.cpp:1053: PASSED:
+  REQUIRE( Biz::Algorithms::Polygon::area(part_core) > 0. )
+with expansion:
+  100000000000000.0 > 0.0
+
+tests/fff_print/test_multi.cpp:1054: PASSED:
+  REQUIRE( Biz::Algorithms::Polygon::area(box_far) > 0. )
+with expansion:
+  372001360000400.0 > 0.0
+
+tests/fff_print/test_multi.cpp:1059: FAILED:
+  CHECK( covered_area(solid_layer, under_walls, {stInternalSolid}) > 0.9 * under_walls_area )
+with expansion:
+  0.0 > 115200000000000.0
+
+tests/fff_print/test_multi.cpp:1060: FAILED:
+  CHECK( covered_area(bridge_layer, under_walls, {stInternalBridge}) > 0.75 * under_walls_area )
+with expansion:
+  0.0 > 96000000000000.0
+
+tests/fff_print/test_multi.cpp:1061: PASSED:
+  CHECK( covered_area(below, under_walls, {stInternalSolid, stInternalBridge}) < 0.05 * under_walls_area )
+with expansion:
+  0.0 < 6400000000000.0
+
+tests/fff_print/test_multi.cpp:1066: PASSED:
+  CHECK( covered_area(solid_layer, part_core, {stInternalSolid, stInternalBridge}) == 0. )
+with expansion:
+  0.0 == 0.0
+
+tests/fff_print/test_multi.cpp:1067: PASSED:
+  CHECK( covered_area(solid_layer, box_far, {stInternalSolid, stInternalBridge}) == 0. )
+with expansion:
+  0.0 == 0.0
+
+tests/fff_print/test_multi.cpp:1068: PASSED:
+  CHECK( covered_area(bridge_layer, box_far, {stInternalSolid, stInternalBridge}) == 0. )
+with expansion:
+  0.0 == 0.0
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 13 | 11 passed | 2 failed
+
