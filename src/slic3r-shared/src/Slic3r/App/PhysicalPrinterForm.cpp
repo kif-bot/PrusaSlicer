@@ -263,17 +263,14 @@ void PhysicalPrinterForm::build_form()
     m_combo_sheets->set_source_list(m_sheet_observable_list.get());
     m_combo_sheets->set_flex_shrink(0);
 
-    // TODO: @zaraka what is point of this callback, the hw_config we create in this form is not yet
-    // set to SelectedPreset, but this call updates SelectedPreset's hw_config's sheet
-    // m_combo_sheets->callbacks().selection_changed = [this](int sheet_index)
-    // {
-    //     if (sheet_index >= 0) {
-    //         m_project_interactor.preset_interactor().select_printer_sheet(
-    //             m_project_interactor.preset_interactor().sheet_items().items().at(sheet_index).id,
-    //             true
-    //         );
-    //     }
-    // };
+    // The combo box only shows the list's selection; store the user's choice in the list, which
+    // edited_config() reads.
+    m_combo_sheets->callbacks().selection_changed = [this](int sheet_index)
+    {
+        if (sheet_index >= 0) {
+            m_sheet_observable_list->set_selected_index(static_cast<size_t>(sheet_index));
+        }
+    };
 
     Text* label = emplace_back<Text>(_u8L("Nozzles"), Render::ImguiFontType::Bold);
     label->set_margin(Margins(0, 10_fpx, 0, 0));
