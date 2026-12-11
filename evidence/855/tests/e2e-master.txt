@@ -1,0 +1,610 @@
+Filters: [Scarf]
+Randomness seeded to: 4082836201
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A negative seam gap continues the scarf loop where it ends
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:709
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 0.5
+  extension move G1 X85.668 Y96.41 Z.201 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  0.5 == Approx( 0.20265243368013569 )
+with messages:
+  wipe 0
+  layer at z 0.5
+  extension move G1 X85.697 Y96.305 Z.5 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.212 E6.35782
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 0
+  layer at z 0.5
+  extension move G1 X85.697 Y96.305 Z.5 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.212 E6.35782
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 0.8
+  extension move G1 X85.668 Y96.41 Z.501 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  0.80000001192092896
+  ==
+  Approx( 0.50265242251413944 )
+with messages:
+  wipe 0
+  layer at z 0.8
+  extension move G1 X85.697 Y96.305 Z.8 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.512 E6.35874
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 0
+  layer at z 0.8
+  extension move G1 X85.697 Y96.305 Z.8 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.512 E6.35874
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 1.1
+  extension move G1 X85.668 Y96.41 Z.801 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.10000002384185791
+  ==
+  Approx( 0.80265242548120552 )
+with messages:
+  wipe 0
+  layer at z 1.1
+  extension move G1 X85.697 Y96.305 Z1.1 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.812 E6.35875
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 0
+  layer at z 1.1
+  extension move G1 X85.697 Y96.305 Z1.1 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.812 E6.35875
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 1.4
+  extension move G1 X85.668 Y96.41 Z1.101 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.39999997615814209
+  ==
+  Approx( 1.10265238675135246 )
+with messages:
+  wipe 0
+  layer at z 1.4
+  extension move G1 X85.697 Y96.305 Z1.4 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.112 E6.36399
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 0
+  layer at z 1.4
+  extension move G1 X85.697 Y96.305 Z1.4 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.112 E6.36399
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 1.7
+  extension move G1 X85.668 Y96.41 Z1.401 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.70000004768371582
+  ==
+  Approx( 1.40265244036920067 )
+with messages:
+  wipe 0
+  layer at z 1.7
+  extension move G1 X85.697 Y96.305 Z1.7 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.412 E6.36396
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199898541904986 )
+with messages:
+  wipe 0
+  layer at z 1.7
+  extension move G1 X85.697 Y96.305 Z1.7 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.412 E6.36396
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.0 == Approx( 1.70308004296166171 )
+with messages:
+  wipe 0
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z1.707 E6.36209
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109993352089077 )
+with messages:
+  wipe 0
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z1.707 E6.36209
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 2.3
+  extension move G1 X85.668 Y96.41 Z2.001 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.29999995231628418
+  ==
+  Approx( 2.0026523808172203 )
+with messages:
+  wipe 0
+  layer at z 2.3
+  extension move G1 X85.697 Y96.305 Z2.3 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z2.012 E6.36839
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 0
+  layer at z 2.3
+  extension move G1 X85.697 Y96.305 Z2.3 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z2.012 E6.36839
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.59999990463256836
+  ==
+  Approx( 2.30307994759423007 )
+with messages:
+  wipe 0
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.307 E6.3621
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109993352089077 )
+with messages:
+  wipe 0
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.307 E6.3621
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 0
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.90000009536743164
+  ==
+  Approx( 2.60308000481498558 )
+with messages:
+  wipe 0
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.607 E6.36646
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109888496808708 )
+with messages:
+  wipe 0
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.607 E6.36646
+
+-------------------------------------------------------------------------------
+A negative seam gap continues the scarf loop where it ends
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:709
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 0.5
+  extension move G1 X85.668 Y96.41 Z.201 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  0.5 == Approx( 0.20265243368013569 )
+with messages:
+  wipe 1
+  layer at z 0.5
+  extension move G1 X85.697 Y96.305 Z.5 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.212 E6.35782
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 1
+  layer at z 0.5
+  extension move G1 X85.697 Y96.305 Z.5 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.212 E6.35782
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 0.8
+  extension move G1 X85.668 Y96.41 Z.501 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  0.80000001192092896
+  ==
+  Approx( 0.50265242251413944 )
+with messages:
+  wipe 1
+  layer at z 0.8
+  extension move G1 X85.697 Y96.305 Z.8 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.512 E6.35874
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 1
+  layer at z 0.8
+  extension move G1 X85.697 Y96.305 Z.8 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.512 E6.35874
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 1.1
+  extension move G1 X85.668 Y96.41 Z.801 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.10000002384185791
+  ==
+  Approx( 0.80265242548120552 )
+with messages:
+  wipe 1
+  layer at z 1.1
+  extension move G1 X85.697 Y96.305 Z1.1 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.812 E6.35875
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 1
+  layer at z 1.1
+  extension move G1 X85.697 Y96.305 Z1.1 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z.812 E6.35875
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 1.4
+  extension move G1 X85.668 Y96.41 Z1.101 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.39999997615814209
+  ==
+  Approx( 1.10265238675135246 )
+with messages:
+  wipe 1
+  layer at z 1.4
+  extension move G1 X85.697 Y96.305 Z1.4 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.112 E6.36399
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 1
+  layer at z 1.4
+  extension move G1 X85.697 Y96.305 Z1.4 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.112 E6.36399
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 1.7
+  extension move G1 X85.668 Y96.41 Z1.401 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  1.70000004768371582
+  ==
+  Approx( 1.40265244036920067 )
+with messages:
+  wipe 1
+  layer at z 1.7
+  extension move G1 X85.697 Y96.305 Z1.7 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.412 E6.36396
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199898541904986 )
+with messages:
+  wipe 1
+  layer at z 1.7
+  extension move G1 X85.697 Y96.305 Z1.7 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z1.412 E6.36396
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.0 == Approx( 1.70308004296166171 )
+with messages:
+  wipe 1
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z1.707 E6.36209
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109993352089077 )
+with messages:
+  wipe 1
+  layer at z 2
+  extension move G1 X85.703 Y96.307 Z2 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z1.707 E6.36209
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 2.3
+  extension move G1 X85.668 Y96.41 Z2.001 E2.00002
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.29999995231628418
+  ==
+  Approx( 2.0026523808172203 )
+with messages:
+  wipe 1
+  layer at z 2.3
+  extension move G1 X85.697 Y96.305 Z2.3 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z2.012 E6.36839
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04810208454728127
+  ==
+  Approx( 0.00199964293278754 )
+with messages:
+  wipe 1
+  layer at z 2.3
+  extension move G1 X85.697 Y96.305 Z2.3 E2.00526
+  the loop start printed G1 X85.861 Y95.711 Z2.012 E6.36839
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.59999990463256836
+  ==
+  Approx( 2.30307994759423007 )
+with messages:
+  wipe 1
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.307 E6.3621
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109993352089077 )
+with messages:
+  wipe 1
+  layer at z 2.6
+  extension move G1 X85.703 Y96.307 Z2.6 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.307 E6.3621
+
+tests/fff_print/test_gcode.cpp:845: FAILED:
+  CHECK_FALSE( move.interrupted )
+with expansion:
+  !true
+with messages:
+  wipe 1
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+
+tests/fff_print/test_gcode.cpp:849: FAILED:
+  CHECK( move.to_z == Approx(loop_start->to_z).margin(0.01) )
+with expansion:
+  2.90000009536743164
+  ==
+  Approx( 2.60308000481498558 )
+with messages:
+  wipe 1
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.607 E6.36646
+
+tests/fff_print/test_gcode.cpp:850: FAILED:
+  CHECK( move.e_per_mm == Approx(loop_start->e_per_mm).epsilon(0.05) )
+with expansion:
+  0.04807725548744202
+  ==
+  Approx( 0.00109888496808708 )
+with messages:
+  wipe 1
+  layer at z 2.9
+  extension move G1 X85.703 Y96.307 Z2.9 E2.00962
+  the loop start printed G1 X85.765 Y96.06 Z2.607 E6.36646
+
+===============================================================================
+test cases:  15 |  14 passed |  1 failed
+assertions: 729 | 675 passed | 54 failed
+
+scarf tests exit=42
