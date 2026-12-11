@@ -14,13 +14,14 @@ class ExtrusionEntity;
 class ExtrusionEntityCollection;
 class PrintRegionConfigView;
 
-// Options that change only the speed of extrusions, not their geometry: the options of the "Speed" category that a
-// modifier may override (see ConfigDefsFDM.cpp), and the ironing speed. Layer regions that differ only in these
-// options share their walls and fills. Each part of such an extrusion is printed with the speeds of the layer region
-// it lies in, see split_extrusions_by_speed_regions().
+// Options that change only the speed of walls and fills, not their geometry: the options of the "Speed" category that
+// a modifier may override (see ConfigDefsFDM.cpp), except the ironing speed. Ironing is generated per layer region and
+// printed with the speed of its own region, it never shares a path with the walls and fills. Layer regions that differ
+// only in these options share their walls and fills. Each part of such an extrusion is printed with the speeds of the
+// layer region it lies in, see split_extrusions_by_speed_regions().
 //
 // gap_fill_speed = 0 also disables the gap fill. Whether gap fill is generated is compared as a geometry option.
-inline constexpr std::array<std::string_view, 15> speed_type_options{
+inline constexpr std::array<std::string_view, 14> speed_type_options{
     "perimeter_speed",
     "external_perimeter_speed",
     "small_perimeter_speed",
@@ -35,7 +36,6 @@ inline constexpr std::array<std::string_view, 15> speed_type_options{
     "solid_infill_speed",
     "top_solid_infill_speed",
     "over_bridge_speed",
-    "ironing_speed",
 };
 
 // Are all speed-type options of the two configs equal?

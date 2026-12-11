@@ -839,18 +839,37 @@ void PrintObject::calculate_extrusion_speed_limits()
                         }
                     }
 
+                    const auto is_limited_over_bridges = [](const PrintRegion& region)
+                    {
+                        return !region
+                                    .extruder_config_value<Domain::FloatOrPercentage>(
+                                        "over_bridge_speed",
+                                        FlowRole::frSolidInfill
+                                    )
+                                    .is_zero();
+                    };
+
                     std::vector<LayerRegion*> regions_limited_over_bridges;
                     std::ranges::copy_if(
                         layer.regions(),
                         std::back_inserter(regions_limited_over_bridges),
-                        [](const LayerRegion* layer_region)
+                        [&layer, &is_limited_over_bridges](const LayerRegion* layer_region)
                         {
-                            return !layer_region->region()
-                                        .extruder_config_value<Domain::FloatOrPercentage>(
-                                            "over_bridge_speed",
-                                            FlowRole::frSolidInfill
-                                        )
-                                        .is_zero();
+                            // Parts of the fills may be printed with the speeds of other regions, see
+                            // split_extrusions_by_speed_regions().
+                            bool is_limited = is_limited_over_bridges(layer_region->region());
+                            if (!is_limited) {
+                                for_each_speed_region(
+                                    layer_region->fills(),
+                                    [&](const uint16_t speed_region)
+                                    {
+                                        is_limited |= is_limited_over_bridges(
+                                            layer.get_region(speed_region)->region()
+                                        );
+                                    }
+                                );
+                            }
+                            return is_limited;
                         }
                     );
 

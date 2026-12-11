@@ -808,14 +808,15 @@ TEST_CASE(
 
 namespace {
 
-// A size x size x 5 mm box whose right half is covered by a modifier. The modifier reaches beyond the box on
+// A size x depth x 5 mm box whose right half is covered by a modifier. The modifier reaches beyond the box on
 // three sides, so it cuts the box in two halves along x = size / 2.
-Domain::ModelVolume* add_box_with_half_modifier(Domain::Model& model, const float size = 20.f)
+Domain::ModelVolume*
+add_box_with_half_modifier(Domain::Model& model, const float size, const float depth)
 {
     Domain::ModelObject* object = model.add_object();
     object->name += "box.stl";
     Biz::Algorithms::ModelObject::
-        add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(size, size, 5.));
+        add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(size, depth, 5.));
     Domain::TriangleMesh half =
         Biz::Algorithms::TriangleMesh::make_cube(0.75 * size, 1.5 * size, 5.);
     half.translate(Vec3f(0.5f * size, -0.25f * size, 0.f));
@@ -823,6 +824,29 @@ Domain::ModelVolume* add_box_with_half_modifier(Domain::Model& model, const floa
         add_volume(object, std::move(half), Domain::ModelVolumeType::PARAMETER_MODIFIER);
     object->add_instance();
     return modifier;
+}
+
+Domain::ModelVolume* add_box_with_half_modifier(Domain::Model& model, const float size = 20.f)
+{
+    return add_box_with_half_modifier(model, size, size);
+}
+
+// Adds a modifier over the right half of the object, x >= 10 mm, for objects up to 20 x 20 x 10 mm.
+Domain::ModelVolume* add_half_modifier(Domain::ModelObject& object)
+{
+    Domain::TriangleMesh half = Biz::Algorithms::TriangleMesh::make_cube(15., 30., 15.);
+    half.translate(Vec3f(10.f, -5.f, 0.f));
+    return Biz::Algorithms::ModelObject::
+        add_volume(&object, std::move(half), Domain::ModelVolumeType::PARAMETER_MODIFIER);
+}
+
+// Adds a box of the size at the position to the object.
+void add_box(Domain::ModelObject& object, const Vec3f& size, const Vec3f& position)
+{
+    Domain::TriangleMesh box =
+        Biz::Algorithms::TriangleMesh::make_cube(size.x(), size.y(), size.z());
+    box.translate(position);
+    Biz::Algorithms::ModelObject::add_volume(&object, std::move(box));
 }
 
 // Speeds that differ from each other and from the defaults, so that the role and the region of each
@@ -960,15 +984,24 @@ std::vector<GCodeExtrusion> with_speeds(
     return out;
 }
 
-// Number of paths of the perimeters and thin fills of the layer with ExtrusionAttributes::speed_region set.
+// Number of paths of the perimeters, thin fills and fills of the layer with ExtrusionAttributes::speed_region set.
 size_t paths_with_speed_region(const Layer& layer)
 {
     size_t count = 0;
     for (const LayerRegion* layerm : layer.regions())
         for (const ExtrusionEntityCollection* collection :
-             {&layerm->perimeters(), &layerm->thin_fills()})
+             {&layerm->perimeters(), &layerm->thin_fills(), &layerm->fills()})
             for_each_speed_region(*collection, [&count](uint16_t) { ++count; });
     return count;
+}
+
+// Print height of the first layer of the object sliced above the height z.
+double first_layer_above(const PrintObject& print_object, const double z)
+{
+    for (const Layer* layer : print_object.layers())
+        if (layer->slice_z > z)
+            return layer->print_z;
+    return 0.;
 }
 
 } // namespace
@@ -980,10 +1013,12 @@ TEST_CASE(
 {
     // A new speed option that a modifier can override has to be added to speed_type_options, or regions
     // differing in it would share their walls and fills and be printed with the speed of one of them.
-    std::set<std::string> expected{"ironing_speed"};
+    // The ironing speed is not used by the walls and fills, see the test of an ironing speed modifier.
+    std::set<std::string> expected;
     for (const Domain::ConfigItemDef& def : Domain::get_defs_fdm().defs())
         if (def.category == Domain::ConfigItemDef::Category::Print_Speed
-            && def.overrides_in.contains(Domain::FDMConfigLocation::Volume))
+            && def.overrides_in.contains(Domain::FDMConfigLocation::Volume)
+            && def.name != "ironing_speed")
             expected.insert(def.name);
     const std::set<std::string> actual(speed_type_options.begin(), speed_type_options.end());
     CHECK(actual == expected);
@@ -1086,6 +1121,7 @@ TEST_CASE(
          [](Domain::ConfigOverrides& c)
          { c.set("top_solid_infill_speed", FloatOrPercentage{14.}); },
          1},
+        // Not a speed-type option, the ironing of each region is generated separately.
         {"ironing_speed", [](Domain::ConfigOverrides& c) { c.set("ironing_speed", 6.); }, 1},
         {"enable_dynamic_overhang_speeds",
          [](Domain::ConfigOverrides& c) { c.set("enable_dynamic_overhang_speeds", false); },
@@ -1144,16 +1180,35 @@ TEST_CASE("A speed modifier keeps its small perimeter speed", "[Perimeters][Spee
     Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
     const std::vector<GCodeExtrusion> extrusions = extrusions_between(Test::gcode(print), 2., 3.);
 
-    // The small perimeter speed of the box is 100 % of its perimeter speed.
-    const std::vector<GCodeExtrusion> perimeters =
-        with_speeds(extrusions, {box_perimeter_speed, modifier_small_perimeter_speed});
+    // The small perimeter speed of the box is 100 % of its perimeter speed, the external perimeters of the box
+    // are printed with their own lower speed.
+    const std::vector<GCodeExtrusion> walls = with_speeds(
+        extrusions,
+        {box_perimeter_speed, box_external_perimeter_speed, modifier_small_perimeter_speed}
+    );
     Box box;
-    for (const GCodeExtrusion& extrusion : perimeters)
+    for (const GCodeExtrusion& extrusion : walls)
         box.merge(extrusion);
     REQUIRE(box.max.x() - box.min.x() > 7.);
+    const double border = box.center_x();
+
+    // All walls, the external perimeter included, are printed with the small perimeter speed of their half.
+    int left = 0, right = 0, wrong = 0;
+    for (const GCodeExtrusion& extrusion : walls) {
+        if (extrusion.middle().x() < border - 1.) {
+            ++left;
+            wrong += has_speed(extrusion, modifier_small_perimeter_speed);
+        } else if (extrusion.middle().x() > border + 1.) {
+            ++right;
+            wrong += !has_speed(extrusion, modifier_small_perimeter_speed);
+        }
+    }
+    CHECK(left > 0);
+    CHECK(right > 0);
+    CHECK(wrong == 0);
     check_speeds_by_half(
-        perimeters,
-        box.center_x(),
+        with_speeds(extrusions, {box_perimeter_speed, modifier_small_perimeter_speed}),
+        border,
         box_perimeter_speed,
         modifier_small_perimeter_speed,
         1.
@@ -1259,30 +1314,214 @@ TEST_CASE(
     check_speeds_by_half(perimeters, box.center_x(), box_perimeter_speed, modifier_perimeter_speed);
 }
 
+TEST_CASE(
+    "A modifier setting only the ironing speed does not split the extrusions",
+    "[Fill][SpeedModifier]"
+)
+{
+    // The ironing of each region is generated with the speed of the region. The walls and fills of the box are
+    // shared with the modifier and keep the speeds they have without the modifier.
+    constexpr double box_ironing_speed      = 7.;
+    constexpr double modifier_ironing_speed = 6.;
+    TestConfig config                       = speed_modifier_test_config();
+    config.print.items.opt("ironing").set(true);
+    config.print.items.opt("ironing_type").set(Domain::IroningType::TopSurfaces);
+    config.print.items.opt("ironing_speed").set(box_ironing_speed);
+
+    Domain::Model model;
+    add_box_with_half_modifier(model)
+        ->volume_settings.overrides.set("ironing_speed", modifier_ironing_speed);
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    const std::string gcode = Test::gcode(print);
+
+    const PrintObject& print_object = *print.objects().front();
+    REQUIRE(print_object.layer_count() > 2);
+    for (const Layer* layer : print_object.layers())
+        CHECK(paths_with_speed_region(*layer) == 0);
+
+    Domain::Model model_without_modifier;
+    Domain::ModelObject* object = model_without_modifier.add_object();
+    object->name += "box.stl";
+    add_box(*object, Vec3f(20.f, 20.f, 5.f), Vec3f::Zero());
+    object->add_instance();
+    Print print_without_modifier;
+    Test::init_print(
+        std::vector<Domain::TriangleMesh>{},
+        print_without_modifier,
+        model_without_modifier,
+        config
+    );
+    const std::string gcode_without_modifier = Test::gcode(print_without_modifier);
+
+    // The feed rates of all extrusions but the ironing are the same as without the modifier.
+    const auto feed_rates = [](const std::string& gcode)
+    {
+        std::set<double> out;
+        for (const GCodeExtrusion& extrusion : extrusions_between(gcode, 0., 100.))
+            if (!has_speed(extrusion, box_ironing_speed)
+                && !has_speed(extrusion, modifier_ironing_speed))
+                out.insert(std::round(extrusion.speed * 100.) / 100.);
+        return out;
+    };
+    CHECK(feed_rates(gcode) == feed_rates(gcode_without_modifier));
+
+    const std::vector<GCodeExtrusion> top = extrusions_between(gcode, 4.5, 5.1);
+    Box box;
+    for (const GCodeExtrusion& extrusion : with_speeds(top, {box_external_perimeter_speed}))
+        box.merge(extrusion);
+    REQUIRE(box.max.x() - box.min.x() > 19.);
+    check_speeds_by_half(
+        with_speeds(top, {box_ironing_speed, modifier_ironing_speed}),
+        box.center_x(),
+        box_ironing_speed,
+        modifier_ironing_speed
+    );
+}
+
+TEST_CASE("A speed modifier keeps its gap fill speed", "[Perimeters][SpeedModifier]")
+{
+    // A 1.2 mm thin wall gets one external perimeter loop with a gap fill inside. The modifier over the right
+    // half changes only the gap fill speed. The wall is not cut at the border of the modifier, and the gap fill
+    // in the right half is printed with the gap fill speed of the modifier.
+    constexpr double box_gap_fill_speed      = 29.;
+    constexpr double modifier_gap_fill_speed = 9.;
+    TestConfig config                        = speed_modifier_test_config();
+    config.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Classic);
+    config.print.items.opt("gap_fill_enabled").set(true);
+    config.print.items.opt("gap_fill_speed").set(box_gap_fill_speed);
+    Domain::Model model;
+    add_box_with_half_modifier(model, 24.f, 1.2f)
+        ->volume_settings.overrides.set("gap_fill_speed", modifier_gap_fill_speed);
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    const std::vector<GCodeExtrusion> extrusions = extrusions_between(Test::gcode(print), 2., 3.);
+
+    const std::vector<GCodeExtrusion> external_perimeters =
+        with_speeds(extrusions, {box_external_perimeter_speed});
+    Box box;
+    for (const GCodeExtrusion& extrusion : external_perimeters)
+        box.merge(extrusion);
+    REQUIRE(box.max.x() - box.min.x() > 23.);
+    const double border = box.center_x();
+
+    // A wall cut at the border would have an external perimeter across the wall there.
+    int external_perimeters_across = 0;
+    for (const GCodeExtrusion& extrusion : external_perimeters)
+        if (std::abs(extrusion.middle().x() - border) < 1.
+            && std::abs(extrusion.to.x() - extrusion.from.x()) < 0.1)
+            ++external_perimeters_across;
+    CHECK(external_perimeters_across == 0);
+
+    check_speeds_by_half(
+        with_speeds(extrusions, {box_gap_fill_speed, modifier_gap_fill_speed}),
+        border,
+        box_gap_fill_speed,
+        modifier_gap_fill_speed
+    );
+}
+
+TEST_CASE("A speed modifier keeps its speed over bridges", "[Fill][SpeedModifier]")
+{
+    // A 20 x 20 x 3 mm slab lies on two 5 mm wide legs at its front and back, so both halves bridge the 10 mm
+    // between them in the same direction, and the solid infill of the layer above the bridge is shared by the
+    // halves. It is printed with the over bridge speed. The modifier over the right half changes only the over
+    // bridge speed. A zero over bridge speed does not limit the solid infill speed.
+    constexpr double solid_infill_speed = 43.;
+    const auto [box_over_bridge_speed, modifier_over_bridge_speed] =
+        GENERATE(std::pair{19., 7.}, std::pair{0., 7.}, std::pair{19., 0.});
+    INFO(
+        "over bridge speed of the box "
+        << box_over_bridge_speed
+        << ", of the modifier "
+        << modifier_over_bridge_speed
+    );
+    TestConfig config = speed_modifier_test_config();
+    config.print.items.opt("solid_infill_speed").set(FloatOrPercentage{solid_infill_speed});
+    config.print.items.opt("over_bridge_speed").set(FloatOrPercentage{box_over_bridge_speed});
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("top_solid_layers").set(3);
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name += "bridge.stl";
+    add_box(*object, Vec3f(20.f, 5.f, 3.f), Vec3f::Zero());
+    add_box(*object, Vec3f(20.f, 5.f, 3.f), Vec3f(0.f, 15.f, 0.f));
+    add_box(*object, Vec3f(20.f, 20.f, 3.f), Vec3f(0.f, 0.f, 3.f));
+    add_half_modifier(*object)->volume_settings.overrides.set(
+        "over_bridge_speed",
+        FloatOrPercentage{modifier_over_bridge_speed}
+    );
+    object->add_instance();
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    const std::string gcode = Test::gcode(print);
+
+    // The first layer of the slab is the bridge, the solid infill of the layer above lies over it.
+    const PrintObject& print_object = *print.objects().front();
+    const Layer* bridge_layer       = nullptr;
+    for (const Layer* layer : print_object.layers())
+        if (bridge_layer == nullptr && layer->slice_z > 3.)
+            bridge_layer = layer;
+    REQUIRE(bridge_layer != nullptr);
+    REQUIRE(bridge_layer->upper_layer != nullptr);
+    const double z = bridge_layer->upper_layer->print_z;
+
+    const auto speed_over_bridge = [&](const double over_bridge_speed)
+    {
+        return over_bridge_speed > 0. ?
+            std::min(solid_infill_speed, over_bridge_speed) :
+            solid_infill_speed;
+    };
+    const std::vector<GCodeExtrusion> layer = extrusions_between(gcode, z - 0.01, z + 0.01);
+    // The object is placed on the bed, its outline is given by the external perimeter.
+    Box box;
+    for (const GCodeExtrusion& extrusion : with_speeds(layer, {box_external_perimeter_speed}))
+        box.merge(extrusion);
+    REQUIRE(box.max.x() - box.min.x() > 19.);
+    std::vector<GCodeExtrusion> over_bridge;
+    for (const GCodeExtrusion& extrusion : with_speeds(
+             layer,
+             {solid_infill_speed, box_over_bridge_speed, modifier_over_bridge_speed}
+         ))
+    {
+        const Vec2d position = extrusion.middle() - box.min;
+        if (position.x() > 2. && position.x() < 18. && position.y() > 6. && position.y() < 14.)
+            over_bridge.push_back(extrusion);
+    }
+    check_speeds_by_half(
+        over_bridge,
+        box.center_x(),
+        speed_over_bridge(box_over_bridge_speed),
+        speed_over_bridge(modifier_over_bridge_speed)
+    );
+}
+
 TEST_CASE("Dynamic overhang speeds of a speed modifier", "[Perimeters][SpeedModifier]")
 {
-    // A 20 x 20 mm box stands on a 10 x 20 mm one, so the right half of its first layers overhangs. Only the
+    // A 20 x 20 mm box stands on a 20 x 10 mm one, so the back half of its first layers overhangs. Only the
     // modifier over the right half enables the dynamic overhang speeds. The walls are shared with the box,
-    // and their parts in the modifier still get the overhang data that the dynamic speeds need.
+    // and their parts in the modifier still get the overhang data that the dynamic speeds need. The
+    // overhanging walls of the right half are printed with the overhang speeds of the modifier, those of
+    // the left half with the bridge speed of the box.
+    constexpr double bridge_speed   = 7.;
+    constexpr double overhang_speed = 3.;
     TestConfig config = speed_modifier_test_config();
+    config.print.items.opt("bridge_speed").set(bridge_speed);
     config.filament.at(0).items.opt("enable_dynamic_fan_speeds").set(false);
     Domain::Model model;
     Domain::ModelObject* object = model.add_object();
     object->name += "overhang.stl";
-    Biz::Algorithms::ModelObject::
-        add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(10., 20., 5.));
-    Domain::TriangleMesh top = Biz::Algorithms::TriangleMesh::make_cube(20., 20., 5.);
-    top.translate(Vec3f(0.f, 0.f, 5.f));
-    Biz::Algorithms::ModelObject::add_volume(object, std::move(top));
-    Domain::TriangleMesh half = Biz::Algorithms::TriangleMesh::make_cube(15., 30., 10.);
-    half.translate(Vec3f(10.f, -5.f, 0.f));
-    Biz::Algorithms::ModelObject::
-        add_volume(object, std::move(half), Domain::ModelVolumeType::PARAMETER_MODIFIER)
-            ->volume_settings.overrides.set("enable_dynamic_overhang_speeds", true);
+    add_box(*object, Vec3f(20.f, 10.f, 5.f), Vec3f::Zero());
+    add_box(*object, Vec3f(20.f, 20.f, 5.f), Vec3f(0.f, 0.f, 5.f));
+    Domain::ConfigOverrides& overrides = add_half_modifier(*object)->volume_settings.overrides;
+    overrides.set("enable_dynamic_overhang_speeds", true);
+    for (const char* option :
+         {"overhang_speed_0", "overhang_speed_1", "overhang_speed_2", "overhang_speed_3"})
+        overrides.set(option, FloatOrPercentage{overhang_speed});
     object->add_instance();
     Print print;
     Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
-    print.process();
+    const std::string gcode = Test::gcode(print);
 
     const PrintObject& print_object        = *print.objects().front();
     size_t tagged_paths_with_overhang_data = 0;
@@ -1297,6 +1536,29 @@ TEST_CASE("Dynamic overhang speeds of a speed modifier", "[Perimeters][SpeedModi
                             ++tagged_paths_with_overhang_data;
     }
     CHECK(tagged_paths_with_overhang_data > 0);
+
+    // The object is placed on the bed, the outline of the lower box is given by its external perimeter.
+    Box box;
+    for (const GCodeExtrusion& extrusion :
+         with_speeds(extrusions_between(gcode, 2., 3.), {box_external_perimeter_speed}))
+        box.merge(extrusion);
+    REQUIRE(box.max.x() - box.min.x() > 19.);
+    const double z  = first_layer_above(print_object, 5.);
+    int left_bridge = 0, left_overhang = 0, right_overhang = 0;
+    for (const GCodeExtrusion& extrusion : extrusions_between(gcode, z - 0.01, z + 0.01)) {
+        const Vec2d position = extrusion.middle() - box.min;
+        if (position.y() < 12.)
+            continue;
+        if (position.x() < 8.5) {
+            left_bridge += has_speed(extrusion, bridge_speed);
+            left_overhang += has_speed(extrusion, overhang_speed);
+        } else if (position.x() > 11.5) {
+            right_overhang += has_speed(extrusion, overhang_speed);
+        }
+    }
+    CHECK(left_bridge > 0);
+    CHECK(left_overhang == 0);
+    CHECK(right_overhang > 0);
 }
 
 TEST_CASE("A speed modifier keeps its infill speeds", "[Fill][SpeedModifier]")
