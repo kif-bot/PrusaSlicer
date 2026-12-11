@@ -109,6 +109,9 @@ struct SequentialArrangeResult
  * The instances of one ModelObject are glued together in the order of the object, so they stay
  * together in the print order (and on one bed when they fit). The objects are sorted by the id of
  * their first instance, so the result does not depend on the order of @p instances.
+ *
+ * @throws Sequential::ObjectOutOfRangeException With the id of the instance whose mesh, relative to
+ * its origin, does not fit the range of the coordinates, see sequential_objects_to_print().
  */
 std::vector<Sequential::ObjectToPrint> sequential_arrange_input(
     const std::vector<const Domain::ModelInstance*>& instances,

@@ -1019,3 +1019,45 @@ TEST_CASE_METHOD(
         }
     }
 }
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check and arrange of a mesh far from its origin, near the end of coord_t",
+    "[SequentialPrint]"
+)
+{
+    // The CORE One bed is 250 x 220 mm. Scaled coordinates end at about 2147.48 mm.
+    const TestConfig config                    = printer("COREONE");
+    const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    const auto id_of = [](const Domain::Model& model, const std::size_t index)
+    { return model.objects[index]->instances.front()->id().id; };
+    const auto box_at = [](const Vec2d& min, const Vec2d& size)
+    {
+        return std::vector<
+            Vec2d>{min, {min.x() + size.x(), min.y()}, min + size, {min.x(), min.y() + size.y()}};
+    };
+
+    SECTION("A mesh beyond coord_t is reported by name and not wrapped")
+    {
+        // A 10 mm box 2195 to 2205 mm from its origin, placed on the bed.
+        Domain::Model model;
+        add_prism(model, "far mesh", box_at({2195., -5.}, {10., 10.}), Vec2d{-2075., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "far mesh");
+        }
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        try {
+            sequential_arrange_input(instances, geometry);
+            FAIL("The input of the arrange did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(std::size_t(error.object_id) == id_of(model, 0));
+        }
+    }
+}
