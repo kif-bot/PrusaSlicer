@@ -56,3 +56,21 @@ On master the combo box has no `selection_changed` callback at all, so the form 
 ## Full ctest on the head
 
 `tests/head-ctest.txt`: 21 of 22 suites passed. `slic3r-shared-tests` had one failure, "Discovery stops a script at its limits and the scan goes on" (`GCodePostProcessorTests.cpp`): the memory-bomb plugin hit the 0.5 s discovery time limit before the 16 MiB memory limit, under the load of the parallel ctest. The test does not touch the changed code. Rerun on the same build: that test case passed 3 times out of 3 (`tests/lua-rerun.txt`), and the whole `slic3r-shared-tests` suite passed (`tests/head-shared-rerun.txt`). The full ctest of the first commit alone passed 22/22.
+
+## Review round 1 (head `c801d0b371`)
+
+`c801d0b371` PhysicalPrinter: Revalidate the physical printer form when its sheet changes. A picked sheet now updates the Save button and the warning of the form, as a picked nozzle does. Two more form tests: "Physical printer form saves the sheet it shows when the stored sheet is not offered" (a stored sheet that is not offered, e.g. removed by a vendor update: the combo box shows the first offered sheet and Save stores it) and "Picking a sheet in the physical printer form updates the Save button".
+
+`r2/`: the same variants as above plus "no refresh" (the new `update_save_button_state()` call removed), all `[PhysicalPrinterForm]` tests per variant (`scripts/variants.sh`):
+
+| variant | sheet the user selects | stored sheet not offered | Save button updated |
+|---|---|---|---|
+| head | pass | pass | pass |
+| old comparison | **fails** (`"satin" == "cold"`) | **fails** (`"removed_sheet" == "cold"`) | pass |
+| no write-back | **fails** | pass | pass |
+| no refresh | pass | pass | **fails** |
+| both undone | **fails** | **fails** | pass |
+
+In "both undone" the variant keeps the callback with the refresh call, so the third test passes; on master the callback does not exist, so that test stops at `REQUIRE(sheets->callbacks().selection_changed)`.
+
+Full ctest on `c801d0b371`: 22/22 suites passed (`r2/head-ctest.txt`). The GUI behaviour is unchanged by this round, so the screenshots above stay valid.

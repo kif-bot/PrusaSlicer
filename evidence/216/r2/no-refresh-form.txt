@@ -1,0 +1,22 @@
+Filters: [PhysicalPrinterForm]
+Randomness seeded to: 854393355
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Picking a sheet in the physical printer form updates the Save button
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/PhysicalPrinterFormTests.cpp:164
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/PhysicalPrinterFormTests.cpp:183: FAILED:
+  CHECK( save->enabled() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 28 | 27 passed | 1 failed
+
