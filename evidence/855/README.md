@@ -1,8 +1,24 @@
 # #855: scarf seam with a negative seam gap
 
-Fix: `GCode: Continue a scarf loop where it ends with a negative seam gap` (9f4a2e469b, branch
-`epic/855-scarf-negative-gap`). Base: fork master a7338c879c. The branch is rebased onto 3b0d9f2c41,
-whose only new merge (#882) changes the preset loading and none of the files touched here.
+Branch `epic/855-scarf-negative-gap`, head 99935e0b1c, on fork master 3b0d9f2c41:
+- 9f4a2e469b `GCode: Continue a scarf loop where it ends with a negative seam gap` (the fix and the test);
+- 99935e0b1c `GCode: Test the negative seam gap with an entire loop scarf and arcs` (review round 1:
+  more test variants, no change of the fix).
+
+## Runs and the code they used
+
+| run | slicer code | test code | files |
+|---|---|---|---|
+| round 1 test, base | fork master a7338c879c | test of 9f4a2e469b | `tests/e2e-master.txt` |
+| round 1 test and ctest, head | the fix of 9f4a2e469b on a7338c879c | test of 9f4a2e469b | `tests/e2e-head.txt`, `tests/ctest-head.txt` |
+| round 1 corpus | a7338c879c against the fix on a7338c879c | | `analysis/compare.txt`, `sneg-stubs.txt`, `order.txt`, `loop-ends.txt`, `retracts.txt` |
+| round 2 test, base | fork master 3b0d9f2c41 | test of 99935e0b1c | `tests/e2e-r2-master.txt` |
+| round 2 test and ctest, head | 99935e0b1c (all files identical to the commit) | test of 99935e0b1c | `tests/e2e-r2-head.txt`, `tests/ctest-r2-head.txt` |
+| round 2 corpus | 3b0d9f2c41 against 9f4a2e469b (the same slicer code as 99935e0b1c) | | `analysis/round2-*.txt` |
+
+9f4a2e469b was first tested on a7338c879c and then rebased onto 3b0d9f2c41. The only merge in between
+(#882) changes the vendor preset loading and its tests, none of the files touched here; the round 2
+runs are on 3b0d9f2c41 itself.
 
 ## Root cause
 
@@ -128,10 +144,92 @@ travel lines, and the travel or wipe moves that start below the layer Z (`analys
     change, and it may or may not need a retract (`retract_before_travel` 1.5 mm). On `scarf_cyl`
     the infill starts 0.85 mm from E, so a further retract is saved on 15 of 49 layers. On the cups,
     the next perimeter starts near S, so master went there without a retract and the head needs one:
-    one retract per layer is saved instead of two. The seams and the order of the next layer are
-    unchanged; only the start of its first travel moves;
+    one retract per layer is saved instead of two;
+  - the infill of the layer is chained from the real nozzle position, now 0.2 mm after E, so on some
+    layers it starts with another infill path, and the infill order changes (see "Seams and print
+    order" below). The next layer starts at the same point; only its first travel starts elsewhere;
   - the filament totals change by at most 0.65 mm per print (`cup_h40`), and the M73 progress and
     time estimate lines.
+
+### Seams and print order
+
+`scripts/order.py` splits each layer into runs (extrusions without a travel or a retract in between,
+leaving out the master stubs) and compares, master against the head, per layer: the sequence of the
+roles of the runs, the start points of the perimeter runs in print order (the seams, or the scarf
+starts), and the start points of the other runs (`analysis/order.txt`, the 52 changed slices):
+
+| per layer, 6900 layers | layers that differ |
+|---|---|
+| perimeter start points, in print order (seams and perimeter order) | 0 |
+| start points of the other runs (infill) | 838 |
+| sequence of roles | 20 |
+
+The seams and the order of the perimeters are unchanged in every layer. The infill is chained from
+the point where the nozzle is after the last loop (`ExtrusionOrder.cpp`, the `previous_position` of
+`SmoothPathGenerator::operator()`), which is now 0.2 mm after E instead of 0.2 mm after S on master.
+The chain then starts with a path near E, so the same infill paths are printed in another order, and
+on 20 layers that also swaps the order of a solid and an internal infill block, for example on
+`bridge_cyl` at z 24: Solid infill, Internal infill on master, Internal infill, Solid infill on the
+head. The new start is the nozzle's real position, so the travel to the infill is shorter
+(`analysis/retracts.txt`, `scarf_cyl` at z 0.8: 0.85 mm, no retract).
+
+## Round 2 (review round 1)
+
+### Test
+
+The test now runs 4 scarf variants, each with arc fitting off and on, and wipe off and on: the
+default 20 mm scarf, a scarf along the entire loop (`scarf_seam_entire_loop`) with a seam gap of
+-0.2 mm, the same with -1 mm (longer than the first step of the ramp), and a 5 mm scarf starting at
+50 % of the layer height. The extension is compared with what the loop printed at the same position
+after its ramp up (the rest of the loop and the ramp down); arc moves are measured along the arc.
+
+| | result |
+|---|---|
+| base 3b0d9f2c41 (`tests/e2e-r2-master.txt`) | fails: 240 of 33144 assertions. Default scarf and 5 mm scarf: 10 in each of the 8 runs (retract or travel before the extension, Z, E per mm). Entire loop with -1 mm: 2 in each of the 4 runs (an extension move below the layer height with almost no flow). Entire loop with -0.2 mm: passes, see below |
+| head 99935e0b1c (`tests/e2e-r2-head.txt`) | all 15 `[Scarf]` test cases pass (33108 assertions) |
+| ctest, head 99935e0b1c (`tests/ctest-r2-head.txt`) | 22/22 suites pass |
+
+### Scarf along the entire loop
+
+With `scarf_seam_entire_loop` the scarf starts and ends at the same point, but the loop still has a
+ramp up of the whole loop and a ramp down of the whole loop, and `wipe_offset` is the number of the
+ramp up elements. The extension now starts after the ramp up, on the ramp down, at the layer height
+and with the flow of the ramp down there (about 0.998 of the nominal flow 0.2 mm after its start on
+the r15 cylinder). Master copied the start of the ramp up: from the start point, so without a
+travel, but below the layer height and with almost no flow up to the first vertex of the ramp, and
+then the end point that #864 forces to full height and flow.
+
+- `scarf_cyl` (`analysis/round2-loop-ends.txt`): the first step of the ramp is 0.73 mm, so the
+  0.2 mm extension is a single clipped segment that master already ends at full height and flow.
+  The only difference is a redundant Z word and the last digit of E, on 49 lines:
+  `G1 X132.104 Y122.946 Z5 E.00675` on master, `G1 X132.104 Y122.946 E.00674` on the head.
+- `rbox_r6_h20`: the first step of the ramp is 0.14 mm. Master prints those 0.14 mm 0.2 mm below the
+  layer with almost no flow, then jumps to the layer height:
+
+  ```
+  master                                         head
+  G1 X171.441 Y72.561 E.00001   (end of loop)    G1 X171.441 Y72.561 E.00001   (end of loop)
+  G1 X171.561 Y72.64 Z19.8 E.00001               G1 X171.561 Y72.64 E.00486
+  G1 X171.604 Y72.677 Z20 E.00192                G1 X171.604 Y72.677 E.00192
+  ```
+
+  The filament total grows by 0.69 mm per print. Some `cup_h20` and `bridge_cyl` loops behave the same
+  (their line counts change by about 360, so `classify_eneg.py` does not pair their lines).
+
+### Round 2 corpus
+
+`scripts/mklist2.sh`: `scarf_cyl`, `cup_h20`, `rbox_r6_h20` and `bridge_cyl`, 2 perimeters, wipe off
+and on, with a scarf along the entire loop and a seam gap of -0.2 mm or 15 %, and with a 5 mm scarf
+starting at 50 % with -0.2 mm. 24 slices on each side, all succeeded (`analysis/round2-compare.txt`,
+`round2-stubs.txt`, `round2-order.txt`).
+
+| variant | byte-identical | stubs master → head | retracts master → head | seams, perimeter order, roles |
+|---|---|---|---|---|
+| entire loop, gap 15 % | 8 / 8 | | | |
+| entire loop, gap -0.2 mm | 0 / 8 | 2 → 2 (the `bridge_cyl` overhang split) | 2038 → 2038 | unchanged; infill starts unchanged |
+| 5 mm scarf at 50 %, gap -0.2 mm | 0 / 8 | 1240 → 2 | 3273 → 2047 | unchanged; infill starts differ on 192 layers |
+
+No travel or wipe move starts below the layer Z in any of these slices, on either side.
 
 Not verified by a print on real hardware.
 
@@ -141,4 +239,8 @@ Not verified by a print on real hardware.
   root of a build tree, models in `ev855/models`).
 - `scripts/compare.sh`: changed lines per slice.
 - `scripts/stubs.py`, `scripts/findstub.py`, `scripts/perlayer.py`: the counts above.
-- `evidence/318/scripts/loopend.py`: the loop end excerpts (`analysis/loop-ends.txt`).
+- `scripts/order.py`: the seams and the print order per layer.
+- `scripts/mklist2.sh`: the round 2 slice list (run with `scripts/slice.sh`).
+- `scripts/classify_eneg.py`: the changed lines of the entire loop slices.
+- `evidence/318/scripts/loopend.py`: the loop end excerpts (`analysis/loop-ends.txt`,
+  `analysis/round2-loop-ends.txt`).

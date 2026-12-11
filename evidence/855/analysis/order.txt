@@ -1,0 +1,52 @@
+bridge_cyl__sneg_w0_p2.gcode layers=125 roles=1 (first z 24) perimeter_starts=0 other_starts=92 (first z 0.8)
+bridge_cyl__sneg_w0_p3.gcode layers=125 roles=1 (first z 24) perimeter_starts=0 other_starts=92 (first z 0.8)
+bridge_cyl__sneg_w1_p2.gcode layers=125 roles=1 (first z 24) perimeter_starts=0 other_starts=92 (first z 0.8)
+bridge_cyl__sneg_w1_p3.gcode layers=125 roles=1 (first z 24) perimeter_starts=0 other_starts=92 (first z 0.8)
+cup_h20__sneg_w0_p2.gcode layers=100 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h20__sneg_w0_p3.gcode layers=100 roles=0 perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h20__sneg_w1_p2.gcode layers=100 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h20__sneg_w1_p3.gcode layers=100 roles=0 perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h30__sneg_w0_p2.gcode layers=150 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h30__sneg_w0_p3.gcode layers=150 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h30__sneg_w1_p2.gcode layers=150 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h30__sneg_w1_p3.gcode layers=150 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h40__sneg_w0_p2.gcode layers=200 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h40__sneg_w0_p3.gcode layers=200 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+cup_h40__sneg_w1_p2.gcode layers=200 roles=1 (first z 1) perimeter_starts=0 other_starts=2 (first z 0.8)
+cup_h40__sneg_w1_p3.gcode layers=200 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+painted_cyl__sneg_w0_p2.gcode layers=50 roles=1 (first z 9) perimeter_starts=0 other_starts=42 (first z 0.8)
+painted_cyl__sneg_w0_p3.gcode layers=50 roles=1 (first z 9) perimeter_starts=0 other_starts=42 (first z 0.8)
+painted_cyl__sneg_w1_p2.gcode layers=50 roles=1 (first z 9) perimeter_starts=0 other_starts=42 (first z 0.8)
+painted_cyl__sneg_w1_p3.gcode layers=50 roles=1 (first z 9) perimeter_starts=0 other_starts=42 (first z 0.8)
+rbox_r6_h20__sneg_w0_p2.gcode layers=100 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h20__sneg_w0_p3.gcode layers=100 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h20__sneg_w1_p2.gcode layers=100 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h20__sneg_w1_p3.gcode layers=100 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h25__sneg_w0_p2.gcode layers=125 roles=1 (first z 1.2) perimeter_starts=0 other_starts=2 (first z 0.8)
+rbox_r6_h25__sneg_w0_p3.gcode layers=125 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+rbox_r6_h25__sneg_w1_p2.gcode layers=125 roles=1 (first z 1.2) perimeter_starts=0 other_starts=2 (first z 0.8)
+rbox_r6_h25__sneg_w1_p3.gcode layers=125 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+rbox_r6_h30__sneg_w0_p2.gcode layers=150 roles=0 perimeter_starts=0 other_starts=2 (first z 0.8)
+rbox_r6_h30__sneg_w0_p3.gcode layers=150 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h30__sneg_w1_p2.gcode layers=150 roles=0 perimeter_starts=0 other_starts=2 (first z 0.8)
+rbox_r6_h30__sneg_w1_p3.gcode layers=150 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h35__sneg_w0_p2.gcode layers=175 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h35__sneg_w0_p3.gcode layers=175 roles=1 (first z 1) perimeter_starts=0 other_starts=1 (first z 1)
+rbox_r6_h35__sneg_w1_p2.gcode layers=175 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h35__sneg_w1_p3.gcode layers=175 roles=1 (first z 1) perimeter_starts=0 other_starts=1 (first z 1)
+rbox_r6_h40__sneg_w0_p2.gcode layers=200 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h40__sneg_w0_p3.gcode layers=200 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h40__sneg_w1_p2.gcode layers=200 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h40__sneg_w1_p3.gcode layers=200 roles=0 perimeter_starts=0 other_starts=0
+rbox_r6_h50__sneg_w0_p2.gcode layers=250 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h50__sneg_w0_p3.gcode layers=250 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+rbox_r6_h50__sneg_w1_p2.gcode layers=250 roles=0 perimeter_starts=0 other_starts=3 (first z 0.8)
+rbox_r6_h50__sneg_w1_p3.gcode layers=250 roles=0 perimeter_starts=0 other_starts=1 (first z 0.8)
+scarf_cyl__sneg_w0_p2.gcode layers=50 roles=0 perimeter_starts=0 other_starts=41 (first z 0.8)
+scarf_cyl__sneg_w0_p3.gcode layers=50 roles=0 perimeter_starts=0 other_starts=0
+scarf_cyl__sneg_w1_p2.gcode layers=50 roles=0 perimeter_starts=0 other_starts=41 (first z 0.8)
+scarf_cyl__sneg_w1_p3.gcode layers=50 roles=0 perimeter_starts=0 other_starts=0
+unpainted_cyl__sneg_w0_p2.gcode layers=50 roles=0 perimeter_starts=0 other_starts=41 (first z 0.8)
+unpainted_cyl__sneg_w0_p3.gcode layers=50 roles=0 perimeter_starts=0 other_starts=42 (first z 0.8)
+unpainted_cyl__sneg_w1_p2.gcode layers=50 roles=0 perimeter_starts=0 other_starts=41 (first z 0.8)
+unpainted_cyl__sneg_w1_p3.gcode layers=50 roles=0 perimeter_starts=0 other_starts=42 (first z 0.8)

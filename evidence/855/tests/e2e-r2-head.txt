@@ -1,0 +1,6 @@
+Filters: [Scarf]
+Randomness seeded to: 1093578129
+===============================================================================
+All tests passed (33108 assertions in 15 test cases)
+
+scarf tests exit=0
