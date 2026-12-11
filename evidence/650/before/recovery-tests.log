@@ -1,0 +1,145 @@
+Filters: [Recovery]
+Randomness seeded to: 885437411
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A start which moves a damaged settings file aside moves only the file it read
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:365
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:404: FAILED:
+  CHECK( read_file(dir.path() / report.kept_copies[0]) == damaged_settings )
+with expansion:
+  "{
+    "app_config_settings": {
+      "account_service": "prusa_account",
+      "account_service_migrated": false,
+      "account_services_split": true,
+      "auto_reslice": true,
+      "camera_projection_type": "perspective",
+      "confirm_account_service_switch": true,
+      "connect_local_trust": "system",
+      "connect_local_trust_pin": "",
+      "connect_local_trust_url": "",
+      "connect_local_url": "",
+      "connect_mode": "online",
+      "crash_reason": "",
+      "downloads_directory": "Downloads",
+      "enable_connect_local": true,
+      "enable_preset_update": false,
+      "enable_printables": false,
+      "enable_prusa_account": false,
+      "favorite_params": [
+        "perimeters",
+        "fill_pattern",
+        "fill_density",
+        "brim_type",
+        "support_material",
+        "support_material_style",
+        "supports_enable",
+        "support_tree_type",
+        "support_points_density_relative",
+        "pad_enable",
+        "hollowing_enable"
+      ],
+      "favorite_params_sla_added": true,
+      "font_size": 11,
+      "graphics_quality": "high",
+      "hide_sidebars": false,
+      "initialized": false,
+      "last_material_selection_dialog_tab": 0,
+      "last_printer_settings_dialog_filter": 0,
+      "last_used_directory": "",
+      "last_used_export_destination": "",
+      "last_used_extension": "",
+      "last_used_physical_printer": "",
+      "layout_main_left_column_width": 300.0,
+      "layout_main_right_column_width": 280.0,
+      "legacy_preset_import_offer_dismissed": false,
+      "mainframe_window_metrics": "",
+      "matdb_materials_only_favorites": false,
+      "materials_only_favorites": false,
+      "mouse_3d_invert_pitch": false,
+      "mouse_3d_invert_roll": false,
+      "mouse_3d_invert_x": false,
+      "mouse_3d_invert_y": false,
+      "mouse_3d_invert_yaw": false,
+      "mouse_3d_invert_z": false,
+      "mouse_3d_rotation_deadzone": 0.0,
+      "mouse_3d_rotation_speed": 1.0,
+      "mouse_3d_swap_yz": false,
+      "mouse_3d_translation_deadzone": 0.0,
+      "mouse_3d_translation_speed": 1.0,
+      "mouse_3d_zoom_speed": 1.0,
+      "mouse_navigation_scheme": "prusaslicer",
+      "open_hyperlink_policy": "ask",
+      "post_process_export_timeout": -1,
+      "post_process_memory_limit": -1,
+      "post_process_output_limit": -1,
+      "post_process_timeout": -1,
+      "printers_only_favorites": false,
+      "restore_win_position": false,
+      "reverse_mouse_wheel_zoom": false,
+      "scroll_wheel_changes_value": true,
+      "seq_top_layer_only": false,
+      "show_center_of_gravity_in_preview": false,
+      "show_color_changes_in_preview": false,
+      "show_custom_gcodes_in_preview": false,
+      "show_estimated_times_in_dbl_slider": true,
+      "show_pause_prints_in_preview": false,
+      "show_retractions_in_preview": false,
+      "show_ruler_bg_in_dbl_slider": false,
+      "show_ruler_in_dbl_slider": false,
+      "show_seams_in_preview": false,
+      "show_splash_screen": false,
+      "show_step_import_parameters": true,
+      "show_tool_changes_in_preview": false,
+      "show_tool_marker_in_preview": true,
+      "show_travels_in_preview": false,
+      "show_unretractions_in_preview": false,
+      "show_wipes_in_preview": false,
+      "step_angle_precision": 1.0,
+      "step_linear_precision": 0.005,
+      "theme": "dark",
+      "translation_language": "en",
+      "transparent_window_alpha": 1.0,
+      "use_default_colors_in_dbl_slider": false,
+      "use_free_camera": false,
+      "version": "3.0.0-alpha15"
+    },
+    "app_settings_advanced": {
+      "printer_favorite_presets": [],
+      "printer_favorite_config_ids": {},
+      "material_favorite_presets": [],
+      "recent_projects": [],
+      "pinned_dialogs": {}
+    }
+  }"
+  ==
+  "{"app_config_settings": {"
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:415: FAILED:
+  CHECK_FALSE( restarted->get<bool>("restore_win_position") )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A start which cannot lock the settings copies a damaged file and does not move
+it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:420
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppConfigConcurrentSaveTests.cpp:447: FAILED:
+  CHECK( read_file(file) == damaged_settings )
+with expansion:
+  "" == "{"app_config_settings": {"
+
+===============================================================================
+test cases:  4 |  2 passed | 2 failed
+assertions: 39 | 36 passed | 3 failed
+
