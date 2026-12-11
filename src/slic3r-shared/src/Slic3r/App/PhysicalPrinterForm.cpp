@@ -264,11 +264,12 @@ void PhysicalPrinterForm::build_form()
     m_combo_sheets->set_flex_shrink(0);
 
     // The combo box only shows the list's selection; store the user's choice in the list, which
-    // edited_config() reads.
+    // edited_config() reads. The sheet is part of the validated configuration, as the nozzles are.
     m_combo_sheets->callbacks().selection_changed = [this](int sheet_index)
     {
         if (sheet_index >= 0) {
             m_sheet_observable_list->set_selected_index(static_cast<size_t>(sheet_index));
+            update_save_button_state();
         }
     };
 

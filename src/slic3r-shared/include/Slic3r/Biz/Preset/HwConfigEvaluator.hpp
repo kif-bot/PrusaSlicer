@@ -175,7 +175,8 @@ bool update_deprecated_ids(
 
 // Applies the tools and the sheet selected for a printer configuration. A tool or sheet whose
 // selected id differs from the stored one is replaced by its definition; one that did not change
-// keeps its stored values. Pass no sheet for a printer without one (SLA).
+// keeps its stored values. Pass one tool definition per tool of config, and no sheet for a printer
+// without one (SLA).
 void apply_selected_hw_items(
     const Domain::Preset::VendorData& vendor_data,
     const std::vector<const Domain::Preset::HwToolConfigDef*>& selected_tools,
