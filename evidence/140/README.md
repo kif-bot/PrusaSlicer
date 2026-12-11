@@ -48,7 +48,7 @@ The 54 models of the E15 corpus (`../e15-corpus/`), sliced with the XL profile, 
 |---|---|---|
 | `i140-Prusa2.7.0bridgeissue` | unchanged | +238 mm overhang perimeter (z 3.8, the bars of this issue) |
 | `i156-Soap_Stand` | unchanged | +132 mm (z 2.8 and 7.8) |
-| `i151-pi3b-hextop` (STL and 3MF) | +1 / +11 mm | +32 / +42 mm |
+| `i151-pi3b-hextop` (STL and 3MF) | +11 / +1 mm | +42 / +32 mm |
 | `i159-TestModels` | +2 mm | +3 mm |
 | `i160-SWSpacerRevB`, `i160-03chamferaddedSWSpacerRevB` | unchanged | +1 mm each |
 
