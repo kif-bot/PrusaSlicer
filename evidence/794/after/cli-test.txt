@@ -1,0 +1,74 @@
+Filters: "CLI fills the preset name placeholders of the custom G-code"
+Randomness seeded to: 2062541895
+Slicing result exported to <tmp>/out/PrusaCOREOne&One+&One+(Gen2).gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fills the preset name placeholders of the custom G-code
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3113
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3132: PASSED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  0 == 0
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3134: PASSED:
+  REQUIRE( file_names.size() == 1 )
+with expansion:
+  1 == 1
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3137: PASSED:
+  REQUIRE( line_begin != std::string::npos )
+with expansion:
+  357519 (0x5748f)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3144: PASSED:
+  REQUIRE( printer_end != std::string::npos )
+with expansion:
+  51
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+with message:
+  ; PRESET NAMES <Prusa CORE One & One+ & One+ (Gen2)>|<0.20mm BALANCED
+  @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.4>
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3146: PASSED:
+  CHECK_FALSE( printer_name.empty() )
+with expansion:
+  !false
+with message:
+  ; PRESET NAMES <Prusa CORE One & One+ & One+ (Gen2)>|<0.20mm BALANCED
+  @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.4>
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3148: PASSED:
+  CHECK( printer_name + ".gcode" == file_names.front() )
+with expansion:
+  "PrusaCOREOne&One+&One+(Gen2).gcode"
+  ==
+  "PrusaCOREOne&One+&One+(Gen2).gcode"
+with message:
+  ; PRESET NAMES <Prusa CORE One & One+ & One+ (Gen2)>|<0.20mm BALANCED
+  @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.4>
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3150: PASSED:
+  CHECK( line.substr(printer_end) == ">|<" + profile_set.print_profile_name + ">|<" + profile_set.material_profile_name + ">" )
+with expansion:
+  ">|<0.20mm BALANCED @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.
+  4>"
+  ==
+  ">|<0.20mm BALANCED @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.
+  4>"
+with message:
+  ; PRESET NAMES <Prusa CORE One & One+ & One+ (Gen2)>|<0.20mm BALANCED
+  @COREONE 0.4HF>|<Prusament PLA @COREONE HF0.4@COREONE 0.4>
+
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+

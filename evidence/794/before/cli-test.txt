@@ -1,0 +1,25 @@
+Filters: "CLI fills the preset name placeholders of the custom G-code"
+Randomness seeded to: 1204389814
+Placeholder parser substitution failed.
+See config keys: end_gcode
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI fills the preset name placeholders of the custom G-code
+-------------------------------------------------------------------------------
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3113
+...............................................................................
+
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:3132: FAILED:
+  REQUIRE( App::CLI::run(slice_params) == 0 )
+with expansion:
+  1 == 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

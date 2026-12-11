@@ -1,0 +1,61 @@
+Filters: [PresetPlaceholders]
+Randomness seeded to: 1898743053
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The custom G-code gets the preset names
+  Empty preset names
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:95
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:77: FAILED:
+  REQUIRE( status_listener.status_events.back().status_code == StatusCode::Finished )
+with expansion:
+  Invalid data == Finished
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:98: FAILED:
+  CHECK( slice() == "; PRESET NAMES <>|<>|<>" )
+due to unexpected exception with message:
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+-------------------------------------------------------------------------------
+The custom G-code gets the preset names
+  Preset names, spaces kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:101
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:77: FAILED:
+  REQUIRE( status_listener.status_events.back().status_code == StatusCode::Finished )
+with expansion:
+  Invalid data == Finished
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:107: FAILED:
+  CHECK( slice() == "; PRESET NAMES <Original Prusa MK4 0.4>|<0.20mm SPEED @MK4 0.4>" "|<Prusament PLA @MK4 0.4>" )
+due to unexpected exception with message:
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+-------------------------------------------------------------------------------
+A changed preset name alone exports the G-code again
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:115
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:77: FAILED:
+  REQUIRE( status_listener.status_events.back().status_code == StatusCode::Finished )
+with expansion:
+  Invalid data == Finished
+
+src/slic3r-shared/test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp:123: FAILED:
+  REQUIRE( slice() == "; PRESET NAMES <>|<Print A>|<>" )
+due to unexpected exception with message:
+  Exception translation was disabled by CATCH_CONFIG_FAST_COMPILE
+
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 9 | 3 passed | 6 failed
+

@@ -1,0 +1,5 @@
+printers: ['Prusa MK4S MMU3 0.4', 'Prusa MINI & MINI+ 0.4', 'Prusa XL 0.4', 'Prusa MK3.9 0.4']
+Prusa MK4S MMU3 0.4 | 0.20mm SPEED @MK4S 0.4 | Prusament PLA @MK4S 0.4 | exit 0
+Prusa MINI & MINI+ 0.4 | 0.20mm SPEED @MINI 0.4 | Prusament PLA @MINI 0.4 | exit 0
+Prusa XL 0.4 | 0.20mm | Prusament PLA @XL 0.4 | exit 0
+Prusa MK3.9 0.4 | 0.20mm SPEED @MK4 0.4 | Prusament PLA @MK4 0.4 | exit 0
