@@ -1,8 +1,8 @@
 # #195: "Wipe into this object" shows its extruder settings as unused (decision A, GUI only)
 
-Round 2 (review r1): the settings are shown as unused only while the wipe tower purges into the object.
+Round 3 (review r2): the GUI shots are re-shot on the final head, and the "Mixed" toggle is fixed. Since round 2, the settings are shown as unused only while the wipe tower purges into the object.
 
-Base: fork master `49a1e5714a` ("before"). Head: the PR branch `epic/21-wipe-into-object-gui` at `37088fbd3c` ("after").
+Before: fork master `49a1e5714a`. After: the PR branch `epic/21-wipe-into-object-gui` at `6f0902b8e1`, rebased onto master `70b785fcec`. The G-code comparison (below) was made on the pre-rebase head `37088fbd3c`. The rebase changed no engine code in this branch, so it was not repeated.
 Desktop app run headless (Xvfb, software GL) and driven through its test server. Release builds.
 
 ## Input
@@ -48,7 +48,12 @@ From left to right:
 - With the option off, all of these are active again.
 - Another object (`after/sidebar-other-object.png`) is not affected.
 
-Mixed selection, then one object again (`mixed.png`): with objects 1 and 2 selected, the checkbox shows "Mixed" and the extruder stays active. With object 1 alone again, the checkbox shows on, not a stale "Mixed". The base has no "before" for this, because it does not show the checkbox.
+Mixed selection, then one object again (`mixed.png`), from left to right:
+1. Objects 1 and 2 are selected: the toggle shows "Mixed", and the extruder stays active.
+2. Object 1 alone again: the toggle shows on, with its knob at the right.
+3. For comparison, object 1 selected fresh.
+
+In round 2, the toggle kept the "Mixed" oval in panel 2, because `set_checked()` does nothing when the value is unchanged. `ConfigItemCheckBox` now clears the third state explicitly. The base has no "before" for this, because it does not show the checkbox.
 
 ![mixed](mixed.png)
 
