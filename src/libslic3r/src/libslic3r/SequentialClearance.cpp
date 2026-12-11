@@ -37,14 +37,6 @@ bool draws_gantry_slice(const SequentialGantrySlice& /* slice */)
     return true;
 }
 
-// The points of @p points that its convex hull is made of: those of the hull, or all of them
-// (without duplicates) when they are too few for a hull, so that none is lost before the hull of
-// all points is taken.
-Domain::Points extreme_points(Domain::Points points)
-{
-    return sequential_outline(std::move(points)).points;
-}
-
 } // namespace
 
 std::vector<const Domain::ModelInstance*>
@@ -208,8 +200,10 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
         }
         Hulls hulls;
         for (std::size_t k = 0; k < count; ++k) {
-            hulls.bands.push_back(extreme_points(std::move(bands[k])));
-            hulls.crossings.push_back(extreme_points(std::move(crossings[k])));
+            // The points the hull of all points can be made of: those of the hull of each, or
+            // the points themselves when they have no hull (sequential_outline()).
+            hulls.bands.push_back(sequential_outline(std::move(bands[k])).points);
+            hulls.crossings.push_back(sequential_outline(std::move(crossings[k])).points);
         }
         parts.push_back(std::move(hulls));
     };
@@ -231,7 +225,7 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
         for (const Hulls& part : parts) {
             vertices.insert(vertices.end(), part.bands[k].begin(), part.bands[k].end());
         }
-        vertices              = extreme_points(std::move(vertices));
+        vertices              = sequential_outline(std::move(vertices)).points;
         Domain::Points points = vertices;
         for (const Hulls& part : parts) {
             points.insert(points.end(), part.crossings[k].begin(), part.crossings[k].end());

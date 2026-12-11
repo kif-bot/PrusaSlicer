@@ -397,19 +397,22 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
         Sequential::ObjectToPrint& object = objects.emplace_back(
             Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
         );
+        // The hull is computed in the instance coordinates without the offset, the bed is at
+        // -offset.z() there. A slice above the highest vertex has no outline: no pass over the
+        // mesh for it.
+        const Domain::Transform3f transform = instance->get_matrix_no_offset().cast<float>();
+        float top                           = -std::numeric_limits<float>::infinity();
+        for (const Domain::Vec3f& vertex : raw_mesh.its.vertices) {
+            top = std::max(top, (transform * vertex).z());
+        }
         // The solver looks the hulls up by the heights of the extruder slices, so the keys
         // must be kept exactly (scaling an unscaled height back may not give the same value).
         for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
-            // The hull is computed in the instance coordinates without the offset, the bed is
-            // at -offset.z() there.
+            const float z = float(unscaled(slice_height) - instance->get_offset().z());
             // A tip or an edge of the object exactly at the height keeps its points.
             object.pgns_at_height.emplace_back(
                 slice_height,
-                sequential_outline_above(
-                    raw_mesh.its,
-                    instance->get_matrix_no_offset().cast<float>(),
-                    float(unscaled(slice_height) - instance->get_offset().z())
-                )
+                z > top ? Domain::Polygon{} : sequential_outline_above(raw_mesh.its, transform, z)
             );
         }
     }
