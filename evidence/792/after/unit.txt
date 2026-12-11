@@ -1,0 +1,6 @@
+Filters: "Legacy 3MF object*","Legacy 3MF says*"
+Randomness seeded to: 3460508656
+===============================================================================
+All tests passed (139 assertions in 4 test cases)
+
+rc=0

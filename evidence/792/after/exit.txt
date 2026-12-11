@@ -1,0 +1,4 @@
+i792-object exit=0
+i792-part exit=0
+i792-off exit=0
+i792-modifier exit=0

@@ -1,0 +1,20 @@
+i792-modifier.gcode
+  object 0: T2 454.0
+  object 1: T0 432.8
+  object 2: T1 452.4
+  object 3: T0 324.3, T1 274.2, T2 299.9
+i792-object.gcode
+  object 0: T2 454.0
+  object 1: T1 452.4
+  object 2: T0 327.4, T1 274.9, T2 299.9
+  object 3: T0 432.8
+i792-off.gcode
+  object 0: T2 444.4
+  object 1: T1 443.6
+  object 2: T0 920.6
+  object 3: T0 432.8
+i792-part.gcode
+  object 0: T2 454.0
+  object 1: T1 452.4
+  object 2: T0 327.4, T1 274.9, T2 299.9
+  object 3: T0 432.8

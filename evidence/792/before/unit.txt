@@ -1,0 +1,104 @@
+Filters: "Legacy 3MF object*","Legacy 3MF says*"
+Randomness seeded to: 884885184
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy 3MF object value of an option kept per part in 3.0 applies to its parts
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1002
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1068: FAILED:
+  CHECK( wipe_into_infill(*merged.volumes[0]) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1085: FAILED:
+  CHECK( wipe_into_infill(*shape_box.volumes[0]) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Legacy 3MF object value of an option kept per part in 3.0 applies to its parts
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1002
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1068: FAILED:
+  CHECK( wipe_into_infill(*merged.volumes[0]) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1085: FAILED:
+  CHECK( wipe_into_infill(*shape_box.volumes[0]) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Legacy 3MF object value of an option kept per part in 3.0 applies to its
+modifier when all parts have it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1093
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Legacy 3MF object value of an option kept per part in 3.0 applies to its
+modifier when all parts have it
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1093
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1145: FAILED:
+  CHECK( volume->volume_settings.items.opt("wipe_into_infill").get<bool>() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Legacy 3MF says which object settings PrusaSlicer 3.0 does not have
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1151
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:1185: FAILED:
+  REQUIRE( info != dialog_provider.infos.end() )
+with expansion:
+  {?} != {?}
+
+===============================================================================
+test cases:   4 |   1 passed |  3 failed
+assertions: 137 | 125 passed | 12 failed
+
+rc=42
