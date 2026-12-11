@@ -19,9 +19,14 @@ namespace Slic3r::Biz::Network {
  * The HTTP layer can stop a request only in its progress and retry callbacks. Between retries it
  * calls the retry callback every second, and libcurl calls the progress callback about every
  * second once it is connected. It calls neither while it resolves the host and connects (libcurl
- * 8.21.0), so a request stopped in that phase ends only with the connection or with the connect
- * timeout, 10 s by default. Its job keeps running that long, and destroying the job manager at
- * exit joins it: the exit can wait up to about 10 s when a server does not answer.
+ * 8.21.0):
+ * - a request stopped while it connects ends with the connection or with the connect timeout,
+ *   10 s by default;
+ * - a request stopped while the system resolves the host name ends only when the resolution
+ *   does. The connect timeout does not limit that: with the glibc defaults an unreachable DNS
+ *   server takes about 10 s, each further one as long again.
+ * Its job keeps running that long, and destroying the job manager at exit joins it, so the exit
+ * waits as well.
  *
  * A member of the owner, declared after everything the response callbacks use. All functions
  * must be called on the main thread.

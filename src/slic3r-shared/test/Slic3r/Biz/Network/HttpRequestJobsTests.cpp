@@ -1,12 +1,19 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
+#include "Slic3r/Biz/Network/HttpCurl.hpp"
+#include "Slic3r/Biz/Network/HttpFactory.hpp"
 #include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
 #include "Slic3r/Biz/Network/MockHttp.hpp"
 #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/FinishedJobsCounter.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
+
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/address_v4.hpp>
+#include <boost/asio/ip/tcp.hpp>
+#include <fmt/format.h>
 
 #include <atomic>
 #include <chrono>
@@ -242,4 +249,57 @@ TEST_CASE_METHOD(
     CHECK(performed_requests.load() == 1);
     CHECK(cancelled);
     CHECK_FALSE(delivered);
+}
+
+namespace {
+// Makes the HTTP layer of the application create real requests, as without the mock.
+struct CurlHttpFactoryScope
+{
+    CurlHttpFactoryScope()
+    {
+        Network::HttpFactory::instance().set_create_fn(Network::HttpCurl::creator({}));
+    }
+    // Back to the default, which the next use fills in, or a test configures.
+    ~CurlHttpFactoryScope() { Network::HttpFactory::instance().set_create_fn(nullptr); }
+    CurlHttpFactoryScope(const CurlHttpFactoryScope&)            = delete;
+    CurlHttpFactoryScope& operator=(const CurlHttpFactoryScope&) = delete;
+};
+} // namespace
+
+// The cancelled flag relies on HttpCurl calling neither on_complete nor on_error for a request
+// that a callback cancelled. Through libcurl, not the mock.
+TEST_CASE(
+    "A request job reports a real request which its progress callback cancels as cancelled",
+    "[HttpRequestJobs]"
+)
+{
+    // A server which never answers: the system accepts the connection of a listening socket.
+    boost::asio::io_context context;
+    const boost::asio::ip::tcp::acceptor silent_server{
+        context, {boost::asio::ip::address_v4::loopback(), 0}
+    };
+    const std::string url{
+        fmt::format("http://127.0.0.1:{}/list", silent_server.local_endpoint().port())
+    };
+    const CurlHttpFactoryScope curl_factory;
+    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+    std::optional<HttpRequestJobs::Response> response;
+    {
+        const Tests::JobManagerScope job_manager_scope{dispatcher};
+        HttpRequestJobs requests{"http_request_jobs_curl_test"};
+        requests.start(
+            Network::IHttp::RequestMethod::Get,
+            url,
+            {},
+            [&](HttpRequestJobs::Response received) { response = std::move(received); },
+            {},
+            [](Network::IHttp::Progress, bool& cancel) { cancel = true; }
+        );
+        REQUIRE(Tests::dispatch_until(dispatcher, [&]() { return response.has_value(); }));
+    }
+    dispatcher.close();
+
+    CHECK(response->cancelled);
+    CHECK_FALSE(response->completed);
+    CHECK(response->error.empty());
 }
