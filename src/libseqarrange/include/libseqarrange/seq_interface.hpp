@@ -172,7 +172,9 @@ bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration  
 
   An object out of the range of the coordinates where it is (see
   ObjectOutOfRangeException) is checked about its center, at its scheduled
-  position moved along. Any scheduled position in coord_t is checked exactly. Throws ObjectTooLargeException when an object does not fit the
+  position moved along, in the same way as schedule_ObjectsForSequentialPrint()
+  decides to arrange it so. Any scheduled position in coord_t is checked
+  exactly. Throws ObjectTooLargeException when an object does not fit the
   plate by its own polygons, and ObjectOutOfRangeException with the id of the
   object when it is out of the range about its center too, or when a vertex
   moved there leaves coord_t.

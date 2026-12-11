@@ -3678,3 +3678,85 @@ TEST_CASE(
         ObjectTooLargeException
     );
 }
+
+TEST_CASE(
+    "The check moves an object about its center exactly when the arrangement does",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // A 20 mm square swept in steps of 0.1 mm across the limit of the range of its zones with the
+    // CORE One slices at 0 and 2 mm (at most 69 mm): its far edge from 990 to 1010 mm, the limit
+    // about 1073.7 - 69 = 1004.7 mm. Close to the limit, the larger polygons of the arrangement
+    // leave the range where those of the check stay within it. The check then takes the shift of
+    // the arrangement, so that both truncate the object to the grid of the solver alike.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    int in_place = 0, moved = 0, band = 0;
+    for (int step = 0; step <= 200; ++step) {
+        const double far = 990. + 0.1 * step;
+        INFO("far edge at " << far << " mm");
+        const ObjectToPrint object =
+            make_LowObject(1, make_RectanglePolygon(far - 20., -10., far, 10.));
+        std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+        std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+            extruder_box_level_polygons;
+        const auto shift_of = [&](const bool extra_safety) -> std::optional<ObjectShift>
+        {
+            convex_level_polygons.clear();
+            box_level_polygons.clear();
+            extruder_convex_level_polygons.clear();
+            extruder_box_level_polygons.clear();
+            try {
+                return prepare_ExtruderPolygonsAboutCenter(
+                    solver_configuration,
+                    printer_geometry,
+                    object,
+                    convex_level_polygons,
+                    box_level_polygons,
+                    extruder_convex_level_polygons,
+                    extruder_box_level_polygons,
+                    extra_safety
+                );
+            } catch (const ObjectTooLargeException&) {
+                return std::nullopt;
+            }
+        };
+        const std::optional<ObjectShift> check   = shift_of(false);
+        const std::optional<ObjectShift> arrange = shift_of(true);
+        REQUIRE(check.has_value());
+        REQUIRE(arrange.has_value());
+        CHECK(check->x == arrange->x);
+        CHECK(check->y == arrange->y);
+        // Whether the check alone would take the object where it is.
+        bool check_in_place = true;
+        try {
+            convex_level_polygons.clear();
+            box_level_polygons.clear();
+            extruder_convex_level_polygons.clear();
+            extruder_box_level_polygons.clear();
+            prepare_ExtruderPolygons(
+                solver_configuration,
+                printer_geometry,
+                object,
+                convex_level_polygons,
+                box_level_polygons,
+                extruder_convex_level_polygons,
+                extruder_box_level_polygons,
+                false
+            );
+        } catch (const ObjectOutOfRangeException&) {
+            check_in_place = false;
+        }
+        if (*arrange == ObjectShift{}) {
+            ++in_place;
+        } else {
+            ++moved;
+            band += check_in_place ? 1 : 0;
+        }
+    }
+    WARN("in place " << in_place << ", moved " << moved << ", of which in the band " << band);
+    // The sweep crosses the band where only the arrangement leaves the range.
+    CHECK(in_place > 0);
+    CHECK(band > 0);
+    CHECK(moved > band);
+}

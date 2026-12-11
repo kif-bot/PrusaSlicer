@@ -1193,4 +1193,23 @@ TEST_CASE_METHOD(
         CHECK(edge_result.status == SequentialArrangeStatus::ObjectOutOfRange);
         CHECK(edge_result.out_of_range_instance_id == std::optional<std::size_t>{id_of(edge, 0)});
     }
+
+    SECTION("At the limit of the range of the zones the check accepts what the arrange returns")
+    {
+        // A 20 mm box whose far edge is swept across the band where the arrange moves it about
+        // its center while the check alone would take it where it is (the nozzle slice of the
+        // CORE One reaches 37 mm, the range about 1073.7 mm), arranged with a small square.
+        for (const double far : {1030., 1032., 1033.5, 1034.5, 1035.5, 1036.5, 1038.}) {
+            CAPTURE(far);
+            const std::vector<Vec2d> box = box_at({far - 20., -10.}, {20., 20.});
+            Domain::Model model;
+            add_prism(model, "far box", box, Vec2d{125. - far, 110.});
+            add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+            const SequentialArrangeResult result = arrange(model, SequentialArrangeOptions{});
+            REQUIRE(result.status == SequentialArrangeStatus::Done);
+            REQUIRE(result.bed_count == 1);
+            const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, result);
+            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+        }
+    }
 }
