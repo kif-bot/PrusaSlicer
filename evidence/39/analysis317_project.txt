@@ -1,0 +1,60 @@
+### master, reporter project (orig + height variants), sum317 + an317seam
+orig.gcode: H=30.0 wall zone 5..22.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+orig.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+lidbox_rep_h20.gcode: H=20.0 wall zone 5..12.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 704}
+lidbox_rep_h20.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+lidbox_rep_h25.gcode: H=25.0 wall zone 5..17.88 | loop starts on side wall: {('lid', 'Perimeter'): 7, ('lid', 'External perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 716}
+lidbox_rep_h25.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 6 on 6 layers
+lidbox_rep_h28.gcode: H=28.0 wall zone 5..20.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 704}
+lidbox_rep_h28.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+lidbox_rep_h29.gcode: H=29.0 wall zone 5..21.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 702}
+lidbox_rep_h29.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+lidbox_rep_h30.gcode: H=30.0 wall zone 5..22.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+lidbox_rep_h30.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+lidbox_rep_h31.gcode: H=31.0 wall zone 5..23.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 702}
+lidbox_rep_h31.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+lidbox_rep_h32.gcode: H=32.0 wall zone 5..24.88 | loop starts on side wall: {('lid', 'Perimeter'): 7, ('lid', 'External perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 718}
+lidbox_rep_h32.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 6 on 6 layers
+lidbox_rep_h35.gcode: H=35.0 wall zone 5..27.88 | loop starts on side wall: {('lid', 'Perimeter'): 7, ('lid', 'External perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 716}
+lidbox_rep_h35.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 6 on 6 layers
+lidbox_rep_h40.gcode: H=40.0 wall zone 5..32.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+lidbox_rep_h40.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+lidbox_rep_h50.gcode: H=50.0 wall zone 5..42.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+lidbox_rep_h50.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+### 2.9.6 (BALANCED HF profile; prof = own retraction, aligned = project retraction)
+prof_h20.gcode: H=20.0 wall zone 5..12.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 704}
+prof_h20.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+prof_h25.gcode: H=25.0 wall zone 5..17.88 | loop starts on side wall: {('lid', 'Perimeter'): 7, ('lid', 'External perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 716}
+prof_h25.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 6 on 6 layers
+prof_h30.gcode: H=30.0 wall zone 5..22.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+prof_h30.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+prof_h40.gcode: H=40.0 wall zone 5..32.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+prof_h40.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+aligned_h20.gcode: H=20.0 wall zone 5..12.88 | loop starts on side wall: {('lid', 'Perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 704}
+aligned_h20.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 7 on 7 layers
+aligned_h25.gcode: H=25.0 wall zone 5..17.88 | loop starts on side wall: {('lid', 'Perimeter'): 7, ('lid', 'External perimeter'): 7} | travel endpoints on side wall: {'fillet': 782, 'lid': 716}
+aligned_h25.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 6 on 6 layers
+aligned_h30.gcode: H=30.0 wall zone 5..22.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+aligned_h30.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+aligned_h40.gcode: H=40.0 wall zone 5..32.88 | loop starts on side wall: {('lid', 'Perimeter'): 17} | travel endpoints on side wall: {'fillet': 782, 'lid': 724}
+aligned_h40.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+### generated U-rails, master and 2.9.6
+urail_r2.5_t1.0.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+urail_r3.0_t1.0.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+urail_r2.5_t0.8.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+urail_fillet1.0.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 0 on 0 layers
+urail_fillet3.0.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 50 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.40 seam=(120.66, 148.46) nearest=(174.1, 146.85) ext_seam=(174.55, 70.45) line 3475
+urail_fillet3.0.gcode: inner loops checked 100 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 50 on 50 layers
+    z=0.20 off=53.47 dist_to_ext_seam=76.39 seam=(120.66, 71.54) nearest=(174.1, 73.16) ext_seam=(174.55, 149.55) line 47
+### master original project detail
+orig.gcode: inner loops checked 50 (layers with one external loop), seam > 3 mm from the loop point nearest the external seam: 20 on 20 layers
+    z=26.20 off=51.55 dist_to_ext_seam=78.24 seam=(94.16, 124.72) nearest=(145.71, 124.05) ext_seam=(149.42, 45.9) line 41574
+    z=26.40 off=51.41 dist_to_ext_seam=78.13 seam=(94.23, 124.63) nearest=(145.64, 123.94) ext_seam=(149.42, 45.9) line 41778
+    z=26.60 off=51.38 dist_to_ext_seam=78.14 seam=(94.23, 124.55) nearest=(145.61, 123.94) ext_seam=(149.42, 45.9) line 41946
+    z=26.80 off=51.42 dist_to_ext_seam=78.14 seam=(94.23, 124.46) nearest=(145.65, 123.94) ext_seam=(149.42, 45.9) line 42138
+    z=27.00 off=51.38 dist_to_ext_seam=78.16 seam=(94.22, 124.38) nearest=(145.59, 123.96) ext_seam=(149.42, 45.9) line 42312
+    ...
+    z=29.60 off=53.69 dist_to_ext_seam=76.60 seam=(95.33, 122.79) nearest=(149.02, 122.49) ext_seam=(149.42, 45.9) line 45031
+    z=29.80 off=53.61 dist_to_ext_seam=76.48 seam=(95.41, 122.68) nearest=(149.02, 122.38) ext_seam=(149.42, 45.9) line 45208
+    z=30.00 off=53.53 dist_to_ext_seam=76.37 seam=(95.49, 122.56) nearest=(149.02, 122.26) ext_seam=(149.42, 45.9) line 45382
