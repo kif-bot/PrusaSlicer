@@ -1,0 +1,5 @@
+# head vs head (two runs of the same build) for the i173 fuzzy skin project
+i173_bed1 lines=901703 changed=1153893 changed_without_M73=1153290
+i173_bed2 lines=753713 changed=804132 changed_without_M73=803560
+i173_scarf_bed1 lines=901602 changed=1153974 changed_without_M73=1153240
+i173_scarf_bed2 lines=756490 changed=804875 changed_without_M73=803588

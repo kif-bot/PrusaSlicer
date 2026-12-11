@@ -1,0 +1,185 @@
+Filters: "The scarf seam ramps the flow down to the end of the clipped loop"
+Randomness seeded to: 2725807415
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The scarf seam ramps the flow down to the end of the clipped loop
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:583
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04806775227189064 <= 0.02404607646167278
+with messages:
+  arc fitting 0
+  loop 1: the last two moves extrude 0.0118414 and 0.999493 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04802452400326729 <= 0.02404617518186569
+with messages:
+  arc fitting 0
+  loop 2: the last two moves extrude 0.00595775 and 0.99859 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04800356179475784 <= 0.02404621616005898
+with messages:
+  arc fitting 0
+  loop 3: the last two moves extrude 0.00520498 and 0.998152 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810265451669693 <= 0.02404621616005898
+with messages:
+  arc fitting 0
+  loop 4: the last two moves extrude 0.0379624 and 1.00021 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810388013720512 <= 0.02404607646167278
+with messages:
+  arc fitting 0
+  loop 5: the last two moves extrude 0.0379626 and 1.00024 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.0481073334813118 <= 0.02404584549367428
+with messages:
+  arc fitting 0
+  loop 6: the last two moves extrude 0.0139984 and 1.00033 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04809843003749847 <= 0.02404621616005898
+with messages:
+  arc fitting 0
+  loop 7: the last two moves extrude 0.0378853 and 1.00012 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810085147619247 <= 0.02404607646167278
+with messages:
+  arc fitting 0
+  loop 8: the last two moves extrude 0.0173383 and 1.00018 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04809140041470528 <= 0.02404607646167278
+with messages:
+  arc fitting 0
+  loop 9: the last two moves extrude 0.0186236 and 0.999984 of the nominal E
+  per mm
+
+-------------------------------------------------------------------------------
+The scarf seam ramps the flow down to the end of the clipped loop
+-------------------------------------------------------------------------------
+tests/fff_print/test_gcode.cpp:583
+...............................................................................
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04806775227189064 <= 0.02404610253870487
+with messages:
+  arc fitting 1
+  loop 1: the last two moves extrude 0.0118414 and 0.999492 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04802452400326729 <= 0.02404621616005898
+with messages:
+  arc fitting 1
+  loop 2: the last two moves extrude 0.00595774 and 0.998588 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04800356179475784 <= 0.02404621616005898
+with messages:
+  arc fitting 1
+  loop 3: the last two moves extrude 0.00520498 and 0.998152 of the nominal E
+  per mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810265451669693 <= 0.02404621616005898
+with messages:
+  arc fitting 1
+  loop 4: the last two moves extrude 0.0379624 and 1.00021 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810388013720512 <= 0.02404621616005898
+with messages:
+  arc fitting 1
+  loop 5: the last two moves extrude 0.0379624 and 1.00024 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.0481073334813118 <= 0.02404601685702801
+with messages:
+  arc fitting 1
+  loop 6: the last two moves extrude 0.0139983 and 1.00032 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.0480998232960701 <= 0.02404621616005898
+with messages:
+  arc fitting 1
+  loop 7: the last two moves extrude 0.037858 and 1.00015 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04810085147619247 <= 0.02404605597257614
+with messages:
+  arc fitting 1
+  loop 8: the last two moves extrude 0.0173645 and 1.00018 of the nominal E per
+  mm
+
+tests/fff_print/test_gcode.cpp:634: FAILED:
+  CHECK( loop.back() <= 0.5 * nominal )
+with expansion:
+  0.04809140041470528 <= 0.02404605597257614
+with messages:
+  arc fitting 1
+  loop 9: the last two moves extrude 0.0186236 and 0.999985 of the nominal E
+  per mm
+
+===============================================================================
+test cases:  1 |  1 failed
+assertions: 20 | 2 passed | 18 failed
+

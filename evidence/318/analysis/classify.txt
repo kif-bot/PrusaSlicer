@@ -1,0 +1,19 @@
+scarf_cyl_scarf.gcode lines before/after 16301 16301 {'insert block': 4, 'insert lines': 4, 'delete block': 4, 'delete lines': 4, 'G1 E only': 49, 'other': 1}
+  example at line 2702 : before G1 X132.332 Y122.821 E.0225 | after G1 X132.332 Y122.821 E.00007
+  context before: G1 X133.505 Y122.076 E.00181 || G1 X132.902 Y122.479 E.0009  || next: M106 S127.5
+scarf_cyl_scarf_noarc.gcode lines before/after 23820 23820 {'G1 E only': 49, 'insert block': 6, 'insert lines': 6, 'delete block': 6, 'delete lines': 6, 'other': 1}
+  example at line 3094 : before G1 X132.332 Y122.821 E.0225 | after G1 X132.332 Y122.821 E.00007
+  context before: G1 X133.505 Y122.076 E.00181 || G1 X132.902 Y122.479 E.0009  || next: M106 S127.5
+scarf_cyl_scarf_contours.gcode lines before/after 21160 21160 {'G1 E only': 49, 'insert block': 2, 'insert lines': 2, 'delete block': 2, 'delete lines': 2, 'other': 1}
+  example at line 2801 : before G1 X132.332 Y122.821 E.0225 | after G1 X132.332 Y122.821 E.00001
+  context before: G1 X133.505 Y122.076 E.00038 || G1 X132.902 Y122.479 E.00019  || next: M106 S127.5
+cup_h20_scarf.gcode lines before/after 60238 60239 {'insert block': 50, 'insert lines': 50, 'delete block': 49, 'delete lines': 49, 'G1 E only': 189, 'other': 4}
+  example at line 3986 : before G1 X127.654 Y149.685 E.02758 | after G1 X127.654 Y149.685 E.00008
+  context before: G1 X129.328 Y149.52 E.00257 || G1 X128.465 Y149.605 E.00129  || next: M106 S109.65
+rbox_r6_h20_scarf.gcode lines before/after 39078 39077 {'insert block': 22, 'insert lines': 22, 'delete block': 23, 'delete lines': 23, 'G1 E only': 183, 'M73 progress': 1, 'other': 4}
+  example at line 4120 : before G1 X173.515 Y72.439 E.01016 | after G1 X173.515 Y72.439 E.00003
+  context before: G1 X172.799 Y71.668 E.00144 || G1 X173.332 Y72.201 E.00047  || next: M106 S109.65
+bridge_cyl_scarf.gcode lines before/after 36592 36592 {'insert block': 14, 'insert lines': 14, 'delete block': 14, 'delete lines': 14, 'G1 E only': 198, 'other': 3}
+  example at line 3086 : before G1 X134.473 Y108.374 E.00796 | after G1 X134.473 Y108.374 E.00002
+  context before: G1 X134.295 Y109.154 E.00086 || G1 X134.405 Y108.599 E.00029  || next: M106 S127.5
+scarf_cyl_scarf_gapneg.gcode lines before/after 16743 16792 {'insert block': 93, 'insert lines': 93, 'delete block': 45, 'delete lines': 45, 'G1 other': 181, 'replace block': 1, 'replace lines': 2, 'other': 1}

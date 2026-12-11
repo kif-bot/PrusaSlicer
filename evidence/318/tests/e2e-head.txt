@@ -1,0 +1,5 @@
+Filters: "The scarf seam ramps the flow down to the end of the clipped loop"
+Randomness seeded to: 2482521160
+===============================================================================
+All tests passed (20 assertions in 1 test case)
+

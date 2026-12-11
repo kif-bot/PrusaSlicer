@@ -1,0 +1,45 @@
+Filters: "Clipping the end of a path keeps the flow and height of the clipped position"
+Randomness seeded to: 2521020055
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Clipping the end of a path keeps the flow and height of the clipped position
+  linear segment
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arc_welder.cpp:526
+...............................................................................
+
+tests/libslic3r/test_arc_welder.cpp:539: FAILED:
+  CHECK( path.back().e_fraction == Approx(0.125f) )
+with expansion:
+  1.0f == Approx( 0.125 )
+
+tests/libslic3r/test_arc_welder.cpp:540: FAILED:
+  CHECK( path.back().height_fraction == Approx(0.5625f) )
+with expansion:
+  1.0f == Approx( 0.5625 )
+
+-------------------------------------------------------------------------------
+Clipping the end of a path keeps the flow and height of the clipped position
+  arc segment
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arc_welder.cpp:543
+...............................................................................
+
+tests/libslic3r/test_arc_welder.cpp:557: FAILED:
+  CHECK( path.back().e_fraction == Approx(0.25f) )
+with expansion:
+  1.0f == Approx( 0.25 )
+
+tests/libslic3r/test_arc_welder.cpp:558: FAILED:
+  CHECK( path.back().height_fraction == Approx(0.625f) )
+with expansion:
+  1.0f == Approx( 0.625 )
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 19 | 15 passed | 4 failed
+

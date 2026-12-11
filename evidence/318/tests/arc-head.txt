@@ -1,0 +1,5 @@
+Filters: "Clipping the end of a path keeps the flow and height of the clipped position"
+Randomness seeded to: 1582033040
+===============================================================================
+All tests passed (19 assertions in 1 test case)
+
