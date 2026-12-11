@@ -1281,18 +1281,36 @@ TEST_CASE("Legacy 3MF says which object settings PrusaSlicer 3.0 does not load",
     fs::remove_all(temp_dir, cleanup_error);
 }
 
+TEST_CASE(
+    "Legacy 3MF without object settings that 3.0 does not load says nothing of them",
+    "[config]"
+)
+{
+    const std::vector<std::string> infos{
+        legacy_project_infos(fs::path(TEST_DATA_DIR) / "fdm_roundtrip1.3mf")
+    };
+    for (const std::string& info : infos) {
+        INFO(info);
+        CHECK(info.find("PrusaSlicer 3.0 has no place for these settings") == std::string::npos);
+        CHECK(info.find("a modifier without its own value") == std::string::npos);
+    }
+}
+
 TEST_CASE("Legacy 3MF object options that 3.0 keeps per part only", "[config]")
 {
-    // Every option PrusaSlicer 2.x sets per object (its object and region options) either has a
-    // place in the object settings of PrusaSlicer 3.0, or only in the part settings, where the
-    // 3MF loader puts the object value into each part. Others have no place in 3.0, the loader
-    // lists them in a notice.
+    // Every option PrusaSlicer 2.x sets per object (its object, region and SLA object options)
+    // either has a place in the object settings of PrusaSlicer 3.0, or only in the part settings,
+    // where the 3MF loader puts the object value into each part. Others have no place in 3.0, the
+    // loader lists them in a notice.
     const Domain::ObjectSettings object_settings;
     const Domain::SLAObjectSettings object_settings_sla;
     const Domain::VolumeSettings volume_settings;
-    std::vector<std::string> keys{Slic3rLegacy::PrintObjectConfig().keys()};
-    const std::vector<std::string> region_keys{Slic3rLegacy::PrintRegionConfig().keys()};
-    keys.insert(keys.end(), region_keys.begin(), region_keys.end());
+    std::vector<std::string> keys;
+    for (const std::vector<std::string>& class_keys :
+         {Slic3rLegacy::PrintObjectConfig().keys(),
+          Slic3rLegacy::PrintRegionConfig().keys(),
+          Slic3rLegacy::SLAPrintObjectConfig().keys()})
+        keys.insert(keys.end(), class_keys.begin(), class_keys.end());
     // An object option of PrusaSlicer 2.9.7 that the legacy parser reads, but its option classes
     // leave out.
     REQUIRE(Slic3rLegacy::print_config_def.has("support_material_auto"));
