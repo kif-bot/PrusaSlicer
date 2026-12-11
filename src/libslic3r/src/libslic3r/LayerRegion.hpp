@@ -131,7 +131,14 @@ public:
         ExPolygons                                             &fill_expolygons,
         // Ranges of fill areas above per input slice.
         std::vector<ExPolygonRange>                            &fill_expolygons_ranges);
-    void    process_external_surfaces(const Layer *lower_layer, const Polygons *lower_layer_covered);
+    // lower_layer_solid: the solid fill surfaces of the lower layer, as they were before any of them was processed.
+    void process_external_surfaces(
+        const Layer* lower_layer,
+        const Polygons* lower_layer_covered,
+        const Polygons* lower_layer_solid
+    );
+    // Radius of the opening by which PrintObject::discover_vertical_shells() removes the shells too narrow to print.
+    [[nodiscard]] float narrow_vertical_shell_radius() const;
     double  infill_area_threshold() const;
     // Trim surfaces by trimming polygons. Used by the elephant foot compensation at the 1st layer.
     void    trim_surfaces(const Polygons &trimming_polygons);

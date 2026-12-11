@@ -3,6 +3,7 @@
 #include <string>
 #include <map>
 #include <array>
+#include <optional>
 #include <cmath>
 #include <initializer_list>
 #include <iterator>
@@ -468,7 +469,19 @@ Surfaces expand_merge_surfaces(
     return out;
 }
 
-void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Polygons *lower_layer_covered)
+float LayerRegion::narrow_vertical_shell_radius() const
+{
+    // The spacing of the solid infill with 5 % added, see PrintObject::discover_vertical_shells().
+    const float min_perimeter_infill_spacing =
+        float(this->flow(frSolidInfill).scaled_spacing()) * 1.05f;
+    return 0.5f * 0.65f * min_perimeter_infill_spacing;
+}
+
+void LayerRegion::process_external_surfaces(
+    const Layer* lower_layer,
+    const Polygons* lower_layer_covered,
+    const Polygons* lower_layer_solid
+)
 {
     using namespace Slic3r::Algorithm;
 
@@ -499,14 +512,70 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
     static constexpr const float    expansion_step          = scaled<float>(0.1);
     // Don't take more than max_nr_steps for small expansion_step.
     static constexpr const size_t   max_nr_expansion_steps  = 5;
-    // Radius (with added epsilon) to absorb empty regions emering from regularization of ensuring, viz  const float narrow_ensure_vertical_wall_thickness_region_radius = 0.5f * 0.65f * min_perimeter_infill_spacing;
-    const float closing_radius = 0.55f * 0.65f * 1.05f * this->flow(frSolidInfill).scaled_spacing();
+    // Radius (with added epsilon) to absorb empty regions emering from regularization of ensuring.
+    const float narrow_radius  = this->narrow_vertical_shell_radius();
+    const float closing_radius = 1.1f * narrow_radius;
 
     // Expand the top / bottom / bridge surfaces into the shell thickness solid infills.
     double     layer_thickness;
     ExPolygons shells = union_ex(fill_surfaces_extract_expolygons(m_fill_surfaces.surfaces, { stInternalSolid }, layer_thickness));
     ExPolygons sparse = union_ex(fill_surfaces_extract_expolygons(m_fill_surfaces.surfaces, { stInternal }, layer_thickness));
     ExPolygons top_expolygons = union_ex(fill_surfaces_extract_expolygons(m_fill_surfaces.surfaces, { stTop }, layer_thickness));
+    if (this->region().config().get<Domain::EnsureVerticalShellThickness>(
+            "ensure_vertical_shell_thickness"
+        )
+        != Domain::EnsureVerticalShellThickness::Disabled)
+    {
+        // PrintObject::discover_vertical_shells() removes the shells narrower than twice this radius or too small,
+        // so a top surface this narrow often has no solid infill below it, unless it borders the solid infill of
+        // this layer. Grown into the sparse infill, it would be printed as top solid infill over the sparse infill
+        // only, over nothing at all at 0 % infill. Such a top surface is filled as the sparse infill around it,
+        // unless it rests on what the layer below prints: its perimeters, its gap fill or its solid infill.
+        // Lazily, as both are rarely needed: the solid infill of this layer, and what the layer below prints. The
+        // latter is the area of the lower layer outside its infill, plus its solid fill surfaces as they were before
+        // they were processed (they are processed in parallel with this layer). The opening drops the slivers
+        // left where two regions meet, and grows the rest by half a perimeter width to tolerate the steps between
+        // the layers.
+        std::optional<Polygons> shells_area;
+        std::optional<Polygons> printed_below;
+        const auto is_unsupported_narrow = [&](const ExPolygon& top)
+        {
+            if (!opening_ex(ExPolygons{top}, narrow_radius).empty())
+                return false;
+            const Polygons top_polygons = Algorithms::ExPolygon::to_polygons(top);
+            if (!shells_area)
+                shells_area = expand(shells, float(10 * SCALED_EPSILON));
+            if (!intersection(top_polygons, *shells_area).empty())
+                return false;
+            if (lower_layer == nullptr)
+                return false;
+            if (!printed_below) {
+                Polygons infill_below;
+                for (const LayerRegion* layerm : lower_layer->regions())
+                    append(
+                        infill_below,
+                        Algorithms::ExPolygon::to_polygons(layerm->fill_expolygons())
+                    );
+                Polygons below =
+                    diff(Algorithms::ExPolygon::to_polygons(lower_layer->lslices), infill_below);
+                if (lower_layer_solid != nullptr)
+                    append(below, *lower_layer_solid);
+                const float perimeter_width = this->flow(frPerimeter).scaled_width();
+                printed_below =
+                    opening(union_(below), 0.1f * perimeter_width, 0.6f * perimeter_width);
+            }
+            return intersection(top_polygons, *printed_below).empty();
+        };
+        ExPolygons kept_tops;
+        ExPolygons narrow_tops;
+        for (ExPolygon& top : top_expolygons)
+            (is_unsupported_narrow(top) ? narrow_tops : kept_tops).emplace_back(std::move(top));
+        top_expolygons = std::move(kept_tops);
+        if (!narrow_tops.empty()) {
+            append(sparse, std::move(narrow_tops));
+            sparse = union_ex(sparse);
+        }
+    }
     const auto expansion_params_into_sparse_infill = RegionExpansionParameters::build(expansion_min, expansion_step, max_nr_expansion_steps);
     const auto expansion_params_into_solid_infill  = RegionExpansionParameters::build(expansion_bottom_bridge, expansion_step, max_nr_expansion_steps);
 
@@ -598,7 +667,11 @@ void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Poly
 //#define EXTERNAL_SURFACES_OFFSET_PARAMETERS ClipperLib::jtMiter, 1.5
 #define EXTERNAL_SURFACES_OFFSET_PARAMETERS ClipperLib::jtSquare, 0.
 
-void LayerRegion::process_external_surfaces(const Layer *lower_layer, const Polygons *lower_layer_covered)
+void LayerRegion::process_external_surfaces(
+    const Layer* lower_layer,
+    const Polygons* lower_layer_covered,
+    const Polygons* lower_layer_solid
+)
 {
     const bool      has_infill = this->region().config().fill_density.value > 0.;
 //    const float		margin     = scaled<float>(0.1); // float(scale_(EXTERNAL_INFILL_MARGIN));
