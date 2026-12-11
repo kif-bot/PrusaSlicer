@@ -3138,22 +3138,6 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->max = 10000;
     def->init_fn = init_with(3);
 
-    def = defs.add("post_process", typeid(std::vector<std::string>));
-    def->location = Print;
-    def->label = L("Post-processing scripts");
-    def->option_group = ConfigItemDef::OptionGroup::Print_PrecisionSlicing_ScriptSubstitutions;
-    def->category = ConfigItemDef::Category::Hidden;
-    def->order = 1;
-    def->gui_type = ConfigItemDef::GUIType::textfield;
-    def->tooltip = L("If you want to process the output G-code through custom scripts, "
-                   "just list their absolute paths here. Separate multiple scripts with a semicolon. "
-                   "Scripts will be passed the absolute path to the G-code file as the first argument, "
-                   "and they can access the PrusaSlicer config settings by reading environment variables.");
-    def->multiline = true;
-    def->full_width = true;
-    def->height = 6;
-    def->init_fn = init_with(std::vector<std::string>{});
-
     // Lists of Domain::PostProcessorEntry, edited by the list editor of the post-processors. Not
     // command line options of their own: the CLI registers --print-post-processors and
     // --printer-post-processors, which take the shorthand form of an entry too (spec E06, D21).
@@ -5028,7 +5012,12 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->label = L("Wipe into this object");
     def->tooltip = L("Object will be used to purge the nozzle after a toolchange to save material "
                      "that would otherwise end up in the wipe tower and decrease print time. "
-                     "Colours of the objects will be mixed as a result.");
+                     "Colours of the objects will be mixed as a result. "
+                     "The extruder settings of the object do not decide which tool prints it: "
+                     "it is printed by the tools that are active or need purging, and by its own "
+                     "extruder only if that tool prints on the layer anyway. Purging into the "
+                     "object needs the wipe tower. This does not apply to soluble materials or "
+                     "to sequential printing.");
     def->init_fn = init_with(false);
 
     def = defs.add("wipe_tower_bridging", typeid(double));

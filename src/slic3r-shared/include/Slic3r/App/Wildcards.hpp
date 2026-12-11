@@ -28,7 +28,8 @@ enum class TypeFlag : int
     Ini            = 1 << 15,
     Txt            = 1 << 16,
     LegacyConfig   = 1 << 17,
-    AllFlags       = 1 << 18
+    Config         = 1 << 18,
+    AllFlags       = 1 << 19
 };
 
 constexpr TypeFlag operator|(TypeFlag lhs, TypeFlag rhs)

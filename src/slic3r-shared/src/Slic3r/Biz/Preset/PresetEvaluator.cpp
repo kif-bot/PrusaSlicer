@@ -6,6 +6,7 @@
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
+#include "Slic3r/Domain/RemovedConfigOptions.hpp"
 #include "Slic3r/Uuid.hpp"
 #include "Slic3r/TypeInfo.hpp"
 #include "Slic3r/Log.hpp"
@@ -345,6 +346,17 @@ ConfigType config_values(
     for (const auto& [k, v] : values) {
         const auto q = config.find(k);
         if (q.item == nullptr) {
+            if (const std::optional<std::string_view>
+                    reason{Domain::removed_config_option_reason(k)})
+            {
+                SPDLOG_INFO(
+                    "[{}]: The removed option {} is ignored: {}",
+                    fmt_last_location(),
+                    k,
+                    *reason
+                );
+                continue;
+            }
             SPDLOG_ERROR("[{}]: Invalid key {} for {}", fmt_last_location(), k, type_name(config));
             continue;
         }

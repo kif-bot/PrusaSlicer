@@ -9,6 +9,9 @@
  */
 /*================================================================*/
 
+#include <algorithm>
+#include <optional>
+
 #include "seq_defs.hpp"
 
 #include "seq_sequential.hpp"
@@ -209,6 +212,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
 
     std::vector<Slic3r::Polygon> convex_level_polygons;
     std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> convex_level_references;
+    std::vector<std::vector<Slic3r::Polygon>> box_level_references;
     std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
     std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
 
@@ -219,6 +224,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
         object_to_print,
         convex_level_polygons,
         box_level_polygons,
+        convex_level_references,
+        box_level_references,
         extruder_convex_level_polygons,
         extruder_box_level_polygons,
         false
@@ -229,6 +236,8 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
         solver_configuration,
         convex_level_polygons,
         box_level_polygons,
+        convex_level_references,
+        box_level_references,
         extruder_convex_level_polygons,
         extruder_box_level_polygons,
         unreachable_polygons
@@ -260,6 +269,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 
 	std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
 	std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+	std::vector<std::vector<Slic3r::Polygon> > box_level_references;
 	
 	std::vector<Slic3r::Polygon> scale_down_unreachable_polygons;		
 
@@ -272,6 +283,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 				 objects_to_print[i],
 				 convex_level_polygons,
 				 box_level_polygons,
+				 convex_level_references,
+				 box_level_references,
 				 extruder_convex_level_polygons,
 				 extruder_box_level_polygons,
 				 false);
@@ -279,6 +292,8 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
 	prepare_ObjectPolygons(solver_configuration,
 			       convex_level_polygons,
 			       box_level_polygons,
+			       convex_level_references,
+			       box_level_references,
 			       extruder_convex_level_polygons,
 			       extruder_box_level_polygons,
 			       scale_down_object_polygon,
@@ -411,6 +426,101 @@ bool is_scheduled(int i, const std::vector<int> &decided_polygons)
     return false;
 }
 
+// Places an object alone on a plate, centred, if it fits the plate by its own polygons. An object
+// alone needs no clearance to other objects, so neither the margin nor the growth of the polygons
+// of the arrangement apply to it. Its polygons are checked as those of a placed object, the range
+// of the unreachable zones included. Returns false if the object does not fit.
+bool place_ObjectAloneOnPlate(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print,
+    ScheduledPlate& scheduled_plate
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            false
+        );
+    } catch (const ObjectTooLargeException&) {
+        return false;
+    }
+
+    // The box of the polygons at all heights, centred on the box of the plate.
+    bool empty    = true;
+    coord_t min_x = 0, min_y = 0, max_x = 0, max_y = 0;
+    for (const auto& [height, polygon] : object_to_print.pgns_at_height) {
+        for (const Point& point : polygon.points) {
+            min_x = empty ? point.x() : std::min(min_x, point.x());
+            min_y = empty ? point.y() : std::min(min_y, point.y());
+            max_x = empty ? point.x() : std::max(max_x, point.x());
+            max_y = empty ? point.y() : std::max(max_y, point.y());
+            empty = false;
+        }
+    }
+    const BoundingBox plate_box = get_extents(printer_geometry.plate);
+    if (empty
+        || max_x - min_x > plate_box.max.x() - plate_box.min.x()
+        || max_y - min_y > plate_box.max.y() - plate_box.min.y())
+    {
+        return false;
+    }
+    const coord_t x =
+        plate_box.min.x() + (plate_box.max.x() - plate_box.min.x() - (max_x - min_x)) / 2 - min_x;
+    const coord_t y =
+        plate_box.min.y() + (plate_box.max.y() - plate_box.min.y() - (max_y - min_y)) / 2 - min_y;
+
+    // The plate, a rectangle or not, contains the corners of the box of the object.
+    for (const Point& corner :
+         {Point(x + min_x, y + min_y),
+          Point(x + max_x, y + min_y),
+          Point(x + max_x, y + max_y),
+          Point(x + min_x, y + max_y)})
+    {
+        if (!Slic3r::Biz::Algorithms::Polygon::contains(printer_geometry.plate, corner, true)) {
+            return false;
+        }
+    }
+    scheduled_plate.scheduled_objects.push_back(ScheduledObject(object_to_print.id, x, y));
+    return true;
+}
+
+bool check_ObjectFitsSharedPlate(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+    try {
+        prepare_ExtruderPolygons(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            true
+        );
+    } catch (const ObjectTooLargeException&) {
+        return false;
+    }
+    return true;
+}
 
 void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_configuration,
 					const PrinterGeometry            &printer_geometry,
@@ -438,38 +548,90 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
     }
     #endif
     
-    for (unsigned int i = 0; i < objects_to_print.size(); ++i)
+    // The objects that fit the plate only alone, each on a plate of its own after the others.
+    std::vector<ScheduledPlate> alone_plates;
+
+    // A chain of glued objects (each glued to the next) stays contiguous in the order of printing:
+    // either all of it goes to the solver, or all of it goes alone, on consecutive plates.
+    for (unsigned int first = 0; first < objects_to_print.size(); )
     {
-	std::vector<Slic3r::Polygon> convex_level_polygons;	    
-	std::vector<Slic3r::Polygon> box_level_polygons;
+	unsigned int last = first;
+	while (last + 1 < objects_to_print.size() && objects_to_print[last].glued_to_next)
+	{
+	    ++last;
+	}
+	std::vector<std::optional<SolvableObject> > chain_objects;
 
-	std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
-	std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	for (unsigned int i = first; i <= last; ++i)
+	{
+	    std::vector<Slic3r::Polygon> convex_level_polygons;	    
+	    std::vector<Slic3r::Polygon> box_level_polygons;
 
-	SolvableObject solvable_object;
-	original_index_map[i] = objects_to_print[i].id;
-	    
-	prepare_ExtruderPolygons(solver_configuration,
-				 printer_geometry,
-				 objects_to_print[i],
-				 convex_level_polygons,
-				 box_level_polygons,
-				 extruder_convex_level_polygons,
-				 extruder_box_level_polygons,
-				 true);
+	    std::vector<std::vector<Slic3r::Polygon> > extruder_convex_level_polygons;	    
+	    std::vector<std::vector<Slic3r::Polygon> > extruder_box_level_polygons;	
+	    std::vector<std::vector<Slic3r::Polygon> > convex_level_references;
+	    std::vector<std::vector<Slic3r::Polygon> > box_level_references;
 
-	prepare_ObjectPolygons(solver_configuration,
-			       convex_level_polygons,
-			       box_level_polygons,
-			       extruder_convex_level_polygons,
-			       extruder_box_level_polygons,
-			       solvable_object.polygon,
-			       solvable_object.unreachable_polygons);
+	    try
+	    {
+		prepare_ExtruderPolygons(solver_configuration,
+					 printer_geometry,
+					 objects_to_print[i],
+					 convex_level_polygons,
+					 box_level_polygons,
+					 convex_level_references,
+					 box_level_references,
+					 extruder_convex_level_polygons,
+					 extruder_box_level_polygons,
+					 true);
+	    }
+	    catch (const ObjectTooLargeException &)
+	    {
+		chain_objects.push_back(std::nullopt);
+		continue;
+	    }
+	    SolvableObject solvable_object;
 
-	solvable_object.id = objects_to_print[i].id;
-	solvable_object.lepox_to_next = objects_to_print[i].glued_to_next;
+	    prepare_ObjectPolygons(solver_configuration,
+				   convex_level_polygons,
+				   box_level_polygons,
+				   convex_level_references,
+				   box_level_references,
+				   extruder_convex_level_polygons,
+				   extruder_box_level_polygons,
+				   solvable_object.polygon,
+				   solvable_object.unreachable_polygons);
 
-    	solvable_objects.push_back(solvable_object);
+	    solvable_object.id = objects_to_print[i].id;
+	    solvable_object.lepox_to_next = objects_to_print[i].glued_to_next;
+
+	    chain_objects.push_back(solvable_object);
+	}
+	if (std::find(chain_objects.begin(), chain_objects.end(), std::nullopt) == chain_objects.end())
+	{
+	    for (const std::optional<SolvableObject> &solvable_object : chain_objects)
+	    {
+		original_index_map[solvable_objects.size()] = solvable_object->id;
+		solvable_objects.push_back(*solvable_object);
+	    }
+	}
+	else
+	{
+	    // An object of the chain is too large for the polygons of the arrangement: the whole chain
+	    // goes alone, so that it stays contiguous. The other objects of the chain fit alone too
+	    // (their own polygons are within those of the arrangement), unless the plate is not a
+	    // rectangle.
+	    for (unsigned int i = first; i <= last; ++i)
+	    {
+		ScheduledPlate alone_plate;
+		if (!place_ObjectAloneOnPlate(solver_configuration, printer_geometry, objects_to_print[i], alone_plate))
+		{
+		    throw ObjectTooLargeException("OBJECT TOO LARGE");
+		}
+		alone_plates.push_back(alone_plate);
+	    }
+	}
+	first = last + 1;
     }
 
     std::vector<int> remaining_polygons;
@@ -490,7 +652,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
     bool trans_bed_lepox = false;
     
-    do
+    while (!solvable_objects.empty())
     {
 	ScheduledPlate scheduled_plate;
 		
@@ -626,7 +788,7 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 
 	scheduled_plates.push_back(scheduled_plate);
     }
-    while (!remaining_polygons.empty());
+    scheduled_plates.insert(scheduled_plates.end(), alone_plates.begin(), alone_plates.end());
 
     progress_callback(SEQ_PROGRESS_RANGE);
 
@@ -682,6 +844,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {
 	Polygon nozzle_polygon;
+	std::vector<Polygon> nozzle_references, extruder_references, hose_references, gantry_references;
 	Polygon extruder_polygon;
 	Polygon hose_polygon;
 	Polygon gantry_polygon;
@@ -695,13 +858,15 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    if (!objects_to_print[i].pgns_at_height[j].second.points.empty())
 	    {
 		Polygon decimated_polygon;
+		std::vector<Polygon> decimated_references;
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
-		    decimate_PolygonForSequentialSolver(solver_configuration,
-							objects_to_print[i].pgns_at_height[j].second,
-							decimated_polygon,
-							true);
+		    prepare_PolygonForSequentialSolver(solver_configuration,
+						       objects_to_print[i].pgns_at_height[j].second,
+						       decimated_polygon,
+						       decimated_references,
+						       true);
 		}
 		else
 		{
@@ -727,21 +892,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_MK3S_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_HOSE_LEVEL:      // hose
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK3S_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -759,21 +928,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_MK4_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_HOSE_LEVEL:      // hose
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_MK4_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -791,21 +964,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 		    case SEQ_PRUSA_XL_NOZZLE_LEVEL:    // nozzle
 		    {
 			nozzle_polygon = decimated_polygon;		    
+			nozzle_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_EXTRUDER_LEVEL:  // extruder
 		    {
 			extruder_polygon = decimated_polygon;		    		    
+			extruder_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_HOSE_LEVEL:      // hose (no hose in XL)
 		    {
 			hose_polygon = decimated_polygon;		    		    		    
+			hose_references = decimated_references;
 			break;
 		    }
 		    case SEQ_PRUSA_XL_GANTRY_LEVEL:    // gantry
 		    {
 			gantry_polygon = decimated_polygon;
+			gantry_references = decimated_references;
 			break;
 		    }
 		    default:
@@ -826,7 +1003,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	}
 	SolvableObject solvable_object;
 	
-	scaleDown_PolygonForSequentialSolver(nozzle_polygon, solvable_object.polygon);
+	solvable_object.polygon = prepare_ObjectPolygonForSequentialSolver(nozzle_polygon, nozzle_references);
 
 	std::vector<Slic3r::Polygon> convex_level_polygons;
 	convex_level_polygons.push_back(nozzle_polygon);
@@ -844,6 +1021,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
 					    solvable_object.unreachable_polygons);
@@ -854,6 +1033,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK4,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK4,
 					    solvable_object.unreachable_polygons);					    
@@ -864,6 +1045,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_
 	    prepare_UnreachableZonePolygons(solver_configuration,
 					    convex_level_polygons,
 					    box_level_polygons,
+					    {nozzle_references, extruder_references},
+					    {hose_references, gantry_references},
 					    SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_XL,
 					    SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_XL,
 					    solvable_object.unreachable_polygons);
@@ -1132,6 +1315,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
     for (unsigned int i = 0; i < objects_to_print.size(); ++i)
     {	
 	Polygon nozzle_polygon;
+	std::vector<Polygon> nozzle_references, extruder_references, hose_references, gantry_references;
 	Polygon extruder_polygon;
 	Polygon hose_polygon;
 	Polygon gantry_polygon;
@@ -1145,13 +1329,15 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	    if (!objects_to_print[i].pgns_at_height[j].second.points.empty())
 	    {
 		Polygon decimated_polygon;
+		std::vector<Polygon> decimated_references;
 
 		if (solver_configuration.decimation_precision != SEQ_DECIMATION_PRECISION_UNDEFINED)
 		{
-		    decimate_PolygonForSequentialSolver(solver_configuration,
-							objects_to_print[i].pgns_at_height[j].second,
-							decimated_polygon,
-							true);
+		    prepare_PolygonForSequentialSolver(solver_configuration,
+						       objects_to_print[i].pgns_at_height[j].second,
+						       decimated_polygon,
+						       decimated_references,
+						       true);
 		}
 		else
 		{
@@ -1174,21 +1360,25 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 		case 0:    // nozzle
 		{
 		    nozzle_polygon = decimated_polygon;		    
+		    nozzle_references = decimated_references;
 		    break;
 		}
 		case 1:    // extruder
 		{
 		    extruder_polygon = decimated_polygon;		    		    
+		    extruder_references = decimated_references;
 		    break;
 		}
 		case 2:    // hose
 		{
 		    hose_polygon = decimated_polygon;		    		    		    
+		    hose_references = decimated_references;
 		    break;
 		}
 		case 3:    // gantry
 		{
 		    gantry_polygon = decimated_polygon;
+		    gantry_references = decimated_references;
 		    break;
 		}
 		default:
@@ -1202,7 +1392,7 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	}
 	SolvableObject solvable_object;
 	
-	scaleDown_PolygonForSequentialSolver(nozzle_polygon, solvable_object.polygon);
+	solvable_object.polygon = prepare_ObjectPolygonForSequentialSolver(nozzle_polygon, nozzle_references);
 
 	std::vector<Slic3r::Polygon> convex_level_polygons;
 	convex_level_polygons.push_back(nozzle_polygon);	
@@ -1217,6 +1407,8 @@ int schedule_ObjectsForSequentialPrint(const SolverConfiguration                
 	prepare_UnreachableZonePolygons(solver_configuration,
 				       convex_level_polygons,
 				       box_level_polygons,
+				       {nozzle_references, extruder_references},
+				       {hose_references, gantry_references},
 				       convex_unreachable_zones,
 				       box_unreachable_zones,
 				       solvable_object.unreachable_polygons);

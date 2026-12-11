@@ -80,6 +80,7 @@ void OverrideItemRow::on_data_update()
         m_control_item->set_width(150_fpx);
         m_control_item->set_flex_grow(1);
         m_control_item->set_max_width(200_fpx);
+        m_disabled_as_unused = false;
     }
 
     // As in the settings dialog, a toggle before the field of an optional value sets it or clears it.
@@ -106,10 +107,22 @@ void OverrideItemRow::on_data_update()
             m_state->config_item->value().get<std::optional<int>>().has_value()
         );
 
+    // Some controls set their enabled state in set_state(), so it is touched only while the
+    // value is unused by "Wipe into this object" and when that ends.
+    const bool unused{m_state->unused_by_wipe_into_objects};
+    if (m_disabled_as_unused && !unused) {
+        m_control_item->set_enabled(true);
+    }
+    m_disabled_as_unused = unused;
+
     m_label->set_text(Biz::_u8(m_state->config_item->def().label));
     m_control->set_mixed(m_state->mixed);
     m_control->set_overriden(m_state->overriden);
     m_control->set_state(*m_state->config_item);
+    if (unused) {
+        // The sidebar explains next to the extruder selector why the value is not used.
+        m_control_item->set_enabled(false);
+    }
 }
 
 } // namespace Slic3r::App

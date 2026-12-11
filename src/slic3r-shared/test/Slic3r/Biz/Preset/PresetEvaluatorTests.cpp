@@ -10,10 +10,15 @@
 
 #include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <spdlog/sinks/ostream_sink.h>
 
+#include <algorithm>
 #include <functional>
+#include <memory>
 #include <sstream>
+#include <string>
 #include <utility>
+#include <vector>
 
 TEST_CASE("Preset Evaluator", "[preset]")
 {
@@ -321,6 +326,97 @@ TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]
             );
         }
     }
+}
+
+namespace {
+
+/**
+ * @brief Collects the log lines of the default logger at the info level while it lives; the other
+ * sinks get only critical lines meanwhile.
+ */
+class LogCapture
+{
+public:
+    LogCapture() :
+        m_sink(std::make_shared<spdlog::sinks::ostream_sink_mt>(m_output)),
+        m_level(spdlog::default_logger()->level())
+    {
+        for (const spdlog::sink_ptr& sink : spdlog::default_logger()->sinks()) {
+            m_sink_levels.emplace_back(sink, sink->level());
+            sink->set_level(spdlog::level::critical);
+        }
+        spdlog::default_logger()->sinks().push_back(m_sink);
+        spdlog::default_logger()->set_level(spdlog::level::info);
+    }
+
+    ~LogCapture()
+    {
+        auto& sinks{spdlog::default_logger()->sinks()};
+        sinks.erase(std::remove(sinks.begin(), sinks.end(), m_sink), sinks.end());
+        for (const auto& [sink, level] : m_sink_levels) {
+            sink->set_level(level);
+        }
+        spdlog::default_logger()->set_level(m_level);
+    }
+
+    LogCapture(const LogCapture&)            = delete;
+    LogCapture& operator=(const LogCapture&) = delete;
+
+    std::string text()
+    {
+        spdlog::default_logger()->flush();
+        return m_output.str();
+    }
+
+private:
+    std::ostringstream m_output;
+    std::shared_ptr<spdlog::sinks::ostream_sink_mt> m_sink;
+    spdlog::level::level_enum m_level;
+    std::vector<std::pair<spdlog::sink_ptr, spdlog::level::level_enum>> m_sink_levels;
+};
+
+} // namespace
+
+TEST_CASE("Preset Evaluator ignores the removed post_process of a profile", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A user preset or a profile of PrusaSlicer 2.x may still have post-processing scripts; they
+    // are not supported by PrusaSlicer 3.0 (spec E06, 6.3).
+    LogCapture log;
+    const auto [loader, replaced] = load_test_profiles(
+        "  arc_fitting: emit_center\n",
+        "  arc_fitting: emit_center\n  post_process: /usr/local/bin/script.py\n"
+    );
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            // The other values of the preset are used.
+            CHECK(
+                print_values.find("arc_fitting")
+                    .item->value()
+                    .get<Slic3r::Domain::EnumWrapper>()
+                    .get_string()
+                == "emit_center"
+            );
+            CHECK(print_values.find("post_process").item == nullptr);
+        }
+    }
+    const std::string lines{log.text()};
+    INFO(lines);
+    CHECK(lines.find("The removed option post_process is ignored") != std::string::npos);
+    // Not an error (the test profiles have other keys that are invalid for some settings).
+    CHECK(lines.find("Invalid key post_process") == std::string::npos);
 }
 
 TEST_CASE("Preset Evaluator keeps the default of an empty extruder offset of a profile", "[preset]")

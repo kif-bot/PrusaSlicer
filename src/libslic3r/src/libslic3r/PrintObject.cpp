@@ -538,6 +538,20 @@ bool PrintObject::has_support_enforcers() const
     return false;
 }
 
+bool PrintObject::is_support_generated() const
+{
+    const Domain::SupportMode support_mode{m_config.get<Domain::SupportMode>("support_material")};
+    if (support_mode == Domain::SupportMode::Everywhere) {
+        return true;
+    } else if (m_config.get<int>("support_material_enforce_layers") > 0) {
+        return true;
+    } else if (support_mode == Domain::SupportMode::EnforcersOnly) {
+        return this->has_support_enforcers();
+    }
+
+    return false;
+}
+
 void PrintObject::generate_support_spots()
 {
     if (this->set_started(posSupportSpotsSearch)) {

@@ -426,7 +426,6 @@ const std::map<std::string, std::vector<Step>> invalidated_by{
     {"perimeter_generator", steps({propagate(posSlice)})},
     {"perimeter_speed", steps({propagate(psWipeTower), propagate(psGCodeExport)})},
     {"perimeters", steps({propagate(posPerimeters)})},
-    {"post_process", steps({propagate(psGCodeExport)})},
     {"prefer_clockwise_movements", steps({propagate(posSlice)})},
     {"print_post_processors", steps({propagate(psGCodeExport)})},
     {"printer_model", steps({propagate(psGCodeExport)})},

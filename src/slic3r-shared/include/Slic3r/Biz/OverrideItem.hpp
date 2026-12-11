@@ -19,6 +19,9 @@ struct OverrideItem
     std::optional<bool> original_overridden        = std::nullopt;
     const Domain::ConfigItem* original_config_item = nullptr;
     EffectiveValueStatus effective_value_status;
+    /// The value does not decide which tool prints: it assigns an extruder to objects with
+    /// "Wipe into this object" that the wipe tower purges into.
+    bool unused_by_wipe_into_objects = false;
 
     inline bool is_override() const
     {

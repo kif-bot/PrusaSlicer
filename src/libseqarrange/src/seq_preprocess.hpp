@@ -191,6 +191,115 @@ void decimate_PolygonForSequentialSolver(double                 DP_tolerance,
 					 Slic3r::Polygon       &decimated_polygon,
 					 bool                   extra_safety);
 
+// The number of fixed directions of the envelope, see calc_PolygonSequentialEnvelope().
+const int SEQ_POLYGON_ENVELOPE_DIRECTIONS = 64;
+// The margin of the envelope beyond one growth step of the hull, in decimation tolerances: the
+// tolerance, and the largest shift of the decimated polygon that the growth centers (half the
+// tolerance in each axis, the tolerance / sqrt(2)).
+const double SEQ_POLYGON_ENVELOPE_MARGIN = 1. + 0.70710678118654752;
+
+// The directions and the half spans (radians) of the chords of calc_PolygonSequentialCutDepth(),
+// and the band of the support line (units) within which points count as support points.
+const int SEQ_POLYGON_CUT_DIRECTIONS = 64;
+inline constexpr double SEQ_POLYGON_CUT_HALF_SPANS[] = {0.02, 0.035, 0.06, 0.1, 0.17, 0.3, 0.52, 0.9};
+const double SEQ_POLYGON_CUT_SUPPORT_BAND = 50000.;
+// The depth of a cut (units) below which it is rounding of the arithmetic, not a cut.
+const double SEQ_POLYGON_CUT_DEPTH_NOISE = 10.;
+// The most support points at each end of a span (the cost of the estimate is bounded by
+// SEQ_POLYGON_CUT_DIRECTIONS * half spans * SEQ_POLYGON_CUT_CANDIDATES^2 chords, each with a
+// bisection over the hull, and 2 * SEQ_POLYGON_CUT_DIRECTIONS * half spans scans of the points).
+const size_t SEQ_POLYGON_CUT_CANDIDATES = 8;
+
+// The work of calc_PolygonSequentialCutDepth(): the points visited by the scans for support points
+// and the chords evaluated.
+struct SequentialCutDepthWork
+{
+    size_t point_visits = 0;
+    size_t chords       = 0;
+};
+
+// How deep the decimation may cut into the polygon, estimated from chords between its support
+// points: in each of SEQ_POLYGON_CUT_DIRECTIONS directions and for each half span, the chord
+// between the support points at the two ends of the span, and how far the polygon reaches beyond
+// it. A depth up to the tolerance counts fully, a depth between once and twice the tolerance less
+// and less, a deeper one (as across the corner of a box) not at all, as the decimation keeps such
+// a point. The support points are all points within SEQ_POLYGON_CUT_SUPPORT_BAND of the support
+// line, weighted by their distance from it, so that the depth changes continuously with every
+// point, whether it is a vertex of the hull or not: a point that enters the hull by a unit adds a
+// cut of a unit at most. Of more points within the band, the SEQ_POLYGON_CUT_CANDIDATES closest
+// count, with their weights lowered by that of the next one, which keeps the depth continuous (up
+// to more than SEQ_POLYGON_CUT_CANDIDATES points at exactly the same distance) and the work
+// bounded: linear in the number of points, with a bounded number of chords.
+double calc_PolygonSequentialCutDepth(
+    double DP_tolerance,
+    const Slic3r::Polygon& polygon,
+    SequentialCutDepthWork* work = nullptr
+);
+
+// How far the envelope reaches beyond one growth step of the hull: SEQ_POLYGON_ENVELOPE_MARGIN
+// decimation tolerances where calc_PolygonSequentialCutDepth() is at least half the tolerance (as
+// for a round hull), none where it is zero, proportionally in between, so that it changes
+// continuously with the points. For a square at the default tolerance (0.65 mm, full margin
+// 1.11 mm): the full margin up to a side of about 1.55 mm, tapering (1.0 mm at 1.6 mm, 0.62 mm at
+// 1.7 mm, 0.18 mm at 1.8 mm) to almost none at twice the tolerance times sqrt(2) (1.84 mm); above,
+// at most 2 micrometers for some rectangles and rotations, and none from a side of about 2.5 mm.
+double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::Polygon& polygon);
+
+// The polygon that the check of placed objects uses for an object polygon: the outer polygon of
+// the support lines in SEQ_POLYGON_ENVELOPE_DIRECTIONS fixed directions of the convex hull of the
+// polygon, grown by one step of the decimation growth about the center of its bounding box and by
+// calc_PolygonSequentialEnvelopeMargin().
+//
+// The decimation (decimate_PolygonForSequentialSolver()) chooses its vertices by the
+// Douglas-Peucker algorithm, which for a nearly round hull depends on float noise of the input: a
+// noise of 1e-5 mm turns the decimated polygon and moves its edges by tenths of a millimeter. The
+// envelope changes continuously with the vertices, so the check gives the same verdict under such
+// noise, and it contains the decimated polygon of a nearly round hull: the growth of the
+// decimation stops at the first step that contains the polygon, which is within the decimation
+// tolerance of the decimated one, and the growth centers the decimated polygon, whose bounding box
+// is within half the tolerance of that of the polygon in each axis.
+// Returns the convex hull of a polygon beyond SEQ_POLYGON_DECIMATION_MAX_COORDINATE, as the
+// decimation does.
+Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r::Polygon& polygon);
+
+// The polygon of an object that the solver uses at a height. For the check of placed objects, the
+// convex hull of the envelope and of the decimated polygon: the envelope where the decimation stays
+// within it, as it does for nearly round hulls, whose decimation depends on float noise; the
+// decimated polygon where its growth goes further, so that the check is never less cautious than
+// with the decimated polygon alone. Where the decimated polygon reaches beyond the envelope (ties
+// of a symmetric hull, elongated tips, fewer than 4 vertices), the check follows it and turns
+// under noise as before, but it always contains the hull and the decimated polygon of its input.
+// With extra safety (the arrangement), the decimation of that
+// polygon, which contains it, so that an arranged plate passes the check.
+// The references are the polygons whose conversion to the grid of the solver the solver polygons
+// of the prepared polygon must contain (prepare_ObjectPolygonForSequentialSolver()): for the check,
+// the decimated polygon as before the envelope; for the arrangement, also the polygon of the
+// check. Without a decimation precision, the polygon itself and no references.
+void prepare_PolygonForSequentialSolver(
+    const SolverConfiguration& solver_configuration,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& prepared_polygon,
+    std::vector<Slic3r::Polygon>& references,
+    bool extra_safety
+);
+void prepare_PolygonForSequentialSolver(
+    const SolverConfiguration& solver_configuration,
+    const Slic3r::Polygon& polygon,
+    Slic3r::Polygon& prepared_polygon,
+    bool extra_safety
+);
+
+// The polygon that the solver receives for the points: the convex hull of the points truncated to
+// its grid (toward zero), which contains every truncated point. Where the hull degenerates to a
+// point or a line, which the solver would skip, the rectangle of the grid steps around the points,
+// at least one step wide. Empty for no points.
+Slic3r::Polygon convert_PointsForSequentialSolver(const Slic3r::Points &points);
+
+// The polygon of an object for the solver: the conversion of the vertices of the polygon and of
+// its references, so that it contains the conversion of every reference.
+Slic3r::Polygon prepare_ObjectPolygonForSequentialSolver(const Slic3r::Polygon              &polygon,
+							 const std::vector<Slic3r::Polygon> &references);
+
 void extend_PolygonConvexUnreachableZone(const SolverConfiguration          &solver_configuration,
 					 const Slic3r::Polygon              &polygon,
 					 const std::vector<Slic3r::Polygon> &extruder_polygons,
@@ -214,6 +323,17 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
 			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			      bool                                        extra_safety);
+// With the references of every level, see prepare_PolygonForSequentialSolver().
+void prepare_ExtruderPolygons(const SolverConfiguration                  &solver_configuration,
+			      const PrinterGeometry                      &printer_geometry,
+			      const ObjectToPrint                        &object_to_print,
+			      std::vector<Slic3r::Polygon>               &convex_level_polygons,
+			      std::vector<Slic3r::Polygon>               &box_level_polygons,
+			      std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+			      std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
+			      std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+			      std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+			      bool                                        extra_safety);
 
 void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
 			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,
@@ -222,6 +342,29 @@ void prepare_ObjectPolygons(const SolverConfiguration                        &so
 			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
 			    Slic3r::Polygon                                  &object_polygon,
 			    std::vector<Slic3r::Polygon>                     &unreachable_polygons);        
+
+// With the references of every level: the object polygon contains the conversion of the
+// references of the first convex level, every zone the conversion of the zones of the references
+// of its level with the same extruder polygon; the zones are one convex polygon per level and
+// extruder polygon, in the coordinates of the solver, without the levels that others consume there.
+void prepare_ObjectPolygons(const SolverConfiguration                        &solver_configuration,
+			    const std::vector<Slic3r::Polygon>               &convex_level_polygons,
+			    const std::vector<Slic3r::Polygon>               &box_level_polygons,
+			    const std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+			    const std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
+			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+			    const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+			    Slic3r::Polygon                                  &object_polygon,
+			    std::vector<Slic3r::Polygon>                     &unreachable_polygons);
+
+void prepare_UnreachableZonePolygons(const SolverConfiguration                        &solver_configuration,
+				     const std::vector<Slic3r::Polygon>               &convex_level_polygons,
+				     const std::vector<Slic3r::Polygon>               &box_level_polygons,
+				     const std::vector<std::vector<Slic3r::Polygon> > &convex_level_references,
+				     const std::vector<std::vector<Slic3r::Polygon> > &box_level_references,
+				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_convex_level_polygons,
+				     const std::vector<std::vector<Slic3r::Polygon> > &extruder_box_level_polygons,
+				     std::vector<Slic3r::Polygon>                     &unreachable_polygons);
 
 void prepare_UnreachableZonePolygons(const SolverConfiguration                        &solver_configuration,
 				     const Slic3r::Polygon                            &polygon,					

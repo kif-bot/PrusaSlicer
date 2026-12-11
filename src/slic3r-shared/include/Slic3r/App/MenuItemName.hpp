@@ -80,6 +80,7 @@ enum class MenuItemName
     ExportGcode,
     SendGcode,
     ExportGcodeToFlash,
+    ExportConfig,
 
     OnlinePresetUpdate,
     PresetReposManagement,

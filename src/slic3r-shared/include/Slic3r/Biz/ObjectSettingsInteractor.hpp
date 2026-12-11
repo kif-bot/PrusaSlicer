@@ -60,6 +60,24 @@ public:
         Preset::PresetItemType type
     ) override;
 
+    void on_preset_value_changed(
+        Domain::SelectionId project_id,
+        Domain::SelectionId config_container_id,
+        const Domain::ConfigItem& item
+    ) override;
+
+    void on_preset_discarded_changes(
+        Domain::SelectionId project_id,
+        Domain::SelectionId config_container_id,
+        Preset::PresetItemType type
+    ) override;
+
+    void on_preset_item_discarded_changes(
+        Domain::SelectionId project_id,
+        Domain::SelectionId config_container_id,
+        const Domain::ConfigItem& item
+    ) override;
+
     void on_model_reloaded(Domain::SelectionId project_id) override;
 
     void on_instances_last_bed_updated(const Domain::ElementRefs& updated_instances) override;
@@ -67,6 +85,10 @@ public:
 private:
     void update_sources();
     void update_settings_from_original(Domain::ConfigBox& object_settings);
+    /// Whether the wipe tower purges into the selected objects with "Wipe into this object".
+    bool selection_wipe_into_objects_purges() const;
+    /// Updates the unused extruder settings after a change of the print settings.
+    void update_wipe_into_objects_purges();
 
 private:
     Domain::Workbench& m_workbench;

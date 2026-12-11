@@ -161,6 +161,8 @@ std::string MenuBuilder::item_name_translated(UniversalMenuItemName menu_item_na
                     return Biz::_u8L("Send G-code");
                 case MenuItemName::ExportGcodeToFlash:
                     return Biz::_u8L("Export G-code to SD card / flash drive");
+                case MenuItemName::ExportConfig:
+                    return Biz::_u8L("Export Config") + dots;
                 case MenuItemName::OnlinePresetUpdate:
                     return Biz::_u8L("Update from online presets");
                 case MenuItemName::PresetReposManagement:

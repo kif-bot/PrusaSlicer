@@ -36,6 +36,8 @@ void ConfigItemCheckBox::on_data_update()
 
     set_label({});
     set_font_type(Render::ImguiFontType::Regular);
+    // set_checked() leaves the third state when the value does not change.
+    set_third_state(false);
     if (!overriden().value_or(true)) {
         set_checked(
             m_cbi_container.get_override_original_value(*m_state, location_index())->get<bool>()
