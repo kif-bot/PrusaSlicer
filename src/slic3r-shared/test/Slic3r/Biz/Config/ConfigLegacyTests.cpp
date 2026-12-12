@@ -569,6 +569,28 @@ TEST_CASE("Legacy empty per filament override is not used", "[config]")
     }
 }
 
+TEST_CASE("Legacy layer times keep integral and fractional values", "[config]")
+{
+    // PrusaSlicer 2.x writes the layer times as integers, 3.0 accepts a fractional value too.
+    const std::string key{
+        GENERATE(std::string{"slowdown_below_layer_time"}, std::string{"fan_below_layer_time"})
+    };
+    INFO(key);
+    const Domain::ConfigPack cfg{load_test_fdm_ini_with(key, "5,0.8,12,1.5,60")};
+    const auto& fdm{std::get<Domain::ConfigPackFDM>(cfg)};
+    REQUIRE(fdm.filament.size() == 5);
+    const std::vector<double> expected{5., 0.8, 12., 1.5, 60.};
+    for (std::size_t i{}; i < fdm.filament.size(); ++i) {
+        CHECK(fdm.filament[i].items.opt(key).get<double>() == Catch::Approx(expected[i]));
+    }
+
+    // Written back in the 2.x format, integral values have no decimal point.
+    const std::string ini{
+        Biz::serialize_as_legacy_config(cfg, Test::create_dummy_hw_config(5, 0.4))
+    };
+    CHECK(ini.find("\n" + key + " = 5,0.8,12,1.5,60\n") != std::string::npos);
+}
+
 TEST_CASE("Legacy extruder offset has a value per extruder", "[config]")
 {
     const Domain::ConfigPack cfg{load_test_fdm_ini_with(

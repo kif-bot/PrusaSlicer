@@ -1,4 +1,5 @@
 #include <iostream>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -15,8 +16,10 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <regex>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -481,4 +484,83 @@ TEST_CASE("Preset Evaluator offers no print of a bundle without some kind of pre
     for (const auto& printer_preset : printer_presets) {
         CHECK(printer_preset.prints.empty());
     }
+}
+
+TEST_CASE("Preset Evaluator keeps a fractional layer time of a filament", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A value of a fractional layer time was truncated to an integer, 0.8 s to 0 s, which
+    // disabled the slowdown instead of shortening it. An integral value of an older profile must
+    // still be read unchanged.
+    const auto [slowdown_text, fan_text, slowdown, fan] = GENERATE(
+        std::make_tuple(std::string{"0.8"}, std::string{"2.5"}, 0.8, 2.5),
+        std::make_tuple(std::string{"'5'"}, std::string{"60"}, 5.0, 60.0)
+    );
+    INFO("slowdown_below_layer_time: " << slowdown_text << ", fan_below_layer_time: " << fan_text);
+
+    const std::regex slowdown_regex{"slowdown_below_layer_time: '?[0-9]+'?"};
+    const std::regex fan_regex{"fan_below_layer_time: '?[0-9]+'?"};
+    Slic3r::Biz::Preset::IO::PresetLoader loader;
+    const boost::filesystem::path dir{
+        Tests::get_datadir() / "presets/prusa-research-fff/PrusaResearch"
+    };
+    std::size_t replaced{0};
+    for (const boost::filesystem::directory_entry& entry :
+         boost::filesystem::directory_iterator{dir})
+    {
+        const boost::filesystem::path& path{entry.path()};
+        if (path.extension() != ".yaml" || path.filename() == "vendor.yaml") {
+            continue;
+        }
+        boost::nowide::ifstream file{path.string()};
+        REQUIRE(bool(file));
+        std::stringstream content;
+        content << file.rdbuf();
+        const std::string original{content.str()};
+        std::string yaml{std::regex_replace(
+            original,
+            slowdown_regex,
+            "slowdown_below_layer_time: " + slowdown_text
+        )};
+        yaml = std::regex_replace(yaml, fan_regex, "fan_below_layer_time: " + fan_text);
+        replaced += yaml != original;
+        loader.load_from_string(yaml);
+    }
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+
+    // The value as a number, whether the item holds an integer or a floating point number.
+    const auto number = [](const Slic3r::Domain::ConfigItem& item)
+    { return item.holds_alternative<int>() ? double(item.get<int>()) : item.get<double>(); };
+    std::size_t checked{0};
+    for (const auto& printer_preset : printer_presets) {
+        for (const auto& print_preset : printer_preset.prints) {
+            for (const auto& tool_materials : print_preset.materials) {
+                for (const auto& material : tool_materials) {
+                    INFO(material.preset.id);
+                    const auto& values{
+                        std::get<Slic3r::Domain::FilamentSettings>(material.preset.values)
+                    };
+                    const Slic3r::Domain::ConfigItem* slowdown_item{
+                        values.find("slowdown_below_layer_time").item
+                    };
+                    const Slic3r::Domain::ConfigItem* fan_item{
+                        values.find("fan_below_layer_time").item
+                    };
+                    REQUIRE(slowdown_item != nullptr);
+                    REQUIRE(fan_item != nullptr);
+                    CHECK(number(*slowdown_item) == Catch::Approx(slowdown));
+                    CHECK(number(*fan_item) == Catch::Approx(fan));
+                    ++checked;
+                }
+            }
+        }
+    }
+    CHECK(checked > 0);
 }
