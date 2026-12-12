@@ -355,7 +355,7 @@ public:
 private:
     static std::string offer_text()
     {
-        // clang-format off: the TRN comment and the text start on the line of _u8L, for xgettext.
+        // clang-format off
         // TRN Welcome dialog, above the button that imports the presets of PrusaSlicer 2.x.
         return Biz::_u8L("Presets of PrusaSlicer 2.x were found on this computer. "
                          "You can import them now, or later with File > Import.");
