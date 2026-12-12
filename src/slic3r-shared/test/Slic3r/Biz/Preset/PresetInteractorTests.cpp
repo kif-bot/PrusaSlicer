@@ -2562,6 +2562,36 @@ TEST_CASE_METHOD(
         REQUIRE(material_edited(preset_interactor, 0, "temperature"));
         return material_value(preset_interactor, 0, "temperature");
     };
+    const auto z_offset = [&]
+    {
+        return preset_interactor.selected_printer_preset()
+            .printer.config_box()
+            .find("z_offset")
+            .item->value();
+    };
+    const auto edit_tool_override = [&]
+    {
+        const auto* perimeter_speed =
+            preset_interactor.selected_printer_preset()
+                .tools.at(0)
+                .config_box()
+                .find("perimeter_speed")
+                .item;
+        REQUIRE(perimeter_speed != nullptr);
+        preset_interactor.set_item_override(*perimeter_speed, true, 0);
+        preset_interactor.set_preset_value(
+            Slic3r::Domain::FDMConfigLocation::Tool,
+            0,
+            "perimeter_speed",
+            [](auto& item) { item.set(23.); }
+        );
+    };
+    const auto tool_override = [&]
+    {
+        return preset_interactor.selected_printer_preset().tools.at(0).config_box().overrides.get(
+            "perimeter_speed"
+        );
+    };
 
     SECTION("a print preset")
     {
@@ -2579,29 +2609,16 @@ TEST_CASE_METHOD(
             "Print to delete"
         );
         const Slic3r::Domain::ConfigValue material = edit_material();
-        const auto* perimeter_speed =
-            preset_interactor.selected_printer_preset()
-                .tools.at(0)
-                .config_box()
-                .find("perimeter_speed")
-                .item;
-        REQUIRE(perimeter_speed != nullptr);
-        preset_interactor.set_item_override(*perimeter_speed, true, 0);
-        preset_interactor.set_preset_value(
-            Slic3r::Domain::FDMConfigLocation::Tool,
-            0,
-            "perimeter_speed",
-            [](auto& item) { item.set(23.); }
-        );
-        const auto tool_override = [&]
-        {
-            return preset_interactor.selected_printer_preset()
-                .tools.at(0)
-                .config_box()
-                .overrides.get("perimeter_speed");
-        };
+        edit_tool_override();
         const auto edited_tool = tool_override();
         REQUIRE(edited_tool.has_value());
+        preset_interactor.set_preset_value(
+            Slic3r::Domain::FDMConfigLocation::Printer,
+            0,
+            "z_offset",
+            [](auto& p) { p.set(0.15); }
+        );
+        const Slic3r::Domain::ConfigValue printer = z_offset();
 
         REQUIRE(preset_interactor.delete_user_preset(PresetKind::FdmPrint, 0).has_value());
         CHECK(selected_item(preset_interactor.print_presets()).name != "Print to delete");
@@ -2610,6 +2627,7 @@ TEST_CASE_METHOD(
         const auto kept_tool = tool_override();
         REQUIRE(kept_tool.has_value());
         CHECK(kept_tool->value() == edited_tool->value());
+        CHECK(z_offset() == printer);
     }
     SECTION("a printer preset")
     {
@@ -2641,12 +2659,18 @@ TEST_CASE_METHOD(
                 .item->value();
         };
         const Slic3r::Domain::ConfigValue print = brim_width();
+        edit_tool_override();
+        const auto edited_tool = tool_override();
+        REQUIRE(edited_tool.has_value());
 
         REQUIRE(preset_interactor.delete_user_preset(PresetKind::FdmPrinter, 0).has_value());
         CHECK(selected_item(preset_interactor.printer_presets()).name != "Printer to delete");
         CHECK(material_value(preset_interactor, 0, "temperature") == material);
         CHECK(material_edited(preset_interactor, 0, "temperature"));
         CHECK(brim_width() == print);
+        const auto kept_tool = tool_override();
+        REQUIRE(kept_tool.has_value());
+        CHECK(kept_tool->value() == edited_tool->value());
     }
 }
 
@@ -2832,12 +2856,33 @@ TEST_CASE_METHOD(
 {
     project_interactor.new_project();
     auto& preset_interactor = project_interactor.preset_interactor();
-    preset_interactor.set_preset_value(
-        Slic3r::Domain::FDMConfigLocation::Filament,
-        0,
-        "filament_type",
-        [](auto& p) { p.set(std::string{"PETG"}); }
-    );
+    const std::string system_id = selected_item(preset_interactor.material_presets().at(0)).id;
+    const auto set_petg         = [&]
+    {
+        preset_interactor.set_preset_value(
+            Slic3r::Domain::FDMConfigLocation::Filament,
+            0,
+            "filament_type",
+            [](auto& p) { p.set(std::string{"PETG"}); }
+        );
+    };
+    SECTION("only system materials of that type") {}
+    // Fork issue #222, review round 2: a user material of the same type, with the shortest
+    // "Prusament" name, is not selected instead of a system one.
+    SECTION("a user material of that type too")
+    {
+        set_petg();
+        save_as_user_preset(
+            preset_interactor,
+            preset_dialog_manager,
+            PresetKind::FdmMaterial,
+            0,
+            "Prusament X"
+        );
+        preset_interactor.select_material_preset(0, system_id);
+        REQUIRE(selected_item(preset_interactor.material_presets().at(0)).id == system_id);
+    }
+    set_petg();
     save_as_user_preset(
         preset_interactor,
         preset_dialog_manager,
@@ -2878,6 +2923,7 @@ TEST_CASE_METHOD(
 
     REQUIRE(preset_interactor.delete_user_preset(PresetKind::FdmMaterial, 0).has_value());
     const auto& item = selected_item(preset_interactor.material_presets().at(0));
+    INFO(item.name);
     CHECK(item.origin == PresetOrigin::System);
     CHECK(material_value(preset_interactor, 0, "filament_type").get<std::string>() == "PETG");
 }

@@ -3175,12 +3175,14 @@ std::optional<size_t> set_items(
 /**
  * @brief Returns id of the material preset of @p type from @p view: the Prusament one with
  * the shortest name, otherwise the Generic one with the shortest name, otherwise the first one.
- * Runtime presets and the presets @p excluded are skipped. Empty if there is no preset of @p type.
+ * Runtime presets and the presets @p excluded are skipped, and with @p system_only all but the
+ * system presets. Empty if there is no preset of @p type.
  */
 std::string find_material_id_by_type(
     const MaterialPresetProjectView& view,
     const std::string& type,
-    const std::set<std::string>& excluded = {}
+    const std::set<std::string>& excluded = {},
+    bool system_only                      = false
 )
 {
     using Preset = Domain::Preset::EvaluatedMaterialPreset::Preset;
@@ -3192,7 +3194,9 @@ std::string find_material_id_by_type(
         if (is_runtime || excluded.contains(preset_ref.get().id))
             continue;
         const Preset& preset = preset_ref.get();
-        const auto it        = preset.config_box().find("filament_type");
+        if (system_only && preset.origin != Domain::Preset::PresetOrigin::System)
+            continue;
+        const auto it = preset.config_box().find("filament_type");
         if (!it.item || it.item->template get<std::string>() != type)
             continue;
 
@@ -5293,9 +5297,10 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
         );
     };
     // Of the offered presets which are not deleted: the preset @p based_id the deleted one was
-    // saved from, otherwise @p same_type_id (a material of the same type), otherwise the preset
-    // @p preferred (an id or a name, the default the presets above name), otherwise the first
-    // system preset, otherwise the first preset.
+    // saved from, otherwise the system preset @p same_type_id (a material of the same type),
+    // otherwise the system preset @p preferred (an id or a name, the default the presets above
+    // name), otherwise the first system preset, otherwise the first preset. Another user preset
+    // is only selected when no system preset is offered.
     const auto choose_instead =
         [&](const PresetItemObservableList& list,
             const std::optional<std::string>& based_id,
@@ -5313,16 +5318,18 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
                 continue;
             if (based_id.has_value() && item.id == *based_id)
                 return item.id;
+            if (other == nullptr)
+                other = &item;
+            if (item.origin != PresetOrigin::System)
+                continue;
             if (same_type == nullptr && !same_type_id.empty() && item.id == same_type_id)
                 same_type = &item;
             if (preferred_item == nullptr
                 && !preferred.empty()
                 && (item.id == preferred || item.name == preferred))
                 preferred_item = &item;
-            if (system == nullptr && item.origin == PresetOrigin::System)
+            if (system == nullptr)
                 system = &item;
-            if (other == nullptr)
-                other = &item;
         }
         for (const PresetItem* item : {same_type, preferred_item, system, other}) {
             if (item != nullptr)
@@ -5363,7 +5370,7 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
             const auto type         = material.config_box().find("filament_type");
             const auto same_type_id = type.item == nullptr ?
                 std::string{} :
-                find_material_id_by_type(view, type.item->get<std::string>(), deleted_ids);
+                find_material_id_by_type(view, type.item->get<std::string>(), deleted_ids, true);
             const auto instead      = choose_instead(
                 m_material_presets.at(i),
                 based_on(material),
