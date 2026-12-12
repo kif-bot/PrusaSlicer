@@ -1683,7 +1683,13 @@ void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
     for (std::size_t i{}; i < printer_configs.size(); ++i) {
         Domain::Preset::HwPrinterConfig& hw_config{printer_configs[i]};
         const std::string& printer_preset_item_id{printer_preset_item_ids[i]};
-        app_settings_advanced.toggle_printer_favorite_preset(printer_preset_item_id, hw_config.id);
+        // A favorite in its printer configuration; twice the same printer stays one.
+        if (!app_settings_advanced
+                 .contains_printer_favorite_preset(printer_preset_item_id, hw_config.id))
+        {
+            app_settings_advanced
+                .toggle_printer_favorite_preset(printer_preset_item_id, hw_config.id, {});
+        }
     }
 
     Biz::PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor{

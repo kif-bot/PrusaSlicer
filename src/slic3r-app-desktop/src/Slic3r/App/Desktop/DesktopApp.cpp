@@ -1191,6 +1191,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.printer_favorite_config_ids", Biz::_u8L("favorite printers")},
             // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_configs", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
