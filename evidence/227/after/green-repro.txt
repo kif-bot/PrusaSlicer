@@ -1,0 +1,5 @@
+Filters: "AppSettingsAdvanced: a printer favorite is one of its printer configurations"
+Randomness seeded to: 1946766881
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+

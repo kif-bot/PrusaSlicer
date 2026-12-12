@@ -1,0 +1,32 @@
+Filters: "AppSettingsAdvanced: a printer favorite is one of its printer configurations"
+Randomness seeded to: 943920844
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+AppSettingsAdvanced: a printer favorite is one of its printer configurations
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:125
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:130: FAILED:
+  CHECK_FALSE( settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t") )
+with expansion:
+  !true
+
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:133: FAILED:
+  CHECK( settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t") )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/AppSettingsAdvancedTests.cpp:134: FAILED:
+  CHECK( settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t") )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 1 passed | 3 failed
+

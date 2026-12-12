@@ -1,0 +1,17 @@
+[
+ {"click_text": "Get started", "wait": 2},
+ {"click_text": "Offline (restricted environments)", "wait": 1},
+ {"click_text": "Continue", "wait": 2},
+ {"click_text": "Choose a printer", "wait": 2},
+ {"click_hint": "Search printer"},
+ {"type": "INDX", "wait": 2},
+ {"click_text": "Prusa CORE One INDX 8T", "exact": false, "min_y": 300, "wait": 2},
+ {"click_text": "Save", "wait": 2},
+ {"shot": "1-wizard-8t"},
+ {"click_text": "Finish", "wait": 4},
+ {"click_xy": [1360, 120], "wait": 3},
+ {"hover_click": [1400, 600], "wait": 1},
+ {"click_xy": [1360, 120], "wait": 3},
+ {"shot": "2-printer-list"}, {"tree": "2-printer-list"},
+ {"exit": true}
+]
