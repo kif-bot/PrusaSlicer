@@ -571,8 +571,8 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
     case WarningCode::FirstLayerHeightAboveNozzleDiameter:
         // TRN Slicing warning. The first layer height is 1 to 1.5 times the nozzle diameter.
         message = _u8L(
-            "First layer height is greater than the nozzle diameter. The first layer may not "
-            "stick well to the bed, check that this is intended."
+            "First layer height is greater than the nozzle diameter. The first layer may not be "
+            "pressed well onto the bed, check that this is intended."
         );
         break;
 

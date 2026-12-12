@@ -1200,6 +1200,8 @@ DONE:;
         // deliberate, e.g. thick lines of a flat part, so it only warns. Geometry the extrusion
         // model cannot represent stays an error: a layer height above 1.5 times the nozzle
         // diameter, an extrusion width not above the layer height.
+        // The limits are compared with EPSILON, so that a value typed as exactly the limit is at
+        // the limit, e.g. 0.9 mm for a 0.6 mm nozzle, whose 1.5 times is 0.8999... in double.
         constexpr double max_layer_height_per_nozzle{1.5};
         constexpr double usual_extrusion_width_per_nozzle{3.};
         std::vector<std::string> large_width_keys;
@@ -1209,6 +1211,8 @@ DONE:;
                 large_width_keys.emplace_back(opt_key);
             }
         };
+        // One warning per code: the GUI shows one notification per code, so only the first
+        // object that triggers it is named.
         std::optional<Warning> layer_height_warning;
         std::optional<Warning> first_layer_height_warning;
 
@@ -1230,7 +1234,7 @@ DONE:;
                 error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
                 return false;
             } else if (extrusion_width_max
-                       >= max_nozzle_diameter * usual_extrusion_width_per_nozzle)
+                       >= max_nozzle_diameter * usual_extrusion_width_per_nozzle - EPSILON)
             {
                 warn_large_width(opt_key);
             }
@@ -1266,7 +1270,7 @@ DONE:;
                 } else if (width <= layer_height) {
                     error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
                     return false;
-                } else if (width >= diameter * usual_extrusion_width_per_nozzle) {
+                } else if (width >= diameter * usual_extrusion_width_per_nozzle - EPSILON) {
                     warn_large_width(opt_key);
                 }
             }
@@ -1298,15 +1302,21 @@ DONE:;
         // to widths the checks above do not see. One below its layer height is no extrusion the
         // flow model represents (Flow::with_spacing() throws while filling); for the automatic
         // widths only a layer height above the nozzle diameter makes that possible.
+        // A width equal to its height passes, as master let automatic widths through at a layer
+        // height equal to the nozzle diameter, though a spacing that shrinks while filling can
+        // still make Flow::with_spacing() throw.
+        // object_id: the object to name in an error, if its layer height is its own.
         auto validate_resolved_widths = [this, &region_prints_width, &errors](
                                             const PrintObject& object,
                                             const double layer_height,
-                                            const double first_layer_height
+                                            const double first_layer_height,
+                                            const std::optional<Domain::ObjectID>& object_id
                                         )
         {
             using FloatOrPercentages = std::vector<Domain::FloatOrPercentage>;
             // One error per width setting, the first key.
-            const auto check = [&errors](const Flow& flow, std::vector<std::string> keys)
+            const auto check =
+                [&errors, &object_id](const Flow& flow, std::vector<std::string> keys)
             {
                 if (flow.width() >= flow.height()
                     || std::ranges::any_of(
@@ -1321,7 +1331,9 @@ DONE:;
                 {
                     return;
                 }
-                errors.push_back(Error{ErrorCode::InsufficientExtrusionWidth, std::move(keys)});
+                errors.push_back(
+                    Error{ErrorCode::InsufficientExtrusionWidth, std::move(keys), object_id}
+                );
             };
 
             for (const PrintRegion& region : object.all_regions()) {
@@ -1349,15 +1361,16 @@ DONE:;
                             opt_key
                     };
                     check(region.flow(object, role, layer_height), {width_key, "layer_height"});
-                    if (!object.has_raft()) {
-                        check(
-                            region.flow(object, role, first_layer_height, true),
-                            {is_set(m_config, "first_layer_extrusion_width") ?
-                                 "first_layer_extrusion_width" :
-                                 width_key,
-                             "first_layer_height"}
-                        );
-                    }
+                    // The first object layer takes the first layer width. Over a raft it is a
+                    // layer of the layer height, the raft is printed on the bed.
+                    const bool raft{object.has_raft()};
+                    check(
+                        region.flow(object, role, raft ? layer_height : first_layer_height, true),
+                        {is_set(m_config, "first_layer_extrusion_width") ?
+                             "first_layer_extrusion_width" :
+                             width_key,
+                         raft ? "layer_height" : "first_layer_height"}
+                    );
                 }
             }
             if (object.has_support() || object.has_raft()) {
@@ -1491,12 +1504,12 @@ DONE:;
                 first_layer_min_nozzle_diameter = min_nozzle_diameter;
             }
             if (first_layer_height
-                > first_layer_min_nozzle_diameter * max_layer_height_per_nozzle)
+                > first_layer_min_nozzle_diameter * max_layer_height_per_nozzle + EPSILON)
             {
                 errors.push_back(
                     Error{ErrorCode::FirstLayerHeightTooLarge, {"first_layer_height"}}
                 );
-            } else if (first_layer_height > first_layer_min_nozzle_diameter
+            } else if (first_layer_height > first_layer_min_nozzle_diameter + EPSILON
                        && !first_layer_height_warning)
             {
                 first_layer_height_warning = Warning{
@@ -1510,11 +1523,11 @@ DONE:;
             }
 
             // validate layer_height
-            if (layer_height > min_nozzle_diameter * max_layer_height_per_nozzle) {
+            if (layer_height > min_nozzle_diameter * max_layer_height_per_nozzle + EPSILON) {
                 errors.push_back(
                     Error{ErrorCode::LayerHeightTooLarge, {"layer_height"}, layer_height_object}
                 );
-            } else if (layer_height > min_nozzle_diameter && !layer_height_warning) {
+            } else if (layer_height > min_nozzle_diameter + EPSILON && !layer_height_warning) {
                 layer_height_warning = Warning{
                     WarningCode::LayerHeightAboveNozzleDiameter,
                     {"layer_height"},
@@ -1575,7 +1588,12 @@ DONE:;
             }
 
             if (errors.empty()) {
-                validate_resolved_widths(*object, layer_height, first_layer_height);
+                validate_resolved_widths(
+                    *object,
+                    layer_height,
+                    first_layer_height,
+                    layer_height_object
+                );
             }
         }
 
@@ -1586,7 +1604,7 @@ DONE:;
         for (const unsigned extruder : extruders) {
             if (extruder < first_layer_widths.size()
                 && first_layer_widths[extruder].get_abs_value(max_nozzle_diameter)
-                    > 10. * max_nozzle_diameter)
+                    > 10. * max_nozzle_diameter + EPSILON)
             {
                 warn_large_width("first_layer_extrusion_width");
                 break;
