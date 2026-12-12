@@ -352,14 +352,20 @@ public:
      * @brief Deletes the selected user preset of @p kind (see can_delete_user_preset()): removes
      * its file and its presets from the bundle.
      *
-     * The selected config container switches to the system preset the user preset was based on,
-     * if it is offered, otherwise to another offered preset, also in each other material slot
-     * with that preset; unsaved changes of the deleted preset are lost. Every other config
-     * container which uses the preset keeps it as a preset of its project (a runtime preset),
-     * together with the presets selected with it.
+     * The selected config container switches, also in each other material slot with that
+     * preset, to the first offered preset of: the system preset the user preset was based on;
+     * for a material, the system material of the same type (the Prusament one with the shortest
+     * name, otherwise the Generic one); the default the selected presets name
+     * (`default_print`, `default_material`); the first system preset; the first preset.
+     * Unsaved changes of the deleted preset are lost, those of the other selected presets are
+     * transferred to the presets selected again, as a preset switch with "Transfer" does. Every
+     * other config container which uses the preset keeps it as a preset of its project (a
+     * runtime preset), together with the presets selected with it.
      *
-     * Nothing is deleted while another user preset inherits from the preset, or when no other
-     * preset can be selected instead, or when the file cannot be removed.
+     * Nothing is deleted while another user preset inherits from the preset, while its file
+     * holds another preset too or another user preset has the same id (the file and the preset
+     * are removed together), when no other preset can be selected instead, or when the file
+     * cannot be removed.
      * @return An error message for the user when nothing was deleted.
      */
     tl::expected<void, std::string>

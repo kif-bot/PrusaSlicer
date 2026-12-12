@@ -1287,6 +1287,36 @@ bool inherits_any(const Domain::Preset::PresetNode& node, const std::set<std::st
 }
 
 /**
+ * @brief The unsaved edits of the selected preset @p edited, compared with its evaluated preset
+ * @p original, as the "Transfer" of a preset switch; none without edits.
+ * @param disableable_overrides Whether an override may be disabled (tool print and material
+ * presets); otherwise a disabled override is not transferred.
+ */
+std::optional<PresetSwitchState> transfer_of_edits(
+    const Domain::ConfigBox& edited,
+    const Domain::ConfigBox& original,
+    bool disableable_overrides
+)
+{
+    PresetSwitchState state{.operation = PresetDiffOperation::Transfer};
+    for (const std::string& key : edited.items.diff_keys(original.items)) {
+        state.items.emplace(key, edited.items.opt(key).value());
+    }
+    for (const std::string& key : edited.overrides.diff_overriden_keys(original.overrides)) {
+        const std::optional<Domain::ConfigItem> item = edited.overrides.get(key);
+        if (item.has_value()) {
+            state.overrides.emplace(key, item->value());
+        } else if (disableable_overrides) {
+            state.overrides.emplace(key, std::nullopt);
+        }
+    }
+    if (state.items.empty() && state.overrides.empty()) {
+        return std::nullopt;
+    }
+    return state;
+}
+
+/**
  * @brief Whether the system presets of @p kind contain the preset @p id, also where it does not
  * apply to the selected presets.
  */
@@ -3130,9 +3160,13 @@ std::optional<size_t> set_items(
 /**
  * @brief Returns id of the material preset of @p type from @p view: the Prusament one with
  * the shortest name, otherwise the Generic one with the shortest name, otherwise the first one.
- * Runtime presets are skipped. Empty if there is no preset of @p type.
+ * Runtime presets and the presets @p excluded are skipped. Empty if there is no preset of @p type.
  */
-std::string find_material_id_by_type(const MaterialPresetProjectView& view, const std::string& type)
+std::string find_material_id_by_type(
+    const MaterialPresetProjectView& view,
+    const std::string& type,
+    const std::set<std::string>& excluded = {}
+)
 {
     using Preset = Domain::Preset::EvaluatedMaterialPreset::Preset;
     const Preset* prusament = nullptr;
@@ -3140,7 +3174,7 @@ std::string find_material_id_by_type(const MaterialPresetProjectView& view, cons
     const Preset* first     = nullptr;
 
     for (const auto& [preset_ref, is_runtime] : view.items()) {
-        if (is_runtime)
+        if (is_runtime || excluded.contains(preset_ref.get().id))
             continue;
         const Preset& preset = preset_ref.get();
         const auto it        = preset.config_box().find("filament_type");
@@ -4877,37 +4911,6 @@ void PresetInteractor::process_operation_from_unsaved_changes(
 
 namespace {
 
-bool contains_preset_id(const Domain::Preset::SelectedPreset& selected_preset, Domain::Preset::PresetKind kind, const std::string& preset_id)
-{
-    switch (kind) {
-    case Domain::Preset::PresetKind::FdmPrinter:
-    case Domain::Preset::PresetKind::SlaPrinter:
-        return selected_preset.printer.id == preset_id;
-
-    case Domain::Preset::PresetKind::FdmPrint:
-    case Domain::Preset::PresetKind::SlaPrint:
-        return selected_preset.print.id == preset_id;
-
-    case Domain::Preset::PresetKind::FdmToolPrint:
-    case Domain::Preset::PresetKind::SlaToolPrint:
-        return std::ranges::any_of(selected_preset.tools, [&](const auto& p) -> bool { return p.id == preset_id; });
-
-    case Domain::Preset::PresetKind::FdmMaterial:
-    case Domain::Preset::PresetKind::SlaMaterial:
-        return std::ranges::any_of(selected_preset.materials, [&](const auto& p) -> bool { return p.id == preset_id; });
-    }
-    return false;
-}
-
-bool contains_preset_id(const Domain::Project& project, Domain::Preset::PresetKind kind, const std::string& preset_id)
-{
-    return std::ranges::any_of(
-        project.config_containers(),
-        [&](const auto& cc) -> bool
-        { return contains_preset_id(cc.get()->selected_preset(), kind, preset_id); }
-    );
-}
-
 void drop_preset(
     Domain::Preset::EvaluatedPrinterPresets& presets,
     Domain::Preset::PresetKind kind,
@@ -5094,17 +5097,26 @@ const Domain::Preset::RootPresetNode* PresetInteractor::
 {
     using Domain::Preset::PresetOrigin;
 
-    // Also before a project is selected, e.g. while the settings dialogs are made.
-    const auto project_context = get_project_context(m_selected_project_id);
-    if (project_context == m_project_contexts.end()
-        || !project_context->second.config_containers.contains(
-            project_context->second.selected_config_container_id
-        ))
-    {
+    // Also before a project is selected, e.g. while the settings dialogs are made: looked up as
+    // selection_for_new_project() does, which never asserts.
+    const Domain::Project* project = m_workbench.find_project_by_id(m_selected_project_id);
+    const auto project_context     = get_project_context(m_selected_project_id);
+    if (project == nullptr || project_context == m_project_contexts.end()) {
+        return nullptr;
+    }
+    const auto config_container_context = project_context->second.config_containers.find(
+        project_context->second.selected_config_container_id
+    );
+    if (config_container_context == project_context->second.config_containers.end()) {
+        return nullptr;
+    }
+    const Domain::ConfigContainer* config_container =
+        project->find_config_container(config_container_context->second.config_container_id);
+    if (config_container == nullptr) {
         return nullptr;
     }
     const auto& runtime_presets = project_context->second.runtime_presets;
-    const auto& selected_preset = selected_printer_preset();
+    const Domain::Preset::SelectedPreset& selected_preset = config_container->selected_preset();
     const auto origin_and_id = [&]() -> std::optional<std::pair<PresetOrigin, const std::string*>>
     {
         if (Domain::Preset::is_printer(kind))
@@ -5193,13 +5205,38 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
     const std::string vendor_id = selected_preset.hw_config.vendor_id;
     auto& vendor_bundle         = m_workbench.preset_bundle().vendor_bundles.at(vendor_id);
 
+    // The file and the node are removed together. The application writes one preset per file, a
+    // file which holds another preset too, or another file with a preset of the same id (both
+    // only by hand), would leave the presets and the files out of step.
+    for (const auto& roots : vendor_bundle.presets | std::views::values) {
+        for (const Domain::Preset::RootPresetNode& root : roots) {
+            if (&root == node || root.origin != PresetOrigin::User) {
+                continue;
+            }
+            if (root.user_file == deleted.user_file
+                || (root.kind == deleted.kind && root.id == deleted.id))
+            {
+                return tl::unexpected(
+                    fmt::format(
+                        // TRN Error of the "Delete preset" button. The first {} is the name of
+                        // the preset, the second {} the name of another preset.
+                        fmt::runtime(_u8L(
+                            "The preset \"{}\" is not deleted, its file is shared with the preset "
+                            "\"{}\" or both have the same id."
+                        )),
+                        name,
+                        root.name.value_or(root.id)
+                    )
+                );
+            }
+        }
+    }
+
     // A preset which inherits from the deleted one would not load any more.
     std::vector<std::string> inheriting;
     for (const auto& roots : vendor_bundle.presets | std::views::values) {
         for (const Domain::Preset::RootPresetNode& root : roots) {
-            if (!(root.kind == deleted.kind && root.id == deleted.id)
-                && inherits_any(root, deleted_ids))
-            {
+            if (&root != node && inherits_any(root, deleted_ids)) {
                 inheriting.push_back(root.name.value_or(root.id));
             }
         }
@@ -5240,12 +5277,20 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
             )
         );
     };
+    // Of the offered presets which are not deleted: the preset @p based_id the deleted one was
+    // saved from, otherwise @p same_type_id (a material of the same type), otherwise the preset
+    // @p preferred (an id or a name, the default the presets above name), otherwise the first
+    // system preset, otherwise the first preset.
     const auto choose_instead =
-        [&](const PresetItemObservableList& list, const std::optional<std::string>& based_id)
-        -> std::optional<std::string>
+        [&](const PresetItemObservableList& list,
+            const std::optional<std::string>& based_id,
+            const std::string& same_type_id,
+            const std::string& preferred) -> std::optional<std::string>
     {
-        const PresetItem* other  = nullptr;
-        const PresetItem* system = nullptr;
+        const PresetItem* same_type      = nullptr;
+        const PresetItem* preferred_item = nullptr;
+        const PresetItem* system         = nullptr;
+        const PresetItem* other          = nullptr;
         for (size_t i = 0, n = list.items().size(); i < n; ++i) {
             const PresetItem& item = list.items().at(i);
             if (deleted_ids.contains(item.id)
@@ -5253,37 +5298,129 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
                 continue;
             if (based_id.has_value() && item.id == *based_id)
                 return item.id;
+            if (same_type == nullptr && !same_type_id.empty() && item.id == same_type_id)
+                same_type = &item;
+            if (preferred_item == nullptr
+                && !preferred.empty()
+                && (item.id == preferred || item.name == preferred))
+                preferred_item = &item;
             if (system == nullptr && item.origin == PresetOrigin::System)
                 system = &item;
             if (other == nullptr)
                 other = &item;
         }
-        if (system != nullptr)
-            return system->id;
-        if (other != nullptr)
-            return other->id;
+        for (const PresetItem* item : {same_type, preferred_item, system, other}) {
+            if (item != nullptr)
+                return item->id;
+        }
         return std::nullopt;
     };
     // The slot (for a material) and the preset selected in it instead.
     std::vector<std::pair<size_t, std::string>> selected_instead;
     if (Domain::Preset::is_printer(kind) || Domain::Preset::is_print(kind)) {
         const auto instead = Domain::Preset::is_printer(kind) ?
-            choose_instead(m_printer_presets, based_on(selected_preset.printer)) :
-            choose_instead(m_print_presets, based_on(selected_preset.print));
+            choose_instead(m_printer_presets, based_on(selected_preset.printer), {}, {}) :
+            choose_instead(
+                m_print_presets,
+                based_on(selected_preset.print),
+                {},
+                get_string(selected_preset.printer, "default_print")
+            );
         if (!instead.has_value()) {
             return no_other_preset();
         }
         selected_instead.emplace_back(0, *instead);
     } else {
+        const auto& runtime_presets =
+            get_or_fail_project_context(m_selected_project_id).runtime_presets;
         for (size_t i = 0; i < selected_preset.materials.size(); ++i) {
-            if (!deleted_ids.contains(selected_preset.materials[i].id))
+            const auto& material = selected_preset.materials[i];
+            if (!deleted_ids.contains(material.id))
                 continue;
-            const auto instead =
-                choose_instead(m_material_presets.at(i), based_on(selected_preset.materials[i]));
+            const MaterialPresetProjectView view(
+                m_workbench.preset_bundle(),
+                runtime_presets,
+                selected_preset.hw_config.id,
+                selected_preset.printer.id,
+                selected_preset.print.id,
+                i
+            );
+            const auto type         = material.config_box().find("filament_type");
+            const auto same_type_id = type.item == nullptr ?
+                std::string{} :
+                find_material_id_by_type(view, type.item->get<std::string>(), deleted_ids);
+            const auto instead      = choose_instead(
+                m_material_presets.at(i),
+                based_on(material),
+                same_type_id,
+                get_string(selected_preset.print, "default_material")
+            );
             if (!instead.has_value()) {
                 return no_other_preset();
             }
             selected_instead.emplace_back(i, *instead);
+        }
+    }
+
+    // The unsaved edits of all the other selected presets are kept: they are transferred to the
+    // presets selected again, as a preset switch transfers them. Those of the deleted preset are
+    // lost.
+    PresetsSwitchStates transfers;
+    {
+        const Domain::PrinterTechnology technology = selected_preset.technology();
+        const auto& hw_config_id                   = selected_preset.hw_config.id;
+        const auto& printer_id                     = selected_preset.printer.id;
+        const auto& print_id                       = selected_preset.print.id;
+        const auto add_transfer =
+            [&transfers](
+                PresetSwitchKindId id,
+                const auto& edited,
+                const auto& original,
+                bool disableable
+            )
+        {
+            if (auto transfer =
+                    transfer_of_edits(edited.config_box(), original.config_box(), disableable))
+                transfers.emplace(id, std::move(*transfer));
+        };
+        if (!Domain::Preset::is_printer(kind)) {
+            add_transfer(
+                {Domain::Preset::printer_kind(technology)},
+                selected_preset.printer,
+                get_printer_preset(hw_config_id, printer_id).first.get(),
+                false
+            );
+        }
+        if (!Domain::Preset::is_print(kind)) {
+            add_transfer(
+                {Domain::Preset::print_kind(technology)},
+                selected_preset.print,
+                get_print_preset(hw_config_id, printer_id, print_id).first.get(),
+                false
+            );
+        }
+        if (technology == Domain::PrinterTechnology::FFF) {
+            for (size_t i = 0; i < selected_preset.tools.size(); ++i) {
+                const auto& tool = selected_preset.tools[i];
+                add_transfer(
+                    {Domain::Preset::tool_print_kind(technology), i},
+                    tool,
+                    get_tool_print_preset(hw_config_id, printer_id, print_id, i, tool.id)
+                        .first.get(),
+                    true
+                );
+            }
+        }
+        for (size_t i = 0; i < selected_preset.materials.size(); ++i) {
+            const auto& material = selected_preset.materials[i];
+            if (Domain::Preset::is_material(kind) && deleted_ids.contains(material.id))
+                continue;
+            add_transfer(
+                {Domain::Preset::material_kind(technology), i},
+                material,
+                get_material_preset(hw_config_id, printer_id, print_id, i, material.id).first.get(),
+                true
+            );
         }
     }
 
@@ -5306,8 +5443,8 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
         }
     }
 
-    // The unsaved changes of the deleted preset are lost: none are saved or transferred.
-    m_unsaved_changes.clear();
+    // Each preset selected again takes its transfer, see process_operation_from_unsaved_changes().
+    m_unsaved_changes              = transfers;
     const std::string hw_config_id = selected_preset.hw_config.id;
     for (const auto& [slot, id] : selected_instead) {
         if (Domain::Preset::is_printer(kind))
@@ -5325,22 +5462,28 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
     std::erase_if(
         nodes,
         [&deleted](const Domain::Preset::RootPresetNode& n)
-        { return n.origin == PresetOrigin::User && n.id == deleted.id; }
+        { return n.origin == PresetOrigin::User && n.user_file == deleted.user_file; }
     );
     reload_vendor_presets(vendor_id);
 
-    auto& selected = mutable_selected_printer_preset();
-    InvokeLaterBag bag;
-    if (Domain::Preset::is_printer(kind))
-        fill_printer_presets(false, bag);
-    else if (Domain::Preset::is_print(kind))
-        fill_print_presets(selected, false, bag);
-    else
-        fill_materials_presets(selected, false, bag);
-    // reload_vendor_presets() re-created all the evaluated presets, see
-    // save_user_preset_internal().
-    refresh_original_config_boxes(selected);
-    bag.add([this] { invoke_slicing_input_changed(); });
+    // The lists are filled again, which selects their presets again: transferred again.
+    m_unsaved_changes = transfers;
+    {
+        auto& selected = mutable_selected_printer_preset();
+        InvokeLaterBag bag;
+        if (Domain::Preset::is_printer(kind))
+            fill_printer_presets(false, bag);
+        else if (Domain::Preset::is_print(kind))
+            fill_print_presets(selected, false, bag);
+        else
+            fill_materials_presets(selected, false, bag);
+        // reload_vendor_presets() re-created all the evaluated presets, see
+        // save_user_preset_internal().
+        refresh_original_config_boxes(selected);
+        bag.add([this] { invoke_slicing_input_changed(); });
+    }
+    // The presets which were not selected again keep their edits themselves.
+    m_unsaved_changes.clear();
     return {};
 }
 

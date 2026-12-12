@@ -175,10 +175,13 @@ void PrinterAdvancedSettingsDialog::update_ui_state(const Domain::ConfigItem* ch
     m_revert_button->set_visible(
         m_project_interactor->preset_interactor().printer_cbi().config_box_list().lock()->is_dirty()
     );
-    m_delete_button->set_enabled(m_project_interactor->preset_interactor().can_delete_user_preset(
-        Domain::Preset::PresetKind::FdmPrinter,
-        0
-    ));
+    // Created last in the constructor.
+    if (m_delete_button != nullptr) {
+        m_delete_button->set_enabled(
+            m_project_interactor->preset_interactor()
+                .can_delete_user_preset(Domain::Preset::PresetKind::FdmPrinter, 0)
+        );
+    }
 
     auto& category_page_transformer = m_config_tabs.front()->category_page_transformer;
     Domain::PrinterTechnology pt =
