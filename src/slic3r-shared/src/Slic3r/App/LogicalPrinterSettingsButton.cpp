@@ -37,9 +37,12 @@ LogicalPrinterSettingsButton::LogicalPrinterSettingsButton(
     m_favorite_button->set_visible(true);
     m_favorite_button->callbacks().action = [this]()
     {
+        // All printer configurations of this printer preset, not only the selected one which
+        // printer_presets() lists.
         AppServices::instance().app_config().app_settings_advanced().toggle_printer_favorite_preset(
             m_state->id,
-            m_state->hw_printer_config_id
+            m_state->hw_printer_config_id,
+            m_preset_interactor.printer_preset_config_ids(m_state->id)
         );
         update_favorite_state();
         m_on_favorite_clicked(m_index);

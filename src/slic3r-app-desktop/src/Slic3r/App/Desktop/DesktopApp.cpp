@@ -61,6 +61,7 @@
 #include <Slic3r/App/WX/format.hpp>
 #include <Slic3r/App/WX/I18N.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <span>
@@ -1191,6 +1192,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.printer_favorite_config_ids", Biz::_u8L("favorite printers")},
             // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_configs", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
@@ -1198,16 +1201,23 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             {"app_settings_advanced.pinned_dialogs", Biz::_u8L("some or all dialog positions")},
         };
         std::vector<std::string> names;
+        // Several members share a name, e.g. those of the favorite printers: it is listed once.
+        const auto add_name = [&names](std::string name)
+        {
+            if (std::ranges::find(names, name) == names.end()) {
+                names.push_back(std::move(name));
+            }
+        };
         for (const std::string& key : report.unreadable_keys) {
             if (const auto it = advanced_names.find(key); it != advanced_names.end()) {
-                names.push_back(it->second);
+                add_name(it->second);
                 continue;
             }
             const Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
             if (item != nullptr && !item->def().label.empty()) {
-                names.push_back(Biz::_u8(item->def().label));
+                add_name(Biz::_u8(item->def().label));
             } else {
-                names.push_back(key);
+                add_name(key);
             }
         }
         if (!message.empty()) {

@@ -95,23 +95,85 @@ bool load_pinned_dialogs(
     return all_read;
 }
 
+/**
+ * @brief Forgets the printer configurations stored for a favorite printer preset which a version
+ * before the favorites per printer configuration changed since. Such a version keeps that member as
+ * it is, but it may remove the printer preset from the favorites, or make it a favorite again in
+ * another printer configuration. This version always stores, as the printer configuration the
+ * printer preset was made a favorite in, one it is a favorite in, so a mismatch shows the change.
+ * The printer preset is then a favorite in all of its printer configurations, as that version
+ * showed it.
+ *
+ * A change which ends with the printer configuration it was made a favorite in being one of those
+ * stored is not seen: removed by that version and made a favorite again in one of the stored
+ * printer configurations, the printer preset stays a favorite in the stored ones only.
+ */
+void drop_printer_favorite_configs_of_older_versions(AppSettingsAdvanced& app_settings_advanced)
+{
+    std::erase_if(
+        app_settings_advanced.printer_favorite_configs,
+        [&app_settings_advanced](const auto& entry)
+        {
+            const auto& [id, hw_config_ids] = entry;
+            const AppSettingsAdvanced::PrinterFavoriteConfigIds& config_ids =
+                app_settings_advanced.printer_favorite_config_ids;
+            const auto config_id = config_ids.find(id);
+            return !app_settings_advanced.printer_favorite_presets.contains(id)
+                || config_id == config_ids.end()
+                || !hw_config_ids.contains(config_id->second);
+        }
+    );
+}
+
 } // namespace
 
 void AppSettingsAdvanced::toggle_printer_favorite_preset(
     const std::string& id,
-    const std::string& hw_config_id
+    const std::string& hw_config_id,
+    const std::vector<std::string>& preset_hw_config_ids
 )
 {
-    if (printer_favorite_presets.contains(id)) {
-        printer_favorite_presets.erase(id);
-        printer_favorite_config_ids.erase(id);
-    } else {
-        printer_favorite_presets.insert(id);
-        if (hw_config_id.empty()) {
-            printer_favorite_config_ids.erase(id);
-        } else {
-            printer_favorite_config_ids[id] = hw_config_id;
+    if (hw_config_id.empty()) {
+        if (printer_favorite_presets.erase(id) == 0) {
+            printer_favorite_presets.insert(id);
         }
+        printer_favorite_configs.erase(id);
+        printer_favorite_config_ids.erase(id);
+        return;
+    }
+    if (!contains_printer_favorite_preset(id, hw_config_id)) {
+        printer_favorite_presets.insert(id);
+        printer_favorite_configs[id].insert(hw_config_id);
+        printer_favorite_config_ids[id] = hw_config_id;
+        return;
+    }
+    // A favorite in all printer configurations stays one in those listed but this one. The entry
+    // moved from here is assigned or erased below.
+    const auto configs              = printer_favorite_configs.find(id);
+    std::set<std::string> remaining = configs == printer_favorite_configs.end() ?
+        std::set<std::string>(preset_hw_config_ids.begin(), preset_hw_config_ids.end()) :
+        std::move(configs->second);
+    remaining.erase(hw_config_id);
+    if (remaining.empty()) {
+        printer_favorite_presets.erase(id);
+        printer_favorite_configs.erase(id);
+        printer_favorite_config_ids.erase(id);
+        return;
+    }
+    // The printer configuration it was made a favorite in last is one it is still a favorite in.
+    if (const auto config_id = printer_favorite_config_ids.find(id);
+        config_id == printer_favorite_config_ids.end() || !remaining.contains(config_id->second))
+    {
+        printer_favorite_config_ids[id] = *remaining.begin();
+    }
+    printer_favorite_configs[id] = std::move(remaining);
+}
+
+void AppSettingsAdvanced::
+    add_printer_favorite_preset(const std::string& id, const std::string& hw_config_id)
+{
+    if (!contains_printer_favorite_preset(id, hw_config_id)) {
+        toggle_printer_favorite_preset(id, hw_config_id, {});
     }
 }
 
@@ -119,6 +181,7 @@ void AppSettingsAdvanced::clear_printer_favorite_presets()
 {
     printer_favorite_presets.clear();
     printer_favorite_config_ids.clear();
+    printer_favorite_configs.clear();
 }
 
 std::string AppSettingsAdvanced::printer_favorite_config_id(const std::string& id) const
@@ -166,7 +229,14 @@ bool AppSettingsAdvanced::contains_printer_favorite_preset(
     const std::string& hw_config_id
 ) const
 {
-    return printer_favorite_presets.contains(id);
+    if (!printer_favorite_presets.contains(id)) {
+        return false;
+    }
+    if (hw_config_id.empty()) {
+        return true;
+    }
+    const auto configs = printer_favorite_configs.find(id);
+    return configs == printer_favorite_configs.end() || configs->second.contains(hw_config_id);
 }
 
 bool AppSettingsAdvanced::contains_material_favorite_preset(const std::string& id) const
@@ -204,6 +274,7 @@ void to_json(
     json_value = {
         {"printer_favorite_presets", app_settings_advanced.printer_favorite_presets},
         {"printer_favorite_config_ids", app_settings_advanced.printer_favorite_config_ids},
+        {"printer_favorite_configs", app_settings_advanced.printer_favorite_configs},
         {"material_favorite_presets", app_settings_advanced.material_favorite_presets},
         {"recent_projects", app_settings_advanced.recent_projects},
         {"pinned_dialogs", pinned_dialogs_to_json(app_settings_advanced.pinned_dialogs)}
@@ -232,6 +303,15 @@ std::vector<std::string> load_app_settings_advanced(
     {
         unreadable.emplace_back("printer_favorite_config_ids");
     }
+    if (!load_member(
+            json_value,
+            "printer_favorite_configs",
+            app_settings_advanced.printer_favorite_configs
+        ))
+    {
+        unreadable.emplace_back("printer_favorite_configs");
+    }
+    drop_printer_favorite_configs_of_older_versions(app_settings_advanced);
     if (!load_member(
             json_value,
             "material_favorite_presets",
