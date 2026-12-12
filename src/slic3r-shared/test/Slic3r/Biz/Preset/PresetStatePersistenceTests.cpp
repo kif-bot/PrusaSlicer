@@ -1933,6 +1933,35 @@ TEST_CASE(
     }
 }
 
+// Fork issue #222: a favorite of a deleted user printer preset stays in the settings, it must not
+// hide the next favorite.
+TEST_CASE(
+    "A favorite printer preset which does not exist is skipped",
+    "[PresetStatePersistence][NewProjectSelection]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths};
+    const std::string xl_id = run.config_id_of_template("xl-5t");
+    REQUIRE(!xl_id.empty());
+    run.presets().select_printer_config(xl_id);
+    const std::string xl_printer_id = run.presets().selected_preset_ids().printer_id;
+    run.presets().keep_last_selection_for_new_projects(
+        std::function<std::vector<FavoritePrinter>()>{
+            [&xl_printer_id]
+            {
+                return std::vector<FavoritePrinter>{
+                    FavoritePrinter{"0-a-deleted-user-preset"},
+                    FavoritePrinter{xl_printer_id}
+                };
+            }
+        }
+    );
+    Slic3r::Domain::ConfigContainer config_container;
+    run.presets().initialize_config_container_of_new_project(config_container, std::nullopt);
+    CHECK(config_container.selected_preset().printer.id == xl_printer_id);
+}
+
 TEST_CASE(
     "After a new project, the next start keeps the printer and the presets",
     "[PresetStatePersistence][NewProjectSelection]"

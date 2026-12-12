@@ -283,6 +283,14 @@ public:
      */
     void keep_last_selection_for_new_projects(std::function<FavoritePrinter()> favorite_printer);
     /**
+     * @brief As above, with all the favorite printers in their order: a new project starts with
+     * the first one whose printer preset a printer configuration has, so that a favorite of a
+     * deleted preset is skipped.
+     */
+    void keep_last_selection_for_new_projects(
+        std::function<std::vector<FavoritePrinter>()> favorite_printers
+    );
+    /**
      * @brief The selection a new project gets, see keep_last_selection_for_new_projects(): that of
      * the selected config container of the active project. ProjectInteractor takes it before it
      * adds a new project, or before it closes the last one. None without a last selection.
@@ -1264,8 +1272,8 @@ private:
         const IO::StoredPresetSelection& stored
     );
     /**
-     * @brief The printer configuration id and the printer preset id of the favorite printer of
-     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it;
+     * @brief The printer configuration id and the printer preset id of the first favorite printer
+     * of keep_last_selection_for_new_projects() which a printer configuration of the bundle has;
      * see there which configuration.
      */
     std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
@@ -1598,7 +1606,7 @@ private:
     /** @brief The error of read_preset_selection(), empty without one. */
     std::string m_selection_read_error;
     /** @brief Set by keep_last_selection_for_new_projects(). */
-    std::optional<std::function<FavoritePrinter()>> m_favorite_printer;
+    std::optional<std::function<std::vector<FavoritePrinter>()>> m_favorite_printers;
     /**
      * @brief Printer configurations of the bundle used in this session (see
      * remember_printer_config_use()), each with the number of its last use: a higher one was used

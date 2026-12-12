@@ -846,7 +846,19 @@ void PresetInteractor::keep_last_selection_for_new_projects(
     std::function<FavoritePrinter()> favorite_printer
 )
 {
-    m_favorite_printer = std::move(favorite_printer);
+    keep_last_selection_for_new_projects(
+        std::function<std::vector<FavoritePrinter>()>{
+            [favorite_printer = std::move(favorite_printer)]
+            { return std::vector<FavoritePrinter>{favorite_printer()}; }
+        }
+    );
+}
+
+void PresetInteractor::keep_last_selection_for_new_projects(
+    std::function<std::vector<FavoritePrinter>()> favorite_printers
+)
+{
+    m_favorite_printers = std::move(favorite_printers);
 }
 
 std::optional<IO::StoredPresetSelection> PresetInteractor::selection_for_new_project() const
@@ -855,7 +867,7 @@ std::optional<IO::StoredPresetSelection> PresetInteractor::selection_for_new_pro
     if (!m_preset_state_restored && m_workbench.projects().empty()) {
         return m_selection_at_start;
     }
-    if (!m_favorite_printer) {
+    if (!m_favorite_printers) {
         return std::nullopt;
     }
     const Domain::Project* project = m_workbench.find_project_by_id(m_selected_project_id);
@@ -900,62 +912,74 @@ void PresetInteractor::initialize_config_container_of_new_project(
 
 std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_printer_preset() const
 {
-    if (!m_favorite_printer) {
+    if (!m_favorite_printers) {
         return std::nullopt;
     }
-    const FavoritePrinter favorite = (*m_favorite_printer)();
-    if (favorite.printer_preset_id.empty()) {
-        return std::nullopt;
-    }
-    // Of the printer configurations which have this printer preset: the one it was made a
-    // favorite in, then the one used last in this session, then the one of the selection read at
-    // the start, then the first one in the list of printer configurations. A lower rank comes
-    // first.
-    using Rank                                   = std::pair<int, std::uint64_t>;
-    const Domain::Preset::Bundle& bundle         = m_workbench.preset_bundle();
-    const Domain::Preset::HwPrinterConfig* first = nullptr;
-    Rank first_rank;
-    const auto rank = [this, &favorite](const std::string& hw_config_id) -> Rank
+    const auto resolve = [this](const FavoritePrinter& favorite)
+        -> std::optional<std::pair<std::string, std::string>>
     {
-        if (!favorite.hw_config_id.empty() && hw_config_id == favorite.hw_config_id) {
-            return {0, 0};
+        if (favorite.printer_preset_id.empty()) {
+            return std::nullopt;
         }
-        if (const auto use = m_printer_config_uses.find(hw_config_id);
-            use != m_printer_config_uses.end())
+        // Of the printer configurations which have this printer preset: the one it was made a
+        // favorite in, then the one used last in this session, then the one of the selection
+        // read at the start, then the first one in the list of printer configurations. A lower
+        // rank comes first.
+        using Rank                                   = std::pair<int, std::uint64_t>;
+        const Domain::Preset::Bundle& bundle         = m_workbench.preset_bundle();
+        const Domain::Preset::HwPrinterConfig* first = nullptr;
+        Rank first_rank;
+        const auto rank = [this, &favorite](const std::string& hw_config_id) -> Rank
         {
-            return {1, m_last_printer_config_use - use->second};
+            if (!favorite.hw_config_id.empty() && hw_config_id == favorite.hw_config_id) {
+                return {0, 0};
+            }
+            if (const auto use = m_printer_config_uses.find(hw_config_id);
+                use != m_printer_config_uses.end())
+            {
+                return {1, m_last_printer_config_use - use->second};
+            }
+            if (m_selection_at_start && hw_config_id == m_selection_at_start->printer_config.id) {
+                return {2, 0};
+            }
+            return {3, 0};
+        };
+        const auto name =
+            [this](const Domain::Preset::HwPrinterConfig& config) -> const std::string&
+        { return m_use_hw_config_short_name ? config.short_name : config.name; };
+        for (const auto& [hw_config_id, presets] : bundle.evaluated_presets) {
+            const auto config = bundle.printer_configs.find(hw_config_id);
+            if (config == bundle.printer_configs.end()
+                || std::ranges::none_of(
+                    presets,
+                    [&favorite](const Domain::Preset::EvaluatedPrinterPreset& epp)
+                    { return epp.preset.id == favorite.printer_preset_id && is_printable(epp); }
+                ))
+            {
+                continue;
+            }
+            const Rank config_rank = rank(hw_config_id);
+            if (first == nullptr
+                || std::tie(config_rank, name(config->second), config->second.id)
+                    < std::tie(first_rank, name(*first), first->id))
+            {
+                first      = &config->second;
+                first_rank = config_rank;
+            }
         }
-        if (m_selection_at_start && hw_config_id == m_selection_at_start->printer_config.id) {
-            return {2, 0};
+        if (first == nullptr) {
+            return std::nullopt;
         }
-        return {3, 0};
+        return std::pair{first->id, favorite.printer_preset_id};
     };
-    const auto name = [this](const Domain::Preset::HwPrinterConfig& config) -> const std::string&
-    { return m_use_hw_config_short_name ? config.short_name : config.name; };
-    for (const auto& [hw_config_id, presets] : bundle.evaluated_presets) {
-        const auto config = bundle.printer_configs.find(hw_config_id);
-        if (config == bundle.printer_configs.end()
-            || std::ranges::none_of(
-                presets,
-                [&favorite](const Domain::Preset::EvaluatedPrinterPreset& epp)
-                { return epp.preset.id == favorite.printer_preset_id && is_printable(epp); }
-            ))
-        {
-            continue;
-        }
-        const Rank config_rank = rank(hw_config_id);
-        if (first == nullptr
-            || std::tie(config_rank, name(config->second), config->second.id)
-                < std::tie(first_rank, name(*first), first->id))
-        {
-            first      = &config->second;
-            first_rank = config_rank;
+    // A favorite whose printer preset no configuration has, e.g. a deleted user preset, is
+    // skipped.
+    for (const FavoritePrinter& favorite : (*m_favorite_printers)()) {
+        if (auto preset = resolve(favorite)) {
+            return preset;
         }
     }
-    if (first == nullptr) {
-        return std::nullopt;
-    }
-    return std::pair{first->id, favorite.printer_preset_id};
+    return std::nullopt;
 }
 
 void PresetInteractor::remember_printer_config_use()
