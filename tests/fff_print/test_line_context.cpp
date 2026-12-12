@@ -331,7 +331,7 @@ std::vector<Job> corpus()
     {
         Job job{"cooling slowdown", base_config(), {TestMesh::cube_2x20x10}};
         job.config.filament[0].items.opt("cooling").set(true);
-        job.config.filament[0].items.opt("slowdown_below_layer_time").set(60);
+        job.config.filament[0].items.opt("slowdown_below_layer_time").set(60.0);
         job.config.filament[0].items.opt("min_print_speed").set(5.);
         // The consistent surface logic splits the moves before the perimeters it does not slow down.
         job.config.filament[0]
