@@ -334,6 +334,30 @@ public:
     void save_user_tool_print_presets();
 
     /**
+     * @brief Whether the selected printer, print or material preset (of @p kind, in @p slot_index
+     * for a material) is a user preset stored in a file, which delete_user_preset() deletes.
+     * Not a system preset, nor a preset which exists only in the project.
+     */
+    [[nodiscard]] bool
+    can_delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index) const;
+    /**
+     * @brief Deletes the selected user preset of @p kind (see can_delete_user_preset()): removes
+     * its file and its presets from the bundle.
+     *
+     * The selected config container switches to the system preset the user preset was based on,
+     * if it is offered, otherwise to another offered preset, also in each other material slot
+     * with that preset; unsaved changes of the deleted preset are lost. Every other config
+     * container which uses the preset keeps it as a preset of its project (a runtime preset),
+     * together with the presets selected with it.
+     *
+     * Nothing is deleted while another user preset inherits from the preset, or when no other
+     * preset can be selected instead, or when the file cannot be removed.
+     * @return An error message for the user when nothing was deleted.
+     */
+    tl::expected<void, std::string>
+    delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index);
+
+    /**
      * @brief Returns the slots of the selected tool print and material presets which do not
      * apply to the selected print preset with its current values, e.g. after its layer height
      * was changed. Saving the print preset without them would change the selected presets, so
@@ -1454,7 +1478,31 @@ private:
         std::optional<size_t> tool_id                  = std::nullopt
     );
 
+    /**
+     * @brief Removes the evaluated preset @p preset_id of @p kind from the bundle. Each config
+     * container which uses it keeps it as a runtime preset of its project, see
+     * keep_deleted_preset_in_project().
+     */
     void delete_preset(Domain::Preset::PresetKind kind, const std::string& preset_ids);
+    /**
+     * @brief Copies the preset @p preset_id of @p kind which @p selected_preset of the project
+     * @p project_id uses, and the presets selected with it which are evaluated for it (the
+     * print, tool print and material presets of a printer preset; the tool print and material
+     * presets of a print preset), into the runtime presets of the project, before the preset is
+     * removed from the bundle.
+     */
+    void keep_deleted_preset_in_project(
+        Domain::SelectionId project_id,
+        Domain::Preset::SelectedPreset& selected_preset,
+        Domain::Preset::PresetKind kind,
+        const std::string& preset_id
+    );
+    /**
+     * @brief The node of the user preset file of the selected preset of @p kind in
+     * @p slot_index (see can_delete_user_preset()), none when there is no such file.
+     */
+    const Domain::Preset::RootPresetNode*
+    find_selected_user_preset_node(Domain::Preset::PresetKind kind, size_t slot_index) const;
 
     void set_from_original_value(const Domain::ConfigItem& item, size_t index = 0);
 
