@@ -1,0 +1,65 @@
+Filters: "Preset Evaluator keeps a fractional layer time of a filament"
+Randomness seeded to: 2979522673
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Preset Evaluator keeps a fractional layer time of a filament
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:489
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:558: FAILED:
+  CHECK( number(*slowdown_item) == Catch::Approx(slowdown) )
+with expansion:
+  0.0 == Approx( 0.80000000000000004 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:559: FAILED:
+  CHECK( number(*fan_item) == Catch::Approx(fan) )
+with expansion:
+  2.0 == Approx( 2.5 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:558: FAILED:
+  CHECK( number(*slowdown_item) == Catch::Approx(slowdown) )
+with expansion:
+  0.0 == Approx( 0.80000000000000004 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:559: FAILED:
+  CHECK( number(*fan_item) == Catch::Approx(fan) )
+with expansion:
+  2.0 == Approx( 2.5 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:558: FAILED:
+  CHECK( number(*slowdown_item) == Catch::Approx(slowdown) )
+with expansion:
+  0.0 == Approx( 0.80000000000000004 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetEvaluatorTests.cpp:559: FAILED:
+  CHECK( number(*fan_item) == Catch::Approx(fan) )
+with expansion:
+  2.0 == Approx( 2.5 )
+with messages:
+  slowdown_below_layer_time: 0.8, fan_below_layer_time: 2.5
+  SrLL/Kb3S3O12Ml5heVQng
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 44 | 38 passed | 6 failed
+

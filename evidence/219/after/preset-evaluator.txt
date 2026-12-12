@@ -1,0 +1,5 @@
+Filters: "Preset Evaluator keeps a fractional layer time of a filament"
+Randomness seeded to: 4269435478
+===============================================================================
+All tests passed (44 assertions in 1 test case)
+

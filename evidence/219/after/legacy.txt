@@ -1,0 +1,5 @@
+Filters: "Legacy layer times keep integral and fractional values"
+Randomness seeded to: 3711279152
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+

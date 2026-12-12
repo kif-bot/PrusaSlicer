@@ -1,0 +1,43 @@
+Filters: "Legacy layer times keep integral and fractional values"
+Randomness seeded to: 942893438
+Assertion failed at ConfigValue.hpp:216: T Slic3r::Domain::ConfigValue::get() const [with T = double]:
+    ASSERT(holds_alternative<T>());
+
+Stack trace:
+# 1 Slic3r::Test::CATCH2_INTERNAL_TEST_15() [clone .lto_priv.0] [clone .cold]
+      at slic3r-shared-tests:?
+# 2 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 3 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 5 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 6 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 7 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Legacy layer times keep integral and fractional values
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:572
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Config/ConfigLegacyTests.cpp:576: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  slowdown_below_layer_time
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
+Aborted

@@ -1,0 +1,43 @@
+Filters: "Cooling buffer honors a fractional layer time"
+Randomness seeded to: 1939936117
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Cooling buffer honors a fractional layer time
+  the layer is slowed down to a fractional slowdown_below_layer_time
+-------------------------------------------------------------------------------
+tests/fff_print/test_cooling.cpp:379
+...............................................................................
+
+tests/fff_print/test_cooling.cpp:394: FAILED:
+  CHECK( layer_time > 0.75 )
+with expansion:
+  0.20000000000000001 > 0.75
+with message:
+  M107
+  G1 F3000
+  G1 X10 E0.1
+
+-------------------------------------------------------------------------------
+Cooling buffer honors a fractional layer time
+  the fan is enabled below a fractional fan_below_layer_time
+-------------------------------------------------------------------------------
+tests/fff_print/test_cooling.cpp:398
+...............................................................................
+
+tests/fff_print/test_cooling.cpp:412: FAILED:
+  REQUIRE( std::regex_search(gcode, match, std::regex{"M106 S([0-9.]+)"}) )
+with expansion:
+  false
+with message:
+  M107
+  G1 F3000
+  G1 X10 E0.1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 2 passed | 2 failed
+

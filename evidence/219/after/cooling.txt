@@ -1,0 +1,5 @@
+Filters: "Cooling buffer honors a fractional layer time"
+Randomness seeded to: 3454411440
+===============================================================================
+All tests passed (7 assertions in 1 test case)
+
