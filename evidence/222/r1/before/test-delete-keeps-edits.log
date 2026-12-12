@@ -1,0 +1,73 @@
+Filters: [DeleteKeepsEdits]
+Randomness seeded to: 215171892
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Deleting a user material keeps the unsaved edits of the other slots
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2446
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2483: FAILED:
+  CHECK( material_value(preset_interactor, 1, "temperature") == edited )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2484: FAILED:
+  CHECK( material_edited(preset_interactor, 1, "temperature") )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Deleting a user print or printer preset keeps the unsaved edits of the other
+presets
+  a print preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2566
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2608: FAILED:
+  CHECK( material_value(preset_interactor, 0, "temperature") == material )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2609: FAILED:
+  CHECK( material_edited(preset_interactor, 0, "temperature") )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2612: FAILED:
+  CHECK( kept_tool->value() == edited_tool->value() )
+with expansion:
+  {?} == {?}
+
+-------------------------------------------------------------------------------
+Deleting a user print or printer preset keeps the unsaved edits of the other
+presets
+  a printer preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2614
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2647: FAILED:
+  CHECK( material_value(preset_interactor, 0, "temperature") == material )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2648: FAILED:
+  CHECK( material_edited(preset_interactor, 0, "temperature") )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2649: FAILED:
+  CHECK( brim_width() == print )
+with expansion:
+  {?} == {?}
+
+===============================================================================
+test cases:  2 |  0 passed | 2 failed
+assertions: 36 | 28 passed | 8 failed
+

@@ -1,0 +1,131 @@
+Filters: [DeleteUserPreset]
+Randomness seeded to: 3023449408
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Deleting a user material keeps the unsaved edits of the other slots
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2446
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2483: FAILED:
+  CHECK( material_value(preset_interactor, 1, "temperature") == edited )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2484: FAILED:
+  CHECK( material_edited(preset_interactor, 1, "temperature") )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A user material selected in several slots is deleted from all of them
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2489
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2541: FAILED:
+  CHECK( material_value(preset_interactor, 2, "temperature") == edited )
+with expansion:
+  {?} == {?}
+
+-------------------------------------------------------------------------------
+Deleting a user print or printer preset keeps the unsaved edits of the other
+presets
+  a print preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2566
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2608: FAILED:
+  CHECK( material_value(preset_interactor, 0, "temperature") == material )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2609: FAILED:
+  CHECK( material_edited(preset_interactor, 0, "temperature") )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2612: FAILED:
+  CHECK( kept_tool->value() == edited_tool->value() )
+with expansion:
+  {?} == {?}
+
+-------------------------------------------------------------------------------
+Deleting a user print or printer preset keeps the unsaved edits of the other
+presets
+  a printer preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2614
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2647: FAILED:
+  CHECK( material_value(preset_interactor, 0, "temperature") == material )
+with expansion:
+  {?} == {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2648: FAILED:
+  CHECK( material_edited(preset_interactor, 0, "temperature") )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2649: FAILED:
+  CHECK( brim_width() == print )
+with expansion:
+  {?} == {?}
+
+-------------------------------------------------------------------------------
+Another config container of the project keeps a deleted user preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2655
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2690: FAILED:
+  CHECK( find_by_name(preset_interactor.print_presets().items(), "Shared") == nullptr )
+with expansion:
+  0x000073d99400a518 == nullptr
+
+-------------------------------------------------------------------------------
+A user preset whose file or id is shared is not deleted
+  a file with two presets
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2785
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2780: FAILED:
+  REQUIRE_FALSE( deleted.has_value() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A user preset whose file or id is shared is not deleted
+  two files with the same preset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2802
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2780: FAILED:
+  REQUIRE_FALSE( deleted.has_value() )
+with expansion:
+  !true
+
+-------------------------------------------------------------------------------
+A deleted user material without its system preset falls back to one of the same
+type
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2816
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2871: FAILED:
+  CHECK( material_value(preset_interactor, 0, "filament_type").get<std::string>() == "PETG" )
+with expansion:
+  "PCTG" == "PETG"
+
+===============================================================================
+test cases:  12 |   6 passed |  6 failed
+assertions: 202 | 189 passed | 13 failed
+
