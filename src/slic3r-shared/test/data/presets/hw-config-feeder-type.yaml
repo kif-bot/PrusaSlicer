@@ -1,0 +1,45 @@
+# Feeders naming their type by the key of the vendor schema (`feeder_type`), by the legacy key
+# (`type`), by both, and by neither.
+kind: feeder
+technology: fff
+id: 'feeder_type key'
+name: 'Manual'
+condition: 'true'
+feeder_type: manual
+slot_count: 4
+model:
+  base_model: MANUAL
+  model: MANUAL
+---
+kind: feeder
+technology: fff
+id: 'type key'
+name: 'Manual'
+condition: 'true'
+type: manual
+slot_count: 4
+model:
+  base_model: MANUAL
+  model: MANUAL
+---
+kind: feeder
+technology: fff
+id: 'both keys'
+name: 'Manual'
+condition: 'true'
+feeder_type: manual
+type: mmu
+slot_count: 4
+model:
+  base_model: MANUAL
+  model: MANUAL
+---
+kind: feeder
+technology: fff
+id: 'no key'
+name: 'MMU3S'
+condition: 'true'
+slot_count: 4
+model:
+  base_model: MMU3
+  model: MMU3S

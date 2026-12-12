@@ -91,3 +91,33 @@ TEST_CASE("Load HW Config of a vendor without features", "[preset]")
         CHECK(info.features.printer.empty());
     }
 }
+
+TEST_CASE("Load the feeder type from the key of the vendor schema", "[preset]")
+{
+    using namespace Slic3r::Domain;
+    using namespace Slic3r::Biz::Preset;
+    using Slic3r::Domain::Preset::FeederType;
+    namespace Yaml = Slic3r::Biz::Yaml;
+
+    SECTION("feeder_type, type as a fallback")
+    {
+        const std::string filename =
+            Tests::get_datadir().string() + "/presets/hw-config-feeder-type.yaml";
+        IO::HwConfigLoader loader;
+        REQUIRE_NOTHROW(loader.load(filename));
+        const auto& feeders = loader.result().defs.at(PrinterTechnology::FFF).feeders;
+        REQUIRE(feeders.size() == 4);
+        CHECK(feeders.at("feeder_type key").type == FeederType::Manual);
+        CHECK(feeders.at("type key").type == FeederType::Manual);
+        CHECK(feeders.at("both keys").type == FeederType::Manual);
+        CHECK(feeders.at("no key").type == FeederType::MMU);
+    }
+
+    SECTION("An unknown feeder_type is a parse error, like an unknown type")
+    {
+        const std::string filename =
+            Tests::get_datadir().string() + "/presets/hw-config-feeder-type-invalid.yaml";
+        IO::HwConfigLoader loader;
+        CHECK_THROWS_AS(loader.load(filename), Yaml::ParseError);
+    }
+}
