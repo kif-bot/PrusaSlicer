@@ -1,0 +1,6 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --perimeter-extrusion-width 1.4 cube20.stl
+Extrusion width is too large to be printable with the nozzle diameter.
+See config keys: perimeter_extrusion_width
+
+exit code: 1
+No G-code written.

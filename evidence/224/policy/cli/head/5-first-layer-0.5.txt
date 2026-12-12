@@ -1,0 +1,10 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --first-layer-height 0.5 --first-layer-extrusion-width 0.7 cube20.stl
+Warning: First layer height is greater than the nozzle diameter. The first layer may not stick well to the bed, check that this is intended.
+See config keys: first_layer_height
+Slicing result exported to 5-first-layer-0.5.gcode
+exit code: 0
+G-code written: 5889 G1 lines, 99 layers
+; extrusion_width = 0.45
+; first_layer_height = 0.5
+; layer_height = 0.2
+; perimeter_extrusion_width = 0.45

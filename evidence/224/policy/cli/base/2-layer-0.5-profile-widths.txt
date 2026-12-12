@@ -1,0 +1,20 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --layer-height 0.5 cube20.stl
+Layer height can't be greater than nozzle diameter
+See config keys: layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: support_material_extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: perimeter_extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: external_perimeter_extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: infill_extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: solid_infill_extrusion_width
+Extrusion width is too low to be printable at current layer height.
+See config keys: top_infill_extrusion_width
+
+exit code: 1
+No G-code written.

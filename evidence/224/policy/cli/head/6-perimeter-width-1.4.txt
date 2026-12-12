@@ -1,0 +1,10 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --perimeter-extrusion-width 1.4 cube20.stl
+Warning: Extrusion width is unusually large for the nozzle diameter (3 times the nozzle diameter or more, 10 times for the first layer). The extrusions may come out uneven, check that this is intended.
+See config keys: perimeter_extrusion_width
+Slicing result exported to 6-perimeter-width-1.4.gcode
+exit code: 0
+G-code written: 5989 G1 lines, 100 layers
+; extrusion_width = 0.45
+; first_layer_height = 0.2
+; layer_height = 0.2
+; perimeter_extrusion_width = 1.4

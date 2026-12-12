@@ -1,0 +1,16 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --layer-height 0.5 --extrusion-width 0 --perimeter-extrusion-width 0 --external-perimeter-extrusion-width 0 --infill-extrusion-width 0 --solid-infill-extrusion-width 0 --top-infill-extrusion-width 0 --support-material-extrusion-width 0 cube20.stl
+Extrusion width is too low to be printable at current layer height.
+See config keys: external_perimeter_extrusion_width, layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: perimeter_extrusion_width, layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: infill_extrusion_width, layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: solid_infill_extrusion_width, layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: top_infill_extrusion_width, layer_height
+Extrusion width is too low to be printable at current layer height.
+See config keys: support_material_extrusion_width, layer_height
+
+exit code: 1
+No G-code written.

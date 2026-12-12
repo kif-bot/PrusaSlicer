@@ -1,0 +1,25 @@
+Filters: "A layer height up to 1.5 times the nozzle diameter slices"
+Randomness seeded to: 192696229
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A layer height up to 1.5 times the nozzle diameter slices
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:976
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:1001: FAILED:
+  REQUIRE( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  generator == Domain::PerimeterGeneratorType::Classic := true
+  int(variant) := 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

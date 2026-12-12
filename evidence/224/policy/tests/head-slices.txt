@@ -1,0 +1,5 @@
+Filters: "A layer height up to 1.5 times the nozzle diameter slices"
+Randomness seeded to: 1983977959
+===============================================================================
+All tests passed (18 assertions in 1 test case)
+

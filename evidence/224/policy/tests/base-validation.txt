@@ -1,0 +1,120 @@
+Filters: "Validation warns about an unusual layer height or extrusion width"
+Randomness seeded to: 2038675471
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  layer height of 1.2 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:882
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:885: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:889: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  layer height above the automatic widths
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:899
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:906: FAILED:
+  CHECK( errors.front() == std::pair{ ErrorCode::InsufficientExtrusionWidth, std::string{"external_perimeter_extrusion_width"} } )
+with expansion:
+  {?} == {?}
+
+<src>/tests/fff_print/test_print.cpp:912: FAILED:
+  CHECK( code == ErrorCode::InsufficientExtrusionWidth )
+with expansion:
+  38 == 29
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  extrusion width not above the layer height
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:915
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:923: FAILED:
+  CHECK( update_errors(config) == expected )
+with expansion:
+  { {?}, {?} } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  first layer height of 1.2 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:925
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:928: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:933: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  first layer extrusion width below the first layer height
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:943
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:951: FAILED:
+  CHECK( update_errors(config) == expected )
+with expansion:
+  { {?} } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  extrusion width of 3.5 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:953
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:956: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:960: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  support extrusion width of 3.5 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:962
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:966: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:971: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+===============================================================================
+test cases:  1 |  0 passed |  1 failed
+assertions: 33 | 21 passed | 12 failed
+
