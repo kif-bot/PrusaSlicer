@@ -496,6 +496,7 @@ TEST_CASE("Preset Evaluator keeps a fractional layer time of a filament", "[pres
     // still be read unchanged.
     const auto [slowdown_text, fan_text, slowdown, fan] = GENERATE(
         std::make_tuple(std::string{"0.8"}, std::string{"2.5"}, 0.8, 2.5),
+        std::make_tuple(std::string{"'0.8'"}, std::string{"'2.5'"}, 0.8, 2.5),
         std::make_tuple(std::string{"'5'"}, std::string{"60"}, 5.0, 60.0)
     );
     INFO("slowdown_below_layer_time: " << slowdown_text << ", fan_below_layer_time: " << fan_text);
