@@ -1287,6 +1287,21 @@ bool inherits_any(const Domain::Preset::PresetNode& node, const std::set<std::st
 }
 
 /**
+ * @brief The name of the preset @p node for the user: its short name, otherwise that of its first
+ * variant with a name (a saved user preset names its variants only), otherwise its id.
+ */
+std::string display_name(const Domain::Preset::PresetNode& node)
+{
+    if (const auto name = node.short_name(); name.has_value() && !name->empty())
+        return std::string{*name};
+    for (const auto& variant : node.variants) {
+        if (const std::string name = display_name(variant); name != variant.id)
+            return name;
+    }
+    return node.id;
+}
+
+/**
  * @brief The unsaved edits of the selected preset @p edited, compared with its evaluated preset
  * @p original, as the "Transfer" of a preset switch; none without edits.
  * @param disableable_overrides Whether an override may be disabled (tool print and material
@@ -5197,7 +5212,7 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
     }
     // A copy: the node is removed from the bundle below.
     const Domain::Preset::RootPresetNode deleted = *node;
-    const std::string name                       = deleted.name.value_or(deleted.id);
+    const std::string name                       = display_name(deleted);
     std::set<std::string> deleted_ids;
     collect_node_ids(deleted, deleted_ids);
 
@@ -5225,7 +5240,7 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
                             "\"{}\" or both have the same id."
                         )),
                         name,
-                        root.name.value_or(root.id)
+                        display_name(root)
                     )
                 );
             }
@@ -5237,7 +5252,7 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
     for (const auto& roots : vendor_bundle.presets | std::views::values) {
         for (const Domain::Preset::RootPresetNode& root : roots) {
             if (&root != node && inherits_any(root, deleted_ids)) {
-                inheriting.push_back(root.name.value_or(root.id));
+                inheriting.push_back(display_name(root));
             }
         }
     }

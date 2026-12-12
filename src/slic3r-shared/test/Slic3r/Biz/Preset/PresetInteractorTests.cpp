@@ -2687,7 +2687,15 @@ TEST_CASE_METHOD(
 
     REQUIRE(preset_interactor.delete_user_preset(PresetKind::FdmPrint, 0).has_value());
     CHECK(preset_interactor.selected_printer_preset().print.id != first.print.id);
-    CHECK(find_by_name(preset_interactor.print_presets().items(), "Shared") == nullptr);
+    // The copy belongs to the project, so this container offers it too, as a project preset.
+    if (const auto* copy = find_by_name(preset_interactor.print_presets().items(), "Shared")) {
+        CHECK(copy->origin == PresetOrigin::Runtime);
+    }
+    CHECK_FALSE(
+        fs::exists(
+            user_preset_path(bundle_paths, preset_interactor, PresetKind::FdmPrint, "Shared")
+        )
+    );
 
     project_interactor.select_config_container(first_container);
     CHECK(preset_interactor.selected_printer_preset().print.id == first.print.id);
@@ -2778,6 +2786,9 @@ TEST_CASE_METHOD(
         REQUIRE(preset_interactor.can_delete_user_preset(PresetKind::FdmPrint, 0));
         const auto deleted = preset_interactor.delete_user_preset(PresetKind::FdmPrint, 0);
         REQUIRE_FALSE(deleted.has_value());
+        INFO(deleted.error());
+        // Named as the user sees them, not by their ids.
+        CHECK(deleted.error().find(name) != std::string::npos);
         CHECK(deleted.error().find(other) != std::string::npos);
         CHECK(find_by_name(preset_interactor.print_presets().items(), name) != nullptr);
     };
