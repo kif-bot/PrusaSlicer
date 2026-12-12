@@ -404,6 +404,12 @@ public:
 
     /** @brief Printer presets evaluated for hw configs of the preset bundle. */
     const Domain::Preset::EvaluatedPrinterPresets& evaluated_presets() const;
+    /**
+     * @brief Ids of the printer configurations of the preset bundle which have the printer preset
+     * @p printer_preset_id, e.g. both the INDX 4T and the INDX 8T for the printer preset of the
+     * CORE One INDX.
+     */
+    std::vector<std::string> printer_preset_config_ids(const std::string& printer_preset_id) const;
     /** @brief Presets loaded at runtime (i.e. coming from 3MF file) of the selected project. */
     const RuntimePresets& selected_runtime_presets() const;
 

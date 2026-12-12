@@ -37,20 +37,12 @@ LogicalPrinterSettingsButton::LogicalPrinterSettingsButton(
     m_favorite_button->set_visible(true);
     m_favorite_button->callbacks().action = [this]()
     {
-        // The printer configurations of this printer preset, one row each.
-        const Biz::Preset::PresetItemObservableList& printer_presets =
-            m_preset_interactor.printer_presets();
-        std::vector<std::string> preset_hw_config_ids;
-        for (size_t index = 0; index < printer_presets.items().size(); ++index) {
-            const Biz::Preset::PresetItem& item = printer_presets.items().at(index);
-            if (item.id == m_state->id) {
-                preset_hw_config_ids.push_back(item.hw_printer_config_id);
-            }
-        }
+        // All printer configurations of this printer preset, not only the selected one which
+        // printer_presets() lists.
         AppServices::instance().app_config().app_settings_advanced().toggle_printer_favorite_preset(
             m_state->id,
             m_state->hw_printer_config_id,
-            preset_hw_config_ids
+            m_preset_interactor.printer_preset_config_ids(m_state->id)
         );
         update_favorite_state();
         m_on_favorite_clicked(m_index);

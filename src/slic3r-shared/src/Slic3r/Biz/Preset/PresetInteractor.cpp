@@ -896,6 +896,25 @@ void PresetInteractor::initialize_config_container_of_new_project(
     initialize_config_container_with_default(cc);
 }
 
+std::vector<std::string>
+PresetInteractor::printer_preset_config_ids(const std::string& printer_preset_id) const
+{
+    const Domain::Preset::Bundle& bundle = m_workbench.preset_bundle();
+    std::vector<std::string> ids;
+    for (const auto& [hw_config_id, presets] : bundle.evaluated_presets) {
+        if (bundle.printer_configs.contains(hw_config_id)
+            && std::ranges::any_of(
+                presets,
+                [&printer_preset_id](const Domain::Preset::EvaluatedPrinterPreset& epp)
+                { return epp.preset.id == printer_preset_id; }
+            ))
+        {
+            ids.push_back(hw_config_id);
+        }
+    }
+    return ids;
+}
+
 std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_printer_preset() const
 {
     if (!m_favorite_printer) {
