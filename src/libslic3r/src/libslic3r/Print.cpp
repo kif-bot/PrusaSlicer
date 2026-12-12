@@ -1196,12 +1196,29 @@ DONE:;
             max_nozzle_diameter = std::max(max_nozzle_diameter, dmr);
         }
 
-        auto validate_extrusion_width = [min_nozzle_diameter, max_nozzle_diameter](
-                                            const Domain::ConfigView& config,
-                                            const char* opt_key,
-                                            double layer_height,
-                                            Error& error
-                                        ) -> bool
+        // A layer height or an extrusion width out of the usual range for the nozzle may be
+        // deliberate, e.g. thick lines of a flat part, so it only warns. Geometry the extrusion
+        // model cannot represent stays an error: a layer height above 1.5 times the nozzle
+        // diameter, an extrusion width not above the layer height.
+        constexpr double max_layer_height_per_nozzle{1.5};
+        constexpr double usual_extrusion_width_per_nozzle{3.};
+        std::vector<std::string> large_width_keys;
+        const auto warn_large_width = [&large_width_keys](const char* opt_key)
+        {
+            if (std::ranges::find(large_width_keys, opt_key) == large_width_keys.end()) {
+                large_width_keys.emplace_back(opt_key);
+            }
+        };
+        std::optional<Warning> layer_height_warning;
+        std::optional<Warning> first_layer_height_warning;
+
+        auto validate_extrusion_width =
+            [min_nozzle_diameter, max_nozzle_diameter, &warn_large_width](
+                const Domain::ConfigView& config,
+                const char* opt_key,
+                double layer_height,
+                Error& error
+            ) -> bool
         {
             const double extrusion_width_min =
                 config.get<Domain::FloatOrPercentage>(opt_key).get_abs_value(min_nozzle_diameter);
@@ -1212,9 +1229,10 @@ DONE:;
             } else if (extrusion_width_min <= layer_height) {
                 error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
                 return false;
-            } else if (extrusion_width_max >= max_nozzle_diameter * 3.) {
-                error = Error{ErrorCode::ExcesiveExtrusionWidth, {opt_key}};
-                return false;
+            } else if (extrusion_width_max
+                       >= max_nozzle_diameter * usual_extrusion_width_per_nozzle)
+            {
+                warn_large_width(opt_key);
             }
             return true;
         };
@@ -1224,7 +1242,7 @@ DONE:;
         // flow, and Flow::rounded_rectangle_extrusion_spacing() throws on a spacing that is not
         // positive.
         auto validate_extrusion_width_vector =
-            [](const std::vector<double>& nozzle_diameters,
+            [&warn_large_width](const std::vector<double>& nozzle_diameters,
                const Domain::ConfigView& config,
                const char* opt_key,
                double layer_height,
@@ -1248,9 +1266,8 @@ DONE:;
                 } else if (width <= layer_height) {
                     error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
                     return false;
-                } else if (width >= diameter * 3.) {
-                    error = Error{ErrorCode::ExcesiveExtrusionWidth, {opt_key}};
-                    return false;
+                } else if (width >= diameter * usual_extrusion_width_per_nozzle) {
+                    warn_large_width(opt_key);
                 }
             }
 
@@ -1366,7 +1383,13 @@ DONE:;
 
             // validate first_layer_height
             assert(!m_config.get<Domain::FloatOrPercentage>("first_layer_height").is_percentage());
-            double layer_height = m_config.get<double>("layer_height");
+            // The object may override the layer height, it is sliced with its own.
+            const double layer_height{object->config().get<double>("layer_height")};
+            const std::optional<Domain::ObjectID> layer_height_object{
+                layer_height != m_config.get<double>("layer_height") ?
+                    std::optional{object->model_object()->id()} :
+                    std::nullopt
+            };
             double first_layer_height =
                 m_config.get<Domain::FloatOrPercentage>("first_layer_height")
                     .get_abs_value(layer_height);
@@ -1383,10 +1406,19 @@ DONE:;
                 // if we don't have raft layers, any nozzle diameter is potentially used in first layer
                 first_layer_min_nozzle_diameter = min_nozzle_diameter;
             }
-            if (first_layer_height > first_layer_min_nozzle_diameter) {
+            if (first_layer_height
+                > first_layer_min_nozzle_diameter * max_layer_height_per_nozzle)
+            {
                 errors.push_back(
                     Error{ErrorCode::FirstLayerHeightTooLarge, {"first_layer_height"}}
                 );
+            } else if (first_layer_height > first_layer_min_nozzle_diameter
+                       && !first_layer_height_warning)
+            {
+                first_layer_height_warning = Warning{
+                    WarningCode::FirstLayerHeightAboveNozzleDiameter,
+                    {"first_layer_height"}
+                };
             }
             if (first_layer_height < Domain::MIN_LAYER_HEIGHT) {
                 errors.push_back(
@@ -1394,8 +1426,16 @@ DONE:;
             }
 
             // validate layer_height
-            if (layer_height > min_nozzle_diameter) {
-                errors.push_back(Error{ErrorCode::LayerHeightTooLarge, {"layer_height"}});
+            if (layer_height > min_nozzle_diameter * max_layer_height_per_nozzle) {
+                errors.push_back(
+                    Error{ErrorCode::LayerHeightTooLarge, {"layer_height"}, layer_height_object}
+                );
+            } else if (layer_height > min_nozzle_diameter && !layer_height_warning) {
+                layer_height_warning = Warning{
+                    WarningCode::LayerHeightAboveNozzleDiameter,
+                    {"layer_height"},
+                    layer_height_object
+                };
             }
             if (layer_height < Domain::MIN_LAYER_HEIGHT) {
                 errors.push_back(Error{ErrorCode::LayerHeightTooSmall, {"layer_height"}});
@@ -1449,6 +1489,32 @@ DONE:;
                     }
                 }
             }
+        }
+
+        // The limit of 2.x: ten times the largest nozzle diameter, a percentage of it.
+        const auto first_layer_widths{
+            m_config.get<std::vector<Domain::FloatOrPercentage>>("first_layer_extrusion_width")
+        };
+        for (const unsigned extruder : extruders) {
+            if (extruder < first_layer_widths.size()
+                && first_layer_widths[extruder].get_abs_value(max_nozzle_diameter)
+                    > 10. * max_nozzle_diameter)
+            {
+                warn_large_width("first_layer_extrusion_width");
+                break;
+            }
+        }
+
+        if (layer_height_warning) {
+            warnings.push_back(*layer_height_warning);
+        }
+        if (first_layer_height_warning) {
+            warnings.push_back(*first_layer_height_warning);
+        }
+        if (!large_width_keys.empty()) {
+            warnings.push_back(
+                Warning{WarningCode::ExtrusionWidthAboveUsual, std::move(large_width_keys)}
+            );
         }
     }
     {

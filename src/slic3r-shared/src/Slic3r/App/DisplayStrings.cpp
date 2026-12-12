@@ -158,11 +158,11 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
             "Organic support branch diameter must not be smaller than support tree tip diameter."
         );
     case ErrorCode::FirstLayerHeightTooLarge:
-        return _u8L("First layer height can't be greater than nozzle diameter");
+        return _u8L("First layer height can't be greater than 1.5 times the nozzle diameter");
     case ErrorCode::FirstLayerHeightTooSmall:
         return _u8L("First layer height too small");
     case ErrorCode::LayerHeightTooLarge:
-        return _u8L("Layer height can't be greater than nozzle diameter");
+        return _u8L("Layer height can't be greater than 1.5 times the nozzle diameter");
     case ErrorCode::LayerHeightTooSmall:
         return _u8L("Layer height too small");
     case ErrorCode::MissingG92E0:
@@ -557,6 +557,31 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
             "A virtual extruder used in the print mixes different filament types. "
             "Different materials usually need different temperatures and may not stick to each "
             "other, so the print may fail."
+        );
+        break;
+
+    case WarningCode::LayerHeightAboveNozzleDiameter:
+        // TRN Slicing warning. The layer height is 1 to 1.5 times the nozzle diameter.
+        message = _u8L(
+            "Layer height is greater than the nozzle diameter. The layers may not bond well, "
+            "check that this is intended."
+        );
+        break;
+
+    case WarningCode::FirstLayerHeightAboveNozzleDiameter:
+        // TRN Slicing warning. The first layer height is 1 to 1.5 times the nozzle diameter.
+        message = _u8L(
+            "First layer height is greater than the nozzle diameter. The first layer may not "
+            "stick well to the bed, check that this is intended."
+        );
+        break;
+
+    case WarningCode::ExtrusionWidthAboveUsual:
+        // TRN Slicing warning, followed by the list of the extrusion width settings.
+        message = _u8L(
+            "Extrusion width is unusually large for the nozzle diameter (3 times the nozzle "
+            "diameter or more, 10 times for the first layer). The extrusions may come out "
+            "uneven, check that this is intended."
         );
         break;
 

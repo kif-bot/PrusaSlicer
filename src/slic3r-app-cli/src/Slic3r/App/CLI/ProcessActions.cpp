@@ -1260,9 +1260,9 @@ update_selected_bed_process(CLIRuntime& runtime, const BedExport& bed_export)
 
 /**
  * @brief Prints the sequential collisions, the failures of the sequential collision check, the
- * conflicts of G-code paths of different objects and the warnings of the G-code post-processors,
- * of the sliced beds, also of those that failed later. The desktop app shows them as slicing
- * warnings.
+ * conflicts of G-code paths of different objects, the warnings of the G-code post-processors and
+ * the layer heights and extrusion widths out of the usual range for the nozzle, of the sliced beds,
+ * also of those that failed later. The desktop app shows them as slicing warnings.
  * @return Whether there is any sequential collision or failure of its check.
  */
 static bool
@@ -1288,7 +1288,10 @@ report_collision_warnings(CLIRuntime& runtime, const std::vector<ProjectExport>&
                     || warning.code == Slicing::WarningCode::SequentialCollisionCheckFailed;
                 if (!sequential
                     && warning.code != Slicing::WarningCode::GCodeConflict
-                    && warning.code != Slicing::WarningCode::PostProcessor)
+                    && warning.code != Slicing::WarningCode::PostProcessor
+                    && warning.code != Slicing::WarningCode::LayerHeightAboveNozzleDiameter
+                    && warning.code != Slicing::WarningCode::FirstLayerHeightAboveNozzleDiameter
+                    && warning.code != Slicing::WarningCode::ExtrusionWidthAboveUsual)
                 {
                     continue;
                 }

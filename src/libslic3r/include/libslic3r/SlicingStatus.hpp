@@ -220,7 +220,14 @@ enum class WarningCode
     // The sequential collision check could not be done, e.g. for an object larger than the bed.
     // With SequentialCheckOutOfRangeWarningPayload when an object was out of the range of the
     // check.
-    SequentialCollisionCheckFailed
+    SequentialCollisionCheckFailed,
+    // The layer height, resp. the first layer height, is above the nozzle diameter, but not so
+    // much that it cannot be printed.
+    LayerHeightAboveNozzleDiameter,
+    FirstLayerHeightAboveNozzleDiameter,
+    // An extrusion width is at least three times the nozzle diameter, ten times for the first
+    // layer. The item keys are the widths.
+    ExtrusionWidthAboveUsual
 };
 
 struct StabilityWarningPayload {
