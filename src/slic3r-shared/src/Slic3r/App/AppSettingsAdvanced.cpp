@@ -103,6 +103,10 @@ bool load_pinned_dialogs(
  * printer preset was made a favorite in, one it is a favorite in, so a mismatch shows the change.
  * The printer preset is then a favorite in all of its printer configurations, as that version
  * showed it.
+ *
+ * A change which ends with the printer configuration it was made a favorite in being one of those
+ * stored is not seen: removed by that version and made a favorite again in one of the stored
+ * printer configurations, the printer preset stays a favorite in the stored ones only.
  */
 void drop_printer_favorite_configs_of_older_versions(AppSettingsAdvanced& app_settings_advanced)
 {
@@ -143,7 +147,8 @@ void AppSettingsAdvanced::toggle_printer_favorite_preset(
         printer_favorite_config_ids[id] = hw_config_id;
         return;
     }
-    // A favorite in all printer configurations stays one in those listed but this one.
+    // A favorite in all printer configurations stays one in those listed but this one. The entry
+    // moved from here is assigned or erased below.
     const auto configs              = printer_favorite_configs.find(id);
     std::set<std::string> remaining = configs == printer_favorite_configs.end() ?
         std::set<std::string>(preset_hw_config_ids.begin(), preset_hw_config_ids.end()) :
@@ -162,6 +167,14 @@ void AppSettingsAdvanced::toggle_printer_favorite_preset(
         printer_favorite_config_ids[id] = *remaining.begin();
     }
     printer_favorite_configs[id] = std::move(remaining);
+}
+
+void AppSettingsAdvanced::
+    add_printer_favorite_preset(const std::string& id, const std::string& hw_config_id)
+{
+    if (!contains_printer_favorite_preset(id, hw_config_id)) {
+        toggle_printer_favorite_preset(id, hw_config_id, {});
+    }
 }
 
 void AppSettingsAdvanced::clear_printer_favorite_presets()

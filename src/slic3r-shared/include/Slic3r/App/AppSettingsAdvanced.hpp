@@ -49,6 +49,12 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
         const std::string& hw_config_id,
         const std::vector<std::string>& preset_hw_config_ids
     );
+    /**
+     * @brief Makes the printer preset @p id a favorite in the printer configuration
+     * @p hw_config_id, when it is not one there already; in all of its printer configurations
+     * when @p hw_config_id is empty and it is a favorite in none.
+     */
+    void add_printer_favorite_preset(const std::string& id, const std::string& hw_config_id);
     /** @brief No printer preset is a favorite any more. */
     void clear_printer_favorite_presets();
     /**

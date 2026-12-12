@@ -268,7 +268,45 @@ TEST_CASE("AppSettingsAdvanced: the welcome wizard makes a printer a favorite in
     AppSettingsAdvanced settings;
     // What WelcomeDialog::finalize() does with the printers it adds.
     settings.clear_printer_favorite_presets();
-    settings.toggle_printer_favorite_preset("COREONE_INDX", "c1indx-8t", {});
+    settings.add_printer_favorite_preset("COREONE_INDX", "c1indx-8t");
     CHECK(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
     CHECK_FALSE(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
+
+    // The same printer twice stays a favorite.
+    settings.add_printer_favorite_preset("COREONE_INDX", "c1indx-8t");
+    CHECK(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
+    CHECK(settings.printer_favorite_config_id("COREONE_INDX") == "c1indx-8t");
+
+    // Another printer configuration of the same printer preset.
+    settings.add_printer_favorite_preset("COREONE_INDX", "c1indx-4t");
+    CHECK(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
+    CHECK(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
+    CHECK(
+        settings.printer_favorite_configs
+        == AppSettingsAdvanced::PrinterFavoriteConfigs{{"COREONE_INDX", {"c1indx-4t", "c1indx-8t"}}}
+    );
+
+    // Without a printer configuration: in all of them, but not over a favorite there is.
+    settings.add_printer_favorite_preset("COREONE_INDX", "");
+    CHECK_FALSE(settings.contains_printer_favorite_preset("COREONE_INDX", "c1indx-other"));
+    settings.add_printer_favorite_preset("XL", "");
+    CHECK(settings.contains_printer_favorite_preset("XL", "xl-5t"));
+    settings.add_printer_favorite_preset("XL", "");
+    CHECK(settings.contains_printer_favorite_preset("XL", "xl-5t"));
+}
+
+TEST_CASE("AppSettingsAdvanced: a change by an older version which the printer favorites miss")
+{
+    // This version made COREONE_INDX a favorite in 8T only. An older version removed it, then
+    // made it a favorite again in 8T: it shows it in all printer configurations, but the
+    // printer configurations stored by this version agree with what that version wrote, so they
+    // are kept. A known limit, see drop_printer_favorite_configs_of_older_versions().
+    AppSettingsAdvanced settings;
+    settings.toggle_printer_favorite_preset("COREONE_INDX", "c1indx-8t", indx_configs);
+    const nlohmann::ordered_json json_value = settings;
+
+    AppSettingsAdvanced loaded;
+    REQUIRE(load_app_settings_advanced(json_value, loaded).empty());
+    CHECK(loaded.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
+    CHECK_FALSE(loaded.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
 }
