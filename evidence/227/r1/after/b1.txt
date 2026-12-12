@@ -1,0 +1,5 @@
+Filters: "A printer favorite of an older version unstarred in one configuration stays in the others"
+Randomness seeded to: 3435432921
+===============================================================================
+All tests passed (12 assertions in 1 test case)
+

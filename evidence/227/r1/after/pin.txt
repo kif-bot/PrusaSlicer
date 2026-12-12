@@ -1,0 +1,5 @@
+Filters: "AppSettingsAdvanced: a change by an older version which the printer favorites miss"
+Randomness seeded to: 2246170663
+===============================================================================
+All tests passed (3 assertions in 1 test case)
+

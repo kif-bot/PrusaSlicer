@@ -1,0 +1,8 @@
+exit=42 : red-b1 : A printer favorite of an older version unstarred in one configuration stays in the others
+exit=0 : green-b1 : A printer favorite of an older version unstarred in one configuration stays in the others
+exit=0 : green-wizard : AppSettingsAdvanced: the welcome wizard makes a printer a favorite in its configuration
+exit=0 : green-pin : AppSettingsAdvanced: a change by an older version which the printer favorites miss
+exit=0 : green-favorite-printer-config : [FavoritePrinterConfig]
+exit=0 : green-appsettingsadvanced : AppSettingsAdvanced:*
+exit=0 : green-persistence : [AppConfig][Persistence]
+ctest exit=0

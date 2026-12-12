@@ -1,0 +1,5 @@
+Filters: "AppSettingsAdvanced: the welcome wizard makes a printer a favorite in its configuration"
+Randomness seeded to: 1707517233
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+

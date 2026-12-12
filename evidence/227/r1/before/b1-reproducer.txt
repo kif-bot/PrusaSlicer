@@ -1,0 +1,28 @@
+Filters: "A printer favorite of an older version unstarred in one configuration stays in the others"
+Randomness seeded to: 2186332493
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A printer favorite of an older version unstarred in one configuration stays in
+the others
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:2448
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:2468: FAILED:
+  CHECK( std::ranges::find(config_ids, indx_4t) != config_ids.end() )
+with expansion:
+  {?} != {?}
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetStatePersistenceTests.cpp:2475: FAILED:
+  CHECK( settings.contains_printer_favorite_preset(indx, indx_4t) )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 7 | 5 passed | 2 failed
+
