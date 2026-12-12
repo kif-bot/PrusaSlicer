@@ -84,6 +84,22 @@ void override_feature_values(FeatureValueMap& dest, const FeatureValueMap& overr
         dest[key] = value;
 }
 
+// A variant with neither an id nor a name, or with the key of its parent node, has no key of its
+// own: a preset evaluated from it has the id of the parent node, and a reference to that id
+// resolves to the parent node.
+bool has_variant_without_own_key(const PresetNode& node)
+{
+    const std::string_view key = preset_node_key(node);
+    return std::ranges::any_of(
+        node.variants,
+        [key](const PresetNode& variant)
+        {
+            const std::string_view variant_key = preset_node_key(variant);
+            return variant_key.empty() || variant_key == key;
+        }
+    );
+}
+
 } // namespace
 
 ScopedSourceLocation::ScopedSourceLocation(const Domain::Preset::SourceLocation& source)
@@ -341,8 +357,44 @@ PresetEvaluator::EvalPresetContexts PresetCollectionEvaluator::eval_preset(
                 EvalMode::NodeOnly,
                 true
             );
-
             ASSERT(node_ctxs.size() == 1);
+
+            if (n == node_path.back() && has_variant_without_own_key(*n)) {
+                // The referenced node also stands for its variants without a key of their own: a
+                // preset saved from one of them refers to the node. Inherit the variant matching
+                // the conditions, as when the preset was saved: an evaluated preset that keeps
+                // the id of the node. A variant with a key of its own is referred to by that key,
+                // so it is never inherited from here. If no keyless variant matches, the node
+                // alone is inherited.
+                auto variant_ctxs = eval_preset(
+                    *n,
+                    root_id,
+                    origin,
+                    user_file,
+                    ret,
+                    overrides,
+                    expr_combine,
+                    EvalMode::Downstream,
+                    true
+                );
+                const std::string& node_id = node_ctxs.front().id;
+                std::erase_if(
+                    variant_ctxs,
+                    [&node_id](const auto& ctx) { return ctx.id != node_id; }
+                );
+                if (variant_ctxs.size() > 1) {
+                    SPDLOG_DEBUG(
+                        "{}: '{}' evaluates to {} presets under the current conditions, the first "
+                        "one is inherited.",
+                        node.source_location.to_string(),
+                        unc_inh,
+                        variant_ctxs.size()
+                    );
+                }
+                if (!variant_ctxs.empty())
+                    node_ctxs = std::move(variant_ctxs);
+            }
+
             const auto& ctx = node_ctxs.front();
             override_preset_values(unconditional_inherited_values, ctx.values);
             override_feature_values(unconditional_inherited_features, ctx.features);
