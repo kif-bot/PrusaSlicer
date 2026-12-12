@@ -128,6 +128,9 @@ private:
     CurrentPresetLabel* m_current_preset_label{nullptr};
 
     Yoga::LayoutButton* m_revert_button{nullptr};
+    Yoga::LayoutButton* m_delete_button{nullptr};
+
+    void update_delete_button();
 };
 
 } // namespace Slic3r::App

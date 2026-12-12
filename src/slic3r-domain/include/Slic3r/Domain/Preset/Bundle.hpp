@@ -34,19 +34,6 @@ const EvaluatedPrinterPreset* find_printer_preset(
     const std::string& printer_preset_id
 );
 
-struct PresetParentPath
-{
-    using OptString = std::optional<std::string>;
-    using OptSlot = std::optional<size_t>;
-
-    std::string hw_config_id;
-    OptString printer_id;
-    OptString print_id;
-    OptSlot slot;
-};
-
-using PresetParentPaths = std::vector<PresetParentPath>;
-
 /**
  * @brief Preset bundle contains all vendor specific preset bundles, printer configurations and
  * evaluated presets with respect to the configurations.

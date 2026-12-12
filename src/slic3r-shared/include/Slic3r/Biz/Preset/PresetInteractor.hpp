@@ -283,6 +283,14 @@ public:
      */
     void keep_last_selection_for_new_projects(std::function<FavoritePrinter()> favorite_printer);
     /**
+     * @brief As above, with all the favorite printers in their order: a new project starts with
+     * the first one whose printer preset a printer configuration has, so that a favorite of a
+     * deleted preset is skipped.
+     */
+    void keep_last_selection_for_new_projects(
+        std::function<std::vector<FavoritePrinter>()> favorite_printers
+    );
+    /**
      * @brief The selection a new project gets, see keep_last_selection_for_new_projects(): that of
      * the selected config container of the active project. ProjectInteractor takes it before it
      * adds a new project, or before it closes the last one. None without a last selection.
@@ -332,6 +340,37 @@ public:
         size_t slot_index
     );
     void save_user_tool_print_presets();
+
+    /**
+     * @brief Whether the selected printer, print or material preset (of @p kind, in @p slot_index
+     * for a material) is a user preset stored in a file, which delete_user_preset() deletes.
+     * Not a system preset, nor a preset which exists only in the project.
+     */
+    [[nodiscard]] bool
+    can_delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index) const;
+    /**
+     * @brief Deletes the selected user preset of @p kind (see can_delete_user_preset()): removes
+     * its file and its presets from the bundle.
+     *
+     * The selected config container switches, also in each other material slot with that
+     * preset, to the first offered preset of: the system preset the user preset was based on;
+     * for a material, the system material of the same type (the Prusament one with the shortest
+     * name, otherwise the Generic one, otherwise the first one); the system preset the selected
+     * presets name as default (`default_print`, `default_material`); the first system preset;
+     * the first preset.
+     * Unsaved changes of the deleted preset are lost, those of the other selected presets are
+     * transferred to the presets selected again, as a preset switch with "Transfer" does. Every
+     * other config container which uses the preset keeps it as a preset of its project (a
+     * runtime preset), together with the presets selected with it.
+     *
+     * Nothing is deleted while another user preset inherits from the preset, while its file
+     * holds another preset too or another user preset has the same id (the file and the preset
+     * are removed together), when no other preset can be selected instead, or when the file
+     * cannot be removed.
+     * @return An error message for the user when nothing was deleted.
+     */
+    tl::expected<void, std::string>
+    delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index);
 
     /**
      * @brief Returns the slots of the selected tool print and material presets which do not
@@ -1240,8 +1279,8 @@ private:
         const IO::StoredPresetSelection& stored
     );
     /**
-     * @brief The printer configuration id and the printer preset id of the favorite printer of
-     * keep_last_selection_for_new_projects(), when a printer configuration of the bundle has it;
+     * @brief The printer configuration id and the printer preset id of the first favorite printer
+     * of keep_last_selection_for_new_projects() which a printer configuration of the bundle has;
      * see there which configuration.
      */
     std::optional<std::pair<std::string, std::string>> favorite_printer_preset() const;
@@ -1454,7 +1493,31 @@ private:
         std::optional<size_t> tool_id                  = std::nullopt
     );
 
+    /**
+     * @brief Removes the evaluated preset @p preset_id of @p kind from the bundle. Each config
+     * container which uses it keeps it as a runtime preset of its project, see
+     * keep_deleted_preset_in_project().
+     */
     void delete_preset(Domain::Preset::PresetKind kind, const std::string& preset_ids);
+    /**
+     * @brief Copies the preset @p preset_id of @p kind which @p selected_preset of the project
+     * @p project_id uses, and the presets selected with it which are evaluated for it (the
+     * print, tool print and material presets of a printer preset; the tool print and material
+     * presets of a print preset), into the runtime presets of the project, before the preset is
+     * removed from the bundle.
+     */
+    void keep_deleted_preset_in_project(
+        Domain::SelectionId project_id,
+        Domain::Preset::SelectedPreset& selected_preset,
+        Domain::Preset::PresetKind kind,
+        const std::string& preset_id
+    );
+    /**
+     * @brief The node of the user preset file of the selected preset of @p kind in
+     * @p slot_index (see can_delete_user_preset()), none when there is no such file.
+     */
+    const Domain::Preset::RootPresetNode*
+    find_selected_user_preset_node(Domain::Preset::PresetKind kind, size_t slot_index) const;
 
     void set_from_original_value(const Domain::ConfigItem& item, size_t index = 0);
 
@@ -1550,7 +1613,7 @@ private:
     /** @brief The error of read_preset_selection(), empty without one. */
     std::string m_selection_read_error;
     /** @brief Set by keep_last_selection_for_new_projects(). */
-    std::optional<std::function<FavoritePrinter()>> m_favorite_printer;
+    std::optional<std::function<std::vector<FavoritePrinter>()>> m_favorite_printers;
     /**
      * @brief Printer configurations of the bundle used in this session (see
      * remember_printer_config_use()), each with the number of its last use: a higher one was used

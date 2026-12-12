@@ -10,6 +10,7 @@
 #include "Slic3r/App/PrinterSettingsDialog.hpp"
 #include <Slic3r/App/AppServices.hpp>
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/DeleteUserPreset.hpp"
 
 #include "Slic3r/App/Config/CategoryUtils.hpp"
 
@@ -115,6 +116,23 @@ PrinterAdvancedSettingsDialog::PrinterAdvancedSettingsDialog(
             0
         );
     };
+    // TRN Button of the printer, print and material settings dialogs, which deletes the selected user preset.
+    m_delete_button                     = add_footer_button(_u8L("Delete preset"));
+    m_delete_button->callbacks().action = [this]
+    {
+        auto& preset_interactor = m_project_interactor->preset_interactor();
+        delete_user_preset(
+            m_navigator,
+            preset_interactor,
+            Domain::Preset::PresetKind::FdmPrinter,
+            0,
+            preset_interactor.printer_cbi().config_box_list().lock()->is_dirty()
+        );
+    };
+    m_delete_button->set_enabled(m_project_interactor->preset_interactor().can_delete_user_preset(
+        Domain::Preset::PresetKind::FdmPrinter,
+        0
+    ));
 }
 
 void PrinterAdvancedSettingsDialog::on_list_selection_changed(Domain::SelectionId new_selection)
@@ -157,6 +175,13 @@ void PrinterAdvancedSettingsDialog::update_ui_state(const Domain::ConfigItem* ch
     m_revert_button->set_visible(
         m_project_interactor->preset_interactor().printer_cbi().config_box_list().lock()->is_dirty()
     );
+    // Created last in the constructor.
+    if (m_delete_button != nullptr) {
+        m_delete_button->set_enabled(
+            m_project_interactor->preset_interactor()
+                .can_delete_user_preset(Domain::Preset::PresetKind::FdmPrinter, 0)
+        );
+    }
 
     auto& category_page_transformer = m_config_tabs.front()->category_page_transformer;
     Domain::PrinterTechnology pt =

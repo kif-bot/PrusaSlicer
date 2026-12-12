@@ -39,7 +39,8 @@ class Navigator;
 class PrintSettingsDialog :
     public Yoga::Dialog,
     public IConfigNavigable,
-    public Biz::Preset::IPresetChangedListener
+    public Biz::Preset::IPresetChangedListener,
+    public Biz::IListSelectionChangedListener
 {
 public:
     explicit PrintSettingsDialog(Biz::ProjectInteractor& project_interactor, Navigator& navigator);
@@ -64,6 +65,8 @@ public:
         const Domain::ConfigItem& item
     ) override;
     void on_preset_bundles_reloaded() override;
+    /** @brief The selection of the print preset changed, also after it was saved or deleted. */
+    void on_list_selection_changed(Domain::SelectionId new_selection) override;
 
 protected:
     using PageListView = Yoga::ListView<
@@ -109,6 +112,7 @@ private:
     void on_about_to_close() override;
 
     void update_dirty_state();
+    void update_delete_button();
     /**
      * @brief Shows the extruder pages for FFF printers only.
      * @note If an extruder page is shown when they get hidden, the first category page is
@@ -127,6 +131,7 @@ private:
     Yoga::Item* m_footer{nullptr};
     Yoga::LayoutButton* m_revert_button{nullptr};
     Yoga::LayoutButton* m_save_button{nullptr};
+    Yoga::LayoutButton* m_delete_button{nullptr};
     PageListView* m_category_page_list_view{nullptr};
     Yoga::Text* m_extruders_label{nullptr};
     PageListView* m_extruder_page_list_view{nullptr};
@@ -143,6 +148,11 @@ private:
         Biz::Preset::PresetInteractor,
         PrintSettingsDialog>
         m_preset_changed_listener_scope;
+    Biz::ListenerScope<
+        Biz::IListSelectionChangedListener,
+        Biz::Preset::PresetItemObservableList,
+        PrintSettingsDialog>
+        m_list_selection_changed_scope;
 };
 
 } // namespace Slic3r::App

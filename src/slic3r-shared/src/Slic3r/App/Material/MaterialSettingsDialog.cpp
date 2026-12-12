@@ -14,6 +14,7 @@
 #include "Slic3r/App/Material/MaterialSelectionDialog.hpp"
 #include "Slic3r/App/AppServices.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/DeleteUserPreset.hpp"
 
 #include "Slic3r/App/Yoga/LayoutButton.hpp"
 
@@ -79,6 +80,22 @@ MaterialSettingsDialog::MaterialSettingsDialog(
             current_tab_index()
         );
     };
+
+    // TRN Button of the printer, print and material settings dialogs, which deletes the selected user preset.
+    m_delete_button                     = add_footer_button(_u8L("Delete preset"));
+    m_delete_button->callbacks().action = [this]
+    {
+        const size_t slot_index = current_tab_index();
+        delete_user_preset(
+            m_navigator,
+            m_project_interactor.preset_interactor(),
+            Domain::Preset::PresetKind::FdmMaterial,
+            slot_index,
+            m_material_cbi_list.at(slot_index).config_box_overridable_list().lock()->is_dirty()
+        );
+    };
+    // Also after the selected preset was saved or deleted.
+    m_current_preset_label->set_selection_changed_fn([this] { update_delete_button(); });
 
     on_reset();
 }
@@ -193,6 +210,7 @@ void MaterialSettingsDialog::update_ui_state(const Domain::ConfigItem* changed_i
         m_material_cbi_list.at(current_tab_index())
     );
     m_revert_button->set_visible(cbi.config_box_overridable_list().lock()->is_dirty());
+    update_delete_button();
 
     m_config_tabs.at(current_tab_index())->dirty_categorizer->invalidate();
     if (changed_item) {
@@ -217,6 +235,17 @@ void MaterialSettingsDialog::update_ui_state(const Domain::ConfigItem* changed_i
         ASSERT(category_page_transformer->size() > 1);
         category_page_transformer->on_updated({0, category_page_transformer->size() - 1});
     }
+}
+
+void MaterialSettingsDialog::update_delete_button()
+{
+    if (m_delete_button == nullptr) {
+        return;
+    }
+    m_delete_button->set_enabled(m_project_interactor.preset_interactor().can_delete_user_preset(
+        Domain::Preset::PresetKind::FdmMaterial,
+        current_tab_index()
+    ));
 }
 
 MaterialSettingsDialog::ConfigTab::ConfigTab(

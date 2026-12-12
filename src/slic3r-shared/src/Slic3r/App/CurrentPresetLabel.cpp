@@ -42,6 +42,9 @@ void CurrentPresetLabel::on_list_selection_changed(Domain::SelectionId new_selec
         m_observable_list.at(m_current_list).items().at(new_selection);
 
     set_text(preset_item.name);
+    if (m_selection_changed_fn) {
+        m_selection_changed_fn();
+    }
 }
 
 size_t CurrentPresetLabel::current_list() const
@@ -57,6 +60,11 @@ void CurrentPresetLabel::set_current_list(size_t current_list)
         m_current_list = current_list;
         on_reset();
     }
+}
+
+void CurrentPresetLabel::set_selection_changed_fn(std::function<void()> fn)
+{
+    m_selection_changed_fn = std::move(fn);
 }
 
 } // namespace Slic3r::App
