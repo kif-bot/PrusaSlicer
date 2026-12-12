@@ -896,6 +896,22 @@ TEST_CASE("Validation warns about an unusual layer height or extrusion width", "
         };
         CHECK(update_errors(config) == expected);
     }
+    SECTION("layer height above the automatic widths")
+    {
+        // The automatic widths are 1.125 times the nozzle diameter, 1 time for top solid infill.
+        config.print.items.opt("extrusion_width").set(FloatOrPercentage{0.});
+        config.print.items.opt("layer_height").set(0.48);
+        const auto errors{update_errors(config)};
+        REQUIRE(!errors.empty());
+        CHECK(errors.front()
+              == std::pair{
+                  ErrorCode::InsufficientExtrusionWidth,
+                  std::string{"external_perimeter_extrusion_width"}
+              });
+        for (const auto& [code, key] : errors) {
+            CHECK(code == ErrorCode::InsufficientExtrusionWidth);
+        }
+    }
     SECTION("extrusion width not above the layer height")
     {
         config.print.items.opt("layer_height").set(0.48);
@@ -922,6 +938,16 @@ TEST_CASE("Validation warns about an unusual layer height or extrusion width", "
         const std::vector expected{
             std::pair{ErrorCode::FirstLayerHeightTooLarge, std::string{"first_layer_height"}}
         };
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("first layer extrusion width below the first layer height")
+    {
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.48});
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.45});
+        const std::vector expected{std::pair{
+            ErrorCode::InsufficientExtrusionWidth,
+            std::string{"first_layer_extrusion_width"}
+        }};
         CHECK(update_errors(config) == expected);
     }
     SECTION("extrusion width of 3.5 times the nozzle diameter")

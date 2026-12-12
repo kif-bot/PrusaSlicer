@@ -1294,6 +1294,90 @@ DONE:;
             return true;
         };
 
+        // The automatic widths, the fallback to extrusion_width and the first layer width resolve
+        // to widths the checks above do not see. One below its layer height is no extrusion the
+        // flow model represents (Flow::with_spacing() throws while filling); for the automatic
+        // widths only a layer height above the nozzle diameter makes that possible.
+        auto validate_resolved_widths = [this, &region_prints_width, &errors](
+                                            const PrintObject& object,
+                                            const double layer_height,
+                                            const double first_layer_height
+                                        )
+        {
+            using FloatOrPercentages = std::vector<Domain::FloatOrPercentage>;
+            // One error per width setting, the first key.
+            const auto check = [&errors](const Flow& flow, std::vector<std::string> keys)
+            {
+                if (flow.width() >= flow.height()
+                    || std::ranges::any_of(
+                        errors,
+                        [&keys](const Error& error)
+                        {
+                            return error.code == ErrorCode::InsufficientExtrusionWidth
+                                && !error.item_keys.empty()
+                                && error.item_keys.front() == keys.front();
+                        }
+                    ))
+                {
+                    return;
+                }
+                errors.push_back(Error{ErrorCode::InsufficientExtrusionWidth, std::move(keys)});
+            };
+
+            for (const PrintRegion& region : object.all_regions()) {
+                for (const auto& [role, opt_key] :
+                     std::initializer_list<std::pair<FlowRole, const char*>>{
+                         {frExternalPerimeter, "external_perimeter_extrusion_width"},
+                         {frPerimeter, "perimeter_extrusion_width"},
+                         {frInfill, "infill_extrusion_width"},
+                         {frSolidInfill, "solid_infill_extrusion_width"},
+                         {frTopSolidInfill, "top_infill_extrusion_width"}
+                     })
+                {
+                    if (!region_prints_width(region, opt_key)) {
+                        continue;
+                    }
+                    // The width PrintRegion::flow() takes, the role one if neither is set.
+                    const unsigned extruder_id{region.extruder(role) - 1};
+                    const auto is_set =
+                        [extruder_id](const Domain::ConfigView& config, const char* key)
+                    { return !config.get<FloatOrPercentages>(key).at(extruder_id).is_zero(); };
+                    const char* width_key{
+                        !is_set(region.config(), opt_key)
+                                && is_set(object.config(), "extrusion_width") ?
+                            "extrusion_width" :
+                            opt_key
+                    };
+                    check(region.flow(object, role, layer_height), {width_key, "layer_height"});
+                    if (!object.has_raft()) {
+                        check(
+                            region.flow(object, role, first_layer_height, true),
+                            {is_set(m_config, "first_layer_extrusion_width") ?
+                                 "first_layer_extrusion_width" :
+                                 width_key,
+                             "first_layer_height"}
+                        );
+                    }
+                }
+            }
+            if (object.has_support() || object.has_raft()) {
+                check(
+                    support_material_flow(&object, float(layer_height)),
+                    {"support_material_extrusion_width", "layer_height"}
+                );
+                check(
+                    support_material_interface_flow(&object, float(layer_height)),
+                    {"support_material_extrusion_width", "layer_height"}
+                );
+                check(
+                    support_material_1st_layer_flow(&object, float(first_layer_height)),
+                    {"first_layer_extrusion_width",
+                     "support_material_extrusion_width",
+                     "first_layer_height"}
+                );
+            }
+        };
+
         for (PrintObject* object : m_objects) {
             if (object->has_support_material()) {
                 if ((object->config().get<int>("support_material_extruder") == 0
@@ -1488,6 +1572,10 @@ DONE:;
                         errors.push_back(error);
                     }
                 }
+            }
+
+            if (errors.empty()) {
+                validate_resolved_widths(*object, layer_height, first_layer_height);
             }
         }
 
