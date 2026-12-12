@@ -1,0 +1,6 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --layer-height 0.6 --first-layer-height 0.3 --raft-layers 2 --extrusion-width 0.7 --perimeter-extrusion-width 0.7 --external-perimeter-extrusion-width 0.7 --infill-extrusion-width 0.7 --solid-infill-extrusion-width 0.7 --top-infill-extrusion-width 0.7 --support-material-extrusion-width 0.7 --first-layer-extrusion-width 0.5 cube20.stl
+Warning: Layer height is greater than the nozzle diameter. The layers may not bond well, check that this is intended.
+See config keys: layer_height
+Slicing result exported to 1-raft-first-layer-width-0.5.gcode
+exit code: 0
+G-code written: 2231 G1 lines, 35 layers

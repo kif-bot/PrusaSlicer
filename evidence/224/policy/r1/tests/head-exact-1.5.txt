@@ -1,0 +1,5 @@
+Filters: "Validation allows a layer height of exactly 1.5 times the nozzle diameter"
+Randomness seeded to: 3208349109
+===============================================================================
+All tests passed (16 assertions in 1 test case)
+

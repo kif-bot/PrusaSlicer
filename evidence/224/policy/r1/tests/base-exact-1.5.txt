@@ -1,0 +1,145 @@
+Filters: "Validation allows a layer height of exactly 1.5 times the nozzle diameter"
+Randomness seeded to: 1427686010
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Validation allows a layer height of exactly 1.5 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:1038
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:1056: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.14999999999999999
+  height := 0.22500000000000001
+
+<src>/tests/fff_print/test_print.cpp:1060: FAILED:
+  CHECK( update_warnings(config) == layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.14999999999999999
+  height := 0.22500000000000001
+
+<src>/tests/fff_print/test_print.cpp:1064: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.14999999999999999
+  height := 0.22500000000000001
+
+<src>/tests/fff_print/test_print.cpp:1069: FAILED:
+  CHECK( update_warnings(config) == first_layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.14999999999999999
+  height := 0.22500000000000001
+
+<src>/tests/fff_print/test_print.cpp:1056: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.29999999999999999
+  height := 0.45000000000000001
+
+<src>/tests/fff_print/test_print.cpp:1060: FAILED:
+  CHECK( update_warnings(config) == layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.29999999999999999
+  height := 0.45000000000000001
+
+<src>/tests/fff_print/test_print.cpp:1064: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.29999999999999999
+  height := 0.45000000000000001
+
+<src>/tests/fff_print/test_print.cpp:1069: FAILED:
+  CHECK( update_warnings(config) == first_layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.29999999999999999
+  height := 0.45000000000000001
+
+<src>/tests/fff_print/test_print.cpp:1056: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.34999999999999998
+  height := 0.52500000000000002
+
+<src>/tests/fff_print/test_print.cpp:1060: FAILED:
+  CHECK( update_warnings(config) == layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.34999999999999998
+  height := 0.52500000000000002
+
+<src>/tests/fff_print/test_print.cpp:1064: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.34999999999999998
+  height := 0.52500000000000002
+
+<src>/tests/fff_print/test_print.cpp:1069: FAILED:
+  CHECK( update_warnings(config) == first_layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.34999999999999998
+  height := 0.52500000000000002
+
+<src>/tests/fff_print/test_print.cpp:1056: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.59999999999999998
+  height := 0.90000000000000002
+
+<src>/tests/fff_print/test_print.cpp:1060: FAILED:
+  CHECK( update_warnings(config) == layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.59999999999999998
+  height := 0.90000000000000002
+
+<src>/tests/fff_print/test_print.cpp:1064: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+with messages:
+  nozzle := 0.59999999999999998
+  height := 0.90000000000000002
+
+<src>/tests/fff_print/test_print.cpp:1069: FAILED:
+  CHECK( update_warnings(config) == first_layer_warning )
+with expansion:
+  {  } == { {?} }
+with messages:
+  nozzle := 0.59999999999999998
+  height := 0.90000000000000002
+
+===============================================================================
+test cases:  1 |  1 failed
+assertions: 16 | 16 failed
+
