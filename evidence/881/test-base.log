@@ -1,0 +1,40 @@
+Filters: "Load the feeder type from the key of the vendor schema"
+Randomness seeded to: 231804696
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Load the feeder type from the key of the vendor schema
+  feeder_type, type as a fallback
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:102
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:110: FAILED:
+  CHECK( feeders.at("feeder_type key").type == FeederType::Manual )
+with expansion:
+  1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:112: FAILED:
+  CHECK( feeders.at("both keys").type == FeederType::Manual )
+with expansion:
+  1 == 0
+
+-------------------------------------------------------------------------------
+Load the feeder type from the key of the vendor schema
+  An unknown feeder_type is a parse error, like an unknown type
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:116
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/IO/HwConfigDefLoaderTests.cpp:121: FAILED:
+  CHECK_THROWS_AS( loader.load(filename), Yaml::ParseError )
+because no exception was thrown where one was expected:
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 7 | 4 passed | 3 failed
+
+test base exit=42
