@@ -1,0 +1,24 @@
+Filters: "unconditional_inherits of a preset whose variants have no id"
+Randomness seeded to: 2076530458
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+unconditional_inherits of a preset whose variants have no id
+  a variant with an id of its own is never inherited through its parent
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1168
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetCollectionEvaluatorTests.cpp:1066: FAILED:
+  CHECK_FALSE( p.values.contains("temperature") )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 52 | 51 passed | 1 failed
+
+test base exit=42
