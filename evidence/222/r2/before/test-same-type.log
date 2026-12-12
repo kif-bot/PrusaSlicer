@@ -1,0 +1,25 @@
+Filters: "A deleted user material without its system preset falls back to one of the same type"
+Randomness seeded to: 1981866226
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A deleted user material without its system preset falls back to one of the same
+type
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2851
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:2927: FAILED:
+  CHECK( item.origin == PresetOrigin::System )
+with expansion:
+  1 == 0
+with message:
+  Prusament X
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 27 | 26 passed | 1 failed
+
