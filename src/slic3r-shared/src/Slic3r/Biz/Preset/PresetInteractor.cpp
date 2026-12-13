@@ -427,7 +427,65 @@ log_once(const boost::filesystem::path& path, const std::string& message, std::s
     }
 }
 
+/**
+ * @brief Adds the id of each variant of @p node, at any depth, to @p root_ids with @p root_id.
+ */
+void add_variant_root_ids(
+    const Domain::Preset::PresetNode& node,
+    const std::string& root_id,
+    std::map<std::string, std::string>& root_ids
+)
+{
+    for (const Domain::Preset::PresetNode& variant : node.variants) {
+        if (!variant.id.empty() && variant.id != root_id) {
+            const auto [it, inserted] = root_ids.emplace(variant.id, root_id);
+            if (!inserted && it->second != root_id) {
+                SPDLOG_WARN(
+                    "Material preset variant {} is in the presets {} and {}, a favorite of it "
+                    "stays with {}",
+                    variant.id,
+                    it->second,
+                    root_id,
+                    it->second
+                );
+            }
+        }
+        add_variant_root_ids(variant, root_id, root_ids);
+    }
+}
+
 } // namespace
+
+std::map<std::string, std::string>
+material_variant_root_ids(const Domain::Preset::VendorBundles& vendor_bundles)
+{
+    using Domain::Preset::PresetKind;
+    std::map<std::string, std::string> root_ids;
+    for (const auto& vendor_bundle : vendor_bundles | std::views::values) {
+        for (const PresetKind kind : {PresetKind::FdmMaterial, PresetKind::SlaMaterial}) {
+            const auto it = vendor_bundle.presets.find(kind);
+            if (it == vendor_bundle.presets.end()) {
+                continue;
+            }
+            for (const Domain::Preset::RootPresetNode& root : it->second) {
+                // A favorite cannot be stored by an empty id: the variants of such a root keep
+                // their own ids.
+                if (!root.id.empty()) {
+                    add_variant_root_ids(root, root.id, root_ids);
+                }
+            }
+        }
+    }
+    return root_ids;
+}
+
+std::map<std::string, std::string> PresetInteractor::material_variant_root_ids() const
+{
+    if (!m_workbench.has_preset_bundle()) {
+        return {};
+    }
+    return Biz::Preset::material_variant_root_ids(m_workbench.preset_bundle().vendor_bundles);
+}
 
 void PresetInteractor::load_preset_bundle(const IO::BundlePaths& bundle_paths)
 {
@@ -1469,6 +1527,7 @@ std::tuple<const std::string&, const std::string&> sort_key(const PresetItem& it
 void emplace_item(
     std::vector<PresetItem>& items,
     const std::string& id,
+    const std::string& root_id,
     std::string name,
     Domain::Preset::PresetOrigin origin,
     const std::string& hw_config_id,
@@ -1478,6 +1537,7 @@ void emplace_item(
 {
     items.emplace_back(
         id,
+        root_id.empty() ? id : root_id,
         std::move(name),
         hw_config_id,
         hw_config_name,
@@ -2058,6 +2118,7 @@ void PresetInteractor::initialize_config_container_with_default(Domain::ConfigCo
         emplace_item(
             items,
             p.preset.id,
+            p.preset.root_id,
             p.preset.name,
             p.preset.origin,
             p.hw_config.id,
@@ -3065,6 +3126,7 @@ std::optional<size_t> set_items(
         emplace_item(
             items,
             item.id,
+            item.root_id,
             std::string{item.short_name()},
             item.origin,
             hw_config_id,
@@ -3284,6 +3346,7 @@ bool PresetInteractor::fill_printer_configs(bool no_data_update, ListenerInvokeL
         emplace_item(
             items,
             hw_config.id,
+            hw_config.id,
             name,
             hw_config_runtime ? PresetOrigin::Runtime : PresetOrigin::System,
             hw_config.id,
@@ -3350,6 +3413,7 @@ void PresetInteractor::fill_printer_presets(bool no_data_update, ListenerInvokeL
         emplace_item(
             items,
             printer.id,
+            printer.root_id,
             printer.name,
             printer.origin,
             hw_config.id,
