@@ -1,0 +1,8 @@
+$ prusa-slicer --export-gcode <MK4S 0.4 profiles> --layer-height 0.44 --extrusion-width 0 --perimeter-extrusion-width 0 --external-perimeter-extrusion-width 0 --infill-extrusion-width 0 --solid-infill-extrusion-width 0 --top-infill-extrusion-width 0 --support-material-extrusion-width 0 cube20.stl
+[error] [BackgroundProcess.cpp:298] {project_id: 0, bed_id: 13}: slicing failed: Invalid spacing supplied to Flow::with_spacing()
+Warning: Layer height is greater than the nozzle diameter. The layers may not bond well, check that this is intended.
+See config keys: layer_height
+Fatal slicing error, if you see this, please restart the application!
+
+exit code: 1
+No G-code written.

@@ -1,0 +1,747 @@
+Test project <src>/build
+      Start 11: slic3r-app-cli-tests
+      Start 16: slic3r-shared-tests
+      Start 21: fff_print_tests
+      Start  8: libseqarrange_tests
+ 1/22 Test  #8: libseqarrange_tests ..................   Passed   72.23 sec
+      Start 12: slic3r-app-launcher-tests
+ 2/22 Test #12: slic3r-app-launcher-tests ............   Passed   37.59 sec
+      Start 22: sla_print_tests
+ 3/22 Test #22: sla_print_tests ......................   Passed   16.49 sec
+      Start 10: slic3r-biz-lua-tests
+ 4/22 Test #10: slic3r-biz-lua-tests .................   Passed   10.00 sec
+      Start 13: slic3r-platform-tests
+ 5/22 Test #13: slic3r-platform-tests ................   Passed    1.52 sec
+      Start  3: slic3r-biz-algorithms-tests
+ 6/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    5.06 sec
+      Start 20: libslic3r_tests
+ 7/22 Test #20: libslic3r_tests ......................   Passed    2.74 sec
+      Start 18: slic3r-shared-wx-tests
+ 8/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.33 sec
+      Start 17: slic3r-app-desktop-tests
+ 9/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.29 sec
+      Start 14: slic3r-platform-tests-no-shaders
+10/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.09 sec
+      Start  9: slic3r-biz-arrange-tests
+11/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.11 sec
+      Start  5: slic3r-biz-crypto-tests
+12/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.05 sec
+      Start 19: thumbnails_tests
+13/22 Test #19: thumbnails_tests .....................   Passed    0.06 sec
+      Start  2: slic3r-domain-tests
+14/22 Test  #2: slic3r-domain-tests ..................   Passed    0.03 sec
+      Start  1: slic3r-base-tests
+15/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
+      Start  4: slic3r-biz-cgal-algorithms-tests
+16/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.01 sec
+      Start  6: slic3r-biz-parser-tests
+17/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.02 sec
+      Start  7: libpgcode-tests
+18/22 Test  #7: libpgcode-tests ......................   Passed    0.00 sec
+      Start 15: slic3r-platform-tests-no-gl-driver
+19/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.01 sec
+20/22 Test #21: fff_print_tests ......................   Passed  263.12 sec
+21/22 Test #16: slic3r-shared-tests ..................   Passed  641.49 sec
+22/22 Test #11: slic3r-app-cli-tests .................***Failed  720.77 sec
+Randomness seeded to: 3593549352
+Slicing result exported to /tmp/slic3r-cli-test-3a2c-4b41/cube.gcode
+File exported to /tmp/slic3r-cli-test-9358-a2f7/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-9358-a2f7/cube.gcode
+File exported to /tmp/slic3r-cli-test-c61d-e18b/bed_probe.3mf
+File exported to /tmp/slic3r-cli-test-c61d-e18b/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c61d-e18b/beds/two_beds_with_preview_0.2mm_PLA_COREONE_1h4m_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-c61d-e18b/beds/two_beds_with_preview_0.2mm_PLA_COREONE_2h33m_bed2.gcode
+File exported to /tmp/slic3r-cli-test-7841-58c6/bed_probe.3mf
+File exported to /tmp/slic3r-cli-test-7841-58c6/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-7841-58c6/beds/two_beds_with_preview_0.2mm_PLA_COREONE_1h4m_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-7841-58c6/beds/two_beds_with_preview_0.2mm_PLA_COREONE_2h33m_bed2.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cb29-1d11/without_context.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cb29-1d11/with_context.gcode
+File exported to /tmp/slic3r-cli-test-2070-6966/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2070-6966/cube.gcode
+File exported to /tmp/slic3r-cli-test-baa3-d559/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-baa3-d559/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-24a2-b20d/cube.gcode
+libpng error: IHDR: CRC error
+Slicing result exported to /tmp/slic3r-cli-test-8c84-8a18/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-b977-f101/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-dc2f-1954/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-86e8-d5a3/cube.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+File exported to /tmp/slic3r-cli-test-2299-3f5e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2299-3f5e/print.gcode
+Slicing result exported to /tmp/slic3r-cli-test-447f-6dcd/cube_a_0.2mm_PLA_COREONE_16m.gcode
+Slicing result exported to /tmp/slic3r-cli-test-447f-6dcd/cube_b_0.2mm_PLA_COREONE_16m.gcode
+Some objects are partially outside of the bed and would not be printed: cube.stl.
+File exported to /tmp/slic3r-cli-test-4cb3-e733/cube.3mf
+File exported to /tmp/slic3r-cli-test-4cb3-e733/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-448f-830f/out/cube.sl1
+Slicing result exported to /tmp/slic3r-cli-test-448f-830f/out/cube.sl1s
+File exported to /tmp/slic3r-cli-test-c211-e482/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c211-e482/print.sl1
+Error: Cannot export G-code for an SLA configuration.
+Slicing result exported to /tmp/slic3r-cli-test-6690-4486/vase.gcode
+Slicing result exported to /tmp/slic3r-cli-test-6690-4486/vase-saved.gcode
+File exported to /tmp/slic3r-cli-test-6690-4486/vase.3mf
+Slicing result exported to /tmp/slic3r-cli-test-6690-4486/vase-project.gcode
+File exported to /tmp/slic3r-cli-test-3b4e-cc41/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-685d-e7f1/out/print.gcode
+File exported to /tmp/slic3r-cli-test-7727-a72b/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-a321-6bbd/out/print.gcode
+File exported to /tmp/slic3r-cli-test-01ff-e926/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-b221-3c01/out/print.gcode
+File exported to /tmp/slic3r-cli-test-1abe-309c/cube.3mf
+File exported to /tmp/slic3r-cli-test-9078-2077/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c693-38f3/out/print.gcode
+File exported to /tmp/slic3r-cli-test-cc4d-75f8/cube.3mf
+File exported to /tmp/slic3r-cli-test-762d-d7a2/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-762d-d7a2/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-762d-d7a2/out/print_bed2.gcode
+File exported to /tmp/slic3r-cli-test-11d2-3740/cube.3mf
+File exported to /tmp/slic3r-cli-test-a5b8-f8dd/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-8c49-6284/cube.3mf
+File exported to /tmp/slic3r-cli-test-aaec-126a/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-aaec-126a/out/print_bed1.gcode
+File exported to /tmp/slic3r-cli-test-2ee5-9b30/cube.3mf
+File exported to /tmp/slic3r-cli-test-18f5-903d/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-55fe-657d/cube.3mf
+File exported to /tmp/slic3r-cli-test-b78a-38c3/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-e598-01bb/cube.3mf
+File exported to /tmp/slic3r-cli-test-60cc-6487/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-d27e-9f04/cube.3mf
+File exported to /tmp/slic3r-cli-test-6c1f-5d1f/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-ecad-1d20/cube.3mf
+File exported to /tmp/slic3r-cli-test-6581-ac18/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-7ba7-8ef7/cube.3mf
+File exported to /tmp/slic3r-cli-test-87af-9762/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-6ee7-43e3/cube.3mf
+File exported to /tmp/slic3r-cli-test-465a-91ed/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-be5e-c1a4/cube.3mf
+File exported to /tmp/slic3r-cli-test-0ce6-a6ac/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-8d6a-f4ed/cube.3mf
+File exported to /tmp/slic3r-cli-test-b604-6574/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-b603-ae41/cube.3mf
+File exported to /tmp/slic3r-cli-test-7ffa-2903/two_beds.3mf
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Error: --fail-on-sequential-collision cannot be combined with --save, --export-stl, --export-obj, --export-3mf, --export-config-schema or --generate-preset-cache.
+Slicing result exported to /tmp/slic3r-cli-test-df47-7193/out/print.gcode
+File exported to /tmp/slic3r-cli-test-e39d-88d2/cube.3mf
+File exported to /tmp/slic3r-cli-test-a6ea-17a2/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to /tmp/slic3r-cli-test-8fcb-5263/cube.3mf
+File exported to /tmp/slic3r-cli-test-2feb-2ade/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-fe20-d1ec/out/print.gcode
+File exported to /tmp/slic3r-cli-test-4c60-f67f/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-a5bf-84cd/out/print.gcode
+File exported to /tmp/slic3r-cli-test-6e3b-7a75/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-e3df-8757/out/print.gcode
+File exported to /tmp/slic3r-cli-test-5531-f9e0/cube.3mf
+File exported to /tmp/slic3r-cli-test-033f-49df/cube.3mf
+Error: One of the objects is too large to fit the bed.
+File exported to /tmp/slic3r-cli-test-09b7-01e7/cube.3mf
+File exported to /tmp/slic3r-cli-test-49df-0f9e/out/bar.3mf
+File exported to /tmp/slic3r-cli-test-a213-1d3c/cube.3mf
+File exported to /tmp/slic3r-cli-test-7929-b12a/out/bar.stl
+File exported to /tmp/slic3r-cli-test-6207-a007/cube.3mf
+File exported to /tmp/slic3r-cli-test-e7d7-63ee/cube.3mf
+File exported to /tmp/slic3r-cli-test-737c-7b31/bar.3mf
+File exported to /tmp/slic3r-cli-test-906b-a818/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-1d31-2980/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-1d31-2980/out/print_bed2.gcode
+Slicing result exported to /tmp/slic3r-cli-test-1d31-2980/out/print_bed3.gcode
+Slicing result exported to /tmp/slic3r-cli-test-1d31-2980/out/print_bed4.gcode
+File exported to /tmp/slic3r-cli-test-f616-9f4b/out/tall.3mf
+Slicing result exported to /tmp/slic3r-cli-test-f616-9f4b/out/tall_0.2mm_PLA_COREONE_2h18m.gcode
+File exported to /tmp/slic3r-cli-test-8620-63d7/out/tall.3mf
+File exported to /tmp/slic3r-cli-test-1a36-27d2/cube.3mf
+File exported to /tmp/slic3r-cli-test-9ce8-8083/out/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-9ce8-8083/out/cube_0.2mm_PLA_COREONE_16m.gcode
+File exported to /tmp/slic3r-cli-test-9e5e-3678/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-fc88-7f3a/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-c232-d1a0/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-9527-2166/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-1044-0a13/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-66b8-ed6b/out/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-66b8-ed6b/out/cube_0.2mm_PLA_COREONE_16m.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9f9e-83b9/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9017-ee22/out/job.bgcode
+File exported to /tmp/slic3r-cli-test-906d-8390/project.3mf
+Slicing result exported to /tmp/slic3r-cli-test-906d-8390/out/job.gcode
+File exported to /tmp/slic3r-cli-test-bdb9-162a/project.3mf
+Slicing result exported to /tmp/slic3r-cli-test-bdb9-162a/out/job.gcode
+File exported to /tmp/slic3r-cli-test-c470-a053/project.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c470-a053/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-af7d-9417/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-c7f8-b735/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-13ce-dc14/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-03b3-5932/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-1447-13f0/out/renamed.gcode
+Slicing result exported to /tmp/slic3r-cli-test-fbb0-63d9/in/renamed.gcode
+Slicing result exported to /tmp/slic3r-cli-test-364b-714d/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-7152-0ac7/out/renamed.gcode
+File exported to /tmp/slic3r-cli-test-cadd-42ef/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c187-1d93/out/plate1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-c187-1d93/out/plate2.gcode
+File exported to /tmp/slic3r-cli-test-91a6-a760/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-cb75-402d/out/same.gcode
+The PrusaSlicer 2.x configuration was imported with these differences:
+not imported: post_process = /usr/local/bin/script.py. External post-processing scripts are not supported by PrusaSlicer 3.0. Use G-code post-processor plugins (Lua) instead.
+Slicing result exported to /tmp/slic3r-cli-test-b120-8254/cube.gcode
+File exported to /tmp/slic3r-cli-test-256e-5068/project.3mf
+Slicing result exported to /tmp/slic3r-cli-test-256e-5068/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-d10e-ab77/sliced/job.gcode
+Post-processed G-code written to /tmp/slic3r-cli-test-d10e-ab77/post-processed.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9df5-961c/sliced/job.bgcode
+Post-processed G-code written to /tmp/slic3r-cli-test-9df5-961c/post-processed.gcode
+Slicing result exported to /tmp/slic3r-cli-test-e193-1ed3/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-5018-da8b/sliced/job.gcode
+Post-processed G-code written to /tmp/slic3r-cli-test-5018-da8b/paused.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cc04-fb6e/out/cube_0001.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cc04-fb6e/out/cube_0002.gcode
+File exported to /tmp/slic3r-cli-test-e6fb-676d/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-3923-c31f/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-3923-c31f/out/print_bed2.gcode
+File exported to /tmp/slic3r-cli-test-b903-035e/cube.3mf
+File exported to /tmp/slic3r-cli-test-b62e-fa9f/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-b62e-fa9f/out/two_beds_0.2mm_PLA_COREONE_1h4m_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-b62e-fa9f/out/two_beds_0.2mm_PLA_COREONE_1h4m_bed2.gcode
+File exported to /tmp/slic3r-cli-test-244d-31b0/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c018-d96c/out/print_bed1.sl1
+Slicing result exported to /tmp/slic3r-cli-test-c018-d96c/out/print_bed2.sl1
+File exported to /tmp/slic3r-cli-test-4eaf-d4b0/cube.3mf
+Some objects are not on any bed and would not be printed: outside.stl.
+File exported to /tmp/slic3r-cli-test-b5d8-1158/cube.3mf
+File exported to /tmp/slic3r-cli-test-4f61-1d24/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-4f61-1d24/out/print.gcode
+File exported to /tmp/slic3r-cli-test-5782-1889/cube.3mf
+File exported to /tmp/slic3r-cli-test-2931-872f/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2931-872f/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-2931-872f/out/print_bed2.gcode
+File exported to /tmp/slic3r-cli-test-1c7c-a5fa/cube.3mf
+File exported to /tmp/slic3r-cli-test-a9db-fa72/two_beds.3mf
+Bed 3 does not exist, the project has 2 bed(s).
+File exported to /tmp/slic3r-cli-test-347a-1bd3/cube.3mf
+File exported to /tmp/slic3r-cli-test-340e-b372/three_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-340e-b372/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-340e-b372/out/print_bed3.gcode
+File exported to /tmp/slic3r-cli-test-ad5a-c31b/cube.3mf
+File exported to /tmp/slic3r-cli-test-2b11-6918/three_beds.3mf
+Bed 2 is empty.
+File exported to /tmp/slic3r-cli-test-c06f-937d/cube.3mf
+File exported to /tmp/slic3r-cli-test-5e59-5cab/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-5e59-5cab/out/part1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-5e59-5cab/out/part2.gcode
+File exported to /tmp/slic3r-cli-test-c3a4-e980/cube.3mf
+File exported to /tmp/slic3r-cli-test-83be-ede5/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-83be-ede5/out/part1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-83be-ede5/out/part2.gcode
+File exported to /tmp/slic3r-cli-test-8277-8d63/cube.3mf
+File exported to /tmp/slic3r-cli-test-c577-a0eb/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-c577-a0eb/out/part_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-c577-a0eb/out/part_bed2.gcode
+File exported to /tmp/slic3r-cli-test-2638-1409/cube.3mf
+File exported to /tmp/slic3r-cli-test-4fb6-b954/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-4fb6-b954/out/bed_number_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-4fb6-b954/out/bed_number_bed2.gcode
+File exported to /tmp/slic3r-cli-test-9354-deed/cube.3mf
+File exported to /tmp/slic3r-cli-test-732d-8205/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-732d-8205/out/part0.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-18c3-41fd/cube.3mf
+File exported to /tmp/slic3r-cli-test-bff9-660a/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-bff9-660a/out/part00.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-cce4-989c/cube.3mf
+File exported to /tmp/slic3r-cli-test-1139-0ae5/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-1139-0ae5/out/part0.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-eae4-9310/cube.3mf
+File exported to /tmp/slic3r-cli-test-45d5-dace/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-45d5-dace/out/Part.gcode
+Slicing result exported to /tmp/slic3r-cli-test-45d5-dace/out/part.gcode
+File exported to /tmp/slic3r-cli-test-40aa-2234/cube.3mf
+File exported to /tmp/slic3r-cli-test-69dc-fd5c/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-69dc-fd5c/out/sub/../part.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-0a11-eef6/cube.3mf
+File exported to /tmp/slic3r-cli-test-d073-6a99/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-d073-6a99/out/alias/part.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-1f3e-1329/cube.3mf
+File exported to /tmp/slic3r-cli-test-7155-0d0d/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-7155-0d0d/out/sub/../job.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-fd22-30cc/cube.3mf
+File exported to /tmp/slic3r-cli-test-4327-5328/two_beds.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-4327-5328/out/alias.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-4327-5328/out/part.gcode. Nothing was exported.
+Several input files would be exported into the same file /tmp/slic3r-cli-test-d970-3a23/out/model.stl. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-1549-c11a/out/Part.stl
+File exported to /tmp/slic3r-cli-test-1549-c11a/out/part.stl
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-cf08-caa3/out/part.gcode. Nothing was exported.
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-710b-1396/out/print.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-683d-5c0c/cube.3mf
+File exported to /tmp/slic3r-cli-test-84e0-b52d/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-186d-ab82/out/print_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-186d-ab82/out/print_bed2.gcode
+File exported to /tmp/slic3r-cli-test-8c28-aeae/cube.3mf
+Some objects are partially outside of the bed and would not be printed: bar.stl.
+File exported to /tmp/slic3r-cli-test-5b4a-a51b/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-97e1-7170/out/print.gcode
+Slicing result exported to out.gcode
+Slicing result exported to /tmp/slic3r-cli-test-8852-4e9a/out/job.gcode
+Slicing result exported to /tmp/slic3r-cli-test-0c8d-7883/out/job
+Slicing result exported to /tmp/slic3r-cli-test-cf84-15a3/out/job.bgcode
+Slicing result exported to /tmp/slic3r-cli-test-5557-5018/out/result.bgcode
+File exported to /tmp/slic3r-cli-test-877c-2622/cube.3mf
+File exported to /tmp/slic3r-cli-test-1d29-a215/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-1d29-a215/out/print.gcode
+File exported to /tmp/slic3r-cli-test-3cf8-369d/cube.3mf
+File exported to /tmp/slic3r-cli-test-56a9-feb0/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-56a9-feb0/out/print.gcode
+File exported to /tmp/slic3r-cli-test-e305-7f40/cube.3mf
+File exported to /tmp/slic3r-cli-test-7b3c-5a2d/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-7b3c-5a2d/out/print_bed1.gcode
+Bed 2: Some objects are partially outside of the bed and would not be printed: box_b.stl.
+Export of bed(s) 2 failed.
+File exported to /tmp/slic3r-cli-test-c031-0c8e/cube.3mf
+File exported to /tmp/slic3r-cli-test-4c2b-2bc2/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-4c2b-2bc2/out/print.gcode
+File exported to /tmp/slic3r-cli-test-fba4-6959/cube.3mf
+File exported to /tmp/slic3r-cli-test-b9f5-1466/two_beds.3mf
+Some objects are partially outside of the bed and would not be printed: box_b.stl.
+File exported to /tmp/slic3r-cli-test-8219-bd90/cube.3mf
+File exported to /tmp/slic3r-cli-test-a012-855c/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-a012-855c/out/print.gcode
+File exported to /tmp/slic3r-cli-test-16c8-88a5/cube.3mf
+File exported to /tmp/slic3r-cli-test-dc21-1dbf/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-dc21-1dbf/out/print_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-dc21-1dbf/out/print_Prusa CORE One & One+ 0.4 HF_2_bed1.gcode
+File exported to /tmp/slic3r-cli-test-e530-0c94/cube.3mf
+File exported to /tmp/slic3r-cli-test-68db-b458/cube.3mf
+File exported to /tmp/slic3r-cli-test-29ca-44d7/three_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-29ca-44d7/out/print_bed2.gcode
+Slicing result exported to /tmp/slic3r-cli-test-29ca-44d7/out/print_bed3.gcode
+File exported to /tmp/slic3r-cli-test-50a9-3c0b/cube.3mf
+File exported to /tmp/slic3r-cli-test-b202-778c/cube.3mf
+File exported to /tmp/slic3r-cli-test-864d-006c/three_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-864d-006c/out/print.gcode
+File exported to /tmp/slic3r-cli-test-80be-9775/cube.3mf
+File exported to /tmp/slic3r-cli-test-7082-f3a6/cube.3mf
+File exported to /tmp/slic3r-cli-test-fa2c-668c/three_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-fa2c-668c/out/print.gcode
+File exported to /tmp/slic3r-cli-test-c189-c9cf/cube.3mf
+File exported to /tmp/slic3r-cli-test-cfee-0312/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-cfee-0312/out/print.gcode
+File exported to /tmp/slic3r-cli-test-997e-cf92/cube.3mf
+File exported to /tmp/slic3r-cli-test-2dc5-ee07/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-2dc5-ee07/out/print.gcode
+File exported to /tmp/slic3r-cli-test-b357-932d/out/cube.stl
+File exported to /tmp/slic3r-cli-test-b750-c391/out/cube.obj
+File exported to /tmp/slic3r-cli-test-69a5-1c65/out/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-699f-e1fa/out/cube_0.2mm_PLA_COREONE_16m.gcode
+Slicing result exported to /tmp/slic3r-cli-test-89fc-d652/out/cube.sl1
+File exported to /tmp/slic3r-cli-test-fa65-54d4/out/cube.stl
+Slicing result exported to /tmp/slic3r-cli-test-4e7f-7408/out/job.gcode
+File exported to /tmp/slic3r-cli-test-0ac0-7443/cube.3mf
+File exported to /tmp/slic3r-cli-test-c8cc-014f/cube.3mf
+File exported to /tmp/slic3r-cli-test-3a81-23cf/cube.3mf
+File exported to /tmp/slic3r-cli-test-fc8b-ee83/cube.3mf
+File exported to /tmp/slic3r-cli-test-82d0-60e4/cube.3mf
+File exported to /tmp/slic3r-cli-test-b2f8-406e/cube.3mf
+File exported to /tmp/slic3r-cli-test-0d31-201d/cube.3mf
+File exported to /tmp/slic3r-cli-test-1934-392a/cube.3mf
+File exported to /tmp/slic3r-cli-test-07d7-4c09/cube.3mf
+File exported to /tmp/slic3r-cli-test-6109-f8ae/cube.3mf
+File exported to /tmp/slic3r-cli-test-835b-4b65/cube.3mf
+File exported to /tmp/slic3r-cli-test-cf1d-866c/cube.3mf
+File exported to /tmp/slic3r-cli-test-f34e-68e9/cube.3mf
+File exported to /tmp/slic3r-cli-test-f564-9778/cube.3mf
+File exported to /tmp/slic3r-cli-test-afc1-f0c3/cube.3mf
+File exported to /tmp/slic3r-cli-test-74a1-6e22/cube.3mf
+File exported to /tmp/slic3r-cli-test-06cb-02ae/cube.3mf
+File exported to /tmp/slic3r-cli-test-e45d-90b5/cube.3mf
+File exported to /tmp/slic3r-cli-test-1184-b885/cube.3mf
+File exported to /tmp/slic3r-cli-test-7853-c303/cube.3mf
+File exported to /tmp/slic3r-cli-test-b047-7b84/cube.3mf
+File exported to /tmp/slic3r-cli-test-54e0-5986/cube.3mf
+File exported to /tmp/slic3r-cli-test-c68e-c230/cube.3mf
+File exported to /tmp/slic3r-cli-test-7df7-a38d/cube.3mf
+File exported to /tmp/slic3r-cli-test-d255-0b90/cube.3mf
+File exported to /tmp/slic3r-cli-test-8b24-12f3/cube.3mf
+File exported to /tmp/slic3r-cli-test-8dd8-2b23/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-4881-9428/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-8dd8-2b23/out/print_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-8dd8-2b23/out/print_Prusa Signature Oak 0.4 HF_bed1.gcode
+File exported to /tmp/slic3r-cli-test-69e5-c49f/cube.3mf
+File exported to /tmp/slic3r-cli-test-b2fe-e7c0/cube.3mf
+File exported to /tmp/slic3r-cli-test-08d9-0157/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-6aa9-cb8e/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-08d9-0157/out/Prusa CORE One & One+ 0.4 HF-1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-08d9-0157/out/Prusa Signature Oak 0.4 HF-1.gcode
+File exported to /tmp/slic3r-cli-test-5db1-1fbc/cube.3mf
+File exported to /tmp/slic3r-cli-test-e7fc-2ce3/cube.3mf
+File exported to /tmp/slic3r-cli-test-4456-c743/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-4ffc-e7c8/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-4456-c743/out/part1_Prusa CORE One & One+ 0.4 HF.gcode
+Slicing result exported to /tmp/slic3r-cli-test-4456-c743/out/part1_Prusa Signature Oak 0.4 HF.gcode
+File exported to /tmp/slic3r-cli-test-6ab5-ddc6/cube.3mf
+File exported to /tmp/slic3r-cli-test-fcfd-9d78/cube.3mf
+File exported to /tmp/slic3r-cli-test-fd24-ccc9/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-db2d-e858/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-fd24-ccc9/out/Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-fd24-ccc9/out/Prusa Signature Oak 0.4 HF_bed1.gcode
+File exported to /tmp/slic3r-cli-test-d9a8-4f67/cube.3mf
+File exported to /tmp/slic3r-cli-test-c563-6722/cube.3mf
+File exported to /tmp/slic3r-cli-test-7ec4-48f9/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-9806-fad9/cube.3mf
+Several beds or input files would be exported into the same file /tmp/slic3r-cli-test-7ec4-48f9/out/part1.gcode. Nothing was exported.
+File exported to /tmp/slic3r-cli-test-0d36-6426/cube.3mf
+File exported to /tmp/slic3r-cli-test-2fbc-8454/cube.3mf
+File exported to /tmp/slic3r-cli-test-a58d-f35b/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-6245-fffc/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-a58d-f35b/out/print.gcode
+File exported to /tmp/slic3r-cli-test-09d7-fe1e/cube.3mf
+File exported to /tmp/slic3r-cli-test-650b-7fd3/cube.3mf
+File exported to /tmp/slic3r-cli-test-e465-c7e1/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-5359-2dd1/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-e465-c7e1/out/print_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-e465-c7e1/out/print_Prusa Signature Oak 0.4 HF_bed1.gcode
+File exported to /tmp/slic3r-cli-test-4e6c-509c/cube.3mf
+File exported to /tmp/slic3r-cli-test-76a4-25ea/cube.3mf
+File exported to /tmp/slic3r-cli-test-2516-7c35/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-4878-4b9b/cube.3mf
+The project has objects on the beds of several printers (Prusa CORE One & One+ 0.4 HF, Prusa Signature Oak 0.4 HF). Select a bed as <printer name>:N, e.g. --bed "Prusa CORE One & One+ 0.4 HF:1".
+File exported to /tmp/slic3r-cli-test-e251-4769/cube.3mf
+File exported to /tmp/slic3r-cli-test-3680-d2cb/cube.3mf
+File exported to /tmp/slic3r-cli-test-33ed-9d9b/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-b22c-5063/cube.3mf
+The project has no printer named "No such printer". Its printers are: Prusa CORE One & One+ 0.4 HF, Prusa Signature Oak 0.4 HF.
+File exported to /tmp/slic3r-cli-test-95d8-aa15/cube.3mf
+File exported to /tmp/slic3r-cli-test-d2db-f2ec/cube.3mf
+File exported to /tmp/slic3r-cli-test-5a57-f868/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-18be-3964/cube.3mf
+Bed Prusa CORE One & One+ 0.4 HF:2 does not exist, the printer Prusa CORE One & One+ 0.4 HF has 1 bed(s).
+File exported to /tmp/slic3r-cli-test-dc69-7d71/cube.3mf
+File exported to /tmp/slic3r-cli-test-4f09-3e90/two_beds.3mf
+Slicing result exported to /tmp/slic3r-cli-test-4f09-3e90/out/print_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-4f09-3e90/out/print_Prusa CORE One & One+ 0.4 HF_2_bed1.gcode
+File exported to /tmp/slic3r-cli-test-74aa-9396/cube.3mf
+File exported to /tmp/slic3r-cli-test-c13c-305e/cube.3mf
+File exported to /tmp/slic3r-cli-test-1f93-1c1d/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-a09b-f511/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-1f93-1c1d/out/print.gcode
+File exported to /tmp/slic3r-cli-test-566c-8993/cube.3mf
+File exported to /tmp/slic3r-cli-test-8aa1-0b21/cube.3mf
+File exported to /tmp/slic3r-cli-test-bc05-ba4c/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-e862-8d93/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-bc05-ba4c/out/part.gcode
+File exported to /tmp/slic3r-cli-test-42e4-6287/cube.3mf
+File exported to /tmp/slic3r-cli-test-ff74-1df2/cube.3mf
+File exported to /tmp/slic3r-cli-test-547d-e735/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-3357-adc5/cube.3mf
+File exported to /tmp/slic3r-cli-test-547d-e735/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-9348-0029/cube.3mf
+File exported to /tmp/slic3r-cli-test-dc67-9c0d/cube.3mf
+File exported to /tmp/slic3r-cli-test-32bf-104d/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-149f-eb84/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-32bf-104d/out/part_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-32bf-104d/out/part_Prusa Signature Oak 0.4 HF_bed1.gcode
+File exported to /tmp/slic3r-cli-test-083a-75bf/cube.3mf
+File exported to /tmp/slic3r-cli-test-64e2-b818/cube.3mf
+File exported to /tmp/slic3r-cli-test-56ca-a219/two_beds.3mf
+Error: Cannot export G-code for an SLA configuration.
+Slicing result exported to /tmp/slic3r-cli-test-56ca-a219/out/print.gcode
+File exported to /tmp/slic3r-cli-test-7f4e-4c55/cube.3mf
+File exported to /tmp/slic3r-cli-test-6cf5-7173/cube.3mf
+File exported to /tmp/slic3r-cli-test-5c43-9d06/two_beds.3mf
+Error: Cannot export SLA slices for an FFF configuration.
+Slicing result exported to /tmp/slic3r-cli-test-5c43-9d06/out/print.sl1
+File exported to /tmp/slic3r-cli-test-f04a-386b/cube.3mf
+File exported to /tmp/slic3r-cli-test-a493-ce80/cube.3mf
+File exported to /tmp/slic3r-cli-test-f81e-0244/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-3264-5bbe/cube.3mf
+File exported to /tmp/slic3r-cli-test-e4fb-bd16/cube.3mf
+File exported to /tmp/slic3r-cli-test-6977-b36a/cube.3mf
+File exported to /tmp/slic3r-cli-test-44a4-9eac/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-1815-16b5/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-44a4-9eac/out/print_Prusa Signature Oak 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-44a4-9eac/out/print_Prusa Signature Oak 0.4 HF_2_bed1.gcode
+File exported to /tmp/slic3r-cli-test-c2b5-9e66/cube.3mf
+File exported to /tmp/slic3r-cli-test-ec02-7c55/cube.3mf
+File exported to /tmp/slic3r-cli-test-0c5d-f938/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-6396-d0a8/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-0c5d-f938/out/print_Prusa Signature Oak 0.4 HF_bed1.gcode
+Slicing result exported to /tmp/slic3r-cli-test-0c5d-f938/out/print_Prusa CORE One & One+ 0.4 HF_bed1.gcode
+File exported to /tmp/slic3r-cli-test-d9f9-50bc/cube.3mf
+File exported to /tmp/slic3r-cli-test-9aca-cab6/cube.3mf
+File exported to /tmp/slic3r-cli-test-3c0c-0a83/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-834f-6e3d/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-3c0c-0a83/out/print.gcode
+File exported to /tmp/slic3r-cli-test-a068-9c97/cube.3mf
+File exported to /tmp/slic3r-cli-test-457b-b496/cube.3mf
+File exported to /tmp/slic3r-cli-test-f9c6-1702/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-a766-12e5/cube.3mf
+File exported to /tmp/slic3r-cli-test-f9c6-1702/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-9919-7a68/cube.3mf
+File exported to /tmp/slic3r-cli-test-c35a-eecd/cube.3mf
+File exported to /tmp/slic3r-cli-test-9f31-933b/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-a6f0-01bd/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-9f31-933b/out/print.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9f31-933b/out/print.gcode
+File exported to /tmp/slic3r-cli-test-c311-70de/cube.3mf
+File exported to /tmp/slic3r-cli-test-2ed5-3660/cube.3mf
+File exported to /tmp/slic3r-cli-test-566e-d180/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-acb5-6812/cube.3mf
+File exported to /tmp/slic3r-cli-test-566e-d180/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-fe4b-9510/cube.3mf
+File exported to /tmp/slic3r-cli-test-586b-73a3/cube.3mf
+File exported to /tmp/slic3r-cli-test-40dc-d21c/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-2731-20d8/cube.3mf
+File exported to /tmp/slic3r-cli-test-40dc-d21c/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-34d8-8a1b/cube.3mf
+File exported to /tmp/slic3r-cli-test-8e9c-96e2/cube.3mf
+File exported to /tmp/slic3r-cli-test-674e-37a5/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-2427-ade7/cube.3mf
+File exported to /tmp/slic3r-cli-test-e009-873a/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-e009-873a/out/print.gcode
+File exported to /tmp/slic3r-cli-test-1827-d188/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-e009-873a/out/print.gcode
+File exported to /tmp/slic3r-cli-test-de19-e3c6/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-e009-873a/out/print.gcode
+File exported to /tmp/slic3r-cli-test-3683-fe73/cube.3mf
+File exported to /tmp/slic3r-cli-test-cbc4-731d/renamed.3mf
+Slicing result exported to /tmp/slic3r-cli-test-cbc4-731d/out/print.gcode
+File exported to /tmp/slic3r-cli-test-566b-5215/cube.3mf
+Slicing result exported to /tmp/slic3r-cli-test-cbc4-731d/out/print.gcode
+File exported to /tmp/slic3r-cli-test-ee2e-6d49/cube.3mf
+File exported to /tmp/slic3r-cli-test-1d26-a9b6/cube.3mf
+File exported to /tmp/slic3r-cli-test-7f94-01cb/cube.3mf
+File exported to /tmp/slic3r-cli-test-b2bd-539c/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-ed3c-eefc/cube.3mf
+Error while loading config from profiles: --print-profile is given more than once for the printer Prusa CORE One & One+ 0.4 HF.
+File exported to /tmp/slic3r-cli-test-b464-06b3/cube.3mf
+File exported to /tmp/slic3r-cli-test-dc34-d4d6/cube.3mf
+File exported to /tmp/slic3r-cli-test-b8cd-2f5e/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-aea6-5ef3/cube.3mf
+Error while loading config from profiles for the printer Prusa Signature Oak 0.4 HF: 
+Request is not completed. All of Print/Material/Printer profiles have to be entered
+Slicing result exported to /tmp/slic3r-cli-test-d841-d95b/out/cube.gcode
+Error while loading config from profiles: 
+Printer profile 'Prusa CORE One & One+ 0.4 HF:Prusa CORE One & One+ 0.4 HF' wasn't found.
+File exported to /tmp/slic3r-cli-test-2b4f-21f4/cube.3mf
+File exported to /tmp/slic3r-cli-test-0574-48fa/cube.3mf
+File exported to /tmp/slic3r-cli-test-d42e-10b5/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-7139-8964/cube.3mf
+File exported to /tmp/slic3r-cli-test-d42e-10b5/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-08f4-d9bf/cube.3mf
+File exported to /tmp/slic3r-cli-test-2086-25a0/cube.3mf
+File exported to /tmp/slic3r-cli-test-ddf9-deea/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-0cf9-e3c8/cube.3mf
+File exported to /tmp/slic3r-cli-test-ddf9-deea/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-9908-436d/cube.3mf
+File exported to /tmp/slic3r-cli-test-c37e-85ec/cube.3mf
+File exported to /tmp/slic3r-cli-test-0757-d2b9/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-0d04-c0ce/cube.3mf
+File exported to /tmp/slic3r-cli-test-0757-d2b9/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-0757-d2b9/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-5e9c-52ad/cube.3mf
+File exported to /tmp/slic3r-cli-test-1ee9-f1d0/cube.3mf
+File exported to /tmp/slic3r-cli-test-f7dd-ca6d/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-65f7-618f/cube.3mf
+File exported to /tmp/slic3r-cli-test-f7dd-ca6d/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-f7dd-ca6d/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-92ad-56a8/cube.3mf
+File exported to /tmp/slic3r-cli-test-5e91-73e3/cube.3mf
+File exported to /tmp/slic3r-cli-test-0a00-0ed7/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-27c1-998d/cube.3mf
+File exported to /tmp/slic3r-cli-test-7663-dc2e/cube.3mf
+File exported to /tmp/slic3r-cli-test-c9cb-3165/cube.3mf
+File exported to /tmp/slic3r-cli-test-0a7e-f9c3/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-ee5c-3d1b/cube.3mf
+File exported to /tmp/slic3r-cli-test-0628-8216/cube.3mf
+File exported to /tmp/slic3r-cli-test-b846-3399/cube.3mf
+File exported to /tmp/slic3r-cli-test-46bb-0ec6/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-45f1-20ec/cube.3mf
+File exported to /tmp/slic3r-cli-test-a476-5ca6/cube.3mf
+File exported to /tmp/slic3r-cli-test-97db-8c1f/cube.3mf
+File exported to /tmp/slic3r-cli-test-f384-985f/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-dc42-6f8a/cube.3mf
+File exported to /tmp/slic3r-cli-test-bbce-5f95/cube.3mf
+File exported to /tmp/slic3r-cli-test-bf05-60bc/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-bf05-60bc/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-bf05-60bc/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-bf05-60bc/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-3559-98d2/cube.3mf
+File exported to /tmp/slic3r-cli-test-0d90-18f0/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-fee4-6506/out/cube.3mf
+File exported to /tmp/slic3r-cli-test-acfb-f4e3/cube.3mf
+File exported to /tmp/slic3r-cli-test-5bcd-bdb9/cube.3mf
+File exported to /tmp/slic3r-cli-test-7045-2f31/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-2ecd-a1dd/cube.3mf
+File exported to /tmp/slic3r-cli-test-530e-6f5c/cube.3mf
+File exported to /tmp/slic3r-cli-test-f445-85b3/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-f445-85b3/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-d38f-a51b/cube.3mf
+File exported to /tmp/slic3r-cli-test-4281-48f7/cube.3mf
+File exported to /tmp/slic3r-cli-test-7384-11e2/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-7384-11e2/out/copy.3mf
+File exported to /tmp/slic3r-cli-test-c5d7-ddea/cube.3mf
+File exported to /tmp/slic3r-cli-test-beed-781d/cube.3mf
+File exported to /tmp/slic3r-cli-test-1e81-a26d/cube.3mf
+File exported to /tmp/slic3r-cli-test-d911-01ef/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-d911-01ef/copy.3mf
+File exported to /tmp/slic3r-cli-test-9f17-70c7/cube.3mf
+File exported to /tmp/slic3r-cli-test-eec2-37aa/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-e788-bad2/cube.3mf
+File exported to /tmp/slic3r-cli-test-0c9e-b9cc/two_beds.3mf
+File exported to /tmp/slic3r-cli-test-0c9e-b9cc/duplicated.3mf
+/tmp/slic3r-cli-test-293e-6685/stack.3mf: The 3MF file does not contain PrusaSlicer configuration. Only geometry was loaded.
+File exported to /tmp/slic3r-cli-test-293e-6685/stack.stl
+Slicing result exported to /tmp/slic3r-cli-test-5b05-665c/out/PrusaCOREOne&One+&One+(Gen2).gcode
+Slicing result exported to /tmp/slic3r-cli-test-2b14-a0e0/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-3418-d5cc/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9d11-1820/cube.gcode
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-app-cli-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+CLI refuses values out of the range of their definitions
+-------------------------------------------------------------------------------
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigValidationTests.cpp:158
+...............................................................................
+
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigValidationTests.cpp:196: FAILED:
+  CHECK( result.exit_code == 1 )
+with expansion:
+  0 == 1
+with messages:
+  first_layer_extrusion_width = 5
+  Warning: Extrusion width is unusually large for the nozzle diameter (3 times
+  the nozzle diameter or more, 10 times for the first layer). The extrusions
+  may come out uneven, check that this is intended.
+  See config keys: first_layer_extrusion_width
+
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigValidationTests.cpp:197: FAILED:
+  CHECK( contains(result.errors, c.message) )
+with expansion:
+  false
+with messages:
+  first_layer_extrusion_width = 5
+  Warning: Extrusion width is unusually large for the nozzle diameter (3 times
+  the nozzle diameter or more, 10 times for the first layer). The extrusions
+  may come out uneven, check that this is intended.
+  See config keys: first_layer_extrusion_width
+
+<src>/src/slic3r-app-cli/test/Slic3r/App/CLI/CLIConfigValidationTests.cpp:199: FAILED:
+  CHECK_FALSE( result.gcode_written )
+with expansion:
+  !true
+with messages:
+  first_layer_extrusion_width = 5
+  Warning: Extrusion width is unusually large for the nozzle diameter (3 times
+  the nozzle diameter or more, 10 times for the first layer). The extrusions
+  may come out uneven, check that this is intended.
+  See config keys: first_layer_extrusion_width
+
+Slicing result exported to /tmp/slic3r-cli-test-3ff7-bb88/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-55f9-8e21/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-a4a8-3a6c/vase.gcode
+Slicing result exported to /tmp/slic3r-cli-test-a4a8-3a6c/vase-saved.gcode
+Slicing result exported to /tmp/slic3r-cli-test-9d64-02b4/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-0ca4-50c5/cube.gcode
+File exported to /tmp/slic3r-cli-test-06b0-36d1/out.3mf
+Slicing result exported to /tmp/slic3r-cli-test-536a-eded/ender.gcode
+Slicing result exported to /tmp/slic3r-cli-test-e7f7-8eaa/cube.gcode
+Cannot create the output file /tmp/slic3r-cli-test-d698-93c8/missing-dir/print.gcode: No such file or directory.
+Failed to export the slicing result: The temporary folder does not exist: /tmp/slic3r-cli-test-329c-0640/not-a-folder
+Cannot create the output file /tmp/slic3r-cli-test-d626-d96d/missing-dir/cube.stl: No such file or directory. Nothing was exported.
+Cannot create the output file /tmp/slic3r-cli-test-846d-0cd6/missing-dir/cube.obj: No such file or directory. Nothing was exported.
+Cannot create the output file /tmp/slic3r-cli-test-1d86-02c8/missing-dir/cube.3mf: No such file or directory. Nothing was exported.
+File export to /tmp/slic3r-cli-test-3557-50a6/exported.stl failed
+File export to /tmp/slic3r-cli-test-40f8-620c/exported.obj failed
+Error: Cannot export SLA slices for an FFF configuration.
+Cannot show info for empty projects.
+Cannot slice empty projects.
+Error: Unable to load STL file.
+Cannot slice empty projects.
+Failed to generate preset cache /tmp/slic3r-cli-tests-75e0-9239/cache/bundle_cache
+Failed to generate preset cache /tmp/slic3r-cli-tests-75e0-9239/cache/bundle_cache
+Cannot write the configuration schema into /tmp/slic3r-cli-test-c9df-a6de/missing-dir/schema.json
+Cannot write the configuration schema into /dev/full
+/tmp/slic3r-cli-test-1ab8-9dae/invalid.json: Invalid tool count stored, expecting 2 but found 1
+Cannot write the configuration into /tmp/slic3r-cli-test-e736-ff53/missing-dir/config.json: No such file or directory
+Cannot write the configuration into /dev/full: The file could not be written.
+query-print-tool-filament-profiles error: Printer profile 'No Such Printer' wasn't found among installed printers.
+Or the request can be wrong.
+Cannot write the output for your request into /tmp/slic3r-cli-test-ade3-6e2a/missing-dir/printers.json
+===============================================================================
+test cases:  161 |  160 passed | 1 failed
+assertions: 3482 | 3479 passed | 3 failed
+
+
+
+95% tests passed, 1 tests failed out of 22
+
+Total Test time (real) = 720.78 sec
+
+The following tests FAILED:
+	 11 - slic3r-app-cli-tests (Failed)
+Errors while running CTest

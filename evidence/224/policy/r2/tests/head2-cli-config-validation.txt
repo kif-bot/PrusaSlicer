@@ -1,0 +1,8 @@
+Filters: [config_validation]
+Randomness seeded to: 1379350453
+Slicing result exported to /tmp/slic3r-cli-test-c3f7-94d0/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-ab7b-2770/cube.gcode
+Slicing result exported to /tmp/slic3r-cli-test-cd20-bedd/cube.gcode
+===============================================================================
+All tests passed (56 assertions in 7 test cases)
+

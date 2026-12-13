@@ -1,0 +1,5 @@
+Filters: "Automatic widths below a layer height of 1.1 times the nozzle diameter are refused"
+Randomness seeded to: 3664334959
+===============================================================================
+All tests passed (1 assertion in 1 test case)
+

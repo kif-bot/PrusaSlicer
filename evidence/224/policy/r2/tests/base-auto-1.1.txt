@@ -1,0 +1,28 @@
+Filters: "Automatic widths below a layer height of 1.1 times the nozzle diameter are refused"
+Randomness seeded to: 4179283245
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Automatic widths below a layer height of 1.1 times the nozzle diameter are
+refused
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:1054
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:1066: FAILED:
+  CHECK_NOTHROW( init_and_process_print({TestMesh::cube_20x20x20}, print, config) )
+due to unexpected exception with message:
+  Invalid spacing supplied to Flow::with_spacing()
+
+<src>/tests/fff_print/test_print.cpp:1079: FAILED:
+  CHECK( errors == expected )
+with expansion:
+  {  } == { {?}, {?} }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 2 failed
+

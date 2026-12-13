@@ -1,0 +1,38 @@
+Filters: "Validation warns about an unusual layer height or extrusion width"
+Randomness seeded to: 1871957267
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Validation warns about an unusual layer height or extrusion width
+  first layer extrusion width of 11 times the nozzle diameter
+-------------------------------------------------------------------------------
+<src>/tests/fff_print/test_print.cpp:979
+...............................................................................
+
+<src>/tests/fff_print/test_print.cpp:987: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:988: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+<src>/tests/fff_print/test_print.cpp:991: FAILED:
+  CHECK( update_errors(config).empty() )
+with expansion:
+  false
+
+<src>/tests/fff_print/test_print.cpp:992: FAILED:
+  CHECK( update_warnings(config) == expected )
+with expansion:
+  {  } == { {?} }
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 2 passed | 4 failed
+
