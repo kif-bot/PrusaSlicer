@@ -4865,9 +4865,25 @@ void PresetInteractor::process_operation_from_unsaved_changes(
 
     // Process every state of the operation; they are removed after the selection completes.
     for (const auto& [preset_id, state] : m_unsaved_changes) {
-        if (state.operation == operation) {
-            process(selected_preset, preset_id, state);
+        if (state.operation != operation) {
+            continue;
         }
+        // A state of a slot which the selection does not have, e.g. one left from a printer with
+        // more slots, cannot be applied.
+        const size_t slot = preset_id.id.value_or(0);
+        if ((preset_id.kind == Domain::Preset::material_kind(selected_preset.technology())
+             && slot >= selected_preset.materials.size())
+            || (preset_id.kind == Domain::Preset::PresetKind::FdmToolPrint
+                && slot >= selected_preset.tools.size()))
+        {
+            SPDLOG_DEBUG(
+                "Unsaved changes of preset kind {} slot {} are skipped, the selection has no such slot",
+                static_cast<int>(preset_id.kind),
+                slot
+            );
+            continue;
+        }
+        process(selected_preset, preset_id, state);
     }
 
     bag.add(
