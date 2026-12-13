@@ -1,0 +1,99 @@
+diff --git a/src/libslic3r/src/libslic3r/GCode/ConflictChecker.cpp bsrc/libslic3r/src/libslic3r/ConflictChecker.cpp
+index b16e2cfa63..409b43e77e 100644
+--- a/src/libslic3r/src/libslic3r/GCode/ConflictChecker.cpp
++++ bsrc/libslic3r/src/libslic3r/ConflictChecker.cpp
+@@ -13,6 +13,8 @@
+ #include <cassert>
+ #include <cfloat>
+ #include <cstdlib>
++#include <cstdio>
++#include <atomic>
+ 
+ #include "Slic3r/Biz/Algorithms/Line.hpp"
+ #include "libslic3r/ExtrusionEntityCollection.hpp"
+@@ -208,7 +210,10 @@ inline Grids line_rasterization(const Line &line, int64_t xdist = RasteXDistance
+         }
+         res.push_back(currentVoxel);
+         if (res.size() >= 100000) { // bug
+-            assert(0);
++            std::fprintf(stderr, "E277 walk overrun: a=(%lld,%lld) b=(%lld,%lld) cur=(%lld,%lld) last=(%lld,%lld)\n",
++                (long long)line.a.x(), (long long)line.a.y(), (long long)line.b.x(), (long long)line.b.y(),
++                (long long)currentVoxel.first, (long long)currentVoxel.second, (long long)lastVoxel.first, (long long)lastVoxel.second);
++            return res;
+         }
+     }
+ 
+@@ -235,6 +240,15 @@ static std::vector<LayerPaths> getFakeExtrusionPathsFromWipeTower(const WipeTowe
+     const auto& cone_base_R = wtd.cone_radius;
+     const auto& cone_scale_x = wtd.cone_x_scale;
+ 
++    {
++        std::string pairs;
++        for (const auto& zd : z_and_depth_pairs)
++            pairs += "(" + std::to_string(zd.first) + "," + std::to_string(zd.second) + ")";
++        std::fprintf(stderr, "E277 wtd: height=%g first_layer_height=%g depth=%g width=%g brim=%g cone_r=%g cone_xs=%g pos=(%g,%g) rot=%g pairs=%zu %s\n",
++            double(wtd.height), double(wtd.first_layer_height), double(wtd.depth), double(wtd.width), double(wtd.brim_width),
++            double(wtd.cone_radius), double(wtd.cone_x_scale), wtd.position.x(), wtd.position.y(), double(wtd.rotation_angle),
++            z_and_depth_pairs.size(), pairs.substr(0, 600).c_str());
++    }
+     std::vector<LayerPaths> paths;
+     for (float hh = 0.f; hh < h; hh += lh) {
+         
+@@ -250,6 +264,9 @@ static std::vector<LayerPaths> getFakeExtrusionPathsFromWipeTower(const WipeTowe
+         }
+ 
+ 
++        if (minCorner.y() < -scale_(1000.) || maxCorner.y() > scale_(1000.) || maxCorner.y() < minCorner.y())
++            std::fprintf(stderr, "E277 wt layer hh=%g d=%d min=(%lld,%lld) max=(%lld,%lld)\n", double(hh), d,
++                (long long)minCorner.x(), (long long)minCorner.y(), (long long)maxCorner.x(), (long long)maxCorner.y());
+         ExtrusionPath path({ minCorner, {maxCorner.x(), minCorner.y()}, maxCorner, {minCorner.x(), maxCorner.y()}, minCorner },
+             ExtrusionAttributes{ ExtrusionRole::WipeTower, ExtrusionFlow{ 0.0, 0.0, lh } });
+         paths.push_back(LayerPaths{{path}, lh});
+@@ -419,9 +436,23 @@ ConflictComputeOpt find_inter_of_lines(const LineWithIDs &lines)
+ {
+     using namespace RasterizationImpl;
+     std::map<IndexPair, std::vector<int>> indexToLine;
++    size_t voxels = 0;
+ 
+     for (int i = 0; i < (int)lines.size(); ++i) {
+         const LineWithID &l1      = lines[i];
++        {
++            const auto span = std::abs(l1._line.b.x() / RasteXDistance - l1._line.a.x() / RasteXDistance)
++                + std::abs(l1._line.b.y() / RasteYDistance - l1._line.a.y() / RasteYDistance);
++            static std::atomic<int> negative_logged{0};
++            const bool negative = l1._line.a.x() < 0 || l1._line.a.y() < 0 || l1._line.b.x() < 0 || l1._line.b.y() < 0;
++            if (span > 100000 || (negative && negative_logged++ < 20)) {
++                std::fprintf(stderr, "E277 line: span=%lld a=(%lld,%lld) b=(%lld,%lld) obj=%d inst=%d wipe_tower=%d lines=%zu\n",
++                    (long long)span, (long long)l1._line.a.x(), (long long)l1._line.a.y(), (long long)l1._line.b.x(),
++                    (long long)l1._line.b.y(), l1._obj_id, l1._inst_id, int(l1._role == ExtrusionRole::WipeTower), lines.size());
++                if (span > 100000)
++                    continue;
++            }
++        }
+         auto              indexes = line_rasterization(l1._line);
+         for (auto index : indexes) {
+             const auto &possibleIntersectIdxs = indexToLine[index];
+@@ -431,7 +462,10 @@ ConflictComputeOpt find_inter_of_lines(const LineWithIDs &lines)
+             }
+             indexToLine[index].push_back(i);
+         }
++        voxels += indexes.size();
+     }
++    if (voxels > 1000000 || indexToLine.size() > 1000000)
++        std::fprintf(stderr, "E277 layer: lines=%zu voxels=%zu cells=%zu\n", lines.size(), voxels, indexToLine.size());
+     return {};
+ }
+ 
+@@ -484,6 +518,12 @@ ConflictResultOpt find_inter_of_lines_in_diff_objs(
+     }
+ 
+     tbb::concurrent_vector<std::pair<ConflictComputeResult,double>> conflict;
++    {
++        size_t total = 0, most = 0;
++        for (const LineWithIDs& l : layersLines) { total += l.size(); most = std::max(most, l.size()); }
++        long rss = 0; if (FILE* f = std::fopen("/proc/self/statm", "r")) { long a; if (std::fscanf(f, "%ld %ld", &a, &rss) != 2) rss = 0; std::fclose(f); }
++        std::fprintf(stderr, "E277 queue: layers=%zu lines=%zu most=%zu rss_mb=%ld\n", layersLines.size(), total, most, rss * 4096 / 1000000);
++    }
+ 
+     tbb::parallel_for(tbb::blocked_range<size_t>(0, layersLines.size()), [&](tbb::blocked_range<size_t> range) {
+         for (size_t i = range.begin(); i < range.end(); i++) {

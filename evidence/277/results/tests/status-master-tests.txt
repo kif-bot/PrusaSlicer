@@ -1,0 +1,10 @@
+build head rc=0
+tests=build/tests/fff_print/fff_print_tests
+tests head rc=0
+build master-wipetower rc=0
+tests master run 1 rc=42
+tests master run 2 rc=42
+tests master run 3 rc=42
+build all rc=0
+ctest rc=0
+all done

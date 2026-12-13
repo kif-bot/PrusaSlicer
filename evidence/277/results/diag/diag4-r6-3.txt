@@ -1,0 +1,5 @@
+E277 toolchange: z=0.2 cur=0 new=0 matrix=10 after_mark=0 final=10
+E277 toolchange: z=8.2 cur=3 new=4 matrix=249987 after_mark=249977 final=249987
+E277 plan: z=8.2 lh=0.2 old=3 new=4 wipe_volume=249987 length_to_extrude=39.1817 ramming_speeds=1 sum=30 lwm=2 sm=1 ramming_depth=1.1 first_wipe_line=19.3183 first_wipe_volume=4.66375 wiping_depth=25709.8 width=58.5
+E277 wtd: height=18.2 first_layer_height=0.2 depth=25235.6 width=60 brim=3.19956 cone_r=4.03484 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,25235.599609)(0.200000,25235.099609)(8.400000,2.475000)(18.200001,0.000000)
+E277 queue: layers=100 lines=36856 most=887 rss_mb=1076

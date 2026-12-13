@@ -1,0 +1,5 @@
+Filters: [WipeTower]
+Randomness seeded to: 709901189
+===============================================================================
+All tests passed (114540 assertions in 9 test cases)
+

@@ -1,0 +1,17 @@
+diff --git a/src/libslic3r/src/libslic3r/GCode/WipeTower.cpp bsrc/libslic3r/src/libslic3r/WipeTower.cpp
+index 9f124915b6..5fb84a5ed9 100644
+--- a/src/libslic3r/src/libslic3r/GCode/WipeTower.cpp
++++ bsrc/libslic3r/src/libslic3r/WipeTower.cpp
+@@ -1781,6 +1781,12 @@ void WipeTower::plan_toolchange(float z_par, float layer_height_par, unsigned in
+     float first_wipe_volume = length_to_volume(first_wipe_line, m_perimeter_width * m_extra_flow, layer_height_par);
+     float wiping_depth = get_wipe_depth(wipe_volume - first_wipe_volume, layer_height_par, m_perimeter_width, m_extra_flow, m_extra_spacing_wipe, width);
+     
++    if (z_par < 0.5f || ramming_depth + wiping_depth > 100.f || !std::isfinite(ramming_depth + wiping_depth))
++        std::fprintf(stderr, "E277 plan: z=%g lh=%g old=%u new=%u wipe_volume=%g length_to_extrude=%g ramming_speeds=%zu sum=%g lwm=%g sm=%g ramming_depth=%g first_wipe_line=%g first_wipe_volume=%g wiping_depth=%g width=%g\n",
++            double(z_par), double(layer_height_par), old_tool, new_tool, double(wipe_volume), double(length_to_extrude),
++            m_filpar[old_tool].ramming_speed.size(), double(std::accumulate(m_filpar[old_tool].ramming_speed.begin(), m_filpar[old_tool].ramming_speed.end(), 0.f)),
++            double(m_filpar[old_tool].ramming_line_width_multiplicator), double(m_filpar[old_tool].ramming_step_multiplicator),
++            double(ramming_depth), double(first_wipe_line), double(first_wipe_volume), double(wiping_depth), double(width));
+ 	m_plan.back().tool_changes.push_back(WipeTowerInfo::ToolChange(old_tool, new_tool, ramming_depth + wiping_depth, ramming_depth, first_wipe_line, wipe_volume));
+ }
+ 

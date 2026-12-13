@@ -1,0 +1,1464 @@
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=48
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=54
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=58
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=61
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=64
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=66
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=68
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=71
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=72
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=74
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=140 after_mark=125 final=140
+E277 wtd: height=20 first_layer_height=0.2 depth=10.3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=3 (0.000000,10.300000)(0.200000,9.800000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6513 most=163 rss_mb=75
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=77
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=78
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=80
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=81
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=81
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=83
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=84
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=85
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=86
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=87
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=88
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=88
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=88
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=89
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=89
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=89
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=89
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=90
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=140 after_mark=125 final=140
+E277 wtd: height=20 first_layer_height=0.2 depth=10.3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=3 (0.000000,10.300000)(0.200000,9.800000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6513 most=163 rss_mb=91
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=92
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=92
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=93
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=93
+E277 toolchange: z=0.2 cur=0 new=0 matrix=15 after_mark=0 final=15
+E277 toolchange: z=0.2 cur=0 new=1 matrix=15 after_mark=0 final=15
+E277 wtd: height=20 first_layer_height=0.2 depth=3 width=60 brim=1.82832 cone_r=0 cone_xs=1 pos=(180,140) rot=0 pairs=4 (0.000000,3.000000)(0.200000,2.500000)(0.500000,2.000000)(20.000000,0.000000)
+E277 queue: layers=133 lines=6114 most=160 rss_mb=93
+Filters: [WipeTower]
+Randomness seeded to: 3832489459
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The wipe volumes are read only within the size of the wiping volumes matrix
+  A smaller matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1003
+...............................................................................
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  110.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 0 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 0 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  112.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 0 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  113.0f == Approx( 110.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  114.0f == Approx( 6.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  120.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  121.0f == Approx( 113.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 114.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  123.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  124.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  130.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 1 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  131.0f == Approx( 120.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  132.0f == Approx( 121.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  134.0f == Approx( 123.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  140.0f == Approx( 124.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  141.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  142.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  143.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 2 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 130.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 131.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 132.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  272564147451066318848.0f == Approx( 134.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  75550769749204824775138824159232.0f
+  ==
+  Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  4861419246261904186971760099328.0f
+  ==
+  Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  4321109068855547715358031872.0f
+  ==
+  Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 3 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  18468129614698504020557824.0f
+  ==
+  Approx( 140.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  68894481832445013393408.0f
+  ==
+  Approx( 141.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 142.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 143.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 4 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 70.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 77.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 84.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 91.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  983104880640.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 5 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 70.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 77.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 84.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 91.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 6 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 70.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 77.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 84.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 91.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with messages:
+  SEMM 1, custom matrix 1
+  from tool 7 to tool 6
+
+-------------------------------------------------------------------------------
+The wipe volumes are read only within the size of the wiping volumes matrix
+  A smaller matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1003
+...............................................................................
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  114.0f == Approx( 6.0 )
+with messages:
+  SEMM 1, custom matrix 0
+  from tool 1 to tool 1
+
+-------------------------------------------------------------------------------
+The wipe volumes are read only within the size of the wiping volumes matrix
+  A smaller matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1003
+...............................................................................
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  272545534918231326720.0f == Approx( 5.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 5 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  66740864994236069576704.0f == Approx( 6.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 5 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  71554226707576735662080.0f == Approx( 7.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 5 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  307498140236808425676151455744.0f
+  ==
+  Approx( 8.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 5 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  4861656195722548654290002509824.0f
+  ==
+  Approx( 9.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 5 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  297673559000653032466350604288.0f
+  ==
+  Approx( 9.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 7 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  17614263138390114304.0f == Approx( 10.0 )
+with messages:
+  SEMM 0, custom matrix 1
+  from tool 7 to tool 5
+
+-------------------------------------------------------------------------------
+The wipe volumes are read only within the size of the wiping volumes matrix
+  A larger matrix
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1016
+...............................................................................
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  108.0f == Approx( 110.0 )
+with message:
+  from tool 1 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  110.0f == Approx( 6.0 )
+with message:
+  from tool 1 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 112.0 )
+with message:
+  from tool 1 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  112.0f == Approx( 113.0 )
+with message:
+  from tool 1 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  113.0f == Approx( 114.0 )
+with message:
+  from tool 1 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  114.0f == Approx( 115.0 )
+with message:
+  from tool 1 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  115.0f == Approx( 116.0 )
+with message:
+  from tool 1 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  116.0f == Approx( 117.0 )
+with message:
+  from tool 1 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  117.0f == Approx( 120.0 )
+with message:
+  from tool 2 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  118.0f == Approx( 121.0 )
+with message:
+  from tool 2 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  120.0f == Approx( 7.0 )
+with message:
+  from tool 2 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  121.0f == Approx( 123.0 )
+with message:
+  from tool 2 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 124.0 )
+with message:
+  from tool 2 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  123.0f == Approx( 125.0 )
+with message:
+  from tool 2 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  124.0f == Approx( 126.0 )
+with message:
+  from tool 2 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  125.0f == Approx( 127.0 )
+with message:
+  from tool 2 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  126.0f == Approx( 130.0 )
+with message:
+  from tool 3 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  127.0f == Approx( 131.0 )
+with message:
+  from tool 3 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  128.0f == Approx( 132.0 )
+with message:
+  from tool 3 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  130.0f == Approx( 8.0 )
+with message:
+  from tool 3 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  131.0f == Approx( 134.0 )
+with message:
+  from tool 3 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  132.0f == Approx( 135.0 )
+with message:
+  from tool 3 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 136.0 )
+with message:
+  from tool 3 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  134.0f == Approx( 137.0 )
+with message:
+  from tool 3 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  135.0f == Approx( 140.0 )
+with message:
+  from tool 4 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  136.0f == Approx( 141.0 )
+with message:
+  from tool 4 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  137.0f == Approx( 142.0 )
+with message:
+  from tool 4 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  138.0f == Approx( 143.0 )
+with message:
+  from tool 4 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  140.0f == Approx( 9.0 )
+with message:
+  from tool 4 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  141.0f == Approx( 145.0 )
+with message:
+  from tool 4 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  142.0f == Approx( 146.0 )
+with message:
+  from tool 4 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  143.0f == Approx( 147.0 )
+with message:
+  from tool 4 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 150.0 )
+with message:
+  from tool 5 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  145.0f == Approx( 151.0 )
+with message:
+  from tool 5 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  146.0f == Approx( 152.0 )
+with message:
+  from tool 5 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  147.0f == Approx( 153.0 )
+with message:
+  from tool 5 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  148.0f == Approx( 154.0 )
+with message:
+  from tool 5 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  150.0f == Approx( 10.0 )
+with message:
+  from tool 5 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  151.0f == Approx( 156.0 )
+with message:
+  from tool 5 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  152.0f == Approx( 157.0 )
+with message:
+  from tool 5 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  153.0f == Approx( 160.0 )
+with message:
+  from tool 6 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  154.0f == Approx( 161.0 )
+with message:
+  from tool 6 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 162.0 )
+with message:
+  from tool 6 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  156.0f == Approx( 163.0 )
+with message:
+  from tool 6 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  157.0f == Approx( 164.0 )
+with message:
+  from tool 6 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  158.0f == Approx( 165.0 )
+with message:
+  from tool 6 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  160.0f == Approx( 11.0 )
+with message:
+  from tool 6 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  161.0f == Approx( 167.0 )
+with message:
+  from tool 6 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  162.0f == Approx( 170.0 )
+with message:
+  from tool 7 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  163.0f == Approx( 171.0 )
+with message:
+  from tool 7 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  164.0f == Approx( 172.0 )
+with message:
+  from tool 7 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  165.0f == Approx( 173.0 )
+with message:
+  from tool 7 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 174.0 )
+with message:
+  from tool 7 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  167.0f == Approx( 175.0 )
+with message:
+  from tool 7 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  168.0f == Approx( 176.0 )
+with message:
+  from tool 7 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  170.0f == Approx( 12.0 )
+with message:
+  from tool 7 to tool 7
+
+-------------------------------------------------------------------------------
+The wipe volumes are read only within the size of the wiping volumes matrix
+  A matrix which is not a square counts as its largest square
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1024
+...............................................................................
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  110.0f == Approx( 105.0 )
+with message:
+  from tool 0 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with message:
+  from tool 0 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  112.0f == Approx( 119.0 )
+with message:
+  from tool 0 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  113.0f == Approx( 110.0 )
+with message:
+  from tool 1 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  114.0f == Approx( 6.0 )
+with message:
+  from tool 1 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  120.0f == Approx( 112.0 )
+with message:
+  from tool 1 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  121.0f == Approx( 113.0 )
+with message:
+  from tool 1 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 114.0 )
+with message:
+  from tool 1 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  123.0f == Approx( 105.0 )
+with message:
+  from tool 1 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  124.0f == Approx( 112.0 )
+with message:
+  from tool 1 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  130.0f == Approx( 119.0 )
+with message:
+  from tool 1 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  131.0f == Approx( 120.0 )
+with message:
+  from tool 2 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  132.0f == Approx( 121.0 )
+with message:
+  from tool 2 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  134.0f == Approx( 123.0 )
+with message:
+  from tool 2 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  140.0f == Approx( 124.0 )
+with message:
+  from tool 2 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  141.0f == Approx( 105.0 )
+with message:
+  from tool 2 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  142.0f == Approx( 112.0 )
+with message:
+  from tool 2 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  143.0f == Approx( 119.0 )
+with message:
+  from tool 2 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 130.0 )
+with message:
+  from tool 3 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  1000.0f == Approx( 131.0 )
+with message:
+  from tool 3 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  1000.0f == Approx( 132.0 )
+with message:
+  from tool 3 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  1000.0f == Approx( 8.0 )
+with message:
+  from tool 3 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 134.0 )
+with message:
+  from tool 3 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with message:
+  from tool 3 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with message:
+  from tool 3 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with message:
+  from tool 3 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 140.0 )
+with message:
+  from tool 4 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 141.0 )
+with message:
+  from tool 4 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 142.0 )
+with message:
+  from tool 4 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 143.0 )
+with message:
+  from tool 4 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with message:
+  from tool 4 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with message:
+  from tool 4 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with message:
+  from tool 4 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 70.0 )
+with message:
+  from tool 5 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 77.0 )
+with message:
+  from tool 5 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 84.0 )
+with message:
+  from tool 5 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 91.0 )
+with message:
+  from tool 5 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with message:
+  from tool 5 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with message:
+  from tool 5 to tool 6
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with message:
+  from tool 5 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  5.0f == Approx( 70.0 )
+with message:
+  from tool 6 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  6.0f == Approx( 77.0 )
+with message:
+  from tool 6 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  7.0f == Approx( 84.0 )
+with message:
+  from tool 6 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  8.0f == Approx( 91.0 )
+with message:
+  from tool 6 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with message:
+  from tool 6 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with message:
+  from tool 6 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  12.0f == Approx( 119.0 )
+with message:
+  from tool 6 to tool 7
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  19205834564916811622029558022144.0f
+  ==
+  Approx( 70.0 )
+with message:
+  from tool 7 to tool 0
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  272519357745397235712.0f == Approx( 77.0 )
+with message:
+  from tool 7 to tool 1
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  17466499770733297664.0f == Approx( 84.0 )
+with message:
+  from tool 7 to tool 2
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  1102182005649851944009728.0f
+  ==
+  Approx( 91.0 )
+with message:
+  from tool 7 to tool 3
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  9.0f == Approx( 98.0 )
+with message:
+  from tool 7 to tool 4
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  10.0f == Approx( 105.0 )
+with message:
+  from tool 7 to tool 5
+
+tests/fff_print/test_multi.cpp:991: FAILED:
+  CHECK( volumes[i][j] == Approx(expected[i][j]) )
+with expansion:
+  11.0f == Approx( 112.0 )
+with message:
+  from tool 7 to tool 6
+
+===============================================================================
+test cases:      9 |      8 passed |   1 failed
+assertions: 114540 | 114369 passed | 171 failed
+

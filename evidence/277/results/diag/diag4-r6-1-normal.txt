@@ -1,0 +1,3 @@
+E277 toolchange: z=0.2 cur=0 new=0 matrix=10 after_mark=0 final=10
+E277 wtd: height=18.2 first_layer_height=0.2 depth=2.975 width=60 brim=3.19956 cone_r=4.03484 cone_xs=1 pos=(180,140) rot=0 pairs=3 (0.000000,2.975000)(0.200000,2.475000)(18.200001,0.000000)
+E277 queue: layers=100 lines=6828 most=180 rss_mb=1100

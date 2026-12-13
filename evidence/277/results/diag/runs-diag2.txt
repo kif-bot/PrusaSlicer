@@ -1,0 +1,9 @@
+build diag rc=0
+r6-1 rc=0 wall_s 2.8 maxrss_kb 1072676 peak_tree_kb 1079864 killed_above 0  e277=1
+r7-1 rc=0 wall_s 2.2 maxrss_kb 1043216 peak_tree_kb 1049092 killed_above 0  e277=1
+r6-2 rc=0 wall_s 2.0 maxrss_kb 1041072 peak_tree_kb 1046820 killed_above 0  e277=1
+r7-2 rc=0 wall_s 2.0 maxrss_kb 1040652 peak_tree_kb 1046756 killed_above 0  e277=1
+r6-3 rc=0 wall_s 2.0 maxrss_kb 1041676 peak_tree_kb 1047024 killed_above 0  e277=1
+r7-3 rc=0 wall_s 2.0 maxrss_kb 1042940 peak_tree_kb 1049472 killed_above 0  e277=1
+r6-4 rc=0 wall_s 2.2 maxrss_kb 1040432 peak_tree_kb 1044260 killed_above 0  e277=1
+r7-4 rc=0 wall_s 2.2 maxrss_kb 1044672 peak_tree_kb 1044928 killed_above 0  e277=1

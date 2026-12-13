@@ -1,0 +1,30 @@
+diff --git a/src/libslic3r/src/libslic3r/Print.cpp bsrc/libslic3r/src/libslic3r/Print.cpp
+index c81773001c..593ae1e8a0 100644
+--- a/src/libslic3r/src/libslic3r/Print.cpp
++++ bsrc/libslic3r/src/libslic3r/Print.cpp
+@@ -1,3 +1,4 @@
++#include <cstdio>
+ #include "Slic3r/Biz/Algorithms/FacetsAnnotation.hpp"
+ #include "Slic3r/Biz/Algorithms/LayerHeight.hpp"
+ #include "Slic3r/Biz/Algorithms/Polygon.hpp"
+@@ -2420,15 +2421,20 @@ std::optional<WipeTowerData> Print::generate_wipe_tower_data()
+                 const unsigned last_extruder_id{m_tool_ordering.all_extruders().back()};
+                 if (is_toolchange_required(first_layer, last_extruder_id, extruder_id, current_extruder_id)) {
+                     float volume_to_wipe = wipe_volumes[current_extruder_id][extruder_id];             // total volume to wipe after this toolchange
++                    const float e277_matrix = volume_to_wipe;
+                     // Not all of that can be used for infill purging:
+                     volume_to_wipe -= (float)m_config.get<std::vector<double>>("filament_minimal_purge_on_wipe_tower").at(extruder_id);
+ 
+                     // try to assign some infills/objects for the wiping:
+                     volume_to_wipe = layer_tools.wiping_extrusions_nonconst().mark_wiping_extrusions(*this, layer_tools, current_extruder_id, extruder_id, volume_to_wipe);
+ 
++                    const float e277_after_mark = volume_to_wipe;
+                     // add back the minimal amount toforce on the wipe tower:
+                     volume_to_wipe += (float)m_config.get<std::vector<double>>("filament_minimal_purge_on_wipe_tower").at(extruder_id);
+ 
++                    if (layer_tools.print_z < 0.5 || volume_to_wipe > 1000.f || !std::isfinite(volume_to_wipe))
++                        std::fprintf(stderr, "E277 toolchange: z=%g cur=%u new=%u matrix=%g after_mark=%g final=%g\n", layer_tools.print_z,
++                            current_extruder_id, extruder_id, double(e277_matrix), double(e277_after_mark), double(volume_to_wipe));
+                     // request a toolchange at the wipe tower with at least volume_to_wipe purging amount
+                     wipe_tower.plan_toolchange((float)layer_tools.print_z, (float)layer_tools.wipe_tower_layer_height,
+                                                current_extruder_id, extruder_id, volume_to_wipe);

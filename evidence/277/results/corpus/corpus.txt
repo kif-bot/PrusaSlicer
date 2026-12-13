@@ -1,0 +1,9 @@
+c-xl2t identical
+c-xl5t identical
+c-mmu3 identical
+c-mmu3-custom-A identical
+c-mmu3-custom-B DIFFERENT ( / )
+c-indx8x8-r6-A DIFFERENT ("sha256": "a34d4cd381cb9c61" / "sha256": "266afa79e64d75cc")
+c-indx8x8-r6-B DIFFERENT ( / )
+c-indx8x8-r8-B DIFFERENT ( / )
+c-indx-notower identical

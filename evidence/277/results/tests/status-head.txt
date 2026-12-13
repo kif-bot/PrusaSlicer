@@ -1,0 +1,6 @@
+build all rc=0
+objects with the diagnostic strings: 0
+launcher with the diagnostic strings: 0
+tests head rc=0
+ctest rc=0
+all done
