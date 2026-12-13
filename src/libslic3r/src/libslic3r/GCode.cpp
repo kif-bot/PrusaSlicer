@@ -2761,7 +2761,6 @@ GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change
 
 std::string GCodeGenerator::take_pending_layer_change_move()
 {
-    m_pending_layer_change_first_point.reset();
     return std::exchange(m_pending_layer_change_move, std::string{});
 }
 
@@ -3354,13 +3353,14 @@ LayerResult GCodeGenerator::process_layer(
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
 
-            // A pending ramping layer change ends exactly above this first point. last_position came there through
-            // two truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled
-            // unit off, which would make the travel to the first point take the pending move before the label
-            // change. The exact point is known: take it.
-            const Point first_point_xy{first_point.head<2>()};
-            if (m_pending_layer_change_first_point == first_point_xy) {
-                this->last_position = Point{first_point_xy - shift};
+            // A ramping layer change still pending here ends exactly above this first point: change_layer() aimed
+            // it at the same first point, and every other move takes the pending move first (the wipe tower and the
+            // tool change too, so a pending move never reaches them). last_position came there through two
+            // truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled unit
+            // off, which would make the travel to the first point take the pending move before the label change.
+            // The exact point is known: take it.
+            if (!m_pending_layer_change_move.empty()) {
+                this->last_position = Point{Point{first_point.head<2>()} - shift};
             }
 
             gcode += this->travel_to_first_position(
@@ -3681,7 +3681,6 @@ std::string GCodeGenerator::change_layer(
         };
         gcode += ramp.travel;
         m_pending_layer_change_move = std::move(ramp.last_move);
-        m_pending_layer_change_first_point = *first_point;
 
         this->writer().update_position(to);
         this->last_position = this->gcode_to_point(to.head<2>());

@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -643,4 +644,90 @@ TEST_CASE_METHOD(
             ++parked_starts;
     }
     CHECK(parked_starts == 0);
+}
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "A layer G-code which reports the position it moves to drops the pending layer change",
+    "[CancelObject][RampingLift]"
+)
+{
+    config.print.items.opt("travel_ramping_lift").set(true);
+    config.print.items.opt("travel_max_lift").set(1.5);
+    config.print.items.opt("travel_slope").set(3.);
+
+    for (const Domain::ModelObject* object : two_cubes.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+
+    const auto slice = [&](const std::string& layer_gcode)
+    {
+        config.printer.items.opt("layer_gcode").set(layer_gcode);
+        Print print;
+        const auto preset_metadata =
+            create_dummy_selected_preset_metadata(create_dummy_hw_config());
+        const auto metadata = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+        print.update(
+            two_cubes,
+            config,
+            bed_instance,
+            preset_metadata,
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
+        );
+        print.validate();
+        return labelled_moves(Test::gcode(print));
+    };
+
+    // The moves from the end of the layer G-code (the move to `end`) to the first extrusion after it, for every layer.
+    const auto travels_after = [](const std::vector<LabelledMove>& moves, const Vec2d& end)
+    {
+        std::vector<std::vector<LabelledMove>> out;
+        std::optional<std::vector<LabelledMove>> current;
+        for (const LabelledMove& move : moves) {
+            if (current) {
+                if (move.extrudes) {
+                    current->push_back(move);
+                    out.push_back(std::move(*current));
+                    current.reset();
+                    continue;
+                }
+                current->push_back(move);
+            } else if (move.has_axis[0] && (move.to.head<2>() - end).norm() < EPSILON) {
+                current.emplace();
+            }
+        }
+        return out;
+    };
+
+    // A parking move which reports where it parks: the rest of the ramping layer change is dropped, the travel to the
+    // first point starts at the parking position. The marker move of the reference starts the same search.
+    const std::vector<LabelledMove> parked{
+        slice("G1 X5 Y5 F6000 ; park\n{position[0] = 5}{position[1] = 5}")
+    };
+    const std::vector<LabelledMove> reference{slice("G1 X5 Y5 F6000 ; park")};
+    const std::vector<std::vector<LabelledMove>> travels{travels_after(parked, Vec2d{5., 5.})};
+    const std::vector<std::vector<LabelledMove>> expected{travels_after(reference, Vec2d{5., 5.})};
+    REQUIRE(travels.size() > 2);
+    REQUIRE(travels.size() == expected.size());
+    // The first layer starts without a ramping layer change.
+    for (std::size_t i{1}; i < travels.size(); ++i) {
+        INFO("Layer " << i);
+        const LabelledMove& first_extrusion{travels[i].back()};
+        REQUIRE(travels[i].size() > 1);
+        // The travel starts at the reported position and reaches the first point of the layer.
+        CHECK((travels[i].front().from.head<2>() - Vec2d{5., 5.}).norm() < EPSILON);
+        CHECK((first_extrusion.from - expected[i].back().from).norm() < 0.01);
+        // It is a travel of its own, planned from the parking position (lifted, in several moves), not the end of
+        // the dropped ramp: that one would be a single move from the parking position to the first point.
+        double highest{0.};
+        std::vector<const LabelledMove*> xy_moves;
+        for (const LabelledMove& move : travels[i]) {
+            highest = std::max(highest, move.to.z());
+            if (!move.extrudes && (move.to - move.from).head<2>().norm() > EPSILON)
+                xy_moves.push_back(&move);
+        }
+        CHECK(highest > first_extrusion.from.z() + 0.1);
+        CHECK(xy_moves.size() > 1);
+    }
 }
