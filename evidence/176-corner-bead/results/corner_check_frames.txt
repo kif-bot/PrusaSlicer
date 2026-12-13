@@ -1,2 +1,4 @@
-base: z=2.80 corner pockets=8 largest=0.267 mm2 total=1.921 mm2; min width=0.808 mm over 106 moves; double coverage=1.203 mm2 (4 corners)
-head: z=2.80 corner pockets=12 largest=0.095 mm2 total=0.718 mm2; min width=0.451 mm over 166 moves; double coverage=1.015 mm2 (4 corners)
+== base
+z=2.80 corner pockets=8 largest=0.267 mm2 total=1.921 mm2; min width=0.808 mm over 106 moves; double coverage=1.203 mm2 (4 corners)
+== head
+z=2.80 corner pockets=12 largest=0.095 mm2 total=0.718 mm2; min width=0.451 mm over 166 moves; double coverage=1.015 mm2 (4 corners)

@@ -1,9 +1,9 @@
 Test project build
     Start 21: fff_print_tests
     Start 20: libslic3r_tests
-1/2 Test #20: libslic3r_tests ..................   Passed    4.15 sec
-2/2 Test #21: fff_print_tests ..................   Passed  313.83 sec
+1/2 Test #20: libslic3r_tests ..................   Passed    2.90 sec
+2/2 Test #21: fff_print_tests ..................   Passed  243.87 sec
 
 100% tests passed, 0 tests failed out of 2
 
-Total Test time (real) = 313.84 sec
+Total Test time (real) = 243.87 sec

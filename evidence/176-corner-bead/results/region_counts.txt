@@ -1,0 +1,9 @@
+# Pocket regions that get worse or better, base against head (threshold 0.005 mm2)
+## old
+results: regions 1222; largest pocket worse 128, better 718; total worse 48 (+1.171 mm2), better 920 (-118.614 mm2); double coverage 294.892 -> 356.260
+  largest worse by case: {'c176_cyl_arachne': 3, 'c176_gear_classic': 6, 'c176_lattice_arachne': 42, 'c176_lattice_classic': 17, 'c176_necks_arachne': 33, 'c176_necks_classic': 27}
+  total worse by case: {'c176_cyl_arachne': 3, 'c176_gear_arachne': 2, 'c176_gear_classic': 8, 'c176_lattice_classic': 3, 'c176_necks_arachne': 20, 'c176_necks_classic': 12}
+## head
+results: regions 1101; largest pocket worse 41, better 720; total worse 27 (+0.945 mm2), better 859 (-116.956 mm2); double coverage 267.010 -> 325.803
+  largest worse by case: {'c176_cyl_classic': 3, 'c176_gear_classic': 4, 'c176_lattice_arachne': 2, 'c176_lattice_classic': 14, 'c176_necks_arachne': 11, 'c176_necks_classic': 7}
+  total worse by case: {'c176_cyl_classic': 3, 'c176_gear_classic': 6, 'c176_lattice_arachne': 2, 'c176_necks_arachne': 6, 'c176_necks_classic': 10}

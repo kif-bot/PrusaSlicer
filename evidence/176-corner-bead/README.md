@@ -1,11 +1,12 @@
 # #176: Arachne holes at the inner corners of a wall filled with beads
 
 On a wall several beads wide, Arachne left small unfilled pockets next to each inner corner. One small closed bead (a
-"dot") sat in the corner instead of a middle bead. This directory holds the unit test results, the CLI corner check
-on a 5 mm frame, and a corpus comparison of base against head.
+"dot") sat in the corner instead of a middle bead. This directory holds the unit test results, a stress run over
+generated shapes, the CLI corner check on a 5 mm frame, and a corpus comparison of base against head.
 
-- **Base:** master `53f5702a5a`. **Head:** the #176 branch on top of it (tests `5b2a4fcbbf`, fix `fec634e2d4`).
-  Both were built as `build/`.
+- **Base:** master `53f5702a5a`. **Head:** the #176 branch on top of it (tests `8bba6100fc`, fix `9aad4dcf8d`).
+  **Old head:** the first version of the branch (tests `5b2a4fcbbf`, fix `fec634e2d4`), kept for comparison
+  (`*_old_head*` files). All were built as `build/`.
 - **Slicing:** `scripts/run30.sh` slices every case of `scripts/cases_176c.txt` once with Arachne and once with
   Classic: `CASES=scripts/cases_176c.txt scripts/run30.sh <launcher>`. Arc fitting is off, skirt is off, and the
   model is centred at (125, 105).
@@ -30,21 +31,32 @@ The pockets sit at those stretch nodes, one on each side of the bisector.
 
 ## Fix
 
-- `generateJunctions` keeps the middle junction at such a node, i.e. a node that has no bead count of its own and
-  an odd beading whose middle lies beyond R. The bead is as wide as the gap that is left: middle width − (T − 2R).
+- `findKeptMiddleBeads` (new, called before `generateJunctions`) finds the nodes that keep the middle bead: a node
+  that has no bead count of its own and an odd beading whose middle lies beyond R. The bead is as wide as the gap
+  that is left: middle width − (T − 2R). `generateJunctions` adds the middle junction at those nodes.
 - Where that width is below the beading strategy's minimum feature size, the thin end is left out. That size is
-  0.25 × the nozzle by default: 0.2 mm for a 0.8 mm nozzle, 0.1 mm for a 0.4 mm nozzle. `BeadingStrategy` now
-  carries the value, as it already carries the transitioning angle.
+  0.25 × the nozzle by default: 0.2 mm for a 0.8 mm nozzle, 0.1 mm for a 0.4 mm nozzle. It is compared with the
+  junction width, which is a spacing width. `BeadingStrategy` now carries the value, as it already carries the
+  transitioning angle.
+- **Spurs.** Where three or more segments of the middle bead would meet at a node, the kept middle beads around it
+  are left out. At the centre of a cross or a disc they end in short spurs (0.4 mm on a cross with 1.7 mm arms,
+  128 of them around the centre of a disc). The stitching joined such spurs with jumps of up to a bead width, into
+  a closed loop that the simplification collapsed to an out-and-back line, and on the disc they hid the centre.
+  Those nodes keep the dot they had on master.
 - `connectJunctions` treats a node that keeps the middle as odd. Otherwise the middle bead is generated from both
   sides of the skeleton and joined into a closed line that runs out and back.
-- No small bead is placed at the maximum when the middle bead reaches it.
+- **Dot.** No dot is placed at a local maximum when a neighbour keeps the middle bead and the odd lines through the
+  maximum are at least as long as the dot is wide. Otherwise the dot stays. Shorter lines can be dropped later:
+  `WallToolPaths::removeSmallLines` drops odd open lines shorter than half their width, and the ensuring infill
+  drops thick lines shorter than the spacing.
 - Nodes that have a bead count of their own are unchanged.
 
-## Unit test (`results/test_base.log`, `results/test_head.log`)
+## Unit tests (`results/test_base.log`, `results/test_old_head.log`, `results/test_head.log`)
 
-`tests/libslic3r/test_arachne.cpp`, tag `[ArachneInnerCorner176]`. A square frame with a 3.5 or 5 mm wall is filled
-for a 0.8 mm nozzle (0.9 mm width, 0.4 mm layers, 4 perimeters). The coverage model is a disc at each junction plus a
-trapezoid per segment, at extrusion width + h(1 − π/4).
+`tests/libslic3r/test_arachne.cpp`, tag `[ArachneInnerCorner176]`, four test cases. The coverage model is a disc at
+each junction plus a trapezoid per segment, at extrusion width + h(1 − π/4).
+
+**Frame.** A square frame with a 3.5 or 5 mm wall, 0.8 mm nozzle (0.9 mm width, 0.4 mm layers, 4 perimeters):
 
 | wall | measure | base | head |
 |---|---|---|---|
@@ -55,15 +67,48 @@ trapezoid per segment, at extrusion width + h(1 − π/4).
 | 5 mm | dots | 4 | 0 |
 | 5 mm | narrowest odd bead near a corner | 0.872 mm | 0.404 mm |
 
-- The floor (minimum feature size) is 0.2 mm in both cases. No middle bead is narrower.
-- There are no out-and-back lines and no degenerate lines, in base or head.
-- Base fails 4 of 16 assertions; head passes all 16. A guard test checks that walls with an even beading at the
-  corners keep their master toolpaths (4.5 mm wall with 4 perimeters: 12 lines, 100 points; 5 mm wall with
-  2 perimeters: 4 lines, 53 points).
-- `ctest -j4` on `libslic3r_tests` and `fff_print_tests` passes on head (`results/ctest_head.log`).
+The floor is 0.2 mm in both cases and no middle bead is narrower. A guard test checks that walls with an even
+beading at the corners keep the master line and point counts.
 
-**The remaining pocket.** Without the floor, the 5 mm wall reaches 0.024 mm². The floor trims the thin tapered ends
-of the kept middle bead, and that leaves 0.044 mm².
+**Disc.** A 128-gon disc must keep its centre filled (largest pocket ≤ 0.1 mm²):
+
+| radius, nozzle, perimeters | base | old head | head |
+|---|---|---|---|
+| 3.1 mm, 0.8 mm, 5 and 8 | 0, dot | 0.936 mm², no dot | 0, dot |
+| 3.8 mm, 0.8 mm, 5 and 8 | 0, dot | 0.596 mm², no dot | 0, dot |
+| 4.5 mm, 0.8 mm, 8 | 0, dot | 0.318 mm², no dot | 0, a middle line |
+| 3.1 mm, 0.4 mm, 8 | 0, dot | 0.102 mm², no dot | 0, dot |
+
+**Cross.** A cross of two 16 × 1.7 mm bars, 0.8 mm nozzle, 2, 3, 5 and 8 perimeters, must have no out-and-back
+line (a junction that a line passes twice) and no degenerate line. Base and head: none. Old head: one, a closed
+line (0.40354, 0) → (0, 0) → (0.40354, 0).
+
+Base fails the frame test only. The old head fails the disc and cross tests. Head passes all 30 assertions.
+`ctest -j4` on `libslic3r_tests` and `fff_print_tests` passes on head (`results/ctest_head.log`).
+
+## Stress run (`results/stress_base_vs_head.md`, `results/stress_base_vs_old_head.md`)
+
+`scripts/stress176.inc` is appended to `tests/libslic3r/test_arachne.cpp` for this run only (tag `[Stress176]`). It
+runs `WallToolPaths` on 1664 instances: square frames (also rotated by 23°), L, T, crosses with 16 and 10 mm bars, Y,
+bars, 128-gon rings, discs and 3/5/6/8-gon frames, each for a thickness (or disc radius) of 0.8 to 9 mm, plus 40
+random blobs (every second one with a hole). Each runs for 0.4 and 0.8 mm nozzles and 2, 3, 5 and 8 perimeters.
+`scripts/stress_compare.py <base> <head>` compares two runs.
+
+| measure | base | old head | head |
+|---|---|---|---|
+| crashes | 0 | 0 | 0 |
+| out-and-back lines | 0 | 10 (3.66 mm) | 0 |
+| degenerate lines, widths ≤ 0 | 0 | 0 | 0 |
+| narrowest junction, 0.4 / 0.8 mm nozzle | 0.292 / 0.580 mm | 0.101 / 0.208 mm | 0.101 / 0.208 mm |
+| changed instances | | 152 | 109 |
+| largest pocket worse / better | | 34 / 71 | 0 / 71 |
+| pockets in total worse / better | | 47 (+5.13 mm²) / 93 (−43.68 mm²) | 3 (+0.07 mm²) / 94 (−43.51 mm²) |
+| new pockets where base had none | | 17 | 0 |
+| pockets in total, all instances | 218.58 mm² | 180.01 mm² | 175.14 mm² |
+
+A pocket counts as worse or better when it differs by more than 0.005 mm². The 3 instances that get worse are blobs
+(`blob33h`, `blob23h`): one more line and +0.006 to +0.057 mm² in total, with the same largest pocket. The narrowest
+junction stays above the floor: 0.101 mm against 0.1 mm, and 0.208 mm against 0.2 mm.
 
 ## CLI corner check (`results/corner_check_frames.txt`)
 
@@ -85,7 +130,7 @@ with Arachne and with Classic, which gives 36 outputs.
 
 - **Variance:** base was sliced twice. All 36 outputs are identical between the two runs, apart from the volatile
   header lines.
-- **Base against head:** 17 outputs are identical and 19 change.
+- **Base against head:** 18 outputs are identical and 18 change (old head: 19).
 
 `scripts/compare_176.py` groups the changed moves of each layer into regions: changed moves within 2 mm of each other.
 For each region it measures the following, base against head:
@@ -96,53 +141,83 @@ For each region it measures the following, base against head:
 
 Per-region rows are in `results/compare_176_details.txt`.
 
+**Regions that get worse and better (`results/region_counts.txt`).** `scripts/region_counts.py 0.005` counts the
+regions whose pockets differ by more than 0.005 mm²:
+
+| | old head | head |
+|---|---|---|
+| changed regions | 1222 | 1101 |
+| largest pocket worse / better | 128 / 718 | 41 / 720 |
+| pockets in total worse | 48 (+1.171 mm²) | 27 (+0.945 mm²) |
+| pockets in total better | 920 (−118.61 mm²) | 859 (−116.96 mm²) |
+
+The regions that still get worse, by output:
+
+| output | largest pocket worse | pockets in total worse |
+|---|---|---|
+| cyl_classic | 3 | 3 |
+| gear_classic | 4 | 6 |
+| lattice_arachne | 2 | 2 |
+| lattice_classic | 14 | 0 |
+| necks_arachne | 11 | 6 |
+| necks_classic | 7 | 10 |
+
+The largest single regressions are three `cyl_classic` regions (z = 2.4, 2.6, 2.8) at the end of a solid infill line,
+0.118 → 0.24 mm². There the line of the ensuring infill stops 0.13 mm earlier and the dot that base printed at its end
+is missing. The cause is not pinned down; the old head printed a tapered tail there instead. All other regressing
+regions add less than 0.09 mm² each.
+
 Totals over all changed regions:
 
 | outputs | pockets in total | double coverage |
 |---|---|---|
-| all 19 | 245.19 → 127.61 mm² | 294.87 → 356.25 mm² |
-| Arachne (14) | 188.26 → 89.12 mm² | 266.39 → 316.13 mm² |
-| Classic (5) | 56.93 → 38.48 mm² | 28.48 → 40.12 mm² |
+| all 18 | 240.80 → 124.79 mm² | 266.98 → 325.78 mm² |
+| Arachne (14) | 177.42 → 79.59 mm² | 236.78 → 282.15 mm² |
+| Classic (4) | 63.39 → 45.20 mm² | 30.20 → 43.63 mm² |
 
 Per output (base → head):
 
 | case | layers | regions | largest pocket (mm²) | pockets in total (mm²) | double coverage (mm²) | narrowest move (mm) |
 |---|---|---|---|---|---|---|
 | bulgebox_arachne | 1 | 4 | 0.152 → 0.040 | 1.398 → 0.072 | 0.284 → 1.124 | 0.350 → 0.150 |
-| cyl_arachne | 6 | 24 | 0.144 → 0.115 | 4.572 → 2.633 | 7.831 → 10.722 | 0.340 → 0.161 |
-| cyl_classic | 6 | 24 | 0.250 → 0.166 | 5.633 → 2.143 | 1.378 → 2.315 | 0.340 → 0.152 |
+| cyl_arachne | 6 | 24 | 0.144 → 0.115 | 4.211 → 1.800 | 7.111 → 10.433 | 0.340 → 0.161 |
+| cyl_classic | 6 | 24 | 0.250 → 0.242 | 5.647 → 2.567 | 1.255 → 2.204 | 0.340 → 0.152 |
 | frames_arachne | 15 | 120 | 0.319 → 0.115 | 48.665 → 15.333 | 15.512 → 19.618 | 0.743 → 0.368 |
 | frames_r30_arachne | 15 | 120 | 0.314 → 0.115 | 48.832 → 15.550 | 14.616 → 19.714 | 0.743 → 0.368 |
-| gear_arachne | 6 | 54 | 0.083 → 0.056 | 14.673 → 11.165 | 52.205 → 59.795 | 0.339 → 0.120 |
-| gear_classic | 6 | 52 | 0.321 → 0.157 | 11.708 → 7.223 | 3.486 → 5.725 | 0.340 → 0.151 |
+| gear_arachne | 6 | 54 | 0.083 → 0.056 | 14.413 → 10.892 | 51.031 → 58.779 | 0.339 → 0.120 |
+| gear_classic | 6 | 52 | 0.321 → 0.108 | 11.736 → 7.042 | 3.503 → 5.779 | 0.340 → 0.151 |
 | hooks_arachne | 1 | 4 | 0.030 → 0.020 | 0.111 → 0.060 | 0.062 → 0.083 | 0.324 → 0.256 |
-| lattice_arachne | 8 | 172 | 0.216 → 0.196 | 17.848 → 10.256 | 38.483 → 47.931 | 0.333 → 0.152 |
-| lattice_classic | 7 | 76 | 0.206 → 0.131 | 8.983 → 6.628 | 0.941 → 1.880 | 0.058 → 0.058 |
-| necks_arachne | 8 | 180 | 0.936 → 0.936 | 26.467 → 20.467 | 75.814 → 87.620 | 0.335 → 0.113 |
-| necks_classic | 8 | 160 | 0.742 → 0.742 | 30.308 → 22.461 | 22.668 → 30.138 | 0.067 → 0.067 |
-| taperfin_arachne | 10 | 31 | 0.049 → 0.049 | 1.571 → 1.038 | 5.063 → 8.715 | 0.340 → 0.163 |
-| taperfin_classic | 4 | 6 | 0.040 → 0.010 | 0.302 → 0.030 | 0.011 → 0.062 | 0.407 → 0.216 |
-| tubes_r0_arachne | 7 | 84 | 0.268 → 0.255 | 11.078 → 5.674 | 27.680 → 30.105 | 0.382 → 0.147 |
-| tubes_r5_arachne | 7 | 84 | 0.270 → 0.256 | 13.045 → 6.877 | 26.006 → 28.207 | 0.382 → 0.146 |
+| lattice_arachne | 7 | 105 | 0.216 → 0.089 | 11.190 → 4.736 | 23.208 → 28.048 | 0.339 → 0.160 |
+| lattice_classic | 7 | 73 | 0.206 → 0.131 | 8.872 → 6.490 | 0.855 → 1.782 | 0.058 → 0.058 |
+| necks_arachne | 8 | 155 | 0.930 → 0.930 | 23.149 → 18.486 | 66.080 → 76.732 | 0.335 → 0.113 |
+| necks_classic | 8 | 153 | 0.967 → 0.967 | 36.694 → 29.228 | 24.190 → 32.440 | 0.057 → 0.057 |
+| taperfin_arachne | 9 | 30 | 0.049 → 0.049 | 1.571 → 1.038 | 4.956 → 8.555 | 0.340 → 0.163 |
+| tubes_r0_arachne | 7 | 77 | 0.268 → 0.255 | 10.899 → 5.674 | 26.439 → 28.271 | 0.382 → 0.147 |
+| tubes_r5_arachne | 7 | 77 | 0.270 → 0.256 | 12.820 → 6.877 | 24.718 → 26.328 | 0.382 → 0.146 |
 | walls_r45_arachne | 1 | 11 | 0 → 0 | 0 → 0 | 0 → 0 | 0.457 → 0.411 |
 | walls_r5_arachne | 1 | 9 | 0 → 0 | 0 → 0 | 0 → 0 | 0.457 → 0.411 |
 | wedge_arachne | 7 | 7 | 0 → 0 | 0 → 0 | 2.835 → 2.493 | 0.362 → 0.172 |
 
 **Narrowest moves.** In the 0.4 mm nozzle cases, head's narrowest moves are about 0.11 to 0.17 mm of spacing width.
-The floor of 0.1 mm applies to the Arachne extrusion width, which is wider than the spacing. The narrowest moves of
-`lattice_classic` and `necks_classic` (0.058 and 0.067 mm) are unchanged base moves in the same regions.
+The floor of 0.1 mm applies to the Arachne junction width. The narrowest moves of `lattice_classic` and
+`necks_classic` (0.058 and 0.057 mm) are unchanged base moves in the same regions.
 
-**Double coverage.** It grows mainly because the round ends of the new middle bead overlap the beads beside it.
+**Double coverage.** It grows mainly because the round ends of the new middle bead overlap the beads beside it. On
+the frame corners of the CLI check it goes down (1.203 → 1.015 mm²), because the middle bead replaces the dot.
+
+**`walls_r5` and `walls_r45`.** These are rotated one-bead thin walls (0.55 to 0.6 mm). With the fix, the single bead
+continues about 0.07 to 0.1 mm further into each end of the wall, with new end junctions 0.51 to 0.57 mm wide. It is
+the same mechanism at the end of a one-bead wall: the end node keeps the middle bead of the thicker node above it.
+Pockets and double coverage do not change; the narrowest move goes from 0.457 to 0.411 mm.
 
 **Which roles change (`results/role_diff_176.txt`):**
 
 - **Frames:** Perimeter, on all 15 layers.
 - **Solid infill:** most other changes, with Arachne and with Classic. This covers cyl, gear, lattice, necks,
-  taperfin, tubes and wedge. `necks_arachne` also changes 40 Internal infill moves.
-- **Gap fill:** 56 moves of `lattice_classic`.
-- **First-layer Perimeter:** bulgebox (80 moves), hooks (9) and lattice Arachne (61).
-- **External perimeter:** 14 moves each on `walls_r5` and `walls_r45` with Arachne. The narrowest move goes from
-  0.457 to 0.411 mm. Pockets and double coverage do not change.
+  taperfin, tubes and wedge. `necks_arachne` also changes 40 Internal infill moves, `necks_classic` 30.
+- **Gap fill:** 56 moves of `lattice_classic` and 134 of `necks_classic`.
+- **First-layer Perimeter:** bulgebox (80 moves) and hooks (9).
+- **External perimeter:** 14 moves each on `walls_r5` and `walls_r45` with Arachne (see above).
 
 **`FillEnsuring`.** The solid infill that ensures the vertical shell thickness runs Arachne's `WallToolPaths`, in
 Classic mode too. That is why Classic outputs change. Classic perimeters and external perimeters never change.
@@ -153,7 +228,10 @@ Classic mode too. That is why Classic outputs change. Classic perimeters and ext
 - `scripts/cases_176c.txt`: the case list. `scripts/run30.sh`: the slicing script.
 - `scripts/compare_176.py`: the variance check and the per-region pocket, overlap and width comparison.
   `python3 -B compare_176.py <base> <base rerun> <head> <out.md> <details.txt>`
-- `scripts/role_diff_176.py`: the changed moves by role and layer.
+- `scripts/region_counts.py`: the regions that get worse or better. `python3 -B region_counts.py 0.005 <details.txt>`
+- `scripts/role_diff_176.py`: the changed moves by role and layer, per output file.
 - `scripts/corner_check.py`: the corner check on the 5 mm frame.
 - `scripts/gcode_metrics.py`: the G-code parser and bead painting that the scripts above use.
-- `results/`: the outputs named above.
+- `scripts/stress176.inc`, `scripts/stress_compare.py`: the stress run and its comparison.
+- `results/`: the outputs named above. `results/compare_176_old_head.md` and
+  `results/compare_176_details_old_head.txt` are the corpus comparison of the old head.

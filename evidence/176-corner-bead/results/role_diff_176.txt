@@ -1,19 +1,18 @@
 c176_bulgebox_arachne: layers 0.2; moves that differ by role: Perimeter 80
-c176_cyl_arachne: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 570
-c176_cyl_classic: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 318
+c176_cyl_arachne: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 552
+c176_cyl_classic: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 393
 c176_frames_arachne: layers 0.4 0.8 1.2 1.6 2 2.4 2.8 3.2 3.6 4 4.4 4.8 5.2 5.6 6; moves that differ by role: Perimeter 2824
 c176_frames_r30_arachne: layers 0.4 0.8 1.2 1.6 2 2.4 2.8 3.2 3.6 4 4.4 4.8 5.2 5.6 6; moves that differ by role: Perimeter 2810
-c176_gear_arachne: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 3193
-c176_gear_classic: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 942
+c176_gear_arachne: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 3279
+c176_gear_classic: layers 0.4 0.6 0.8 2.4 2.6 2.8; moves that differ by role: Solid infill 1020
 c176_hooks_arachne: layers 0.2; moves that differ by role: Perimeter 9
-c176_lattice_arachne: layers 0.2 0.4 0.6 0.8 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 2956, Perimeter 61
-c176_lattice_classic: layers 0.4 0.6 0.8 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 502, Gap fill 56
-c176_necks_arachne: layers 0.4 0.6 0.8 2 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 5360, Internal infill 40
-c176_necks_classic: layers 0.4 0.6 0.8 2 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 4453
-c176_taperfin_arachne: layers 0.4 0.6 0.8 6 6.2 6.4 6.6 35.4 35.6 35.8; moves that differ by role: Solid infill 325
-c176_taperfin_classic: layers 5.8 6 6.2 6.4; moves that differ by role: Solid infill 74
-c176_tubes_r0_arachne: layers 0.4 0.6 0.8 3.2 3.4 3.6 3.8; moves that differ by role: Solid infill 1424
-c176_tubes_r5_arachne: layers 0.4 0.6 0.8 3.2 3.4 3.6 3.8; moves that differ by role: Solid infill 1462
+c176_lattice_arachne: layers 0.4 0.6 0.8 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 1411
+c176_lattice_classic: layers 0.4 0.6 0.8 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 457, Gap fill 56
+c176_necks_arachne: layers 0.4 0.6 0.8 2 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 4751, Internal infill 40
+c176_necks_classic: layers 0.4 0.6 0.8 2 2.2 2.4 2.6 2.8; moves that differ by role: Solid infill 4124, Gap fill 134, Internal infill 30
+c176_taperfin_arachne: layers 0.4 0.6 0.8 6.2 6.4 6.6 35.4 35.6 35.8; moves that differ by role: Solid infill 280
+c176_tubes_r0_arachne: layers 0.4 0.6 0.8 3.2 3.4 3.6 3.8; moves that differ by role: Solid infill 1277
+c176_tubes_r5_arachne: layers 0.4 0.6 0.8 3.2 3.4 3.6 3.8; moves that differ by role: Solid infill 1315
 c176_walls_r45_arachne: layers 0.2; moves that differ by role: External perimeter 14
 c176_walls_r5_arachne: layers 0.2; moves that differ by role: External perimeter 14
 c176_wedge_arachne: layers 0.4 0.6 0.8 3.2 3.4 3.6 3.8; moves that differ by role: Solid infill 77
