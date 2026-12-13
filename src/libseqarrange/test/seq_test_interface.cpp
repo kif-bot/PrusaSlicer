@@ -19,6 +19,7 @@
 #include <fstream>
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -3640,4 +3641,196 @@ TEST_CASE(
     }
     // The box far from the origin is arranged about its center.
     CHECK(fits == std::vector<bool>{true, false, false, true, false, false, true});
+}
+
+TEST_CASE(
+    "The zones of the overloads for printer types check the range of the box levels",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // A 50 x 20 mm box at X 800..850 mm: with the convex levels of the MK3S (at most 10 mm) its
+    // zones stay within the range of the 32-bit Clipper (about 1073.7 mm), but the box levels add
+    // the gantry (250 mm on each side of the nozzle) to it: the sum leaves the range.
+    const SolverConfiguration solver_configuration;
+    const Slic3r::Polygon box = make_RectanglePolygon(800., -10., 850., 10.);
+    std::vector<Slic3r::Polygon> unreachable_polygons;
+    CHECK_NOTHROW(prepare_UnreachableZonePolygons(
+        solver_configuration,
+        {box, box},
+        {Slic3r::Polygon{}, Slic3r::Polygon{}},
+        {{}, {}},
+        {{}, {}},
+        SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
+        SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
+        unreachable_polygons
+    ));
+    unreachable_polygons.clear();
+    CHECK_THROWS_AS(
+        prepare_UnreachableZonePolygons(
+            solver_configuration,
+            {box, box},
+            {box, box},
+            {{}, {}},
+            {{}, {}},
+            SEQ_UNREACHABLE_POLYGON_CONVEX_LEVELS_MK3S,
+            SEQ_UNREACHABLE_POLYGON_BOX_LEVELS_MK3S,
+            unreachable_polygons
+        ),
+        ObjectTooLargeException
+    );
+}
+
+TEST_CASE(
+    "The check moves an object about its center exactly when the arrangement does",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // Objects swept in steps of 0.1 mm across the limit of the range of their zones with the CORE
+    // One slices (about 1073.7 mm less the largest slice). Close to the limit, the larger polygons
+    // of the arrangement leave the range where those of the check stay within it. The check then
+    // takes the shift of the arrangement, so that both truncate the object to the grid of the
+    // solver alike. The bound that triggers the question depends on the size of the object (the
+    // extension of the decimation is 10 % of it, at least 10 mm), on the decimation of outlines of
+    // many vertices, and on the box levels: a square, a round object and a tall object are swept.
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const coord_t mm = SEQ_TEST_MM;
+
+    // The shifts of the check and of the arrangement of the object whose far edge in X is at each
+    // step from @p from to @p to mm; counts the objects that the arrangement takes where they are,
+    // moves, and moves in the band where the check alone would take them where they are.
+    struct Sweep
+    {
+        int in_place = 0, moved = 0, band = 0;
+    };
+
+    const auto sweep =
+        [&](const std::function<ObjectToPrint(double)>& object_at,
+            const double from,
+            const double to)
+    {
+        Sweep counts;
+        for (int step = 0; from + 0.1 * step <= to + 1e-9; ++step) {
+            const double far = from + 0.1 * step;
+            INFO("far edge at " << far << " mm");
+            const ObjectToPrint object = object_at(far);
+            std::vector<Slic3r::Polygon> convex_level_polygons, box_level_polygons;
+            std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons,
+                extruder_box_level_polygons;
+            const auto clear = [&]()
+            {
+                convex_level_polygons.clear();
+                box_level_polygons.clear();
+                extruder_convex_level_polygons.clear();
+                extruder_box_level_polygons.clear();
+            };
+            const auto shift_of = [&](const bool extra_safety) -> std::optional<ObjectShift>
+            {
+                clear();
+                try {
+                    return prepare_ExtruderPolygonsAboutCenter(
+                        solver_configuration,
+                        printer_geometry,
+                        object,
+                        convex_level_polygons,
+                        box_level_polygons,
+                        extruder_convex_level_polygons,
+                        extruder_box_level_polygons,
+                        extra_safety
+                    );
+                } catch (const ObjectTooLargeException&) {
+                    return std::nullopt;
+                }
+            };
+            const std::optional<ObjectShift> check   = shift_of(false);
+            const std::optional<ObjectShift> arrange = shift_of(true);
+            REQUIRE(check.has_value());
+            REQUIRE(arrange.has_value());
+            CHECK(check->x == arrange->x);
+            CHECK(check->y == arrange->y);
+            // Whether the check alone would take the object where it is.
+            bool check_in_place = true;
+            try {
+                clear();
+                prepare_ExtruderPolygons(
+                    solver_configuration,
+                    printer_geometry,
+                    object,
+                    convex_level_polygons,
+                    box_level_polygons,
+                    extruder_convex_level_polygons,
+                    extruder_box_level_polygons,
+                    false
+                );
+            } catch (const ObjectOutOfRangeException&) {
+                check_in_place = false;
+            }
+            if (*arrange == ObjectShift{}) {
+                ++counts.in_place;
+            } else {
+                ++counts.moved;
+                counts.band += check_in_place ? 1 : 0;
+            }
+        }
+        WARN(
+            "in place "
+            << counts.in_place
+            << ", moved "
+            << counts.moved
+            << ", of which in the band "
+            << counts.band
+        );
+        // The sweep crosses the limit, and the band where only the arrangement leaves the range.
+        CHECK(counts.in_place > 0);
+        CHECK(counts.moved > 0);
+        CHECK(counts.band > 0);
+        return counts;
+    };
+
+    SECTION("A 20 mm square at the convex levels")
+    {
+        // The largest slice reaches 69 mm: the limit is at about 1004.7 mm.
+        const Sweep counts = sweep(
+            [](const double far)
+            { return make_LowObject(1, make_RectanglePolygon(far - 20., -10., far, 10.)); },
+            990.,
+            1010.
+        );
+        CHECK(counts.moved > counts.band);
+    }
+
+    SECTION("A round object of 200 mm and 128 vertices at the convex levels")
+    {
+        // The extension of the decimation is 20 mm.
+        sweep(
+            [](const double far)
+            {
+                Slic3r::Polygon round = make_EllipsePolygon(128, 100., 100., 0.);
+                round.translate(Point(coord_t(std::llround((far - 100.) * SEQ_TEST_MM)), 0));
+                return make_LowObject(1, round);
+            },
+            975.,
+            1010.
+        );
+    }
+
+    SECTION("A tall 100 mm square at every level including the box levels")
+    {
+        // The box levels reach 300 mm: the limit is at about 773.7 mm.
+        sweep(
+            [&](const double far)
+            {
+                const Slic3r::Polygon square = make_RectanglePolygon(far - 100., -50., far, 50.);
+                ObjectToPrint object;
+                object.id           = 1;
+                object.total_height = 200 * mm;
+                for (const coord_t height : {0, 2 * mm, 23 * mm, 33 * mm, 120 * mm, 170 * mm}) {
+                    object.pgns_at_height.emplace_back(height, square);
+                }
+                return object;
+            },
+            755.,
+            785.
+        );
+    }
 }

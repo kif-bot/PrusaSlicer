@@ -27,6 +27,7 @@
 #include <array>
 #include <optional>
 #include <ranges>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -378,6 +379,21 @@ static bool arrange_or_check(
         {
             if (on_failure == SequentialArrangeFailure::Error) {
                 boost::nowide::cerr << "Error: " << to_display_string(error) << std::endl;
+            }
+            failed = true;
+        }
+
+        // As on the desktop, an object out of the range is named.
+        void on_sequential_arrange_object_out_of_range(
+            SelectionId,
+            const std::string& object_name
+        ) override
+        {
+            if (on_failure == SequentialArrangeFailure::Error) {
+                boost::nowide::cerr
+                    << "Error: "
+                    << sequential_arrange_out_of_range_text(object_name)
+                    << std::endl;
             }
             failed = true;
         }

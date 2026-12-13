@@ -310,3 +310,24 @@ TEST_CASE("AppSettingsAdvanced: a change by an older version which the printer f
     CHECK(loaded.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
     CHECK_FALSE(loaded.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
 }
+
+TEST_CASE("AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root")
+{
+    AppSettingsAdvanced settings;
+    settings.material_favorite_presets = {"variant-hf", "variant-std", "root-b", "unknown"};
+    settings.use_root_ids_for_material_favorites({
+        {"variant-hf", "root-a"},
+        {"variant-std", "root-a"},
+        {"variant-b", "root-b"},
+    });
+    CHECK(
+        settings.material_favorite_presets
+        == AppSettingsAdvanced::MaterialFavoritePresets{"root-a", "root-b", "unknown"}
+    );
+
+    SECTION("a star removed with the root id is gone for every variant")
+    {
+        settings.toggle_material_favorite_preset("root-a");
+        CHECK_FALSE(settings.contains_material_favorite_preset("root-a"));
+    }
+}
