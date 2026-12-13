@@ -2,9 +2,13 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/Line.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "PerimeterOrder.hpp"
+#include "libslic3r/Arachne/WallToolPaths.hpp"
 #include "libslic3r/Arachne/utils/ExtrusionJunction.hpp"
+#include "libslic3r/Line.hpp"
 #include "libslic3r/Point.hpp"
 
 using namespace Slic3r::Biz;
@@ -278,13 +282,63 @@ static PerimeterExtrusions extract_ordered_perimeter_extrusions(const PerimeterE
     return ordered_extrusions;
 }
 
+// Whether some junction of one extrusion lies on or beside a segment of the other, so that their beads touch:
+// within half the sum of their widths, plus the deviation that the simplification of the toolpaths allows.
+static bool junctions_touch_segments(const ExtrusionLine &junctions, const ExtrusionLine &segments)
+{
+    const std::vector<ExtrusionJunction> &s = segments.junctions;
+    for (const ExtrusionJunction &junction : junctions)
+        for (size_t i = 1; i < s.size(); ++i) {
+            const double reach = 0.5 * double(junction.w + std::max(s[i - 1].w, s[i].w)) + double(meshfix_maximum_deviation);
+            if (Algorithms::Line::distance_to_squared(Line{s[i - 1].p, s[i].p}, junction.p) <= reach * reach)
+                return true;
+        }
+    return false;
+}
+
+// An open extrusion shorter than this, in mm, is printed after the closed extrusions that it touches.
+static constexpr double short_open_extrusion_length = 1.;
+
+// A short open extrusion, such as a stub of a middle bead between two walls that end next to it, is printed after
+// the closed extrusions that it touches, as gap fill is. Printed before them, it is a lone dot that the walls are
+// then laid against and over, which leaves a blob (#177). The other extrusions keep their order.
+static void print_short_open_extrusions_after_touching_closed(PerimeterExtrusions &ordered_extrusions)
+{
+    coord_t max_width = 0;
+    for (const PerimeterExtrusion &perimeter_extrusion : ordered_extrusions)
+        for (const ExtrusionJunction &junction : perimeter_extrusion.extrusion)
+            max_width = std::max(max_width, junction.w);
+    const coord_t max_reach = max_width + meshfix_maximum_deviation;
+
+    // From the back, so that an extrusion that is moved further back is not visited again.
+    for (size_t open_idx = ordered_extrusions.size(); open_idx-- > 0;) {
+        const PerimeterExtrusion &open_extrusion = ordered_extrusions[open_idx];
+        if (open_extrusion.is_closed() || open_extrusion.extrusion.getLength() >= scaled<int64_t>(short_open_extrusion_length))
+            continue;
+
+        const BoundingBox reach_bbox   = Algorithms::BoundingBox::inflated(open_extrusion.bbox, max_reach);
+        size_t            last_touched = open_idx;
+        for (size_t closed_idx = open_idx + 1; closed_idx < ordered_extrusions.size(); ++closed_idx) {
+            const PerimeterExtrusion &closed = ordered_extrusions[closed_idx];
+            if (closed.is_closed() && reach_bbox.overlap(closed.bbox)
+                && (junctions_touch_segments(open_extrusion.extrusion, closed.extrusion) || junctions_touch_segments(closed.extrusion, open_extrusion.extrusion)))
+                last_touched = closed_idx;
+        }
+
+        if (last_touched > open_idx)
+            std::rotate(ordered_extrusions.begin() + open_idx, ordered_extrusions.begin() + open_idx + 1, ordered_extrusions.begin() + last_touched + 1);
+    }
+}
+
 // FIXME: From the point of better patch planning, it should be better to do ordering when we have generated all extrusions (for now, when G-Code is exported).
 // FIXME: It would be better to extract the adjacency graph of extrusions from the SkeletalTrapezoidation graph.
 PerimeterExtrusions ordered_perimeter_extrusions(const Perimeters &perimeters, const bool external_perimeters_first) {
     PerimeterExtrusions sorted_perimeter_extrusions = get_sorted_perimeter_extrusions_by_area(perimeters);
     construct_perimeter_extrusions_adjacency_graph(sorted_perimeter_extrusions);
     assign_nearest_external_perimeter(sorted_perimeter_extrusions);
-    return extract_ordered_perimeter_extrusions(sorted_perimeter_extrusions, external_perimeters_first);
+    PerimeterExtrusions ordered_extrusions = extract_ordered_perimeter_extrusions(sorted_perimeter_extrusions, external_perimeters_first);
+    print_short_open_extrusions_after_touching_closed(ordered_extrusions);
+    return ordered_extrusions;
 }
 
 } // namespace Slic3r::Arachne::PerimeterOrder
