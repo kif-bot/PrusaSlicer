@@ -1,0 +1,439 @@
+Filters: "Sequential print runs the between objects G-code before the travel to the next object"
+Randomness seeded to: 199125119
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4748 (0x128c) < 4746 (0x128a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4747 (0x128b) < 4746 (0x128a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4748 (0x128c) < 4746 (0x128a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4747 (0x128b) < 4746 (0x128a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  M140 S70
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5139 (0x1413) < 5136 (0x1410)
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5138 (0x1412) < 5136 (0x1410)
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5139 (0x1413) < 5136 (0x1410)
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5138 (0x1412) < 5136 (0x1410)
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  M140 S70
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4746 (0x128a) < 4744 (0x1288)
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4745 (0x1289) < 4744 (0x1288)
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4746 (0x128a) < 4744 (0x1288)
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4745 (0x1289) < 4744 (0x1288)
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  M140 S70
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5137 (0x1411) < 5134 (0x140e)
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5136 (0x1410) < 5134 (0x140e)
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5137 (0x1411) < 5134 (0x140e)
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5136 (0x1410) < 5134 (0x140e)
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  M140 S70
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4738 (0x1282) < 4736 (0x1280)
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4737 (0x1281) < 4736 (0x1280)
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4738 (0x1282) < 4736 (0x1280)
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  4737 (0x1281) < 4736 (0x1280)
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+  M140 S70
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The first layer temperatures are set before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:936
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5129 (0x1409) < 5126 (0x1406)
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5128 (0x1408) < 5126 (0x1406)
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+  M140 S70
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5129 (0x1409) < 5126 (0x1406)
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+  M104 S215
+
+<source>/tests/fff_print/test_cancel_object.cpp:958: FAILED:
+  CHECK( set < travel )
+with expansion:
+  5128 (0x1408) < 5126 (0x1406)
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+  M140 S70
+
+===============================================================================
+test cases:   1 |   0 passed |  1 failed
+assertions: 200 | 166 passed | 34 failed
+

@@ -1,0 +1,473 @@
+Filters: "A layer G-code which reports the position it moves to drops the pending layer change"
+Randomness seeded to: 1810587816
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A layer G-code which reports the position it moves to drops the pending layer
+change
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:649
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 1
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 2
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 3
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 4
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 5
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 6
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 7
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 8
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 9
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 10
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 11
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 12
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 13
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 14
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 15
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 16
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 17
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 18
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 19
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 20
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 21
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 22
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 23
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 24
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 25
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 26
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 27
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 28
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 29
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 30
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 31
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 32
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 33
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 34
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 35
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 36
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 37
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 38
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 39
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 40
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 41
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 42
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 43
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 44
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 45
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 46
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 47
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 48
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 49
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 50
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 51
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 52
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 53
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 54
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 55
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 56
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 57
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 58
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 59
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 60
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 61
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 62
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 63
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 64
+
+<source>/tests/fff_print/test_cancel_object.cpp:731: FAILED:
+  CHECK( xy_moves.size() > 1 )
+with expansion:
+  1 > 1
+with message:
+  Layer 65
+
+===============================================================================
+test cases:   1 |   0 passed |  1 failed
+assertions: 327 | 262 passed | 65 failed
+

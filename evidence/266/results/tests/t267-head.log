@@ -1,0 +1,5 @@
+Filters: "A layer G-code which reports the position it moves to drops the pending layer change"
+Randomness seeded to: 2780194930
+===============================================================================
+All tests passed (327 assertions in 1 test case)
+

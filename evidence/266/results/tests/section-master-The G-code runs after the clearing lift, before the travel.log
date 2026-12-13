@@ -1,0 +1,107 @@
+Filters: "Sequential print runs the between objects G-code before the travel to the next object"
+Randomness seeded to: 2943183424
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs after the clearing lift, before the travel
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:903
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:906: FAILED:
+  CHECK( lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()) )
+with expansion:
+  false
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 34 | 28 passed | 6 failed
+

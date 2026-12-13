@@ -1,0 +1,17 @@
+build head rc=0
+t266 head rc=0 All tests passed (200 assertions in 1 test case)
+t267 head rc=0 All tests passed (327 assertions in 1 test case)
+cancel head rc=0 All tests passed (1023 assertions in 9 test cases)
+ctest head rc=0 100% tests passed, 0 tests failed out of 22
+build nits rc=0
+t267 nits rc=0 All tests passed (327 assertions in 1 test case)
+cancel nits rc=0 All tests passed (823 assertions in 8 test cases)
+build nodrop rc=0
+t267 nodrop rc=42 test cases:   1 |   0 passed |  1 failed
+build master rc=0
+t266 master rc=42 test cases:   1 |   0 passed |  1 failed
+section [The G-code runs after the clearing lift, before the travel] master rc=42 test cases:  1 |  0 passed | 1 failed
+section [The travel to the next object returns to the clearing height first] master rc=42 test cases:  1 |  0 passed | 1 failed
+section [The next object starts at its first point] master rc=0 All tests passed (36 assertions in 1 test case)
+section [The first layer temperatures are set before the travel] master rc=42 test cases:  1 |  0 passed |  1 failed
+t267 master rc=0 All tests passed (327 assertions in 1 test case)

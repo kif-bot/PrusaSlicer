@@ -1,0 +1,79 @@
+Filters: "Sequential print runs the between objects G-code before the travel to the next object"
+Randomness seeded to: 3616839992
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The travel to the next object returns to the clearing height first
+-------------------------------------------------------------------------------
+<source>/tests/fff_print/test_cancel_object.cpp:912
+...............................................................................
+
+<source>/tests/fff_print/test_cancel_object.cpp:925: FAILED:
+  CHECK( lines[travel].block.empty() )
+with expansion:
+  false
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+  G1 X48.586 Y18.586 ; travel to first layer point
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 40 | 36 passed | 4 failed
+
