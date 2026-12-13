@@ -667,6 +667,54 @@ TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Unsaved SLA material changes a
     CHECK(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
 }
 
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "Transferred unsaved changes apply to a full preset selection",
+    "[PresetInteractor][preset][UnsavedChangesTransfer]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto brim_width   = [](const Slic3r::Domain::Preset::SelectedPreset& preset)
+    {
+        return std::get<Slic3r::Domain::PrintSettings>(preset.print.values)
+            .items.opt("brim_width")
+            .get<double>();
+    };
+
+    const auto& selected_preset = preset_interactor.selected_printer_preset();
+    const double transferred    = brim_width(selected_preset) + 2.0;
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Print,
+        0,
+        "brim_width",
+        [transferred](auto& item) { item.set(transferred); }
+    );
+
+    std::string other_print_id;
+    const auto& print_items = preset_interactor.print_presets().items();
+    for (size_t i = 0, n = print_items.size(); i < n; ++i) {
+        if (print_items.at(i).id != selected_preset.print.id) {
+            other_print_id = print_items.at(i).id;
+            break;
+        }
+    }
+    REQUIRE(!other_print_id.empty());
+
+    // The user transfers the modified print settings in the unsaved changes dialog.
+    preset_dialog_manager.operation = Slic3r::Biz::Preset::PresetDiffOperation::Transfer;
+    REQUIRE(
+        Slic3r::Biz::Preset::PresetSelectionCheck::
+            can_select_print_preset(preset_interactor, other_print_id)
+    );
+    REQUIRE(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
+
+    // A full selection of all presets, as for a new project, applies the transferred settings.
+    Slic3r::Domain::ConfigContainer config_container;
+    preset_interactor.initialize_config_container_with_default(config_container);
+    CHECK(brim_width(config_container.selected_preset()) == transferred);
+}
+
 TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Switching to an SLA printer clears the sheet selection", "[PresetInteractor][preset]")
 {
     project_interactor.new_project();

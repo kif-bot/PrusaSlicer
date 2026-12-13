@@ -4863,17 +4863,10 @@ void PresetInteractor::process_operation_from_unsaved_changes(
         return;
     }
 
-    // iterate the unsaved changes and remove them one by one just after completing the processing
-    auto it = m_unsaved_changes.begin();
-    while (it != m_unsaved_changes.end())
-    {
-        const auto& preset_id = it->first;
-        const auto& state = it->second;
+    // Process every state of the operation; they are removed after the selection completes.
+    for (const auto& [preset_id, state] : m_unsaved_changes) {
         if (state.operation == operation) {
             process(selected_preset, preset_id, state);
-        }
-        else {
-            ++it;
         }
     }
 
