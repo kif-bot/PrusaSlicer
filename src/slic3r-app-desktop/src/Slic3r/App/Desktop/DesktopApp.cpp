@@ -272,6 +272,21 @@ static Biz::Preset::FavoritePrinter favorite_printer()
     };
 }
 
+/**
+ * @brief Stores each favorite material which is the id of a variant of a preset of
+ * @p preset_interactor, as earlier versions stored it (the variant for the nozzle selected then),
+ * by the id of its root, so that it is a favorite with all its variants. Call it after each load
+ * of the presets which can bring presets the previous load did not have.
+ */
+static void
+use_root_ids_for_material_favorites(const Biz::Preset::PresetInteractor& preset_interactor)
+{
+    AppServices::instance()
+        .app_config()
+        .app_settings_advanced()
+        .use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
+}
+
 bool DesktopApp::OnInit()
 {
     // First, so that no wx dialog is shown in test mode, not even during startup.
@@ -535,6 +550,8 @@ bool DesktopApp::OnInit()
         {
             if (m_init_completed) {
                 m_project_interactor->preset_interactor().load_preset_bundle(m_bundle_paths);
+                // A vendor installed now can have favorites an earlier version stored.
+                use_root_ids_for_material_favorites(m_project_interactor->preset_interactor());
                 return;
             }
             // Whether the install cleared the forced state is the check's answer to give, not ours:
@@ -652,6 +669,8 @@ void DesktopApp::finish_init()
 
         return;
     }
+
+    use_root_ids_for_material_favorites(preset_interactor);
 
     m_project_interactor->matdb_interactor().init_client();
 

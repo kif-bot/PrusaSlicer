@@ -81,6 +81,8 @@ STRUCT_DESC(
     FIELD_DESC_SIMPLE(name),
     FIELD_DESC_SIMPLE(model),
     FIELD_DESC_SIMPLE(technology),
+    // The legacy key `type`; the key `feeder_type` of the vendor schema is read by
+    // read_feeder_type() and takes precedence.
     FIELD_DESC(type, FIELD_DEFAULT, FeederType::MMU, FIELD_DEFAULT),
     FIELD_DESC(features, FIELD_DEFAULT, {}, FIELD_DEFAULT),
     FIELD_DESC_SIMPLE(slot_count),
@@ -178,6 +180,31 @@ STRUCT_DESC(
 
 namespace Slic3r::Biz::Preset::IO {
 
+namespace {
+
+// The vendor bundles name the feeder type `feeder_type` (specs/presets/vendor-schema.json). The
+// key `type`, which the struct description of HwFeederConfigDef reads into @p def, stays accepted
+// for bundles written before; `feeder_type` wins when both are present.
+FeederType read_feeder_type(const Yaml::YamlAdapter::NodeRef& node, const HwFeederConfigDef& def)
+{
+    const auto feeder_type_node = Yaml::YamlAdapter::mapping_value_at(node, "feeder_type");
+    if (!feeder_type_node) {
+        return def.type;
+    }
+    const FeederType type =
+        Yaml::value_or_throw(Yaml::Details::TypeTraits<FeederType>::parse(feeder_type_node));
+    if (Yaml::YamlAdapter::mapping_value_at(node, "type") && type != def.type) {
+        SPDLOG_WARN(
+            "Feeder '{}' {}: the keys 'feeder_type' and 'type' differ, using 'feeder_type'",
+            def.id,
+            Yaml::Details::describe_node(feeder_type_node)
+        );
+    }
+    return type;
+}
+
+} // namespace
+
 HwConfigLoader::HwConfigLoader()
 {
     init_result();
@@ -216,7 +243,8 @@ Domain::Preset::VendorData& HwConfigLoader::load(const std::string& filename)
             ),
             std::make_tuple(
                 "feeder",
-                std::function{[this](Domain::Preset::HwFeederConfigDef&& f) {
+                std::function{[this, &doc](Domain::Preset::HwFeederConfigDef&& f) {
+                    f.type = read_feeder_type(doc.root(), f);
                     m_result.defs[f.technology].feeders.emplace(f.id, f);
                 }}
             ),

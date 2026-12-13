@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/TestUtils/HwConfigUtils.hpp"
 #include "libslic3r/Arachne/WallToolPaths.hpp"
@@ -9,6 +10,8 @@
 #include "libslic3r/Utils.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 
 using namespace Slic3r;
 using namespace Slic3r::Arachne;
@@ -999,4 +1002,128 @@ TEST_CASE("Arachne - SPE-2496 - Negative extrusion width", "[Arachne_Negative_Ex
     }
 
     REQUIRE(!has_negative_extrusion_width);
+}
+
+namespace {
+
+Vec2d to_mm(const Point &p) { return p.cast<double>() * SCALING_FACTOR; }
+
+// A circle of the given radius sampled by a regular polygon.
+Polygon regular_polygon(const double radius, const size_t facets)
+{
+    Polygon circle;
+    for (size_t i = 0; i < facets; ++i) {
+        const double angle = 2. * M_PI * double(i) / double(facets);
+        circle.points.emplace_back(scaled<coord_t>(radius * std::cos(angle)), scaled<coord_t>(radius * std::sin(angle)));
+    }
+    return circle;
+}
+
+// A bar 150 mm long and 8 mm high at its ends whose top side is an arc of the given radius sampled every 0.3 mm.
+struct ArcBar
+{
+    static constexpr double length = 150.;
+    static constexpr double height = 8.;
+    double                  radius;
+
+    double sagitta() const { return radius - std::sqrt(radius * radius - length * length / 4.); }
+    // The centre of the arc, in mm.
+    Vec2d center() const { return {0., height + sagitta() - radius}; }
+
+    Polygon polygon() const
+    {
+        Polygon bar{Point(scaled<coord_t>(-length / 2.), 0), Point(scaled<coord_t>(length / 2.), 0)};
+        constexpr size_t steps = 500;
+        for (size_t i = 0; i <= steps; ++i) {
+            const double x = length / 2. - length * double(i) / double(steps);
+            bar.points.emplace_back(scaled<coord_t>(x), scaled<coord_t>(center().y() + std::sqrt(radius * radius - x * x)));
+        }
+        return bar;
+    }
+};
+
+// The largest distance, in mm, of the path from the circle on which the centre of its bead should lie, over the
+// points sampled along the path that the filter accepts. The filter applies to the samples, not to the ends of the
+// segments, so that a chord spanning the whole arc is measured too.
+double max_distance_from_circle(
+    const Points &path, const Vec2d &center, const double radius, const std::function<bool(const Vec2d &)> &accept
+)
+{
+    double max_distance = 0.;
+    for (size_t i = 1; i < path.size(); ++i) {
+        const Vec2d a = to_mm(path[i - 1]);
+        const Vec2d b = to_mm(path[i]);
+        const size_t samples = std::max<size_t>(64, size_t(std::ceil((b - a).norm() / 0.02)));
+        for (size_t j = 0; j <= samples; ++j) {
+            const Vec2d p = a + (b - a) * (double(j) / double(samples));
+            if (accept(p))
+                max_distance = std::max(max_distance, std::abs((p - center).norm() - radius));
+        }
+    }
+    return max_distance;
+}
+
+// The outer wall of the given closed outline, generated with two walls of 0.407 mm spacing and the default
+// configuration. The outline is simplified to the G-code resolution first, as the perimeter generator does
+// before it runs Arachne.
+Arachne::ExtrusionLine outer_wall(const Polygon &outline)
+{
+    const PrintRegionConfigView config = get_region_config_view({});
+    const Polygons polygons = Biz::Algorithms::ExPolygon::simplify_to_polygons(
+        ExPolygon(outline), scaled<double>(config.get<double>("gcode_resolution"))
+    );
+    REQUIRE(polygons.size() == 1);
+    const coord_t          spacing = 407079;
+    Arachne::WallToolPaths wall_tool_paths(polygons, spacing, spacing, 2, 0, 0.2, config, 0);
+    const Arachne::Perimeters &perimeters = wall_tool_paths.generate();
+    REQUIRE(!perimeters.empty());
+    REQUIRE(perimeters.front().size() == 1);
+    REQUIRE(perimeters.front().front().is_closed);
+    return perimeters.front().front();
+}
+
+// The radius of the circle on which the centre of the outer bead of an outline arc of the given radius lies.
+double bead_radius(const double outline_radius, const Arachne::ExtrusionLine &line)
+{
+    return outline_radius - unscaled<double>(line.junctions.front().w) / 2.;
+}
+
+// The arc side of an ArcBar, away from the corners of the bar.
+bool on_arc(const Vec2d &p) { return std::abs(p.x()) < 70. && p.y() > ArcBar::height / 2.; }
+
+} // namespace
+
+// GitHub issue #178 (upstream prusa3d/PrusaSlicer#14064): on a long, gently curved side, removing the nearly
+// colinear vertices of the outline let the chords of the outer wall grow until they were further off the
+// model than Arachne's own simplification limit, meshfix_maximum_deviation.
+TEST_CASE("Arachne - #178 - A large-radius arc stays within the Arachne deviation", "[Arachne][ArachneArcDeviation178]")
+{
+    const ArcBar                 bar{GENERATE(4000., 10000.)};
+    const Arachne::ExtrusionLine wall = outer_wall(bar.polygon());
+    for (const Arachne::ExtrusionJunction &junction : wall)
+        if (on_arc(to_mm(junction.p)))
+            REQUIRE(junction.w == wall.junctions.front().w);
+
+    const double deviation = max_distance_from_circle(to_points(wall), bar.center(), bead_radius(bar.radius, wall), on_arc);
+    CAPTURE(bar.radius, wall.size(), deviation);
+    CHECK(deviation <= unscaled<double>(meshfix_maximum_deviation) + 0.001);
+}
+
+// The bound only keeps vertices that the angle rule alone would remove from a long, gently curved side. A
+// tighter arc and a cylinder do not have such vertices, so their outer walls stay as they were.
+TEST_CASE("Arachne - #178 - A tighter arc and a cylinder keep their walls", "[Arachne][ArachneArcDeviation178]")
+{
+    const ArcBar                 bar{1875.};
+    const Arachne::ExtrusionLine bar_wall      = outer_wall(bar.polygon());
+    const Arachne::ExtrusionLine cylinder_wall = outer_wall(regular_polygon(20., 2048));
+    const double bar_deviation = max_distance_from_circle(to_points(bar_wall), bar.center(), bead_radius(bar.radius, bar_wall), on_arc);
+    const double cylinder_deviation = max_distance_from_circle(
+        to_points(cylinder_wall), Vec2d::Zero(), bead_radius(20., cylinder_wall), [](const Vec2d &) { return true; }
+    );
+    CAPTURE(bar_wall.size(), cylinder_wall.size(), bar_deviation, cylinder_deviation);
+    // The numbers of points before the bound.
+    constexpr size_t bar_points      = 16;
+    constexpr size_t cylinder_points = 129;
+    CHECK(bar_wall.size() == bar_points);
+    CHECK(cylinder_wall.size() == cylinder_points);
 }
