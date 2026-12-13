@@ -67,8 +67,9 @@ Cancel simulation of the E30 avoid crossing perimeters slices (`results/r1/e30/{
 The other E30 rows are as at `3993b21f21` (all ramping slices 24/24 bad → 0/25). #900: `results/r1/park_check.txt`,
 24 → 0 extrusions from the park position.
 
-A moved travel before the skirt or the wipe tower stays in the block of the previous object, as the whole ramp did
-on master: the skirt or the tower is outside every block and its G-code starts with its own travel and descent.
+The 128 moved travels whose next extrusion is outside every block fall into two cases (wording corrected after review round 2, R2-2):
+- **Skirt first:** the label stop is written before the travel to the first point. The moved travel follows it, so it is outside every block, not in the previous object's block, and no cancel can skip it.
+- **Wipe tower first** (a tool change or the finishing pass): the pending move is taken before the tower. With a single extruder it stays in the label block of the last object of the previous layer, as the whole ramp did on master. With multiple extruders, `change_layer()` already writes the label change before the ramp. If that previous object is cancelled, the move is skipped and the tower's own first travel starts from where the nozzle stopped. That is the same hazard as on master (see #908), not made worse by this PR.
 
 ## Round 0 (heads `ee290e4cf7`, `3993b21f21`)
 
