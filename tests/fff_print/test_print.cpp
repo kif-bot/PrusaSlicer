@@ -976,6 +976,21 @@ TEST_CASE("Validation warns about an unusual layer height or extrusion width", "
         };
         CHECK(update_warnings(config) == expected);
     }
+    SECTION("first layer extrusion width of 11 times the nozzle diameter")
+    {
+        // The limit of 2.x, ten times the nozzle diameter, was an error.
+        const std::vector expected{std::pair{
+            WarningCode::ExtrusionWidthAboveUsual,
+            std::string{"first_layer_extrusion_width"}
+        }};
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{4.4});
+        CHECK(update_errors(config).empty());
+        CHECK(update_warnings(config) == expected);
+        config.print.items.opt("first_layer_extrusion_width")
+            .set(FloatOrPercentage{Percentage{1100.}});
+        CHECK(update_errors(config).empty());
+        CHECK(update_warnings(config) == expected);
+    }
     SECTION("support extrusion width of 3.5 times the nozzle diameter")
     {
         config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
@@ -1031,6 +1046,37 @@ TEST_CASE("A layer height up to 1.5 times the nozzle diameter slices", "[Print]"
             CHECK(!Slic3r::Test::gcode(print).empty());
         }
     }
+}
+
+// A layer height above the nozzle diameter puts the automatic widths of top solid infill and
+// support (the nozzle diameter) below it. Sliced, filling throws in Flow::with_spacing(); the
+// validation refuses it first (#224).
+TEST_CASE(
+    "Automatic widths below a layer height of 1.1 times the nozzle diameter are refused",
+    "[Print]"
+)
+{
+    TestConfig config;
+    config.print.items.opt("layer_height").set(0.44);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("top_solid_layers").set(3);
+    const auto errors{update_errors(config)};
+    if (errors.empty()) {
+        Print print;
+        CHECK_NOTHROW(init_and_process_print({TestMesh::cube_20x20x20}, print, config));
+    }
+    // The default configuration has support: its automatic width is the nozzle diameter too.
+    const std::vector expected{
+        std::pair{
+            Biz::Slicing::ErrorCode::InsufficientExtrusionWidth,
+            std::string{"top_infill_extrusion_width"}
+        },
+        std::pair{
+            Biz::Slicing::ErrorCode::InsufficientExtrusionWidth,
+            std::string{"support_material_extrusion_width"}
+        }
+    };
+    CHECK(errors == expected);
 }
 
 // A layer height typed as exactly 1.5 times the nozzle diameter is allowed, although the product

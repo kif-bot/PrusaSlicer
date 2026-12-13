@@ -82,7 +82,6 @@ enum class ErrorCode
     WipeTowerDifferentObjectsSlicing,
     WipeTowerDifferentObjectsVariableHeight,
     InsufficientExtrusionWidth,
-    ExcesiveExtrusionWidth,
     WipeTowerSoluableUnsynchronizedLayers,
     WipeTowerSupporMaterialExtruderSet,
     OrganicSupportTipTooSmall,
