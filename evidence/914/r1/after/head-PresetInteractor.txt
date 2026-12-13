@@ -1,0 +1,6 @@
+Filters: [PresetInteractor]
+Randomness seeded to: 2494109838
+===============================================================================
+All tests passed (4455 assertions in 20 test cases)
+
+exit 0

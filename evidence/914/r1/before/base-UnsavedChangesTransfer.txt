@@ -1,0 +1,27 @@
+Filters: [UnsavedChangesTransfer]
+Randomness seeded to: 3360245935
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Transferred unsaved changes of a slot the full preset selection does not have
+are skipped
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:778
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:778: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4
+  HF, 0.4 HF
+  SIGSEGV - Segmentation violation signal
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 15 | 14 passed | 1 failed
+
+Segmentation fault
+exit 139

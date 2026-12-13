@@ -1,0 +1,56 @@
+Filters: "Transferred unsaved changes of a slot the full preset selection does not have are skipped"
+Randomness seeded to: 4058614874
+Panic at EvaluatedPreset.hpp:146: Slic3r::Domain::Preset::EvaluatedPreset<Slic3r::Domain::ToolPrintSettings, std::monostate>::config_box()::<lambda(std::monostate&)>: Unsupported
+    PANIC(...);
+
+Stack trace:
+# 1 Slic3r::Biz::Preset::PresetInteractor::process_operation_from_unsaved_changes(Slic3r::Domain::Preset::SelectedPreset&, Slic3r::Biz::Preset::PresetDiffOperation, Slic3r::InvokeLaterBag&, std::optional<Slic3r::Domain::Preset::PresetKind>, std::optional<unsigned long>)::{lambda(Slic3r::Domain::Preset::SelectedPreset&, Slic3r::Biz::Preset::PresetSwitchKindId const&, Slic3r::Biz::Preset::PresetSwitchState const&)#1}::operator()(Slic3r::Domain::Preset::SelectedPreset&, Slic3r::Biz::Preset::PresetSwitchKindId const&, Slic3r::Biz::Preset::PresetSwitchState const&) const [clone .cold]
+      at slic3r-shared-tests:?
+# 2 Slic3r::Biz::Preset::PresetInteractor::process_operation_from_unsaved_changes(Slic3r::Domain::Preset::SelectedPreset&, Slic3r::Biz::Preset::PresetDiffOperation, Slic3r::InvokeLaterBag&, std::optional<Slic3r::Domain::Preset::PresetKind>, std::optional<unsigned long>)
+      at slic3r-shared-tests:?
+# 3 Slic3r::Biz::Preset::PresetInteractor::fill_config_container_with_selected_preset(Slic3r::Domain::ConfigContainer&, std::string const&, std::string const&, bool, Slic3r::InvokeLaterBag&)
+      at slic3r-shared-tests:?
+# 4 Slic3r::Biz::Preset::PresetInteractor::initialize_config_container_with_default(Slic3r::Domain::ConfigContainer&)
+      at slic3r-shared-tests:?
+# 5 (anonymous namespace)::CATCH2_INTERNAL_TEST_19::test() [clone .lto_priv.0]
+      at slic3r-shared-tests:?
+# 6 Catch::TestInvokerAsMethod<(anonymous namespace)::CATCH2_INTERNAL_TEST_19>::invoke() const
+      at slic3r-shared-tests:?
+# 7 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 8 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 9 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+#10 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+#11 Catch::Session::run()
+      at slic3r-shared-tests:?
+#12 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Transferred unsaved changes of a slot the full preset selection does not have
+are skipped
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:778
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:778: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4
+  HF, 0.4 HF
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+
+Aborted
+exit 134

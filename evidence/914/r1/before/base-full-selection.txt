@@ -1,0 +1,6 @@
+Filters: "Transferred unsaved changes apply to a full preset selection"
+Randomness seeded to: 874094752
+===============================================================================
+All tests passed (5 assertions in 1 test case)
+
+exit 0
