@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <algorithm>
 #include <array>
 #include <functional>
@@ -729,5 +730,234 @@ TEST_CASE_METHOD(
         }
         CHECK(highest > first_extrusion.from.z() + 0.1);
         CHECK(xy_moves.size() > 1);
+    }
+}
+
+namespace {
+struct SequentialLine
+{
+    std::string text;
+    // The position before and after the line.
+    Vec3d from;
+    Vec3d to;
+    bool moves_xy{false};
+    bool extrudes{false};
+    // The label of the object block the line is in, empty outside of every block.
+    std::string block;
+};
+
+std::vector<SequentialLine> sequential_lines(const std::string& gcode)
+{
+    std::vector<SequentialLine> out;
+    Vec3d position{Vec3d::Zero()};
+    std::string block;
+    std::istringstream lines{gcode};
+    for (std::string line; std::getline(lines, line);) {
+        if (line.starts_with("M486 S")) {
+            const std::string id{line.substr(6, line.find_first_of(" ;", 6) - 6)};
+            block = id == "-1" ? std::string{} : id;
+        } else if (line.starts_with("; printing object ")) {
+            block = line.substr(18);
+        } else if (line.starts_with("; stop printing object ")) {
+            block.clear();
+        }
+        SequentialLine current{line, position, position, false, false, block};
+        const std::string code{line.substr(0, line.find(';'))};
+        std::istringstream words{code};
+        std::string command;
+        words >> command;
+        if (command == "G0" || command == "G1" || command == "G2" || command == "G3") {
+            for (std::string word; words >> word;) {
+                const double value{word.size() > 1 ? std::stod(word.substr(1)) : 0.};
+                switch (word.front()) {
+                case 'X':
+                    current.to.x() = value;
+                    break;
+                case 'Y':
+                    current.to.y() = value;
+                    break;
+                case 'Z':
+                    current.to.z() = value;
+                    break;
+                case 'E':
+                    current.extrudes = value > 0.;
+                    break;
+                default:
+                    break;
+                }
+            }
+            current.moves_xy = (current.to.head<2>() - current.from.head<2>()).norm() > 1e-6;
+            current.extrudes = current.extrudes && current.moves_xy;
+            position         = current.to;
+        }
+        out.push_back(std::move(current));
+    }
+    return out;
+}
+
+// The index of the first extrusion of the second object: the first extrusion well below the
+// previous one.
+std::size_t second_object_start(const std::vector<SequentialLine>& lines)
+{
+    std::optional<double> previous_z;
+    for (std::size_t i{0}; i < lines.size(); ++i) {
+        if (!lines[i].extrudes)
+            continue;
+        if (previous_z && lines[i].from.z() < *previous_z - 1.)
+            return i;
+        previous_z = lines[i].from.z();
+    }
+    return lines.size();
+}
+
+std::size_t find_line(
+    const std::vector<SequentialLine>& lines,
+    const std::size_t begin,
+    const std::size_t end,
+    const std::function<bool(const SequentialLine&)>& predicate
+)
+{
+    for (std::size_t i{begin}; i < end; ++i)
+        if (predicate(lines[i]))
+            return i;
+    return end;
+}
+} // namespace
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "Sequential print runs the between objects G-code before the travel to the next object",
+    "[CancelObject]"
+)
+{
+    const Domain::LabelObjectsStyle label_style{GENERATE(
+        Domain::LabelObjectsStyle::Firmware,
+        Domain::LabelObjectsStyle::Octoprint,
+        Domain::LabelObjectsStyle::Disabled
+    )};
+    const bool ramping_lift{GENERATE(false, true)};
+    CAPTURE(int(label_style), ramping_lift);
+
+    config.print.items.opt("complete_objects").set(true);
+    config.print.items.opt("gcode_label_objects").set(label_style);
+    config.print.items.opt("travel_ramping_lift").set(ramping_lift);
+    config.print.items.opt("travel_max_lift").set(1.5);
+    config.filament.at(0).items.opt("temperature").set(200);
+    config.filament.at(0).items.opt("first_layer_temperature").set(215);
+    config.filament.at(0).items.opt("bed_temperature").set(60);
+    config.filament.at(0).items.opt("first_layer_bed_temperature").set(70);
+
+    for (const Domain::ModelObject* object : two_cubes.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+
+    const auto slice = [&](const std::string& between_objects_gcode)
+    {
+        config.printer.items.opt("between_objects_gcode").set(between_objects_gcode);
+        Print print;
+        auto preset_metadata = create_dummy_selected_preset_metadata(create_dummy_hw_config());
+        auto metadata        = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+        print.update(
+            two_cubes,
+            config,
+            bed_instance,
+            preset_metadata,
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
+        );
+        print.validate();
+        return sequential_lines(Test::gcode(print));
+    };
+
+    // The G-code moves the head down, next to the finished object, without reporting it.
+    const std::vector<SequentialLine> lines{
+        slice("; BETWEEN_OBJECTS_START\nG1 X5 Y5 Z1 F6000\n; BETWEEN_OBJECTS_END")
+    };
+    const std::vector<SequentialLine> reference{slice("")};
+
+    const std::size_t next_start{second_object_start(lines)};
+    REQUIRE(next_start < lines.size());
+    std::size_t last_extrusion{next_start - 1};
+    while (!lines[last_extrusion].extrudes)
+        --last_extrusion;
+    double clearing_z{0.};
+    for (std::size_t i{0}; i < next_start; ++i)
+        if (lines[i].extrudes)
+            clearing_z = std::max(clearing_z, lines[i].to.z());
+
+    const std::size_t marker{find_line(
+        lines,
+        0,
+        lines.size(),
+        [](const SequentialLine& line) { return line.text == "; BETWEEN_OBJECTS_START"; }
+    )};
+    const std::size_t marker_end{find_line(
+        lines,
+        0,
+        lines.size(),
+        [](const SequentialLine& line) { return line.text == "; BETWEEN_OBJECTS_END"; }
+    )};
+    REQUIRE(marker > last_extrusion);
+    REQUIRE(marker_end < next_start);
+
+    SECTION("The G-code runs after the clearing lift, before the travel")
+    {
+        // Only the lift moved the head since the end of the finished object.
+        CHECK(lines[marker].from.head<2>().isApprox(lines[last_extrusion].to.head<2>()));
+        CHECK(lines[marker].from.z() >= clearing_z);
+        if (label_style != Domain::LabelObjectsStyle::Disabled)
+            CHECK(lines[marker].block.empty());
+    }
+
+    SECTION("The travel to the next object returns to the clearing height first")
+    {
+        const std::size_t travel{find_line(
+            lines,
+            marker_end,
+            next_start,
+            [](const SequentialLine& line) { return line.moves_xy; }
+        )};
+        REQUIRE(travel < next_start);
+        INFO(lines[travel].text);
+        CHECK(lines[travel].from.z() >= clearing_z);
+        CHECK(lines[travel].to.z() >= clearing_z);
+        if (label_style != Domain::LabelObjectsStyle::Disabled)
+            CHECK(lines[travel].block.empty());
+    }
+
+    SECTION("The next object starts at its first point")
+    {
+        const std::size_t reference_start{second_object_start(reference)};
+        REQUIRE(reference_start < reference.size());
+        CHECK(lines[next_start].from.isApprox(reference[reference_start].from, 1e-6));
+        CHECK(lines[next_start].to.isApprox(reference[reference_start].to, 1e-6));
+    }
+
+    SECTION("The first layer temperatures are set before the travel")
+    {
+        for (const std::vector<SequentialLine>* output : {&lines, &reference}) {
+            const std::size_t start{second_object_start(*output)};
+            std::size_t finished{start - 1};
+            while (!(*output)[finished].extrudes)
+                --finished;
+            const std::size_t travel{find_line(
+                *output,
+                finished + 1,
+                start,
+                [](const SequentialLine& line) { return line.moves_xy; }
+            )};
+            for (const std::string temperature : {"M104 S215", "M140 S70"}) {
+                INFO(temperature);
+                const std::size_t set{find_line(
+                    *output,
+                    finished + 1,
+                    start,
+                    [&](const SequentialLine& line) { return line.text.starts_with(temperature); }
+                )};
+                REQUIRE(set < start);
+                CHECK(set < travel);
+                CHECK((*output)[set].from.z() >= clearing_z);
+            }
+        }
     }
 }

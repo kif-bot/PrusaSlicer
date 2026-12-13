@@ -1541,18 +1541,17 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                 file.write(this->writer().travel_to_z_force(last_z, "ensure z position"));
                 const double travel_z = std::max(last_z, double(m_max_layer_z));
                 file.write(this->writer().travel_to_z_force(travel_z, "ensure z position to clear all already printed objects"));
-                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z))};
-                const Vec3crd to{0, 0, scaled(travel_z)};
-                const Slicing::ExtrudeConfig extrude_config{object.config()};
-                file.write(this->travel_to(from, to, ExtrusionRole::None, "move to origin position for next object", [](){return "";}, extrude_config));
-                m_enable_cooling_markers = true;
-                // Disable motion planner when traveling to first object point.
-                m_avoid_crossing_perimeters.disable_once();
-                // Ff we are printing the bottom layer of an object, and we have already finished
+                // Run the between objects G-code above the finished objects, before the travel to the
+                // next object, so that it runs where the head can not hit a printed object and it can
+                // not leave the head anywhere else than at the start of the next object.
+                // If we are printing the bottom layer of an object, and we have already finished
                 // another one, set first layer temperatures. This happens before the Z move
                 // is triggered, so machine has more time to reach such temperatures.
                 this->placeholder_parser().set("current_object_idx", int(finished_objects));
                 std::string between_objects_gcode = this->placeholder_parser_process("between_objects_gcode", print.config().get<std::string>("between_objects_gcode"), initial_extruder_id);
+                // The position the writer knows before the between objects G-code. It is the actual one
+                // only if the G-code does not move the head, or reports where it moves it.
+                const Vec2d position_before_custom_gcode{this->writer().get_position().head<2>()};
                 // Set first layer bed and extruder temperatures, don't wait for it to reach the temperature.
                 this->_print_first_layer_bed_temperature(file, print, between_objects_gcode, initial_extruder_id, false);
                 this->_print_first_layer_extruder_temperatures(file, print, between_objects_gcode, initial_extruder_id, false);
@@ -1560,6 +1559,35 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                     Biz::libpgcode::LineSource::BetweenObjects,
                     between_objects_gcode
                 ));
+                // The between objects G-code may move the head without reporting it: the travel to the
+                // next object must not skip a move the writer thinks is redundant. Return to the
+                // clearing height first, then travel to the next object.
+                const bool has_custom_gcode{!between_objects_gcode.empty()};
+                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z))};
+                const Vec3crd to{0, 0, scaled(travel_z)};
+                const Slicing::ExtrudeConfig extrude_config{object.config()};
+                file.write(this->travel_to(
+                    from,
+                    to,
+                    ExtrusionRole::None,
+                    "move to origin position for next object",
+                    []() { return ""; },
+                    extrude_config,
+                    has_custom_gcode ? EnforceFirstZ::True : EnforceFirstZ::False
+                ));
+                if (has_custom_gcode) {
+                    const Vec2d to_gcode{this->point_to_gcode(Point{to.x(), to.y()})};
+                    if ((to_gcode - position_before_custom_gcode).cwiseAbs().maxCoeff()
+                        < GCodeFormatter::XYZ_EPSILON)
+                        // The travel did not move the head, as the writer thinks the head is already there.
+                        file.write(this->writer().travel_to_xy_force(
+                            to_gcode,
+                            "move to origin position for next object"
+                        ));
+                }
+                m_enable_cooling_markers = true;
+                // Disable motion planner when traveling to first object point.
+                m_avoid_crossing_perimeters.disable_once();
             }
             // Reset the cooling buffer internal state (the current position, feed rate, accelerations).
             m_cooling_buffer->reset(this->writer().get_position());
