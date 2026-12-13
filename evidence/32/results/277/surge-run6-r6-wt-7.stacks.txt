@@ -1,0 +1,770 @@
+PID 2095 - process
+TID 2095:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d84002ab2 clock_nanosleep
+#3  0x0000706d840106c7 __nanosleep
+#4  0x00006428e5f7a26e Slic3r::App::CLI::CLIRuntime::wait_until(std::function<bool ()> const&) [clone .isra.0]
+#5  0x00006428e5fa695b Slic3r::App::CLI::slice_selected_bed(Slic3r::App::CLI::CLIRuntime&, Slic3r::App::CLI::(anonymous namespace)::BedExport const&)
+#6  0x00006428e5fa73c3 Slic3r::App::CLI::perform_slicing_exports(Slic3r::App::CLI::CLIRuntime&, Slic3r::App::InitParams const&, std::vector<unsigned long, std::allocator<unsigned long> > const&, std::vector<unsigned long, std::allocator<unsigned long> > const&, std::map<unsigned long, std::vector<Slic3r::Biz::CheckedSequentialArrange, std::allocator<Slic3r::Biz::CheckedSequentialArrange> >, std::less<unsigned long>, std::allocator<std::pair<unsigned long const, std::vector<Slic3r::Biz::CheckedSequentialArrange, std::allocator<Slic3r::Biz::CheckedSequentialArrange> > > > > const&)
+#7  0x00006428e5fabe00 Slic3r::App::CLI::process_actions(Slic3r::App::CLI::CLIRuntime&, Slic3r::App::InitParams const&, std::vector<unsigned long, std::allocator<unsigned long> > const&)
+#8  0x00006428e5f84c3d Slic3r::App::CLI::run(Slic3r::App::InitParams&)
+#9  0x00006428e5db7ec1 main
+#10 0x0000706d83f37601
+#11 0x0000706d83f37718 __libc_start_main
+#12 0x00006428e5efb245 _start
+TID 2096:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0649 pthread_cond_clockwait
+#4  0x00006428e6e0e245 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Slic3r::Biz::Platform::TimerQueue::TimerQueue(Slic3r::Biz::Platform::IMainThreadDispatcher&)::{lambda(Slic3r::Biz::JThread::StopToken)#1}, Slic3r::Biz::JThread::StopToken> > >::_M_run()
+#5  0x0000706d84273ef9
+#6  0x0000706d83fb0dba
+#7  0x0000706d8404458c
+TID 2099:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0649 pthread_cond_clockwait
+#4  0x00006428e6c30408 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Slic3r::Biz::RemovableDrive::RemovableDriveMonitorLinux::RemovableDriveMonitorLinux(Slic3r::Biz::Platform::IMainThreadDispatcher&)::{lambda(Slic3r::Biz::JThread::StopToken)#1}, Slic3r::Biz::JThread::StopToken> > >::_M_run() [clone .lto_priv.0]
+#5  0x0000706d84273ef9
+#6  0x0000706d83fb0dba
+#7  0x0000706d8404458c
+TID 2100:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2101:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2102:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2103:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2104:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2105:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2106:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2107:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2108:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2109:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2110:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2111:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2112:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2113:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2114:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2115:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2116:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2117:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2118:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2119:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2120:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2121:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2122:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2123:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2124:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2125:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2126:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2127:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2128:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2129:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2130:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2131:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8b374f
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2132:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2133:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2134:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2135:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2136:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2137:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2138:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2139:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2140:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2141:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2142:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2143:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2144:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2145:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2146:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2147:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2148:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2149:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2150:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2151:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2152:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2153:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2154:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2155:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2156:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2157:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2158:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2159:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2160:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2161:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2162:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2163:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d8ab76c
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2164:
+#0  0x0000706d83fb97c2
+#1  0x0000706d83fad2cc
+#2  0x0000706d83fad6a7
+#3  0x0000706d83fb0087 pthread_cond_wait
+#4  0x0000706d6d58c61d
+#5  0x0000706d6d5412dc
+#6  0x0000706d6d58c55c
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2165:
+#0  0x00006428e755ac60 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#1  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#2  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#3  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#4  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#5  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#6  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2166:
+#0  0x0000706d8404091b __munmap
+#1  0x0000706d83fbf312
+#2  0x00006428e75413d8 void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#3  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#4  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#5  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#6  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#7  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#8  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#9  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#10 0x0000706d83fb0dba
+#11 0x0000706d8404458c
+TID 2167:
+#0  0x00006428e75413a0 void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#1  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#2  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#3  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#4  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#5  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#6  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#7  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#8  0x0000706d83fb0dba
+#9  0x0000706d8404458c
+TID 2168:
+#0  0x00006428e75413ac void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#1  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#2  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#3  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#4  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#5  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#6  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#7  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#8  0x0000706d83fb0dba
+#9  0x0000706d8404458c
+TID 2169:
+#0  0x0000706d8403ff6c __mmap
+#1  0x0000706d83fbe038
+#2  0x0000706d83fc0057
+#3  0x0000706d83fc0cad
+#4  0x0000706d84241e44 operator new(unsigned long)
+#5  0x00006428e7541387 void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#6  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#7  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#8  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#9  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#10 0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#11 0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#12 0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#13 0x0000706d83fb0dba
+#14 0x0000706d8404458c
+TID 2170:
+#0  0x00006428e755ac60 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#1  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#2  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#3  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#4  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#5  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#6  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#7  0x0000706d83fb0dba
+#8  0x0000706d8404458c
+TID 2171:
+#0  0x00006428e75413ac void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#1  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#2  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#3  0x00006428e755cecc tbb::detail::d1::start_for<tbb::detail::d1::blocked_range<unsigned long>, Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}, tbb::detail::d1::auto_partitioner const>::execute(tbb::detail::d1::execution_data&)
+#4  0x00006428e9b4a44f tbb::detail::r1::arena::process(tbb::detail::r1::thread_data&)
+#5  0x00006428e9b6c100 tbb::detail::r1::thread_dispatcher::process(rml::job&)
+#6  0x00006428e9b5e1ce tbb::detail::r1::rml::private_worker::run()
+#7  0x00006428e9b5e35d tbb::detail::r1::rml::private_worker::thread_routine(void*)
+#8  0x0000706d83fb0dba
+#9  0x0000706d8404458c
+TID 2172:
+#0  0x00006428e75413a0 void std::vector<std::pair<long, long>, std::allocator<std::pair<long, long> > >::_M_realloc_append<std::pair<long, long> const&>(std::pair<long, long> const&)
+#1  0x00006428e755acc5 Slic3r::(anonymous namespace)::find_inter_of_lines(std::vector<Slic3r::(anonymous namespace)::LineWithID, std::allocator<Slic3r::(anonymous namespace)::LineWithID> > const&)
+#2  0x00006428e755b6e9 Slic3r::Biz::Slicing::find_inter_of_lines_in_diff_objs(std::span<Slic3r::PrintObject const* const, 18446744073709551615ul>, std::optional<Slic3r::WipeTowerData> const&)::{lambda(tbb::detail::d1::blocked_range<unsigned long>)#1}::operator()(tbb::detail::d1::blocked_range<unsigned long>) const [clone .isra.0]
+#3  0x00006428e755cecc tbb::detail:

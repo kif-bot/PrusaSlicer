@@ -1,0 +1,26 @@
+export xl top rc=0
+export indx top rc=0
+xl-top-ve.3mf: 2 facets repainted with extruder 3
+indx-top-ve.3mf: 2 facets repainted with extruder 9
+276-xl-top-2 rc=0 wall_s 3.0 maxrss_kb 1066016 peak_tree_kb 1072228 
+276-xl-top-ve rc=0 wall_s 2.0 maxrss_kb 1039224 peak_tree_kb 1045748 
+276-indx-top-2 rc=0 wall_s 1.8 maxrss_kb 1031852 peak_tree_kb 1037776 
+276-indx-top-ve rc=0 wall_s 1.8 maxrss_kb 1029416 peak_tree_kb 1034736 
+export xl side rc=0
+export indx side rc=0
+xl-side-ve.3mf: 2 facets repainted with extruder 3
+indx-side-ve.3mf: 2 facets repainted with extruder 9
+276-xl-side-2 rc=0 wall_s 1.8 maxrss_kb 1030840 peak_tree_kb 1036684 
+276-xl-side-ve rc=0 wall_s 2.0 maxrss_kb 1032828 peak_tree_kb 1038208 
+276-indx-side-2 rc=0 wall_s 2.2 maxrss_kb 1035592 peak_tree_kb 1040988 
+276-indx-side-ve rc=0 wall_s 2.0 maxrss_kb 1034332 peak_tree_kb 1040132 
+export xl both rc=0
+export indx both rc=0
+xl-both-ve.3mf: 4 facets repainted with extruder 3
+indx-both-ve.3mf: 4 facets repainted with extruder 9
+276-xl-both-2 rc=0 wall_s 2.0 maxrss_kb 1030964 peak_tree_kb 1035772 
+276-xl-both-ve rc=0 wall_s 2.0 maxrss_kb 1032412 peak_tree_kb 1038464 
+276-indx-both-2 rc=0 wall_s 2.0 maxrss_kb 1038104 peak_tree_kb 1043660 
+276-indx-both-ve rc=0 wall_s 2.0 maxrss_kb 1034920 peak_tree_kb 1040776 
+276-xl-unpainted rc=0 wall_s 2.0 maxrss_kb 1027712 peak_tree_kb 1034232 
+276-indx-unpainted rc=0 wall_s 2.6 maxrss_kb 1027200 peak_tree_kb 1032608 

@@ -1,0 +1,13 @@
+eu-stack rc=0
+277-r6-wt-1 rc=0 wall_s 6.2 maxrss_kb 1071396 peak_tree_kb 1076280 killed_above 0 
+277-r7-wt-1 rc=0 wall_s 5.4 maxrss_kb 1037356 peak_tree_kb 1041300 killed_above 0 
+277-r6-wt-2 rc=0 wall_s 4.2 maxrss_kb 1041148 peak_tree_kb 1044864 killed_above 0 
+277-r7-wt-2 rc=0 wall_s 5.1 maxrss_kb 1040612 peak_tree_kb 1045004 killed_above 0 
+277-r6-wt-3 rc=0 wall_s 4.8 maxrss_kb 1042192 peak_tree_kb 1045944 killed_above 0 
+277-r7-wt-3 rc=0 wall_s 5.1 maxrss_kb 1043408 peak_tree_kb 1047736 killed_above 0 
+277-r6-wt-4 rc=0 wall_s 4.6 maxrss_kb 1042072 peak_tree_kb 1045536 killed_above 0 
+277-r7-wt-4 rc=0 wall_s 4.8 maxrss_kb 1044320 peak_tree_kb 1047664 killed_above 0 
+277-r6-wt-5 rc=0 wall_s 5.0 maxrss_kb 1037652 peak_tree_kb 1042472 killed_above 0 
+277-r7-wt-5 rc=0 wall_s 4.4 maxrss_kb 1040112 peak_tree_kb 1044820 killed_above 0 
+277-r6-wt-6 rc=0 wall_s 3.0 maxrss_kb 1039096 peak_tree_kb 1044728 killed_above 0 
+277-r7-wt-6 rc=0 wall_s 4.0 maxrss_kb 1040152 peak_tree_kb 1045104 killed_above 0 
