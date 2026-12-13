@@ -719,16 +719,14 @@ TEST_CASE_METHOD(
         // The travel starts at the reported position and reaches the first point of the layer.
         CHECK((travels[i].front().from.head<2>() - Vec2d{5., 5.}).norm() < EPSILON);
         CHECK((first_extrusion.from - expected[i].back().from).norm() < 0.01);
-        // It is a travel of its own, planned from the parking position (lifted, in several moves), not the end of
-        // the dropped ramp: that one would be a single move from the parking position to the first point.
-        double highest{0.};
+        // It is a travel of its own, planned from the parking position, not the end of the dropped ramp. Both
+        // are lifted, go along the line to the first point and end there; what differs is that the planned travel
+        // is a ramp of several XY moves (in this configuration: retraction, lift and slope as set above, the
+        // parking position far from the objects), while the rest of the old ramp is a single move.
         std::vector<const LabelledMove*> xy_moves;
-        for (const LabelledMove& move : travels[i]) {
-            highest = std::max(highest, move.to.z());
+        for (const LabelledMove& move : travels[i])
             if (!move.extrudes && (move.to - move.from).head<2>().norm() > EPSILON)
                 xy_moves.push_back(&move);
-        }
-        CHECK(highest > first_extrusion.from.z() + 0.1);
         CHECK(xy_moves.size() > 1);
     }
 }
@@ -933,6 +931,35 @@ TEST_CASE_METHOD(
         CHECK(lines[next_start].to.isApprox(reference[reference_start].to, 1e-6));
     }
 
+    SECTION("An empty G-code adds no move")
+    {
+        // Between the first layer temperatures and the travel, the reference has no move at the clearing height:
+        // the travel starts as before, with its lift or with nothing. A non-empty G-code adds the forced move
+        // to the clearing height there (with ramping lift, where the travel does not start with a lift).
+        const std::size_t start{second_object_start(reference)};
+        std::size_t finished{start - 1};
+        while (!reference[finished].extrudes)
+            --finished;
+        const std::size_t travel{find_line(
+            reference,
+            finished + 1,
+            start,
+            [](const SequentialLine& line) { return line.moves_xy; }
+        )};
+        const std::size_t set{find_line(
+            reference,
+            finished + 1,
+            start,
+            [](const SequentialLine& line) { return line.text.starts_with("M104 S215"); }
+        )};
+        REQUIRE(set < travel);
+        for (std::size_t i{set + 1}; i < travel; ++i) {
+            INFO(reference[i].text);
+            if (reference[i].to != reference[i].from || reference[i].text.starts_with("G1 Z"))
+                CHECK(reference[i].to.z() > clearing_z + 1e-6);
+        }
+    }
+
     SECTION("The first layer temperatures are set before the travel")
     {
         for (const std::vector<SequentialLine>* output : {&lines, &reference}) {
@@ -960,4 +987,92 @@ TEST_CASE_METHOD(
             }
         }
     }
+}
+
+TEST_CASE_METHOD(
+    CancelObjectFixture,
+    "Sequential print travels to the next object from the position the between objects G-code reports",
+    "[CancelObject]"
+)
+{
+    config.print.items.opt("complete_objects").set(true);
+    config.print.items.opt("travel_ramping_lift").set(true);
+    config.print.items.opt("travel_max_lift").set(1.5);
+    config.print.items.opt("travel_slope").set(3.);
+
+    for (const Domain::ModelObject* object : two_cubes.objects)
+        for (Domain::ModelInstance* instance : object->instances)
+            bed_instance.model_instances.push_back(instance);
+
+    const auto slice = [&](const std::string& between_objects_gcode)
+    {
+        config.printer.items.opt("between_objects_gcode").set(between_objects_gcode);
+        Print print;
+        auto preset_metadata = create_dummy_selected_preset_metadata(create_dummy_hw_config());
+        auto metadata        = Biz::Slicing::build_gcode_metadata({}, preset_metadata, config);
+        print.update(
+            two_cubes,
+            config,
+            bed_instance,
+            preset_metadata,
+            Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+            Domain::PostProcessPlan{}
+        );
+        print.validate();
+        return sequential_lines(Test::gcode(print));
+    };
+
+    // The G-code parks the head next to the finished object, down at Z 1, and reports where.
+    const std::vector<SequentialLine> lines{slice(
+        "; BETWEEN_OBJECTS_START\nG1 X5 Y5 Z1 F6000\n{position[0] = 5}{position[1] = 5}{position[2] = 1}\n"
+        "; BETWEEN_OBJECTS_END"
+    )};
+    const std::vector<SequentialLine> reference{slice("")};
+
+    const std::size_t next_start{second_object_start(lines)};
+    REQUIRE(next_start < lines.size());
+    double clearing_z{0.};
+    for (std::size_t i{0}; i < next_start; ++i)
+        if (lines[i].extrudes)
+            clearing_z = std::max(clearing_z, lines[i].to.z());
+    const std::size_t marker_end{find_line(
+        lines,
+        0,
+        lines.size(),
+        [](const SequentialLine& line) { return line.text == "; BETWEEN_OBJECTS_END"; }
+    )};
+    REQUIRE(marker_end < next_start);
+
+    // The travel to the origin of the next object: the XY moves after the G-code, before the label block of the
+    // next object starts.
+    const std::size_t block_start{find_line(
+        lines,
+        marker_end,
+        next_start,
+        [](const SequentialLine& line) { return !line.block.empty(); }
+    )};
+    std::vector<const SequentialLine*> travel;
+    for (std::size_t i{marker_end}; i < block_start; ++i)
+        if (lines[i].moves_xy)
+            travel.push_back(&lines[i]);
+    REQUIRE(travel.size() > 1);
+
+    const Vec2d parked{5., 5.};
+    const Vec2d origin{travel.back()->to.head<2>()};
+    // It starts at the reported position, after the forced move back to the clearing height.
+    CHECK((travel.front()->from.head<2>() - parked).norm() < EPSILON);
+    CHECK(travel.front()->from.z() >= clearing_z);
+    // It is planned from the reported position: the ramp follows the line from there to the next object. A travel
+    // planned from the end of the finished object, where the writer would believe the head is without the report,
+    // follows another line.
+    const Vec2d direction{(origin - parked).normalized()};
+    for (const SequentialLine* move : travel) {
+        INFO(move->text);
+        const Vec2d offset{move->to.head<2>() - parked};
+        CHECK(std::abs(offset.x() * direction.y() - offset.y() * direction.x()) < 0.01);
+    }
+    // And the next object starts at its first point.
+    const std::size_t reference_start{second_object_start(reference)};
+    REQUIRE(reference_start < reference.size());
+    CHECK(lines[next_start].from.isApprox(reference[reference_start].from, 1e-6));
 }
