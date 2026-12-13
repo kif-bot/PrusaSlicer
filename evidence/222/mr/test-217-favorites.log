@@ -1,0 +1,5 @@
+Filters: "A favorite material stays a favorite when the nozzle changes","A favorite material of an earlier version is stored by its root id","A favorite user material stays a favorite after the presets are loaded again","A favorite user material of an earlier version is stored by its root id","AppSettingsAdvanced: a favorite material variant of an earlier version becomes its root"
+Randomness seeded to: 4154185196
+===============================================================================
+All tests passed (40 assertions in 5 test cases)
+
