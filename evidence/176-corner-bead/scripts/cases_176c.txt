@@ -1,0 +1,19 @@
+# #176 corpus subset: the #178 subset at the default G-code resolution plus the #176 frames (0.8 mm nozzle, 4 perimeters, 0.9 mm widths); run30.sh slices each case with Arachne and Classic.
+c176_walls_r0_full|walls_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|--fill-density 100% --fill-pattern rectilinear
+c176_walls_r0|walls_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_walls_r5|walls_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_walls_r45|walls_r45|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_tubes_r0|tubes_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_tubes_r5|tubes_r5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_ring|ring_t2.90|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_sqframe|sqframe_t2.89248|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_hooks|hooks_w1.5|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_taperfin|taperfin_r0|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_wedge|wedge|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_bulgebox|bulgebox|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_gear|gear|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_lattice|trilattice|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_cyl|cyl_fine|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_necks|necks|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|
+c176_frames|frames08|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|N08 --support-material-extrusion-width 0.9 --layer-height 0.4 --first-layer-height 0.4 --perimeters 4 --extrusion-width 0.9 --first-layer-extrusion-width 0.9 --perimeter-extrusion-width 0.9 --external-perimeter-extrusion-width 0.9 --infill-extrusion-width 0.9 --solid-infill-extrusion-width 0.9 --top-infill-extrusion-width 0.9 --fill-density 100% --fill-pattern rectilinear
+c176_frames_r30|frames08_r30|0.20mm QUALITY @MK3 0.4|Generic PLA@MK2.5_MK3 0.4|N08 --support-material-extrusion-width 0.9 --layer-height 0.4 --first-layer-height 0.4 --perimeters 4 --extrusion-width 0.9 --first-layer-extrusion-width 0.9 --perimeter-extrusion-width 0.9 --external-perimeter-extrusion-width 0.9 --infill-extrusion-width 0.9 --solid-infill-extrusion-width 0.9 --top-infill-extrusion-width 0.9 --fill-density 100% --fill-pattern rectilinear

@@ -1,0 +1,133 @@
+Filters: [ArachneInnerCorner176]
+Randomness seeded to: 2789085051
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #176 - No holes at the inner corners of a wall filled with beads
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1317
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1340: FAILED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.11693057662799999 <= 0.10000000000000001
+with messages:
+  wall := 3.5
+  dots := 4
+  pockets := 12
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (-10.
+  863, 11.6296): 0.116931 mm2, 1.84403 mm from the corner; (10.8559, 11.6452):
+  0.0727506 mm2, 1.85457 mm from the corner; (-11.6442, 10.8279): 0.0722153
+  mm2, 1.84084 mm from the corner; (11.6442, 10.8288): 0.0713674 mm2, 1.84127
+  mm from the corner; (-11.6154, -10.816): 0.116541 mm2, 1.80976 mm from the
+  corner; (11.6154, -10.816): 0.11654 mm2, 1.80977 mm from the corner; (10.863,
+  -11.6296): 0.116931 mm2, 1.84403 mm from the corner; (-10.8361, -11.6375): 0.
+  0729509 mm2, 1.83862 mm from the corner; (-12.563, -12.563): 0.00468661 mm2,
+  3.62466 mm from the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm
+  from the corner; "
+  largest := 0.11693057662799999
+  min_width := 0.74329999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.74329999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1342: FAILED:
+  CHECK( dots == 0 )
+with expansion:
+  4 == 0
+with messages:
+  wall := 3.5
+  dots := 4
+  pockets := 12
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (-10.
+  863, 11.6296): 0.116931 mm2, 1.84403 mm from the corner; (10.8559, 11.6452):
+  0.0727506 mm2, 1.85457 mm from the corner; (-11.6442, 10.8279): 0.0722153
+  mm2, 1.84084 mm from the corner; (11.6442, 10.8288): 0.0713674 mm2, 1.84127
+  mm from the corner; (-11.6154, -10.816): 0.116541 mm2, 1.80976 mm from the
+  corner; (11.6154, -10.816): 0.11654 mm2, 1.80977 mm from the corner; (10.863,
+  -11.6296): 0.116931 mm2, 1.84403 mm from the corner; (-10.8361, -11.6375): 0.
+  0729509 mm2, 1.83862 mm from the corner; (-12.563, -12.563): 0.00468661 mm2,
+  3.62466 mm from the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm
+  from the corner; "
+  largest := 0.11693057662799999
+  min_width := 0.74329999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.74329999999999996
+  floor := 0.20000000298023224
+
+-------------------------------------------------------------------------------
+Arachne - #176 - No holes at the inner corners of a wall filled with beads
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1317
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1340: FAILED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.16648915845799997 <= 0.10000000000000001
+with messages:
+  wall := 5.0
+  dots := 4
+  pockets := 16
+  pockets_report := "(14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (11.3364, 12.3): 0.166214
+  mm2, 2.66008 mm from the corner; (-11.4458, 12.2754): 0.137992 mm2, 2.69593
+  mm from the corner; (-12.291, 11.2754): 0.165535 mm2, 2.62208 mm from the
+  corner; (12.291, 11.2754): 0.165534 mm2, 2.62208 mm from the corner; (-12.
+  2567, -11.4044): 0.137269 mm2, 2.65805 mm from the corner; (12.2567, -11.
+  4044): 0.137267 mm2, 2.65805 mm from the corner; (-11.3084, -12.2914): 0.
+  166489 mm2, 2.63862 mm from the corner; (11.4458, -12.2754): 0.137991 mm2, 2.
+  69593 mm from the corner; (-13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm
+  from the corner; (13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the
+  corner; (-14.063, -14.063): 0.00468661 mm2, 5.74597 mm from the corner; (14.
+  063, -14.063): 0.00468661 mm2, 5.74598 mm from the corner; "
+  largest := 0.16648915845799997
+  min_width := 0.81415799999999994
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.87234
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1342: FAILED:
+  CHECK( dots == 0 )
+with expansion:
+  4 == 0
+with messages:
+  wall := 5.0
+  dots := 4
+  pockets := 16
+  pockets_report := "(14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (11.3364, 12.3): 0.166214
+  mm2, 2.66008 mm from the corner; (-11.4458, 12.2754): 0.137992 mm2, 2.69593
+  mm from the corner; (-12.291, 11.2754): 0.165535 mm2, 2.62208 mm from the
+  corner; (12.291, 11.2754): 0.165534 mm2, 2.62208 mm from the corner; (-12.
+  2567, -11.4044): 0.137269 mm2, 2.65805 mm from the corner; (12.2567, -11.
+  4044): 0.137267 mm2, 2.65805 mm from the corner; (-11.3084, -12.2914): 0.
+  166489 mm2, 2.63862 mm from the corner; (11.4458, -12.2754): 0.137991 mm2, 2.
+  69593 mm from the corner; (-13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm
+  from the corner; (13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the
+  corner; (-14.063, -14.063): 0.00468661 mm2, 5.74597 mm from the corner; (14.
+  063, -14.063): 0.00468661 mm2, 5.74598 mm from the corner; "
+  largest := 0.16648915845799997
+  min_width := 0.81415799999999994
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.87234
+  floor := 0.20000000298023224
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 16 | 12 passed | 4 failed
+
