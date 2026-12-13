@@ -1,0 +1,6 @@
+exit=0 : preset : [preset]
+exit=0 : appsettingsadvanced : AppSettingsAdvanced:*
+exit=0 : favorite-printer-config : [FavoritePrinterConfig]
+exit=0 : persistence : [AppConfig][Persistence]
+exit=0 : material-favorites : A favorite material*
+ctest exit=0

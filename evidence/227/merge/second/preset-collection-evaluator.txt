@@ -1,0 +1,5 @@
+Filters: "Preset Collection Evaluator"
+Randomness seeded to: 423638228
+===============================================================================
+All tests passed (279 assertions in 1 test case)
+

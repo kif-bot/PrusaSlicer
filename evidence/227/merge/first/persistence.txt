@@ -1,0 +1,5 @@
+Filters: [AppConfig] [Persistence]
+Randomness seeded to: 1570150652
+===============================================================================
+All tests passed (326 assertions in 19 test cases)
+

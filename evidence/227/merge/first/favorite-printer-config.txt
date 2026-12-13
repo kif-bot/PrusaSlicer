@@ -1,0 +1,5 @@
+Filters: [FavoritePrinterConfig]
+Randomness seeded to: 1919279429
+===============================================================================
+All tests passed (144 assertions in 10 test cases)
+
