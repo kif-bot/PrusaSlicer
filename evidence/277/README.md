@@ -28,13 +28,15 @@ The diagnostic builds of master show that the walk ends and that the cause is ea
   material only the 25 real values are zeroed, so the memory read there survives
   `max(…, filament_minimal_purge_on_wipe_tower)` and becomes the purging volume.
   `diag4-matrix-vs-surge.txt`: 29 of 60 runs read a value above 10 mm³ (the minimal purge of the profile), and all
-  6 surges are among them. Moderate values (10⁴–10¹⁵) give the surge; huge ones (10²⁰ and more) do not surge, but
-  are read past the end too. `diag4-r6-3.txt`, `diag4-r6-10.txt`, `diag4-r7-17.txt`: surging runs (first layer
+  6 surges are among them. Moderate values (10⁴–10¹⁵) usually give the surge; huge ones (10²⁰ and more) mostly do not (run r6-28 surged at
+  3.7e31), and all of them are read past the end. `diag4-r6-3.txt`, `diag4-r6-10.txt`, `diag4-r7-17.txt`: surging runs (first layer
   tower depths of 15220, 184045 and 1037 mm); `diag4-r6-1-normal.txt`: a normal run (depth 2.975 mm).
 - Why the tool count and the matrix differ: since `da303e2046` (the nozzle diameter and the tool count from the
   hardware configuration of the printer) the stride is the tool count of the printer, before it was
   `sqrt(matrix size)`. The desktop app resizes the matrix to the tool count
-  (`Slic3r/Biz/ProjectSettingsInteractor.cpp`), the command line does not. The XL 2T (2 tools) and the 5 tool
+  (`Slic3r/Biz/ProjectSettingsInteractor.cpp`) only when the user opens and confirms the Purging volumes dialog;
+  nothing else resizes it, so a desktop project with more tools than the default 25 values reads past the end too.
+  The command line never resizes it (review round 1, F2). The XL 2T (2 tools) and the 5 tool
   printers read within the 25 values.
 
 ## The fix
@@ -63,8 +65,8 @@ volumes matrix": an 8 tool configuration with distinct values per pair, filament
 - Master: the test with master's `WipeTower.cpp`, run three times: 171, 172, 172 failed assertions
   (`tests-master-{1,2,3}.txt`). The SEMM sections fail by values on every run: the rows read with the wrong stride
   are within the vector. The sections without SEMM fail only where the memory read past the end exceeds the minimal
-  purge (7 assertions in run 1), so they can pass by chance on master; AddressSanitizer reports that read as a heap
-  buffer overflow on every run.
+  purge (7 assertions in run 1), so they can pass by chance on master. An AddressSanitizer build would report that read as a heap buffer
+  overflow on every run; no such build was run (review round 1, F1).
 - Head: all pass (`tests-head.txt`). Full `ctest -j4`: 22/22 (`ctest.txt`).
 - `status-master-tests.txt` is the first build. Its launcher and ctest are not used: the build tree still held
   objects of the diagnostic `Print.cpp` and `ConflictChecker.cpp` (the restored sources had older times than their
