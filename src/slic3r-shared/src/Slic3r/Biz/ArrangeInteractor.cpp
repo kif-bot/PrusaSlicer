@@ -1083,9 +1083,17 @@ void ArrangeInteractor::arrange_sequential(
         sequential_printer_geometry(std::get<ConfigPackFDM>(config))
     };
     // The convex hulls are computed here, the job must not read the model.
-    std::vector<Sequential::ObjectToPrint> objects{
-        sequential_arrange_input(instances, printer_geometry)
-    };
+    std::vector<Sequential::ObjectToPrint> objects;
+    try {
+        objects = sequential_arrange_input(instances, printer_geometry);
+    } catch (const Sequential::ObjectOutOfRangeException& error) {
+        // A mesh out of the range of the coordinates relative to its origin.
+        notify_sequential_arrange_out_of_range(project_id, std::size_t(error.object_id));
+        if (on_solved) {
+            on_solved(std::nullopt);
+        }
+        return;
+    }
     SequentialArrangeOptions options{
         .allow_rotations = settings.allow_rotations,
         // The arrange keeps the offset from each object.

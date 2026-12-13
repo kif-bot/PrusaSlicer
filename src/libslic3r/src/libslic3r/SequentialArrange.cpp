@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
+#include <optional>
 #include <set>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -51,8 +53,109 @@ group_by_object(const std::vector<const Domain::ModelInstance*>& instances)
     return result;
 }
 
+// Whether @p value, a coordinate rounded in double, fits coord_t.
+bool fits_coord(const double value)
+{
+    return value >= double(std::numeric_limits<coord_t>::min())
+        && value <= double(std::numeric_limits<coord_t>::max());
+}
+
+// @p polygon rotated about its origin by @p angle, computed as MultiPoint::rotate() does, or nothing
+// when a rotated vertex leaves coord_t: a polygon far from the origin of its mesh.
+std::optional<Polygon> rotated_polygon(const Polygon& polygon, const double angle)
+{
+    const double c{std::cos(angle)};
+    const double s{std::sin(angle)};
+    Polygon rotated;
+    rotated.points.reserve(polygon.points.size());
+    for (const Point& point : polygon.points) {
+        const double x{std::round(c * double(point.x()) - s * double(point.y()))};
+        const double y{std::round(c * double(point.y()) + s * double(point.x()))};
+        if (!fits_coord(x) || !fits_coord(y)) {
+            return std::nullopt;
+        }
+        rotated.points.emplace_back(coord_t(x), coord_t(y));
+    }
+    return rotated;
+}
+
+// The outline @p polygon grown by @p delta, as offset_sequential_outline() grows it, or nothing when
+// the grown outline leaves coord_t. Clipper takes coordinates within
+// Sequential::SEQ_CLIPPER_MAX_COORDINATE: an outline beyond it, far from the origin of its mesh, is
+// grown moved to about the origin and moved back.
+std::optional<Polygon> grown_outline(const Polygon& polygon, const float delta)
+{
+    const BoundingBox box{get_extents(polygon)};
+    // The miter limit bounds how far the offset moves a vertex.
+    const int64_t reach{
+        int64_t(std::ceil(Biz::Algorithms::ClipperUtils::DefaultMiterLimit * delta)) + 1
+    };
+    const auto max_coordinate{
+        [](const BoundingBox& b)
+        {
+            return std::max(
+                {-int64_t{b.min.x()}, -int64_t{b.min.y()}, int64_t{b.max.x()}, int64_t{b.max.y()}}
+            );
+        }
+    };
+    if (max_coordinate(box) + reach <= Sequential::SEQ_CLIPPER_MAX_COORDINATE) {
+        const Polygons grown{offset_sequential_outline(polygon, delta)};
+        return grown.empty() ? polygon : grown.front();
+    }
+    const Point center{
+        coord_t((int64_t{box.min.x()} + box.max.x()) / 2),
+        coord_t((int64_t{box.min.y()} + box.max.y()) / 2)
+    };
+    Polygon moved{polygon};
+    moved.translate(-center);
+    if (max_coordinate(get_extents(moved)) + reach > Sequential::SEQ_CLIPPER_MAX_COORDINATE) {
+        return std::nullopt;
+    }
+    const Polygons grown{offset_sequential_outline(moved, delta)};
+    if (grown.empty()) {
+        return polygon;
+    }
+    Polygon out;
+    for (const Point& point : grown.front().points) {
+        const int64_t x{int64_t{point.x()} + center.x()};
+        const int64_t y{int64_t{point.y()} + center.y()};
+        if (!fits_coord(double(x)) || !fits_coord(double(y))) {
+            return std::nullopt;
+        }
+        out.points.emplace_back(coord_t(x), coord_t(y));
+    }
+    return out;
+}
+
+// Whether every position at which the solver can place @p object on @p plate (its polygons within
+// the box of the plate), as an offset of the origin of its mesh, fits coord_t.
+bool carries_back(const Sequential::ObjectToPrint& object, const BoundingBox& plate)
+{
+    bool empty{true};
+    int64_t min_x{}, min_y{}, max_x{}, max_y{};
+    for (const auto& [height, polygon] : object.pgns_at_height) {
+        for (const Point& point : polygon.points) {
+            min_x = empty ? point.x() : std::min(min_x, int64_t{point.x()});
+            min_y = empty ? point.y() : std::min(min_y, int64_t{point.y()});
+            max_x = empty ? point.x() : std::max(max_x, int64_t{point.x()});
+            max_y = empty ? point.y() : std::max(max_y, int64_t{point.y()});
+            empty = false;
+        }
+    }
+    return std::ranges::all_of(
+        std::initializer_list<int64_t>{
+            plate.min.x() - min_x,
+            plate.max.x() - max_x,
+            plate.min.y() - min_y,
+            plate.max.y() - max_y
+        },
+        [](const int64_t position) { return fits_coord(double(position)); }
+    );
+}
+
 // Rotations around Z, other than none, at which the bounding box of the footprint of @p object fits
-// into @p plate, the roomiest first.
+// into @p plate, the roomiest first. A rotation that takes the footprint out of coord_t does not
+// fit.
 std::vector<double>
 fitting_rotations(const Sequential::ObjectToPrint& object, const BoundingBox& plate)
 {
@@ -82,9 +185,11 @@ fitting_rotations(const Sequential::ObjectToPrint& object, const BoundingBox& pl
         if (std::abs(angle) < 1e-6 || std::abs(angle - M_PI) < 1e-6) {
             continue;
         }
-        Polygon rotated{footprint};
-        rotated.rotate(angle);
-        const BoundingBox box{get_extents(rotated)};
+        const std::optional<Polygon> rotated{rotated_polygon(footprint, angle)};
+        if (!rotated.has_value()) {
+            continue;
+        }
+        const BoundingBox box{get_extents(*rotated)};
         const double room{std::min(
             plate_x - unscaled(box.max.x() - box.min.x()),
             plate_y - unscaled(box.max.y() - box.min.y())
@@ -143,21 +248,36 @@ SequentialArrangeResult sequential_arrange(
     // The objects as placed: rotated, without the spacing.
     std::vector<Sequential::ObjectToPrint> placed{objects};
     std::vector<double> rotations(objects.size(), 0.);
+    // The polygons of @p object rotated by @p rotation and grown by @p delta; an object out of
+    // coord_t that way is out of the range of the solver.
+    const auto rotate_and_grow{
+        [](Sequential::ObjectToPrint& object, const double rotation, const float delta)
+        {
+            for (auto& [height, polygon] : object.pgns_at_height) {
+                std::optional<Polygon> changed{
+                    rotation == 0. ?
+                        std::optional<Polygon>{polygon} :
+                        rotated_polygon(polygon, rotation)
+                };
+                if (changed.has_value() && delta > 0.f && !changed->empty()) {
+                    changed = grown_outline(*changed, delta);
+                }
+                if (!changed.has_value()) {
+                    throw Sequential::ObjectOutOfRangeException(object.id);
+                }
+                polygon = std::move(*changed);
+            }
+        }
+    };
     const auto solver_object{
         [&](const std::size_t index, const double rotation)
         {
             Sequential::ObjectToPrint object{placed[index]};
-            for (auto& [height, polygon] : object.pgns_at_height) {
-                polygon.rotate(rotation);
-                if (options.spacing > 0. && !polygon.empty()) {
-                    const Polygons grown{
-                        offset_sequential_outline(polygon, float(scaled(options.spacing / 2.)))
-                    };
-                    if (!grown.empty()) {
-                        polygon = grown.front();
-                    }
-                }
-            }
+            rotate_and_grow(
+                object,
+                rotation,
+                options.spacing > 0. ? float(scaled(options.spacing / 2.)) : 0.f
+            );
             return object;
         }
     };
@@ -207,24 +327,30 @@ SequentialArrangeResult sequential_arrange(
                     }
                 }
             };
+            // Fitting also means that wherever the solver places the object on the plate, its
+            // position fits coord_t: an object far from the origin of its mesh may fit only at
+            // another rotation.
             const auto fits_shared{
                 [&](const std::size_t index, const double rotation)
                 {
                     check_canceled();
-                    return Sequential::check_ObjectFitsSharedPlate(
-                        solver_configuration,
-                        geometry,
-                        solver_object(index, rotation)
-                    );
+                    try {
+                        const Sequential::ObjectToPrint object{solver_object(index, rotation)};
+                        return carries_back(object, get_extents(geometry.plate))
+                            && Sequential::
+                                check_ObjectFitsSharedPlate(solver_configuration, geometry, object);
+                    } catch (const Sequential::ObjectOutOfRangeException&) {
+                        return false;
+                    }
                 }
             };
             const auto fits_alone{
                 [&](const std::size_t index, const double rotation)
                 {
                     check_canceled();
-                    Sequential::ObjectToPrint object{solver_object(index, rotation)};
-                    object.glued_to_next = false;
                     try {
+                        Sequential::ObjectToPrint object{solver_object(index, rotation)};
+                        object.glued_to_next = false;
                         Sequential::schedule_ObjectsForSequentialPrint(
                             solver_configuration,
                             geometry,
@@ -272,9 +398,7 @@ SequentialArrangeResult sequential_arrange(
                 }
                 if (chosen != 0.) {
                     rotations[i] = chosen;
-                    for (auto& [height, polygon] : placed[i].pgns_at_height) {
-                        polygon.rotate(chosen);
-                    }
+                    rotate_and_grow(placed[i], chosen, 0.f);
                 }
             }
         }

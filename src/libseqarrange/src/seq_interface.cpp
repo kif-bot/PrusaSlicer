@@ -451,8 +451,11 @@ bool is_scheduled(int i, const std::vector<int> &decided_polygons)
 
 // Places an object alone on a plate, centred, if it fits the plate by its own polygons. An object
 // alone needs no clearance to other objects, so neither the margin nor the growth of the polygons
-// of the arrangement apply to it. Its polygons are checked as those of a placed object, the range
-// of the unreachable zones included. Returns false if the object does not fit.
+// of the arrangement apply to it. Its polygons are checked as the check prepares them, the range of
+// the unreachable zones included: an object out of the range where it is is checked about its
+// center. Returns false if the object does not fit; rethrows ObjectOutOfRangeException, with the id
+// of the object, when it is out of the range about its center too, or when its position, carried
+// back from there, leaves coord_t.
 bool place_ObjectAloneOnPlate(
     const SolverConfiguration& solver_configuration,
     const PrinterGeometry& printer_geometry,

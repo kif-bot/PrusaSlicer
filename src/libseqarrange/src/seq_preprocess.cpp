@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <optional>
 
 #include "seq_defs.hpp"
 
@@ -360,21 +361,9 @@ const std::vector<std::vector<Slic3r::Polygon> > SEQ_UNREACHABLE_POLYGON_BOX_LEV
     
 /*----------------------------------------------------------------*/
 
-Rational scaleDown_CoordinateForSequentialSolver(coord_t x)
-{
-    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
-    scale_down_x.normalize();
-
-    return scale_down_x;
-}
-
-
 Rational scaleDown_CoordinateForSequentialSolver(int64_t x)
 {
-    Rational scale_down_x(x, SEQ_SLICER_SCALE_FACTOR);
-    scale_down_x.normalize();
-
-    return scale_down_x;
+    return Rational(x, SEQ_SLICER_SCALE_FACTOR);
 }
 
 
@@ -845,6 +834,72 @@ ObjectToPrint shift_ObjectToPrint(const ObjectToPrint& object_to_print, const Ob
     return shifted;
 }
 
+// Whether the polygons of the arrangement (with extra safety) of the object can leave the range of
+// its unreachable zones while those of the check are within it. Both lie within the bounding box of
+// the given polygon of a level grown by the extension of the decimation (the envelope of the check
+// reaches less far) and by 2 steps of the solver; twice the extension is kept for a margin.
+static bool is_ObjectNearUnreachableZoneRange(
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print
+)
+{
+    for (const auto& [height, polygon] : object_to_print.pgns_at_height) {
+        const auto slice = printer_geometry.extruder_slices.find(height);
+        if (polygon.points.empty() || slice == printer_geometry.extruder_slices.end()) {
+            continue;
+        }
+        const BoundingBox box = get_extents(polygon);
+        const int64_t reach =
+            std::max(
+                {-int64_t{box.min.x()},
+                 -int64_t{box.min.y()},
+                 int64_t{box.max.x()},
+                 int64_t{box.max.y()}}
+            )
+            + 2 * int64_t{calc_PolygonDecimationMaxExtension(box)}
+            + 2 * SEQ_SLICER_SCALE_FACTOR;
+        for (const Slic3r::Polygon& extruder_polygon : slice->second) {
+            for (const Point& point : extruder_polygon.points) {
+                if (reach + std::max(std::abs(int64_t{point.x()}), std::abs(int64_t{point.y()}))
+                    > SEQ_CLIPPER_MAX_COORDINATE)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// The shift with which the arrangement gives the object to the solver, or nothing when it does not
+// (too large for the arrangement, or out of the range about its center too): then it places the
+// object alone, prepared as the check prepares it.
+static std::optional<ObjectShift> calc_ArrangementShift(
+    const SolverConfiguration& solver_configuration,
+    const PrinterGeometry& printer_geometry,
+    const ObjectToPrint& object_to_print
+)
+{
+    std::vector<Slic3r::Polygon> convex_level_polygons;
+    std::vector<Slic3r::Polygon> box_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_convex_level_polygons;
+    std::vector<std::vector<Slic3r::Polygon>> extruder_box_level_polygons;
+    try {
+        return prepare_ExtruderPolygonsAboutCenter(
+            solver_configuration,
+            printer_geometry,
+            object_to_print,
+            convex_level_polygons,
+            box_level_polygons,
+            extruder_convex_level_polygons,
+            extruder_box_level_polygons,
+            true
+        );
+    } catch (const ObjectTooLargeException&) {
+        return std::nullopt;
+    }
+}
+
 ObjectShift prepare_ExtruderPolygonsAboutCenter(
     const SolverConfiguration& solver_configuration,
     const PrinterGeometry& printer_geometry,
@@ -858,6 +913,31 @@ ObjectShift prepare_ExtruderPolygonsAboutCenter(
     bool extra_safety
 )
 {
+    if (!extra_safety && is_ObjectNearUnreachableZoneRange(printer_geometry, object_to_print)) {
+        // The polygons of the arrangement are larger: close to the range, the arrangement can move
+        // an object about its center that the check could take where it is. The check then moves it
+        // by the same shift, so that it checks the object as the arrangement solved it (the
+        // truncation to the grid of the solver depends on where the polygons are). The polygons of
+        // the check, within those of the arrangement, stay within the range there.
+        const std::optional<ObjectShift> shift =
+            calc_ArrangementShift(solver_configuration, printer_geometry, object_to_print);
+        if (shift.has_value() && *shift != ObjectShift{}) {
+            prepare_ExtruderPolygons(
+                solver_configuration,
+                printer_geometry,
+                shift_ObjectToPrint(object_to_print, *shift),
+                convex_level_polygons,
+                box_level_polygons,
+                convex_level_references,
+                box_level_references,
+                extruder_convex_level_polygons,
+                extruder_box_level_polygons,
+                false
+            );
+            return *shift;
+        }
+    }
+
     const std::size_t convex_count = convex_level_polygons.size();
     const std::size_t box_count    = box_level_polygons.size();
     try {
@@ -1734,16 +1814,15 @@ void prepare_UnreachableZonePolygons(const SolverConfiguration                  
 			       bool                                convex_level) {
 	std::vector<Slic3r::Polygon> level_polygons;
 	if (!polygon.points.empty()) {
-	    // The range of Clipper for its Minkowski sums, which every caller meets (the overloads for
-	    // printer types did not check it before).
-	    if (convex_level) {
-		bool in_range = check_PolygonUnreachableZoneRange(polygon, extruder_polygons);
-		for (const Slic3r::Polygon &reference : references) {
-		    in_range = in_range && check_PolygonUnreachableZoneRange(reference, extruder_polygons);
-		}
-		if (!in_range) {
-		    throw ObjectTooLargeException("OBJECT TOO LARGE");
-		}
+	    // The range of Clipper, which every caller meets (the overloads for printer types did not
+	    // check it before): for the Minkowski sums of a convex level, and for the sums of the
+	    // bounding boxes of a box level, which are computed in coord_t.
+	    bool in_range = check_PolygonUnreachableZoneRange(polygon, extruder_polygons);
+	    for (const Slic3r::Polygon &reference : references) {
+		in_range = in_range && check_PolygonUnreachableZoneRange(reference, extruder_polygons);
+	    }
+	    if (!in_range) {
+		throw ObjectTooLargeException("OBJECT TOO LARGE");
 	    }
 	    for (const Slic3r::Polygon &extruder_polygon : extruder_polygons) {
 		Slic3r::Polygon zone = prepare_UnreachableZoneForSequentialSolver(polygon, references, extruder_polygon, convex_level);
