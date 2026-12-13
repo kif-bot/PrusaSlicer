@@ -27,6 +27,7 @@
 #include "libslic3r/ConfigViews.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "libslic3r/ConfigUtils.hpp"
+#include "Slic3r/Log.hpp"
 
 using namespace Slic3r::Biz;
 using Slic3r::Domain::GCodeFlavor;
@@ -1711,27 +1712,47 @@ std::pair<double, double> WipeTower::get_wipe_tower_cone_base(double width, doub
 // Static method to extract wipe_volumes[from][to] from the configuration.
 std::vector<std::vector<float>> WipeTower::extract_wipe_volumes(const PrintConfigView& config)
 {
-    // Get wiping matrix to get number of extruders and convert vector<double> to vector<float>:
-    std::vector<float> wiping_matrix(cast<float>(config.get<std::vector<double>>("wiping_volumes_matrix")));
+    const bool semm = config.get<bool>("single_extruder_multi_material");
+    const auto& filament_purge_multiplier = config.get<std::vector<Domain::Percentage>>("filament_purge_multiplier");
+    const double multimaterial_purging = config.get<double>("multimaterial_purging");
+    // The default purging volume when changing to tool j (not used for the diagonal).
+    const auto default_volume = [&](size_t j) {
+        return float(filament_purge_multiplier.at(j).get_abs_value(multimaterial_purging));
+    };
 
-    // The values shall only be used when SEMM is enabled. The purging for other printers
-    // is determined by filament_minimal_purge_on_wipe_tower.
-    if (! config.get<bool>("single_extruder_multi_material"))
-        std::fill(wiping_matrix.begin(), wiping_matrix.end(), 0.f);
+    const std::vector<double>& wiping_matrix = config.get<std::vector<double>>("wiping_volumes_matrix");
+    const size_t number_of_extruders = config.hw_config().material_slot_count();
+    // The matrix holds the volumes of matrix_size tools, which need not be the tool count of
+    // the printer: the desktop app resizes it to the tool count, the command line does not.
+    // A size which is not a square counts as its largest square prefix.
+    const size_t matrix_size = size_t(std::sqrt(double(wiping_matrix.size())) + EPSILON);
+    if (wiping_matrix.size() != number_of_extruders * number_of_extruders)
+        SPDLOG_WARN(
+            "The wiping volumes matrix has {} values for {} tools, the pairs of tools outside of it "
+            "use the default purging volumes.",
+            wiping_matrix.size(), number_of_extruders
+        );
 
-    // Extract purging volumes for each extruder pair:
-    std::vector<std::vector<float>> wipe_volumes;
-    const unsigned int number_of_extruders = config.hw_config().material_slot_count();
-    for (size_t i = 0; i<number_of_extruders; ++i)
-        wipe_volumes.push_back(std::vector<float>(wiping_matrix.begin()+i*number_of_extruders, wiping_matrix.begin()+(i+1)*number_of_extruders));
+    // Extract purging volumes for each extruder pair. The values shall only be used when SEMM is
+    // enabled. The purging for other printers is determined by filament_minimal_purge_on_wipe_tower.
+    // The pairs outside of the matrix get the defaults the desktop app fills in when it resizes it.
+    std::vector<std::vector<float>> wipe_volumes(number_of_extruders, std::vector<float>(number_of_extruders, 0.f));
+    if (semm) {
+        for (size_t i = 0; i < number_of_extruders; ++i)
+            for (size_t j = 0; j < number_of_extruders; ++j)
+                if (i < matrix_size && j < matrix_size)
+                    wipe_volumes[i][j] = float(wiping_matrix[i * matrix_size + j]);
+                else if (i != j)
+                    wipe_volumes[i][j] = default_volume(j);
+    }
 
     // For SEMM printers, the project can be configured to use defaults from configuration,
     // in which case the custom matrix shall be ignored. We will overwrite the values.
-    if (config.get<bool>("single_extruder_multi_material") && ! config.get<bool>("wiping_volumes_use_custom_matrix")) {
+    if (semm && ! config.get<bool>("wiping_volumes_use_custom_matrix")) {
         for (size_t i = 0; i < number_of_extruders; ++i) {
             for (size_t j = 0; j < number_of_extruders; ++j) {
                 if (i != j)
-                wipe_volumes[i][j] = (i == j ? 0.f : config.get<std::vector<Domain::Percentage>>("filament_purge_multiplier").at(j).get_abs_value(config.get<double>("multimaterial_purging")));
+                    wipe_volumes[i][j] = default_volume(j);
             }
         }
     }

@@ -17,6 +17,7 @@
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/GCode/WipeTower.hpp"
 #include "libslic3r/libslic3r.h"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
@@ -912,5 +913,128 @@ TEST_CASE(
                 collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config, 1))
             );
         }
+    }
+}
+
+namespace {
+// The purging volume of the printer and the purge multiplier of the filament in tool @p j give
+// the default volume to purge when changing to tool @p j.
+constexpr double wipe_matrix_test_purging{70.};
+double wipe_matrix_test_multiplier(size_t j) { return 100. + 10. * j; }
+double wipe_matrix_test_default(size_t j)
+{
+    return wipe_matrix_test_purging * wipe_matrix_test_multiplier(j) / 100.;
+}
+double wipe_matrix_test_minimal_purge(size_t j) { return 5. + j; }
+
+// A matrix of @p size tools with a distinct value for each pair: 0 on the diagonal, 100 + 10 i + j
+// elsewhere. @p extra values follow, which are not a part of any square.
+std::vector<double> wipe_matrix_test_matrix(size_t size, size_t extra = 0)
+{
+    std::vector<double> matrix;
+    for (size_t i = 0; i < size; ++i)
+        for (size_t j = 0; j < size; ++j)
+            matrix.push_back(i == j ? 0. : 100. + 10. * i + j);
+    matrix.insert(matrix.end(), extra, 1000.);
+    return matrix;
+}
+
+TestConfig wipe_matrix_test_config(
+    const size_t tools, const std::vector<double>& matrix, const bool semm, const bool custom_matrix
+)
+{
+    TestConfig config{int(tools)};
+    config.printer.items.opt("single_extruder_multi_material").set(semm);
+    config.printer.items.opt("multimaterial_purging").set(wipe_matrix_test_purging);
+    for (size_t j = 0; j < tools; ++j) {
+        config.filament.at(j).items.opt("filament_purge_multiplier").set(Percentage{wipe_matrix_test_multiplier(j)});
+        config.filament.at(j).items.opt("filament_minimal_purge_on_wipe_tower").set(wipe_matrix_test_minimal_purge(j));
+    }
+    config.project.items.opt("wiping_volumes_matrix").set(matrix);
+    config.project.items.opt("wiping_volumes_use_custom_matrix").set(custom_matrix);
+    return config;
+}
+
+// The volumes expected for @p tools tools from a matrix of @p matrix_size tools: the matrix values
+// inside of it for SEMM with a custom matrix, the defaults of the desktop app outside of it (and for
+// SEMM without a custom matrix), nothing without SEMM; at least the minimal purge.
+std::vector<std::vector<float>> wipe_matrix_test_expected(
+    const size_t tools, const size_t matrix_size, const bool semm, const bool custom_matrix
+)
+{
+    const std::vector<double> matrix{wipe_matrix_test_matrix(matrix_size)};
+    std::vector<std::vector<float>> expected(tools, std::vector<float>(tools));
+    for (size_t i = 0; i < tools; ++i) {
+        for (size_t j = 0; j < tools; ++j) {
+            double volume{0.};
+            if (semm) {
+                if (custom_matrix && i < matrix_size && j < matrix_size)
+                    volume = matrix[i * matrix_size + j];
+                else if (i != j)
+                    volume = wipe_matrix_test_default(j);
+            }
+            expected[i][j] = float(std::max(volume, wipe_matrix_test_minimal_purge(j)));
+        }
+    }
+    return expected;
+}
+
+void check_wipe_volumes(
+    const std::vector<std::vector<float>>& volumes, const std::vector<std::vector<float>>& expected
+)
+{
+    REQUIRE(volumes.size() == expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        REQUIRE(volumes[i].size() == expected[i].size());
+        for (size_t j = 0; j < expected[i].size(); ++j) {
+            INFO("from tool " << i << " to tool " << j);
+            CHECK(volumes[i][j] == Approx(expected[i][j]));
+        }
+    }
+}
+} // namespace
+
+// The command line does not resize the matrix to the tool count as the desktop app does: an 8 tool
+// printer gets the 5 tool matrix of the defaults. Before, its rows were read with the stride of the
+// tool count, past the end of the matrix (which AddressSanitizer reports as a heap buffer overflow).
+TEST_CASE("The wipe volumes are read only within the size of the wiping volumes matrix", "[Multi][WipeTower]")
+{
+    const size_t tools{8};
+    SECTION("A smaller matrix")
+    {
+        const auto [semm, custom_matrix] = GENERATE(
+            std::make_pair(true, true), std::make_pair(true, false), std::make_pair(false, true),
+            std::make_pair(false, false)
+        );
+        INFO("SEMM " << semm << ", custom matrix " << custom_matrix);
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(5), semm, custom_matrix)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 5, semm, custom_matrix)
+        );
+    }
+    SECTION("A larger matrix")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(9), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 9, true, true)
+        );
+    }
+    SECTION("A matrix which is not a square counts as its largest square")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(5, 3), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 5, true, true)
+        );
+    }
+    SECTION("A matrix of the tool count is used as it is")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(tools), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, tools, true, true)
+        );
     }
 }
