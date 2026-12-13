@@ -1,0 +1,23 @@
+Filters: "Sequential print travels to the next object from the position the between objects G-code reports"
+Randomness seeded to: 2542797470
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print travels to the next object from the position the between
+objects G-code reports
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:992
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:1058: FAILED:
+  REQUIRE( travel.size() > 1 )
+with expansion:
+  1 > 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 3 | 2 passed | 1 failed
+

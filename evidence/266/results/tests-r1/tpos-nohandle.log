@@ -1,0 +1,25 @@
+Filters: "Sequential print travels to the next object from the position the between objects G-code reports"
+Randomness seeded to: 20019671
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print travels to the next object from the position the between
+objects G-code reports
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:992
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:1072: FAILED:
+  CHECK( std::abs(offset.x() * direction.y() - offset.y() * direction.x()) < 0.01 )
+with expansion:
+  3.78118280171694332 < 0.01
+with message:
+  G1 X29.776 Y12.359 Z21.5 F7800 ; move to origin position for next object
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 8 passed | 1 failed
+

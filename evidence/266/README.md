@@ -88,3 +88,62 @@ All 59 files byte-identical apart from the generation time and the UUIDs: the #2
   temperatures.
 - A between objects G-code which waits for temperatures (`M109`/`M190`): the custom G-code check (`custom_gcode_sets_temperature`)
   is unchanged; such a G-code now waits above the finished object instead of above the next one.
+
+## Review round 1 (head `63299bf063`)
+
+New commit `63299bf063` GCode: Test the position reported by the between objects G-code (on top of `d115f02689`).
+It removes the forced XY move to the reported position, which no real case could reach: a reported `position` is
+already in the writer and in `last_position` when `placeholder_parser_process()` returns, so the travel starts there.
+It also removes the `position_before_custom_gcode` variable and corrects the comment at the G-code: the head is at the
+clearing height without any z-hop, because the lift of the travel comes after the G-code. The commit adds:
+
+- "Sequential print travels to the next object from the position the between objects G-code reports": a between
+  objects G-code `G1 X5 Y5 Z1` with `{position[0] = 5}{position[1] = 5}{position[2] = 1}`, ramping lift on. Checks:
+  - the travel starts at (5, 5) at or above the clearing height;
+  - every move of the travel is on the line from (5, 5) to the origin;
+  - the next object starts at its first point;
+- a section "An empty G-code adds no move" in the #266 test: every move between the temperatures and the travel is
+  above the clearing height;
+- the R2-3 test of #267: a comment that the planner's move count is the discriminator. The highest-Z check was
+  removed because it did not tell the two paths apart.
+
+Scripts: `scripts/r1.sh` (build, tests, variants, corpus) and `scripts/multi.sh` (multi-extruder cases). The variant
+`nohandle` is the head without the position update in `placeholder_parser_process()`.
+
+| test (`results/tests-r1`) | master `53f5702a5a` | nohandle | head `63299bf063` |
+|---|---|---|---|
+| #266 test | **fails** | | passes (227) |
+| reported position test | **fails**: `REQUIRE(travel.size() > 1)`, the travel is one move from the old position | **fails**: collinearity 3.78 (limit 0.01), the travel starts elsewhere | passes (9) |
+| `[CancelObject]` | | | passes (994, 10 test cases) |
+| full ctest (Xvfb, software GL) | | | 22/22 passed |
+
+Corpus (`results/corpus-r1`): the old head `d115f02689` against the new head, the 27 + 32 cases above. All 54 runs exit
+0, and all 59 files are identical apart from the generation time and the UUIDs. The commit does not change the G-code.
+
+### Multi-extruder sequential (`results/multi`, `results/excerpts-r1`)
+
+Setup:
+- XL 2T profile, two cubes (`scripts/gen_seq_tools.py`, one per tool), `--complete-objects`, labels firmware;
+- `--no-wipe-tower`, because 3.0 refuses a wipe tower with a multi-material sequential print;
+- between objects G-code empty, `;BETWEEN_OBJECTS\nG92 E0`, or a park `G1 X5 Y5`;
+- ramping lift on and off.
+
+All 18 runs exit 0. Master against head, `classify-master-vs-head.md`:
+- all transitions are reordered as on the single-tool corpus;
+- with ramping lift, a non-empty G-code adds the one `G1 Z<clearing>`;
+- the only other differences are the `M104.1` preheat lines of the XL. Their time estimates (P/Q) move by 1 s.
+
+On this profile `order ok` and `outside blocks ok` show 0/1 for master and head alike, and do not flag a defect. The
+classifier counts the tool change temperature (`M104 S70 T0 ; set temperature ;cooldown`), which belongs to the next
+object inside its label block.
+
+### The z-hop variant (A1, prepared, not in the PR: `scripts/a1-zhop.patch`)
+
+Before a non-empty G-code it lifts by the travel lift (`get_travel_lift()`) as a Z-only move. `[CancelObject]` passes
+(994). `classify-head-vs-a1.md` shows:
+
+- an empty G-code: identical to the head;
+- a non-empty G-code: `G1 Z<clearing + lift>` before the G-code. The travel then starts from that height, so with
+  ramping lift it climbs by the lift a second time. Clearing height 20, lift 1.5: the travel's peak is Z 23 instead of
+  21.5 on master and on the head (`excerpts-r1/seq-xl2t-park-ramp-*.txt`). If A1 is chosen, the travel should stay at the
+  lifted height instead of adding the lift again.

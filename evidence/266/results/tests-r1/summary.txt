@@ -1,0 +1,15 @@
+build head rc=0
+t266 head rc=0 All tests passed (227 assertions in 1 test case)
+tpos head rc=0 All tests passed (9 assertions in 1 test case)
+cancel head rc=0 All tests passed (994 assertions in 10 test cases)
+ctest head rc=0 100% tests passed, 0 tests failed out of 22
+build nohandle rc=0
+tpos nohandle rc=42 test cases: 1 | 1 failed
+build a1 rc=0
+cancel a1 rc=0 All tests passed (994 assertions in 10 test cases)
+build master rc=0
+t266 master rc=42 test cases:   1 |   0 passed |  1 failed
+tpos master rc=42 test cases: 1 | 1 failed
+build head again rc=0
+corpus old head vs new head: runs rc=0 54, other 0
+multi runs rc=0 0, other 18
