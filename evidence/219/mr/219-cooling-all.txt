@@ -1,0 +1,5 @@
+Filters: [Cooling]
+Randomness seeded to: 1206573808
+===============================================================================
+All tests passed (34 assertions in 4 test cases)
+
