@@ -148,6 +148,21 @@ void AppSettingsAdvanced::use_root_ids_for_material_favorites(
     material_favorite_presets = std::move(favorites);
 }
 
+void AppSettingsAdvanced::remove_printer_favorite_presets(const std::set<std::string>& ids)
+{
+    for (const std::string& id : ids) {
+        printer_favorite_presets.erase(id);
+        printer_favorite_config_ids.erase(id);
+    }
+}
+
+void AppSettingsAdvanced::remove_material_favorite_presets(const std::set<std::string>& ids)
+{
+    for (const std::string& id : ids) {
+        material_favorite_presets.erase(id);
+    }
+}
+
 void AppSettingsAdvanced::push_recent_project(const std::string& recent_project)
 {
     constexpr size_t MaxRecentProjects = 15;

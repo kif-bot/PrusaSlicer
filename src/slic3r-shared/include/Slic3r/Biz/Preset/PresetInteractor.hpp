@@ -138,6 +138,14 @@ struct FavoritePrinter
     std::string hw_config_id;
 };
 
+/** @brief The preset PresetInteractor::delete_user_preset() deleted. */
+struct DeletedUserPreset
+{
+    Domain::Preset::PresetKind kind;
+    /** @brief Ids of its root and of each of its variants, at any depth. None is empty. */
+    std::set<std::string> ids;
+};
+
 /**
  * @brief What the start of the application could not restore of the printer configurations and
  * the selection stored by PresetInteractor::save_user_preset_state(), for the application to tell
@@ -386,9 +394,12 @@ public:
      * holds another preset too or another user preset has the same id (the file and the preset
      * are removed together), when no other preset can be selected instead, or when the file
      * cannot be removed.
-     * @return An error message for the user when nothing was deleted.
+     *
+     * The favorites of the preset are not changed here, they belong to the application: see
+     * App::remove_favorites_of_deleted_preset().
+     * @return The deleted preset, or an error message for the user when nothing was deleted.
      */
-    tl::expected<void, std::string>
+    tl::expected<DeletedUserPreset, std::string>
     delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index);
 
     /**

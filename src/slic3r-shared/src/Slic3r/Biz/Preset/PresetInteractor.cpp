@@ -5267,7 +5267,7 @@ PresetInteractor::can_delete_user_preset(Domain::Preset::PresetKind kind, size_t
     return find_selected_user_preset_node(kind, slot_index) != nullptr;
 }
 
-tl::expected<void, std::string>
+tl::expected<DeletedUserPreset, std::string>
 PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slot_index)
 {
     using Domain::Preset::PresetOrigin;
@@ -5570,7 +5570,8 @@ PresetInteractor::delete_user_preset(Domain::Preset::PresetKind kind, size_t slo
     }
     // The presets which were not selected again keep their edits themselves.
     m_unsaved_changes.clear();
-    return {};
+    deleted_ids.erase(std::string{});
+    return DeletedUserPreset{.kind = kind, .ids = std::move(deleted_ids)};
 }
 
 PresetInteractorProjectContext& PresetInteractor::get_or_create_project_context(

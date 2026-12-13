@@ -26,6 +26,7 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include "Slic3r/App/AppSettingsAdvanced.hpp"
+#include "Slic3r/App/DeleteUserPreset.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Log.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
@@ -3156,4 +3157,98 @@ TEST_CASE_METHOD(
     INFO(item.name);
     CHECK(item.origin == PresetOrigin::System);
     CHECK(material_value(preset_interactor, 0, "filament_type").get<std::string>() == "PETG");
+}
+
+// Fork issue #222, review round 3: a deleted user preset is no longer a favorite, and the
+// migration of favorites of earlier versions does not bring it back.
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A deleted user preset is no longer a favorite",
+    "[PresetInteractor][preset][DeleteUserPreset]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    select_printer_config_by_name(preset_interactor, "Prusa CORE One 0.4 HF");
+    Slic3r::App::AppSettingsAdvanced settings;
+
+    SECTION("a material preset")
+    {
+        const Slic3r::Biz::Preset::PresetItem prusament =
+            material_item(preset_interactor, "Prusament PLA");
+        preset_interactor.select_material_preset(0, prusament.id);
+        save_as_user_preset(
+            preset_interactor,
+            preset_dialog_manager,
+            PresetKind::FdmMaterial,
+            0,
+            "Favorite material"
+        );
+        const Slic3r::Biz::Preset::PresetItem user =
+            material_item(preset_interactor, "Favorite material");
+        REQUIRE(user.origin == PresetOrigin::User);
+        REQUIRE(!user.root_id.empty());
+        preset_interactor.select_material_preset(0, user.id);
+
+        settings.toggle_material_favorite_preset(prusament.root_id);
+        settings.toggle_material_favorite_preset(user.root_id);
+        // As an earlier version stored it: the id of the variant.
+        settings.material_favorite_presets.insert(user.id);
+
+        const auto deleted = preset_interactor.delete_user_preset(PresetKind::FdmMaterial, 0);
+        REQUIRE(deleted.has_value());
+        CHECK(deleted->kind == PresetKind::FdmMaterial);
+        CHECK(deleted->ids.contains(user.id));
+        CHECK(deleted->ids.contains(user.root_id));
+        CHECK_FALSE(deleted->ids.contains(std::string{}));
+        Slic3r::App::remove_favorites_of_deleted_preset(settings, *deleted);
+        CHECK(
+            settings.material_favorite_presets
+            == Slic3r::App::AppSettingsAdvanced::MaterialFavoritePresets{prusament.root_id}
+        );
+
+        settings.use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
+        CHECK(
+            settings.material_favorite_presets
+            == Slic3r::App::AppSettingsAdvanced::MaterialFavoritePresets{prusament.root_id}
+        );
+        CHECK(settings.printer_favorite_presets.empty());
+    }
+    SECTION("a printer preset")
+    {
+        const Slic3r::Biz::Preset::PresetItem system =
+            selected_item(preset_interactor.printer_presets());
+        save_as_user_preset(
+            preset_interactor,
+            preset_dialog_manager,
+            PresetKind::FdmPrinter,
+            0,
+            "Favorite printer"
+        );
+        const Slic3r::Biz::Preset::PresetItem user =
+            selected_item(preset_interactor.printer_presets());
+        REQUIRE(user.name == "Favorite printer");
+        REQUIRE(user.origin == PresetOrigin::User);
+
+        settings.toggle_printer_favorite_preset(system.id, system.hw_printer_config_id);
+        settings.toggle_printer_favorite_preset(user.id, user.hw_printer_config_id);
+        settings.toggle_material_favorite_preset("a material");
+        REQUIRE(settings.contains_printer_favorite_preset(user.id, user.hw_printer_config_id));
+
+        const auto deleted = preset_interactor.delete_user_preset(PresetKind::FdmPrinter, 0);
+        REQUIRE(deleted.has_value());
+        CHECK(deleted->kind == PresetKind::FdmPrinter);
+        CHECK(deleted->ids.contains(user.id));
+        Slic3r::App::remove_favorites_of_deleted_preset(settings, *deleted);
+        CHECK(
+            settings.printer_favorite_presets
+            == Slic3r::App::AppSettingsAdvanced::PrinterFavoritePresets{system.id}
+        );
+        CHECK_FALSE(settings.printer_favorite_config_ids.contains(user.id));
+        CHECK(settings.printer_favorite_config_id(system.id) == system.hw_printer_config_id);
+        CHECK(
+            settings.material_favorite_presets
+            == Slic3r::App::AppSettingsAdvanced::MaterialFavoritePresets{"a material"}
+        );
+    }
 }

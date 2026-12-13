@@ -7,7 +7,9 @@
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 
+#include "Slic3r/App/AppConfig.hpp"
 #include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/AppSettingsAdvanced.hpp"
 #include "Slic3r/App/IDialogManager.hpp"
 #include "Slic3r/App/Navigator.hpp"
 
@@ -26,6 +28,18 @@ std::string selected_name(const Biz::Preset::PresetItemObservableList& list)
 }
 
 } // namespace
+
+void remove_favorites_of_deleted_preset(
+    AppSettingsAdvanced& settings,
+    const Biz::Preset::DeletedUserPreset& deleted
+)
+{
+    if (Domain::Preset::is_printer(deleted.kind)) {
+        settings.remove_printer_favorite_presets(deleted.ids);
+    } else if (Domain::Preset::is_material(deleted.kind)) {
+        settings.remove_material_favorite_presets(deleted.ids);
+    }
+}
 
 void delete_user_preset(
     Navigator& navigator,
@@ -67,9 +81,16 @@ void delete_user_preset(
         text,
         [&preset_interactor, kind, slot_index]
         {
-            const tl::expected<void, std::string> deleted =
+            const tl::expected<Biz::Preset::DeletedUserPreset, std::string> deleted =
                 preset_interactor.delete_user_preset(kind, slot_index);
-            if (!deleted.has_value()) {
+            if (deleted.has_value()) {
+                // In memory, as the star buttons change them; the settings are saved with the
+                // others.
+                remove_favorites_of_deleted_preset(
+                    AppServices::instance().app_config().app_settings_advanced(),
+                    *deleted
+                );
+            } else {
                 AppServices::instance().dialog_manager().show_error_dialog(
                     deleted.error(),
                     // TRN Title of the error of the "Delete preset" button.
