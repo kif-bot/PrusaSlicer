@@ -29,7 +29,8 @@ public:
                                double  transitioning_angle,
                                double  wall_split_middle_threshold,
                                double  wall_add_middle_threshold,
-                               int     distribution_radius);
+                               int     distribution_radius,
+                               coord_t min_feature_size);
 
     ~DistributedBeadingStrategy() override = default;
 
