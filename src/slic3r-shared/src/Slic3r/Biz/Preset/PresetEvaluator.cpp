@@ -11,6 +11,7 @@
 #include "Slic3r/TypeInfo.hpp"
 #include "Slic3r/Log.hpp"
 
+#include <algorithm>
 #include <ranges>
 
 
@@ -499,16 +500,35 @@ void PresetEvaluator::build_named_presets()
             collect_preset_ids(kind, p, {&p});
 }
 
+std::string_view preset_node_key(const Domain::Preset::PresetNode& node)
+{
+    return node.id.empty() && node.name.has_value() ? node.name.value() : node.id;
+}
+
 void PresetEvaluator::collect_preset_ids(
     PresetKind kind,
     const PresetNode& node,
     const PresetNodePath& node_path
 )
 {
-    const auto& id = node.id.empty() && node.name.has_value() ? node.name.value() : node.id;
-    if (!id.empty()) {
-        std::string name;
-        m_preset_ids[kind].emplace(std::make_pair(id, node_path));
+    const std::string_view key = preset_node_key(node);
+    if (!key.empty()) {
+        const auto [it, inserted] = m_preset_ids[kind].emplace(std::string(key), node_path);
+        // A variant with the key of its parent is supported: a reference to the parent also
+        // selects such a variant (see `unconditional_inherits`). Any other node of the same
+        // preset with a key already used cannot be referred to.
+        const bool keyed_like_parent = it->second.size() + 1 == node_path.size()
+            && std::ranges::equal(it->second, node_path | std::views::take(it->second.size()));
+        if (!inserted && it->second.front() == node_path.front() && !keyed_like_parent) {
+            SPDLOG_WARN(
+                "{}: Preset node has the same id or name '{}' as another node of the same preset "
+                "({}), which a reference to '{}' resolves to.",
+                node.source_location.to_string(),
+                key,
+                it->second.back()->source_location.to_string(),
+                key
+            );
+        }
     }
 
     for (const auto& v : node.variants) {
