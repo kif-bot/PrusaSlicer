@@ -70,6 +70,11 @@ class PresetInteractor;
 struct PresetItem
 {
     std::string id;
+    /**
+     * @brief Id of the root of the preset, the same for all its variants (for each nozzle, say).
+     * Equal to id for a preset without variants and for a printer configuration.
+     */
+    std::string root_id;
     std::string name;
     std::string hw_printer_config_id;
     std::string hw_printer_config_name;
@@ -115,6 +120,14 @@ struct NewHwConfigPresets
     /// The only entry is for hw_config.id; in the shape read by the preset project views.
     Domain::Preset::EvaluatedPrinterPresets evaluated_presets;
 };
+
+/**
+ * @brief Id of the root of each variant of the material presets of @p vendor_bundles, system and
+ * user ones, by the id of the variant. A root and a variant without an id are not in it, nor are
+ * the variants of a root without an id. A variant id which is in two roots keeps the first one.
+ */
+std::map<std::string, std::string>
+material_variant_root_ids(const Domain::Preset::VendorBundles& vendor_bundles);
 
 /** @brief A favorite printer, see PresetInteractor::keep_last_selection_for_new_projects(). */
 struct FavoritePrinter
@@ -242,6 +255,12 @@ public:
     {
         return m_bundle_paths;
     }
+
+    /**
+     * @brief Preset::material_variant_root_ids() of the loaded presets, empty before the first
+     * load.
+     */
+    std::map<std::string, std::string> material_variant_root_ids() const;
 
     /**
      * @brief Reads the presets stored by save_user_preset_state(), which the first project then

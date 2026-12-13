@@ -90,9 +90,8 @@ extern const std::vector<std::vector<Slic3r::Polygon> > SEQ_UNREACHABLE_POLYGON_
 
 /*----------------------------------------------------------------*/
 
-Rational scaleDown_CoordinateForSequentialSolver(coord_t x);
-// As above, for a coordinate in 64 bits: a scheduled position plus the shift of its object, which
-// need not fit coord_t.
+// A coordinate in 64 bits, such as a scheduled position plus the shift of its object, which need
+// not fit coord_t.
 Rational scaleDown_CoordinateForSequentialSolver(int64_t x);
     
 void scaleDown_PolygonForSequentialSolver(const Slic3r::Polygon &polygon,
@@ -369,8 +368,11 @@ void prepare_ExtruderPolygons(const SolverConfiguration                  &solver
 // As prepare_ExtruderPolygons(). An object that it rejects because its unreachable zones leave
 // SEQ_CLIPPER_MAX_COORDINATE where it is (ObjectOutOfRangeException) is prepared again moved by
 // -calc_ObjectCenterShift(), a whole number of steps of the solver: exactly as that mesh translated
-// by the shift, whose bounding box is centred on its origin within half a step. Returns the shift:
-// zero for any other object, which is prepared exactly as by prepare_ExtruderPolygons().
+// by the shift, whose bounding box is centred on its origin within half a step. Without extra
+// safety (the check), an object that the arrangement (with extra safety, larger polygons) gives to
+// the solver moved is moved by the same shift, even if it is within the range where it is, so that
+// the check and the arrangement take the same decision. Returns the shift: zero for any other
+// object, which is prepared exactly as by prepare_ExtruderPolygons().
 ObjectShift prepare_ExtruderPolygonsAboutCenter(
     const SolverConfiguration& solver_configuration,
     const PrinterGeometry& printer_geometry,
