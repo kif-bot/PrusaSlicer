@@ -6,7 +6,9 @@
 #include "Slic3r/Biz/Expr/Eval.hpp"
 #include <boost/unordered/unordered_flat_map.hpp>
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace Slic3r::Biz::Preset {
 
@@ -20,6 +22,28 @@ struct ScopedPresetEvalAssertHandler;
  * name when it has no id. Empty when the node has neither.
  */
 std::string_view preset_node_key(const Domain::Preset::PresetNode& node);
+
+/**
+ * @brief A value of a preset which PresetEvaluator could not use, e.g. a fractional number of an
+ * integer item or an unknown enum value. The item has its default instead.
+ */
+struct PresetValueIssue
+{
+    /** @brief Name of the evaluated preset. */
+    std::string preset;
+    /** @brief Key of the item. */
+    std::string key;
+    /** @brief Why the value could not be used, naming the value. */
+    std::string message;
+
+    bool operator==(const PresetValueIssue&) const = default;
+};
+
+/**
+ * @brief The value issues which any PresetEvaluator found since the previous call. Each issue is
+ * returned once per run, although every evaluation of the preset finds it again. Thread safe.
+ */
+std::vector<PresetValueIssue> take_new_preset_value_issues();
 
 class PresetEvaluator
 {

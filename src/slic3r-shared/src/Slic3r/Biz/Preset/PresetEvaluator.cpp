@@ -14,7 +14,11 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <mutex>
 #include <ranges>
+#include <set>
+#include <tuple>
+#include <utility>
 
 
 namespace Slic3r::Biz::Preset {
@@ -170,16 +174,87 @@ struct ValueCast<std::vector<FromScalarT>, std::vector<ToScalarT>>
 static_assert(ValueCast<std::vector<double>, std::vector<bool>>::defined);
 
 /**
- * @brief Reports a number of a preset document which @p item cannot hold; the item is left
- * unchanged.
+ * @brief The value issues of all evaluators of this run, for take_new_preset_value_issues().
  */
-void log_invalid_number(const Domain::ConfigItem& item, const InvalidNumber& error)
+class ValueIssueRegistry
+{
+public:
+    static ValueIssueRegistry& instance()
+    {
+        static ValueIssueRegistry registry;
+        return registry;
+    }
+
+    void add(PresetValueIssue issue)
+    {
+        std::lock_guard lock{m_mutex};
+        if (m_seen.emplace(issue.preset, issue.key, issue.message).second) {
+            m_new.push_back(std::move(issue));
+        }
+    }
+
+    std::vector<PresetValueIssue> take_new()
+    {
+        std::lock_guard lock{m_mutex};
+        return std::exchange(m_new, {});
+    }
+
+private:
+    std::mutex m_mutex;
+    // Each issue once per run: a preset is evaluated again for every printer configuration.
+    std::set<std::tuple<std::string, std::string, std::string>> m_seen;
+    std::vector<PresetValueIssue> m_new;
+};
+
+/**
+ * @brief Reports a value of the preset @p preset which @p item cannot hold; the item is left
+ * unchanged. @p message names the value.
+ */
+void report_invalid_value(
+    std::string_view preset,
+    const Domain::ConfigItem& item,
+    const std::string& message
+)
 {
     SPDLOG_ERROR(
-        "[{}]: Invalid value of item {}: {}",
+        "[{}]: Invalid value of item {}: {} (preset '{}')",
         fmt_last_location(),
         item.name(),
-        error.what()
+        message,
+        preset
+    );
+    ValueIssueRegistry::instance().add(
+        {.preset = std::string{preset}, .key = item.name(), .message = message}
+    );
+}
+
+/**
+ * @brief Reports a value of the preset @p preset of a type which @p item cannot hold; the item is
+ * left unchanged.
+ */
+void report_type_mismatch(
+    std::string_view preset,
+    const Domain::ConfigItem& item,
+    const std::string& source_type,
+    const std::string& dest_type
+)
+{
+    SPDLOG_ERROR(
+        "[{}]: Type mismatched for item {}: source type: {}  dest type: {} (preset '{}')",
+        fmt_last_location(),
+        item.name(),
+        source_type,
+        dest_type,
+        preset
+    );
+    ValueIssueRegistry::instance().add(
+        {.preset  = std::string{preset},
+         .key     = item.name(),
+         .message = fmt::format(
+             "the value does not fit the type of the item ({} given, {} expected)",
+             source_type,
+             dest_type
+         )}
     );
 }
 
@@ -188,6 +263,7 @@ struct CastingGetterVisitor
 {
     Domain::ConfigItem& item;
     const FromType& value;
+    std::string_view preset;
 
     template <typename ToType>
         requires ValueCast<FromType, ToType>::defined
@@ -196,7 +272,7 @@ struct CastingGetterVisitor
         try {
             item.set(ValueCast<FromType, ToType>::cast(value));
         } catch (const InvalidNumber& error) {
-            log_invalid_number(item, error);
+            report_invalid_value(preset, item, error.what());
             return false;
         }
         return true;
@@ -223,13 +299,7 @@ struct CastingGetterVisitor
                 return true;
             }
         }
-        SPDLOG_ERROR(
-            "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-            fmt_last_location(),
-            item.name(),
-            type_name(value),
-            type_name(dest)
-        );
+        report_type_mismatch(preset, item, type_name(value), type_name(dest));
         return false;
     }
 };
@@ -238,10 +308,12 @@ struct ConfigValueSetterVisitor
 {
     Domain::ConfigItem& item;
     const bool is_override;
+    std::string_view preset;
 
-    explicit ConfigValueSetterVisitor(const Domain::FindResult& result) :
+    ConfigValueSetterVisitor(const Domain::FindResult& result, std::string_view preset) :
         item(*result.item),
-        is_override(result.is_override)
+        is_override(result.is_override),
+        preset(preset)
     {}
 
     /**
@@ -254,12 +326,7 @@ struct ConfigValueSetterVisitor
         try {
             item.set(v);
         } catch (const Domain::InvalidConfigValue& error) {
-            SPDLOG_ERROR(
-                "[{}]: Invalid value of item {}: {}",
-                fmt_last_location(),
-                item.name(),
-                error.what()
-            );
+            report_invalid_value(preset, item, error.what());
             return false;
         }
         return true;
@@ -283,7 +350,7 @@ struct ConfigValueSetterVisitor
         requires AnyTypeOf<ValueType, double, Domain::Percentage, Domain::Preset::FloatOrPercentages>::value
     bool operator()(const ValueType& v)
     {
-        return item.visit(CastingGetterVisitor<ValueType>{item, v});
+        return item.visit(CastingGetterVisitor<ValueType>{item, v, preset});
     }
 
     template <typename ValueType>
@@ -294,13 +361,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         }
         return set_serialized(v);
@@ -318,13 +379,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         } else
             return set_serialized(v);
@@ -347,13 +402,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         } else
             item.set(v);
@@ -402,7 +451,7 @@ struct ConfigValueSetterVisitor
                     }
                 );
             } catch (const InvalidNumber& error) {
-                log_invalid_number(item, error);
+                report_invalid_value(preset, item, error.what());
                 return false;
             }
             if (set)
@@ -412,13 +461,7 @@ struct ConfigValueSetterVisitor
         std::string dest_type_name = item.value().visit([](const auto& v) {
             return type_name(v);
         });
-        SPDLOG_ERROR(
-            "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-            fmt_last_location(),
-            item.name(),
-            type_name(v),
-            dest_type_name
-        );
+        report_type_mismatch(preset, item, type_name(v), dest_type_name);
         return false;
 
     }
@@ -428,7 +471,8 @@ template <typename ConfigType>
     requires std::is_base_of_v<Domain::ConfigBox, ConfigType>
 ConfigType config_values(
     const Domain::Preset::HwPrinterConfig& hw_config,
-    const EvalPresetValueMap& values
+    const EvalPresetValueMap& values,
+    std::string_view preset
 )
 {
     // Constructing ConfigType from ConfigDefinitions iterates all definitions and is
@@ -471,10 +515,15 @@ ConfigType config_values(
                 fmt_last_location(),
                 q.item->name()
             );
+            ValueIssueRegistry::instance().add(
+                {.preset  = std::string{preset},
+                 .key     = q.item->name(),
+                 .message = "the value is empty, a value per tool is required"}
+            );
             continue;
         }
 
-        if (std::visit(ConfigValueSetterVisitor{q}, v) ) {
+        if (std::visit(ConfigValueSetterVisitor{q, preset}, v)) {
             // if value was written and this is override, we need to enable that override
             if (q.is_override) {
                 config.overrides.enable(q.item->name());
@@ -492,20 +541,21 @@ ConfigType config_values(
 template <typename FdmConfigType, typename SlaConfigType>
 Domain::Preset::EvaluatedPreset<FdmConfigType, SlaConfigType>::PresetValues config_values(
     const Domain::Preset::HwPrinterConfig& hw_config,
-    const EvalPresetValueMap& values
+    const EvalPresetValueMap& values,
+    std::string_view preset
 )
 {
     if (hw_config.technology == Domain::PrinterTechnology::FFF) {
         if constexpr (std::is_same_v<FdmConfigType, std::monostate>)
             PANIC("Unsupported config type");
         else
-            return config_values<FdmConfigType>(hw_config, values);
+            return config_values<FdmConfigType>(hw_config, values, preset);
     }
     if (hw_config.technology == Domain::PrinterTechnology::SLA) {
         if constexpr (std::is_same_v<SlaConfigType, std::monostate>)
             PANIC("Unsupported config type");
         else
-            return config_values<SlaConfigType>(hw_config, values);
+            return config_values<SlaConfigType>(hw_config, values, preset);
     }
     PANIC("Unsupported printer technology");
 }
@@ -522,6 +572,11 @@ void update_printer_preset_from_hw_config(
 
 
 } // namespace
+
+std::vector<PresetValueIssue> take_new_preset_value_issues()
+{
+    return ValueIssueRegistry::instance().take_new();
+}
 
 bool PresetEvaluator::EvalPresetContext::has_same_values(const EvalPresetContext& rhs) const
 {
@@ -563,7 +618,11 @@ Domain::Preset::EvaluatedPreset<FdmConfigType, SlaConfigType> PresetEvaluator::p
         .root_id    = context.root_id,
         .id         = context.id.empty() ? generate_uuid() : context.id,
         .name       = context.name,
-        .values     = config_values<FdmConfigType, SlaConfigType>(hw_config, context.values),
+        .values     = config_values<FdmConfigType, SlaConfigType>(
+            hw_config,
+            context.values,
+            context.name
+        ),
         .features   = context.features,
         .conditions = conditions,
         .last_node_location = context.last_node_location

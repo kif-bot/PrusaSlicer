@@ -110,6 +110,11 @@ private:
      */
     void report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report);
     /**
+     * @brief Tells the user which values of the presets the preset evaluation could not use since
+     * the last report, if any: each item has its default instead.
+     */
+    void report_preset_value_issues();
+    /**
      * @brief Stores the printer configurations and the selected presets when they changed, and
      * tells the user once when they cannot be stored, and once when a newer version stored them.
      */

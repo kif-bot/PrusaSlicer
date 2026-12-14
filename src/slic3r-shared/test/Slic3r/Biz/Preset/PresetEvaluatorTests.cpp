@@ -296,6 +296,23 @@ const Slic3r::Domain::Preset::HwPrinterConfig coreone_hw_config{
               std::make_pair("nozzle_high_flow", Slic3r::Domain::Preset::FeatureValue{false}),
           }}}
 };
+
+/**
+ * @brief Whether @p issues has an issue of the item @p key whose message starts with
+ * @p message.
+ */
+bool has_value_issue(
+    const std::vector<Slic3r::Biz::Preset::PresetValueIssue>& issues,
+    const std::string& key,
+    const std::string& message
+)
+{
+    return std::ranges::any_of(
+        issues,
+        [&](const Slic3r::Biz::Preset::PresetValueIssue& issue)
+        { return issue.key == key && issue.message.starts_with(message); }
+    );
+}
 } // namespace
 
 TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]")
@@ -314,6 +331,7 @@ TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
 
+    take_new_preset_value_issues();
     const auto printer_presets = eval.evaluate(coreone_hw_config);
     REQUIRE_FALSE(printer_presets.empty());
     for (const auto& printer_preset : printer_presets) {
@@ -332,6 +350,12 @@ TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]
             );
         }
     }
+    // The application tells the user about it.
+    CHECK(has_value_issue(
+        take_new_preset_value_issues(),
+        "arc_fitting",
+        "Invalid value 'emit_from_a_newer_profile'"
+    ));
 }
 
 namespace {
@@ -645,6 +669,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
+    take_new_preset_value_issues();
     const auto printer_presets = eval.evaluate(coreone_hw_config);
 
     const Slic3r::Domain::PrintSettings defaults;
@@ -668,7 +693,10 @@ TEST_CASE(
     }
     const std::string lines{log.text()};
     INFO(lines);
-    CHECK(lines.find(invalid_number_message(c)) != std::string::npos);
+    // The line names the preset, so that a user of the CLI knows which one to fix.
+    CHECK(lines.find(invalid_number_message(c) + " (preset '") != std::string::npos);
+    // The application tells the user about it.
+    CHECK(has_value_issue(take_new_preset_value_issues(), c.key, c.message));
 }
 
 TEST_CASE("Preset Evaluator reads a whole number of an int or bool item of a print", "[preset]")
@@ -725,6 +753,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
+    take_new_preset_value_issues();
     const auto printer_presets = eval.evaluate(coreone_hw_config);
     std::size_t checked{0};
     for (const auto& printer_preset : printer_presets) {
@@ -751,6 +780,11 @@ TEST_CASE(
         lines.find("Invalid value of item idle_temperature: 150.5 is not a whole number")
         != std::string::npos
     );
+    CHECK(has_value_issue(
+        take_new_preset_value_issues(),
+        "idle_temperature",
+        "150.5 is not a whole number"
+    ));
 }
 
 TEST_CASE(
@@ -796,6 +830,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
+    take_new_preset_value_issues();
     const auto printer_presets = eval.evaluate(sl1s_hw_config);
 
     const Slic3r::Domain::SLAMaterialSettings defaults;
@@ -817,5 +852,41 @@ TEST_CASE(
     CHECK(checked > 0);
     const std::string lines{log.text()};
     INFO(lines);
-    CHECK(lines.find(invalid_number_message(c)) != std::string::npos);
+    // The line names the preset, so that a user of the CLI knows which one to fix.
+    CHECK(lines.find(invalid_number_message(c) + " (preset '") != std::string::npos);
+    // The application tells the user about it.
+    CHECK(has_value_issue(take_new_preset_value_issues(), c.key, c.message));
+}
+
+TEST_CASE("Preset Evaluator reports a value issue once per run", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // Every evaluation of a preset finds the issue again, e.g. for each printer configuration.
+    // The user is told once.
+    const auto [loader, replaced] = load_test_profiles(
+        "  solid_infill_every_layers: 0\n",
+        "  solid_infill_every_layers: 4.5\n"
+    );
+    REQUIRE(replaced == 1);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    take_new_preset_value_issues();
+    eval.evaluate(coreone_hw_config);
+    const std::vector<PresetValueIssue> issues{take_new_preset_value_issues()};
+    CHECK(has_value_issue(issues, "solid_infill_every_layers", "4.5 is not a whole number"));
+    // Once per preset.
+    for (const PresetValueIssue& issue : issues) {
+        INFO(issue.preset << ": " << issue.key << ": " << issue.message);
+        CHECK(std::ranges::count(issues, issue) == 1);
+    }
+
+    eval.evaluate(coreone_hw_config);
+    CHECK_FALSE(has_value_issue(
+        take_new_preset_value_issues(),
+        "solid_infill_every_layers",
+        "4.5 is not a whole number"
+    ));
 }

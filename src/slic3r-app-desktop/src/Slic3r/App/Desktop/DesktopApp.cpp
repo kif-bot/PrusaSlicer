@@ -51,6 +51,7 @@
 #include <Slic3r/Biz/AppInstance/AppInstanceUtils.hpp>
 #include <Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp>
 #include <Slic3r/Biz/FileLoadingLogic.hpp>
+#include <Slic3r/Biz/Preset/PresetEvaluator.hpp>
 #include "Slic3r/Biz/WX/FontManager.hpp"
 
 #include "Slic3r/Biz/Scene/BedGeometry.hpp"
@@ -307,6 +308,8 @@ bool DesktopApp::OnInit()
         {
             AppServices::instance().app_config().save_if_changed();
             save_user_preset_state();
+            // Presets are evaluated again after a preset update and for a loaded project.
+            report_preset_value_issues();
         }
     );
     m_settings_save_timer.Start(settings_save_interval_ms);
@@ -725,6 +728,7 @@ void DesktopApp::finish_init()
     handle_previous_crash_recovery(app_services.app_config());
     report_settings_load(app_services.app_config());
     report_preset_state_restore(preset_state_report);
+    report_preset_value_issues();
 
     Platform::WX::WXRenderCanvas& canvas = m_main_frame->get_render_canvas();
 
@@ -1130,6 +1134,55 @@ void DesktopApp::report_preset_state_restore(const Biz::Preset::PresetStateResto
             PopNotification::PopNotificationLevel::Warning,
             std::chrono::seconds{0},
             PopNotification::PopNotificationLayoutText{boost::algorithm::join(paragraphs, "\n\n")}
+        },
+        PopNotification::never_equal_matcher
+    );
+}
+
+void DesktopApp::report_preset_value_issues()
+{
+    // The notifications exist once the presets are loaded.
+    if (!m_init_completed) {
+        return;
+    }
+    const std::vector<Biz::Preset::PresetValueIssue> issues =
+        Biz::Preset::take_new_preset_value_issues();
+    if (issues.empty()) {
+        return;
+    }
+
+    // A value of a common profile is reported for every preset made from it.
+    constexpr std::size_t max_listed = 10;
+    std::vector<std::string> lines;
+    for (const Biz::Preset::PresetValueIssue& issue : issues) {
+        if (lines.size() == max_listed) {
+            break;
+        }
+        lines.push_back(issue.preset + ": " + issue.key + ": " + issue.message);
+    }
+    std::string text =
+        Biz::_u8L(
+            "Some values of the presets cannot be used, their settings have the "
+            "default values instead:"
+        )
+        + "\n"
+        + boost::algorithm::join(lines, "\n");
+    if (issues.size() > max_listed) {
+        text +=
+            "\n"
+            + fmt::format(
+                // TRN {0} is a number of further values that cannot be used.
+                fmt::runtime(Biz::_u8L("and {0} more, see the log.")),
+                issues.size() - max_listed
+            );
+    }
+
+    AppServices::instance().pop_notification_center().upsert_notification(
+        PopNotification::PopNotificationData{
+            PopNotification::PopNotificationType::Custom,
+            PopNotification::PopNotificationLevel::Warning,
+            std::chrono::seconds{0},
+            PopNotification::PopNotificationLayoutText{text}
         },
         PopNotification::never_equal_matcher
     );
