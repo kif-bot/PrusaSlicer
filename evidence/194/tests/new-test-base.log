@@ -1,0 +1,65 @@
+Filters: "The brim is printed by the perimeter extruder of the first object"
+Randomness seeded to: 3957833620
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The brim is printed by the perimeter extruder of the first object
+  Support printed by the other extruder touches the bed
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1574
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1590: FAILED:
+  CHECK( tools.brim == std::set<int>{model_tool} )
+with expansion:
+  { 0 } == { 1 }
+with message:
+  model tool 1
+
+tests/fff_print/test_multi.cpp:1592: FAILED:
+  CHECK( tools.order == std::vector<int>{model_tool, support_tool} )
+with expansion:
+  { 0, 1 } == { 1, 0 }
+with message:
+  model tool 1
+
+-------------------------------------------------------------------------------
+The brim is printed by the perimeter extruder of the first object
+  With objects of different extruders, the first object decides
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1654
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1665: FAILED:
+  CHECK( tools.brim == std::set<int>{first_tool} )
+with expansion:
+  { 0 } == { 1 }
+with message:
+  first object tool 1
+
+tests/fff_print/test_multi.cpp:1666: FAILED:
+  CHECK( tools.order == std::vector<int>{first_tool, second_tool} )
+with expansion:
+  { 0, 1 } == { 1, 0 }
+with message:
+  first object tool 1
+
+-------------------------------------------------------------------------------
+The brim is printed by the perimeter extruder of the first object
+  With a wipe tower, a soluble support extruder still starts the first layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1670
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1693: FAILED:
+  CHECK( tools.brim == std::set<int>{1} )
+with expansion:
+  { 0 } == { 1 }
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 54 | 49 passed | 5 failed
+
