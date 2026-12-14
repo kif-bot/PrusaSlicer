@@ -1,0 +1,46 @@
+Filters: [algorithms-clipper-utils]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Clipping a polygon with a subject bounding box never returns one or two points
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:19
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:38: FAILED:
+  CHECK( result.points.size() != 1 )
+with expansion:
+  1 != 1
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:40: FAILED:
+  CHECK( result.empty() )
+with expansion:
+  false
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:42: FAILED:
+  CHECK( ClipperUtils::clip_clipper_polygons_with_subject_bbox(Slic3r::Domain::Polygons{polygon}, bbox).empty() )
+with expansion:
+  false
+
+0.000 s: Clipping a polygon with a subject bounding box never returns one or two points
+-------------------------------------------------------------------------------
+Clipping random polygons with a subject bounding box gives no degenerate
+polygons
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:45
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp:83: FAILED:
+  CHECK( degenerate == 0 )
+with expansion:
+  132 == 0
+
+0.025 s: Clipping random polygons with a subject bounding box gives no degenerate polygons
+===============================================================================
+test cases: 2 | 2 failed
+assertions: 5 | 1 passed | 4 failed
+
+exit=42

@@ -1,0 +1,7 @@
+Filters: [algorithms-clipper-utils]
+0.000 s: Clipping a polygon with a subject bounding box never returns one or two points
+0.023 s: Clipping random polygons with a subject bounding box gives no degenerate polygons
+===============================================================================
+All tests passed (5 assertions in 2 test cases)
+
+exit=0

@@ -1,0 +1,36 @@
+# #278 corpus subset: name|model (under e33/)|profile set|timeout s|extra CLI options
+# OWN: the project's own configuration, else its -pm copy (made loadable by the 3.0 profiles).
+# Support: organic / grid / snug, automatic and painted (support spots, organic and tree support helpers).
+s-i191-organic-auto|corpus278/i191.3mf|OWN|900|
+s-i191-retract|corpus278/i191.3mf|OWN|900|--only-retract-when-crossing-perimeters
+s-i229-organic|corpus278/i229.3mf|OWN|900|
+s-i231-organic-auto|corpus278/i231.3mf|OWN|900|
+s-i232-grid-auto|corpus278/i232.3mf|OWN|900|
+s-i234-grid-auto|corpus278/i234.3mf|OWN|900|
+s-i235-snug-auto|corpus278/i235.3mf|OWN|900|
+s-overhang-organic|corpus278/overhang.obj|MK3S|900|--support-material everywhere --support-material-style organic --brim-width 5
+s-frog-legs-organic|corpus278/frog_legs.obj|MK3S|900|--support-material everywhere --support-material-style organic --brim-width 5
+s-u-overhang-snug|corpus278/U_overhang.obj|MK3S|900|--support-material everywhere --support-material-style snug --only-retract-when-crossing-perimeters
+# Bridges and overhangs (region expansion, extra perimeters over overhangs, overhang tails).
+b-i151-pvc|corpus278/i151-pvc.3mf|OWN|900|
+b-i153-overhang|corpus278/i153-overhang.3mf|OWN|900|
+b-i153-overhang-classic|corpus278/i153-overhang.3mf|OWN|900|--perimeter-generator classic
+b-i156-thinair|corpus278/i156-thinair.3mf|OWN|900|
+b-i156-soap|corpus278/i156-soap.3mf|OWN|900|
+b-i157-honeycomb-retract|corpus278/i157-honeycomb.3mf|OWN|900|--only-retract-when-crossing-perimeters
+b-i158-example|corpus278/i158-example.3mf|OWN|900|
+b-i159-holes-retract|corpus278/i159-holes.3mf|OWN|900|--only-retract-when-crossing-perimeters
+b-i162-thinwalls|corpus278/i162-thinwalls.3mf|OWN|900|
+b-g-ring-overhang|corpus278/g-ring-overhang.stl|MK3S|900|
+b-g-hole-bridge|corpus278/g-hole-bridge.stl|MK3S|900|--only-retract-when-crossing-perimeters
+# Open Arachne lines with overhanging tails (is_flanked).
+t-hooks-w1.5|corpus278/hooks_w1.5.stl|MK3S|900|
+t-taperfin-r0|corpus278/taperfin_r0.stl|MK3S|900|--fill-density 100% --fill-pattern rectilinear
+# Generated E33 models.
+g-i279-posts-32|models/i279_posts_32.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+g-i280-hsw|models/i280_hsw.stl|N08|900|HSW
+g-i280-hsw-classic|models/i280_hsw.stl|N08|900|HSW --perimeter-generator classic
+g-i282-tjunction|models/i282_tjunction.stl|MK3S|900|--only-retract-when-crossing-perimeters
+g-i283-skyline-touching|models/i283_skyline_touching.stl|MK3S|900|
+g-i284-bin-6|models/i284_bin_6.stl|MK3S|900|
+g-i285-tray-rot45|models/i285_tray_rot45.3mf|MK3S|900|
