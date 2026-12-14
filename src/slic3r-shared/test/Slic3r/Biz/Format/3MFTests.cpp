@@ -1218,7 +1218,11 @@ TEST_CASE(
     const std::string invalid = GENERATE(
         std::string{"C"}, // a leaf with an extended state, the state is missing
         std::string{"3"}, // split in four, the children are missing
-        std::string{"E"}, // split in three, the children are missing
+        std::string{"A"}, // split in three, the children are missing
+        std::string{"4444F"}, // split in four with special side 3, no such vertex
+        std::string{"444E"}, // split in three with special side 3
+        std::string{"44D"}, // split in two with special side 3
+        std::string{"4444B"}, // split in four with a special side
         std::string{"FFEC"}, // state 255 + 17, above the last state
         std::string{"84"}, // "841" without its root: a leaf followed by extra data
         std::string{"41"}, // "841" without its last child
@@ -1274,10 +1278,11 @@ TEST_CASE(
     "[3mf][Painting]"
 )
 {
-    // Only triangles 5, 7, 9 and 11 are painted. "0C" is tool 3, "CC" tool 15, "841" a triangle
-    // split in two with tool 1 and tool 2, "8CC141" a triangle split in two with tool 1 and a
-    // child split again with tool 15 and tool 2.
+    // Only triangles 3, 5, 7, 9 and 11 are painted. "0C" is tool 3, "CC" tool 15, "841" a
+    // triangle split in two with tool 1 and tool 2, "849" the same split at vertex 2, "8CC141" a
+    // triangle split in two with tool 1 and a child split again with tool 15 and tool 2.
     std::vector<std::string> cube(12);
+    cube[3]  = "paint_color=\"849\"";
     cube[5]  = "paint_color=\"0C\"";
     cube[7]  = "slic3rpe:mmu_segmentation=\"\" paint_color=\"CC\"";
     cube[9]  = "paint_color=\"841\"";
@@ -1295,7 +1300,9 @@ TEST_CASE(
     for (int triangle = 0; triangle < 12; ++triangle) {
         CAPTURE(triangle);
         // An empty slic3rpe:mmu_segmentation falls back to paint_color, as in 2.9.
-        const std::string expected = triangle == 5 ?
+        const std::string expected = triangle == 3 ?
+            "849" :
+            triangle == 5 ?
             "0C" :
             triangle == 7 ?
             "CC" :

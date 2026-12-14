@@ -364,6 +364,11 @@ bool is_valid_triangle_painting(std::string_view value)
             return false; // truncated
         --unread_children.back();
         if (const int split_sides = code & 0b11; split_sides != 0) {
+            // The special side is a vertex index, and a split in four has none
+            // (Triangle::set_division() only asserts it, perform_split() indexes with it).
+            const int special_side = code >> 2;
+            if (special_side > 2 || (split_sides == 3 && special_side != 0))
+                return false;
             if (unread_children.size() >= MAX_TRIANGLE_PAINTING_DEPTH)
                 return false;
             unread_children.push_back(split_sides + 1);
@@ -1313,10 +1318,12 @@ LoadedModel Slic3r::read_model3mf(
     if (invalid_paintings > 0) {
         collected_issues.add_issue(Read3mfIssue(
             Read3mfIssueType::model_triangle_painting_invalid,
-            fmt::format(
-                "{} triangles have a painting which can not be read, they are loaded unpainted",
-                invalid_paintings
-            )
+            invalid_paintings == 1
+                ? std::string("1 triangle has a painting which can not be read, it is loaded unpainted")
+                : fmt::format(
+                      "{} triangles have a painting which can not be read, they are loaded unpainted",
+                      invalid_paintings
+                  )
         ));
     }
     return result;
