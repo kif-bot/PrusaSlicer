@@ -24,7 +24,7 @@
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/ModelVolume.hpp"
-#include "Slic3r/Domain/Preset/HwConfig.hpp"
+#include "Slic3r/Domain/VirtualExtruder.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
@@ -43,7 +43,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <string>
 #include <vector>
 
@@ -963,36 +962,23 @@ TEST_CASE_METHOD(
     "[FileOpen][GeometryOnly3mf][Painting]"
 )
 {
-    // A multi-tool printer of the test bundle, not the default one.
-    const Slic3r::Domain::Preset::HwPrinterConfig* multi_tool = nullptr;
-    for (const auto& [id, hw_config] : workbench.preset_bundle().printer_configs) {
-        if (hw_config.model.model == "XL"
-            && hw_config.tool_count > 1
-            && !std::ranges::empty(project_interactor->preset_interactor().get_printer_presets(id))
-            && (multi_tool == nullptr || hw_config.tool_count > multi_tool->tool_count))
-        {
-            multi_tool = &hw_config;
-        }
+    // The test bundle has printer presets of single-tool printers only, the printer of the bed
+    // differs from the default one by its virtual extruders.
+    Slic3r::Domain::ConfigContainer& cc = *selected_project().config_containers().front();
+    const std::size_t printer_tools     = cc.selected_preset().hw_config.material_slot_count();
+    REQUIRE(printer_tools < 14);
+    const unsigned int virtual_extruder = GENERATE(0u, 15u, 16u);
+    CAPTURE(printer_tools, virtual_extruder);
+    if (virtual_extruder != 0) {
+        cc.virtual_extruders().push_back(Slic3r::Domain::VirtualExtruder{.id = virtual_extruder});
     }
-    REQUIRE(multi_tool != nullptr);
-    project_interactor->preset_interactor().select_printer_config(multi_tool->id);
-    const std::size_t printer_tools =
-        selected_project()
-            .config_containers()
-            .front()
-            ->selected_preset()
-            .hw_config.material_slot_count();
-    REQUIRE(printer_tools > 1);
-    REQUIRE(printer_tools < 15);
 
-    // "8" is tool 2, which the printer has, "CC" is tool 15.
-    const bool above_printer = GENERATE(false, true);
-    CAPTURE(above_printer, printer_tools);
+    // "CC" is tool 15.
     const fs::path file = write_geometry_only_3mf(
         temp.path() / "painted.3mf",
         {{Vec3d{0., 0., 0.}, Vec3d{20., 20., 20.}}},
         1,
-        {"paint_color=\"8\"", above_printer ? "paint_color=\"CC\"" : ""}
+        {"paint_color=\"CC\""}
     );
     AnsweringDialogProvider dialogs{false};
     project_interactor->set_dialog_provider(&dialogs);
@@ -1007,20 +993,33 @@ TEST_CASE_METHOD(
         std::back_inserter(painting_infos),
         [](const std::string& text) { return text.starts_with("The painting of"); }
     );
-    if (above_printer) {
+    const std::string printer = fmt::format(
+        "The painting of painted.3mf uses material slot 15, but the printer has only {} material "
+        "{}. ",
+        printer_tools,
+        printer_tools == 1 ? "slot" : "slots"
+    );
+    const std::string select =
+        " Select a printer with at least 15 material slots to print them as painted.";
+    if (virtual_extruder == 0) {
+        // Tool 15 is above the printer, its areas print with the material of their part.
         REQUIRE(painting_infos.size() == 1);
         CHECK(
             painting_infos.front()
-            == fmt::format(
-                "The painting of painted.3mf uses material slot 15, but the printer has only {} "
-                "material slots. Areas painted with a missing slot are printed with the material "
-                "of their part. Select a printer with at least 15 material slots to print them as "
-                "painted.",
-                printer_tools
-            )
+            == printer
+                + "Areas painted with a missing slot are printed with the material of their part."
+                + select
         );
-    } else {
+    } else if (virtual_extruder == 15) {
+        // Tool 15 is a virtual extruder of the printer of the bed.
         CHECK(painting_infos.empty());
+    } else {
+        // Tool 15 is between the material slots and virtual extruder 16.
+        REQUIRE(painting_infos.size() == 1);
+        CHECK(
+            painting_infos.front()
+            == printer + "Areas painted with a missing slot are not printed as painted." + select
+        );
     }
 }
 
