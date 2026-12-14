@@ -1,0 +1,86 @@
+Filters: [step]
+Randomness seeded to: 3521586748
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A STEP object is named after the file name without its suffix
+  dots inside the file name are kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:111
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:113: FAILED:
+  CHECK( load_as("box 10.0 mm.step") == "box 10.0 mm" )
+with expansion:
+  "box 10" == "box 10.0 mm"
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:114: FAILED:
+  CHECK( load_as("part.v2.stp") == "part.v2" )
+with expansion:
+  "part" == "part.v2"
+
+-------------------------------------------------------------------------------
+A STEP object is named after the file name without its suffix
+  an upper-case suffix is removed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:116
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:119: FAILED:
+  CHECK( load_as("a.b.c.STP") == "a.b.c" )
+with expansion:
+  "a" == "a.b.c"
+
+-------------------------------------------------------------------------------
+A STEP object is named after the file name without its suffix
+  a name outside of ASCII is kept
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:121
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:124: FAILED:
+  CHECK( load_as("d\xC3\xADl \xC4\x9B\xC5\xA1\xC4\x8D\xC5\x99 10.5.step") == "d\xC3\xADl \xC4\x9B\xC5\xA1\xC4\x8D\xC5\x99 10.5" )
+with expansion:
+  "díl ěščř 10" == "díl ěščř 10.5"
+
+Assertion failed at STEP.cpp:108: tl::expected<Slic3r::Domain::Model, std::string> Slic3r::Biz::load_step(const std::string&, std::optional<std::pair<double, double>>):
+    ASSERT(! occt_object.object_name.empty());
+
+Stack trace:
+# 1 Slic3r::Biz::load_step(std::string const&, std::optional<std::pair<double, double>>) [clone .cold]
+      at slic3r-shared-tests:?
+# 2 CATCH2_INTERNAL_TEST_11()::{lambda(std::string const&)#1}::operator()(std::string const&) const [clone .isra.0]
+      at slic3r-shared-tests:?
+# 3 CATCH2_INTERNAL_TEST_11() [clone .lto_priv.9]
+      at slic3r-shared-tests:?
+# 4 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 5 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 6 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 7 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+# 8 Catch::Session::run()
+      at slic3r-shared-tests:?
+# 9 main
+      at slic3r-shared-tests:?
+
+-------------------------------------------------------------------------------
+A STEP object is named after the file name without its suffix
+  a file name starting with a dot loads
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:133
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/STEPTests.cpp:133: FAILED:
+due to a fatal error condition:
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases:  2 |  1 passed | 1 failed
+assertions: 28 | 23 passed | 5 failed
+

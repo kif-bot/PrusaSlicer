@@ -1,0 +1,7 @@
+build=0
+test_new exit=134
+test_new signal=6 (ABRT)
+test_step_tag exit=134
+cli 'box 10.0 mm.step' exit=0
+cli 'part.v2.stp' exit=0
+cli '.hidden.step' exit=134

@@ -1,0 +1,8 @@
+build=0
+test_new exit=0
+test_step_tag exit=0
+cli 'box 10.0 mm.step' exit=0
+cli 'part.v2.stp' exit=0
+cli '.hidden.step' exit=0
+build_all=0
+ctest=0

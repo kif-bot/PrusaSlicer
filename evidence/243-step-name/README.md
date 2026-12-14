@@ -51,3 +51,34 @@ build aborts as soon as such a file is loaded.
 ## Full test run on head
 
 `head/ctest.log`: `ctest -j4` over the whole build, 22/22 passed.
+
+## Round 2 (review fixes, `r2/`)
+
+- **Base:** master `3eb457e631`, with the master `STEP.cpp` and OCCT wrapper, and the round-2 test.
+- **Head:** branch `e27/243-step-name` rebased on `3eb457e631`: commits `8647fa12d5` (the round-1 change) and
+  `49053a9203` (review fixes).
+- **Changes:**
+  - A stem of dots only (`..step` → `.`) now falls back to the full file name, as an empty stem does.
+  - The OCCT wrapper no longer fills the unused `OCCTResult::object_name`. The field stays, so the struct
+    layout shared with the separately loaded wrapper library does not change.
+- **New test cases:** `UPPER.STEP` → `UPPER`, `a.b.c.STP` → `a.b.c`, a non-ASCII name, `my.dir.v2/plain.step`
+  → `plain`, and `..step` → `..step`. `.step` must now give exactly `.step`.
+
+| File name | Base | Head |
+|---|---|---|
+| `box 10.0 mm.step` | `box 10` (FAILED) | `box 10.0 mm` |
+| `part.v2.stp` | `part` (FAILED) | `part.v2` |
+| `UPPER.STEP` | `UPPER` | `UPPER` |
+| `a.b.c.STP` | `a` (FAILED) | `a.b.c` |
+| `díl ěščř 10.5.step` | `díl ěščř 10` (FAILED) | `díl ěščř 10.5` |
+| `my.dir.v2/plain.step` | `plain` | `plain` |
+| `.hidden.step` | **SIGABRT** (exit 134), `ASSERT(! occt_object.object_name.empty())` at `STEP.cpp:108` | `.hidden` |
+| `.step`, `..step` | not reached | `.step`, `..step` |
+
+- **Base** (`r2/base/test_new.log`): 1 test case failed, 19 assertions with 14 passed and 5 failed, then the
+  abort. The `[step]` run also aborts. The CLI `--info .hidden.step` exits 134, and the other two names exit 0.
+- **Head:**
+  - `r2/head/test_new.log`: 27 assertions passed.
+  - `r2/head/test_step_tag.log`: 36 assertions in 2 test cases passed.
+  - The CLI check exits 0 for all three names.
+  - `r2/head/ctest.log`: full `ctest -j4`, 22/22 passed.
