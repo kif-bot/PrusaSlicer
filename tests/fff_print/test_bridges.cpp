@@ -1760,6 +1760,39 @@ SCENARIO("Bridge next to perimeters over air is printed before them", "[Bridging
             CHECK(first_of(layer, perimeter_roles) < cavity_bridge);
         }
         {
+            // A closed box with walls 5 mm thick and its ceiling sticking out 6 mm all around: the
+            // perimeters over air are rings around the cavity, whose bounding boxes cover it. Only the
+            // bridge of the flange beside them goes first, the bridge over the cavity, 11 mm inside the
+            // rings, keeps its place.
+            const std::vector<OrderedExtrusion> layer = extrusions_of_bridge_layer_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {30., 30., 2.}},
+                        {{-6., -6., 8.}, {42., 42., 2.}},
+                        {{0., 0., 2.}, {30., 5., 6.}},
+                        {{0., 25., 2.}, {30., 5., 6.}},
+                        {{0., 0., 2.}, {5., 30., 6.}},
+                        {{25., 0., 2.}, {5., 30., 6.}},
+                    })},
+                    config
+                ),
+                8.
+            );
+            INFO(generator_name << ", closed box with a ceiling sticking out all around");
+            const auto over_flange = [](const Vec2d& p)
+            { return p.x() < -1. || p.x() > 31. || p.y() < -1. || p.y() > 31.; };
+            const auto over_cavity = [](const Vec2d& p)
+            { return p.x() > 7. && p.x() < 23. && p.y() > 7. && p.y() < 23.; };
+            const size_t flange_bridge = first_of(layer, {"Bridge infill"}, over_flange);
+            const size_t cavity_bridge = first_of(layer, {"Bridge infill"}, over_cavity);
+            const size_t overhang      = first_of(layer, {"Overhang perimeter"});
+            REQUIRE(flange_bridge < layer.size());
+            REQUIRE(cavity_bridge < layer.size());
+            REQUIRE(overhang < layer.size());
+            CHECK(flange_bridge < overhang);
+            CHECK(first_of(layer, perimeter_roles) < cavity_bridge);
+        }
+        {
             Test::TestConfig infill_first = config;
             infill_first.print.items.opt("infill_first").set(true);
             const std::vector<OrderedExtrusion> layer =

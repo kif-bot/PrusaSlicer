@@ -14,6 +14,7 @@
 #include "libslic3r/LayerRegion.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Layer.hpp"
+#include "Slic3r/Biz/Algorithms/AABBTreeLines.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 
 namespace Slic3r::GCode::ExtrusionOrder {
@@ -225,31 +226,100 @@ std::vector<std::reference_wrapper<const LayerIsland>> get_ordered_islands(
 }
 
 namespace {
-// Bounding boxes of the perimeter paths that the perimeter generator marked as overhanging
-// (perimeter role with the bridge modifier: the path lies over air). Paths shorter than two
-// widths, the overhanging bits at the corners of sloped walls, are skipped.
-void
-collect_over_air_perimeter_boxes(const ExtrusionEntity& entity, std::vector<BoundingBox>& boxes)
+void append_lines(const Points& points, Lines& lines)
 {
-    const auto add_paths = [&boxes](const ExtrusionPaths& paths)
+    for (size_t idx = 1; idx < points.size(); ++idx)
+        lines.emplace_back(points[idx - 1], points[idx]);
+}
+
+// Appends the segments of the perimeter paths that the perimeter generator marked as over air
+// (perimeter role with the bridge modifier). Consecutive marked paths form one run, also across the
+// start of a loop, where the generator splits a run in two. Runs shorter than two widths, the
+// overhanging bits at the corners of sloped walls, are skipped.
+void append_over_air_runs(
+    const ExtrusionPath* paths,
+    const size_t count,
+    const bool closed,
+    Lines& lines
+)
+{
+    const auto over_air = [paths](const size_t idx)
+    { return paths[idx].role().is_perimeter() && paths[idx].role().is_bridge(); };
+    // A loop is walked from a path that is not over air, so that no run wraps around.
+    size_t first = 0;
+    if (closed)
+        while (first < count && over_air(first))
+            ++first;
+    if (first == count)
+        first = 0;
+
+    std::vector<const ExtrusionPath*> run;
+    double run_length    = 0.;
+    double run_width     = 0.;
+    const auto close_run = [&]()
     {
-        for (const ExtrusionPath& path : paths)
-            if (path.role().is_perimeter()
-                && path.role().is_bridge()
-                && path.length() >= 2. * scaled<double>(path.width()))
-                boxes.push_back(BB::construct(path.polyline.points));
+        if (!run.empty() && run_length >= 2. * scaled<double>(run_width))
+            for (const ExtrusionPath* path : run)
+                append_lines(path->polyline.points, lines);
+        run.clear();
+        run_length = 0.;
+        run_width  = 0.;
     };
+    for (size_t step = 0; step < count; ++step) {
+        const size_t idx = (first + step) % count;
+        if (!over_air(idx)) {
+            close_run();
+            continue;
+        }
+        run.push_back(&paths[idx]);
+        run_length += paths[idx].length();
+        run_width = std::max(run_width, double(paths[idx].width()));
+    }
+    close_run();
+}
+
+void collect_over_air_perimeter_lines(const ExtrusionEntity& entity, Lines& lines)
+{
     if (const auto* collection = dynamic_cast<const ExtrusionEntityCollection*>(&entity)) {
         for (const ExtrusionEntity* child : collection->entities)
             if (child != nullptr)
-                collect_over_air_perimeter_boxes(*child, boxes);
+                collect_over_air_perimeter_lines(*child, lines);
     } else if (const auto* loop = dynamic_cast<const ExtrusionLoop*>(&entity)) {
-        add_paths(loop->paths);
+        append_over_air_runs(loop->paths.data(), loop->paths.size(), true, lines);
     } else if (const auto* multi_path = dynamic_cast<const ExtrusionMultiPath*>(&entity)) {
-        add_paths(multi_path->paths);
+        append_over_air_runs(multi_path->paths.data(), multi_path->paths.size(), false, lines);
     } else if (const auto* path = dynamic_cast<const ExtrusionPath*>(&entity)) {
-        add_paths({*path});
+        append_over_air_runs(path, 1, false, lines);
     }
+}
+
+BoundingBox bounding_box(const Lines& lines)
+{
+    Points points;
+    points.reserve(2 * lines.size());
+    for (const Line& line : lines) {
+        points.push_back(line.a);
+        points.push_back(line.b);
+    }
+    return BB::construct(points);
+}
+
+using LinesDistancer = Slic3r::Biz::Algorithms::AABBTreeLines::LinesDistancer<Line>;
+
+// Whether an end point of the lines lies within reach of the distancer's lines.
+bool any_end_within(
+    const Lines& lines,
+    const LinesDistancer& distancer,
+    const BoundingBox& box,
+    const double reach
+)
+{
+    for (const Line& line : lines)
+        for (const Point& point : {line.a, line.b})
+            if (BB::distance(box, point) <= reach
+                && distancer.distance_from_lines<false>(point) <= reach)
+                return true;
+    return false;
 }
 
 // The bridge infill collections of the island that lie next to its perimeters over air, see
@@ -259,23 +329,24 @@ bridges_next_to_perimeters_over_air(const Layer& layer, const LayerIsland& islan
 {
     std::vector<const ExtrusionEntityCollection*> result;
     const LayerRegion& perimeter_layerm = *layer.get_region(island.perimeters.region());
-    std::vector<BoundingBox> over_air;
+    Lines over_air_lines;
     for (uint32_t perimeter_id : island.perimeters)
         if (const ExtrusionEntity* entity = perimeter_layerm.perimeters().entities[perimeter_id])
-            collect_over_air_perimeter_boxes(*entity, over_air);
-    if (over_air.empty())
+            collect_over_air_perimeter_lines(*entity, over_air_lines);
+    if (over_air_lines.empty())
         return result;
 
     // A bridge next to the perimeters over air is within the band of the island's perimeters
     // from them, with a margin for extra perimeters and for the overlap of the infill.
-    const PrintRegion& region = perimeter_layerm.region();
     const int perimeters =
-        region.config()
-            .get<std::vector<int>>("perimeters")
-            .at(std::max(0, int(region.extruder(frPerimeter)) - 1));
+        perimeter_layerm.region().extruder_config_value<int>("perimeters", frPerimeter);
     const double reach = double(std::max(perimeters, 1) + 2)
         * double(perimeter_layerm.flow(frPerimeter).scaled_spacing());
 
+    // The distance of two sets of segments that do not cross is the smallest distance of an end
+    // point of one set to the other set. The bounding boxes only skip far bridges early.
+    const BoundingBox over_air_box = bounding_box(over_air_lines);
+    const LinesDistancer over_air(over_air_lines);
     for (const LayerExtrusionRange& range : island.fills) {
         const LayerRegion& layerm = *layer.get_region(range.region());
         for (uint32_t fill_id : range) {
@@ -283,16 +354,16 @@ bridges_next_to_perimeters_over_air(const Layer& layer, const LayerIsland& islan
                 dynamic_cast<const ExtrusionEntityCollection*>(layerm.fills().entities[fill_id]);
             if (eec == nullptr || eec->empty() || eec->role() != ExtrusionRole::BridgeInfill)
                 continue;
-            Points points;
-            eec->collect_points(points);
-            if (points.empty())
+            Lines bridge_lines;
+            for (const Polyline& polyline : eec->as_polylines())
+                append_lines(polyline.points, bridge_lines);
+            if (bridge_lines.empty())
                 continue;
-            const BoundingBox bbox = BB::construct(points);
-            if (std::any_of(
-                    over_air.begin(),
-                    over_air.end(),
-                    [&](const BoundingBox& box) { return BB::distance(bbox, box) <= reach; }
-                ))
+            const BoundingBox bridge_box = bounding_box(bridge_lines);
+            if (BB::distance(bridge_box, over_air_box) > reach)
+                continue;
+            if (any_end_within(bridge_lines, over_air, over_air_box, reach)
+                || any_end_within(over_air_lines, LinesDistancer(bridge_lines), bridge_box, reach))
                 result.push_back(eec);
         }
     }
