@@ -1,5 +1,5 @@
 Filters: [ArachneOrderE17]
-Randomness seeded to: 2255253224
+Randomness seeded to: 2855383633
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 libslic3r_tests is a Catch2 v3.8.0 host application.
@@ -9,24 +9,10 @@ Run with -? for options
 Arachne - #161 - The external perimeter of a ring three beads wide comes after
 the inner one
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1668
+tests/libslic3r/test_arachne.cpp:1698
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1681: FAILED:
-  REQUIRE( count_closed_inner(ordered) > 0 )
-with expansion:
-  0 > 0
-with message:
-  wall := 1.0
-
--------------------------------------------------------------------------------
-Arachne - #161 - The external perimeter of a ring three beads wide comes after
-the inner one
--------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1668
-...............................................................................
-
-tests/libslic3r/test_arachne.cpp:1682: FAILED:
+tests/libslic3r/test_arachne.cpp:1714: FAILED:
   CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
 with expansion:
   1 == 0
@@ -39,10 +25,10 @@ with messages:
 Arachne - #161 - The external perimeter of a ring three beads wide comes after
 the inner one
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1668
+tests/libslic3r/test_arachne.cpp:1698
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1682: FAILED:
+tests/libslic3r/test_arachne.cpp:1714: FAILED:
   CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
 with expansion:
   1 == 0
@@ -55,10 +41,10 @@ with messages:
 Arachne - #159 - The external perimeters of two holes come after their merged
 inner perimeter
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1687
+tests/libslic3r/test_arachne.cpp:1719
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1713: FAILED:
+tests/libslic3r/test_arachne.cpp:1747: FAILED:
   CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
 with expansion:
   1 == 0
@@ -72,10 +58,10 @@ with messages:
 Arachne - #159 - The external perimeters of two holes come after their merged
 inner perimeter
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1687
+tests/libslic3r/test_arachne.cpp:1719
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1713: FAILED:
+tests/libslic3r/test_arachne.cpp:1747: FAILED:
   CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
 with expansion:
   1 == 0
@@ -89,10 +75,10 @@ with messages:
 Arachne - #159 - The external perimeters of two holes come after their merged
 inner perimeter
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1687
+tests/libslic3r/test_arachne.cpp:1719
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1713: FAILED:
+tests/libslic3r/test_arachne.cpp:1747: FAILED:
   CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
 with expansion:
   1 == 0
@@ -106,10 +92,10 @@ with messages:
 Arachne - #161 - The loops of a ring of three beads
   inner perimeters first
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1731
+tests/libslic3r/test_arachne.cpp:1765
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1736: FAILED:
+tests/libslic3r/test_arachne.cpp:1771: FAILED:
   CHECK( position_of(ordered, is_inner) == 0 )
 with expansion:
   1 == 0
@@ -117,10 +103,10 @@ with expansion:
 -------------------------------------------------------------------------------
 Arachne - #158 - An open line between two posts comes after the loops of both
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1853
+tests/libslic3r/test_arachne.cpp:1890
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1870: FAILED:
+tests/libslic3r/test_arachne.cpp:1908: FAILED:
   CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
 with expansion:
   1 == 0
@@ -132,10 +118,10 @@ with messages:
 -------------------------------------------------------------------------------
 Arachne - #158 - An open line between two posts comes after the loops of both
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1853
+tests/libslic3r/test_arachne.cpp:1890
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1870: FAILED:
+tests/libslic3r/test_arachne.cpp:1908: FAILED:
   CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
 with expansion:
   1 == 0
@@ -147,10 +133,10 @@ with messages:
 -------------------------------------------------------------------------------
 Arachne - #158 - An open line held at one end starts on that end
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1876
+tests/libslic3r/test_arachne.cpp:1919
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1891: FAILED:
+tests/libslic3r/test_arachne.cpp:1935: FAILED:
   CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
 with expansion:
   1 == 0
@@ -158,7 +144,7 @@ with messages:
   external_perimeters_first := false
   open line of 4.8 mm at 8 0 comes before a closed line it touches (inset 0)
 
-tests/libslic3r/test_arachne.cpp:1896: FAILED:
+tests/libslic3r/test_arachne.cpp:1940: FAILED:
   CHECK( starts_near(ordered[line].extrusion, Vec2d(3.2, 0.)) )
 with expansion:
   false
@@ -168,10 +154,10 @@ with message:
 -------------------------------------------------------------------------------
 Arachne - #158 - An open line held at one end starts on that end
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1876
+tests/libslic3r/test_arachne.cpp:1919
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1891: FAILED:
+tests/libslic3r/test_arachne.cpp:1935: FAILED:
   CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
 with expansion:
   1 == 0
@@ -179,7 +165,7 @@ with messages:
   external_perimeters_first := true
   open line of 4.8 mm at 8 0 comes before a closed line it touches (inset 0)
 
-tests/libslic3r/test_arachne.cpp:1896: FAILED:
+tests/libslic3r/test_arachne.cpp:1940: FAILED:
   CHECK( starts_near(ordered[line].extrusion, Vec2d(3.2, 0.)) )
 with expansion:
   false
@@ -190,10 +176,10 @@ with message:
 Arachne - #177 - Open lines come after the loops they rest on, the others stay
   a 1.2 mm line touching a loop of its own bead goes after it
 -------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1924
+tests/libslic3r/test_arachne.cpp:1969
 ...............................................................................
 
-tests/libslic3r/test_arachne.cpp:1934: FAILED:
+tests/libslic3r/test_arachne.cpp:1980: FAILED:
   CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
 with expansion:
   1 == 0
@@ -202,7 +188,61 @@ with messages:
   open line of 1.2 mm at -0.6 1.55 comes before a closed line it touches (inset
   1)
 
+-------------------------------------------------------------------------------
+Arachne - #177 - Open lines come after the loops they rest on, the others stay
+  an open external line touching only an inner loop
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1998
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2013: FAILED:
+  CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  1 == 0
+with messages:
+  external_perimeters_first := false
+  open line of 1.2 mm at -0.6 1.55 comes before a closed line it touches (inset
+  1)
+
+-------------------------------------------------------------------------------
+Arachne - #158 - An open line touching the loops of two groups
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2046
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2064: FAILED:
+  CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  1 == 0
+with messages:
+  external_perimeters_first := false
+  open line of 1.2 mm at 3.225  -0.6 comes before a closed line it touches
+  (inset 0)
+
+tests/libslic3r/test_arachne.cpp:2066: FAILED:
+  CHECK( external_perimeters_before_touched_inner(ordered) == 0 )
+with expansion:
+  1 == 0
+with messages:
+  external_perimeters_first := false
+  external perimeter at -2.2 -2.2 comes before an inner perimeter it touches
+
+-------------------------------------------------------------------------------
+Arachne - #158 - An open line touching the loops of two groups
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2046
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2064: FAILED:
+  CHECK( open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  1 == 0
+with messages:
+  external_perimeters_first := true
+  open line of 1.2 mm at 3.225  -0.6 comes before a closed line it touches
+  (inset 0)
+
 ===============================================================================
-test cases:  7 |  1 passed |  6 failed
-assertions: 75 | 61 passed | 14 failed
+test cases:   8 |   1 passed |  7 failed
+assertions: 122 | 105 passed | 17 failed
 

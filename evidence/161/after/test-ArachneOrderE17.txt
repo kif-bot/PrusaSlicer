@@ -1,25 +1,5 @@
 Filters: [ArachneOrderE17]
-Randomness seeded to: 3000859590
-
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-libslic3r_tests is a Catch2 v3.8.0 host application.
-Run with -? for options
-
--------------------------------------------------------------------------------
-Arachne - #161 - The external perimeter of a ring three beads wide comes after
-the inner one
--------------------------------------------------------------------------------
-tests/libslic3r/test_arachne.cpp:1668
-...............................................................................
-
-tests/libslic3r/test_arachne.cpp:1681: FAILED:
-  REQUIRE( count_closed_inner(ordered) > 0 )
-with expansion:
-  0 > 0
-with message:
-  wall := 1.0
-
+Randomness seeded to: 2857849101
 ===============================================================================
-test cases:  7 |  6 passed | 1 failed
-assertions: 75 | 74 passed | 1 failed
+All tests passed (122 assertions in 8 test cases)
 
