@@ -10,8 +10,15 @@
 
 #include "fmt/format.h"
 #include <boost/nowide/fstream.hpp>
+#include <algorithm>
 #include <random>
 #include <thread>
+
+#ifndef _WIN32
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#endif
 
 #ifdef OPENSSL_CERT_OVERRIDE
 #include <openssl/x509.h>
@@ -356,7 +363,161 @@ bool is_transient_error(CURLcode res, long http_status)
         || res == CURLE_COULDNT_RESOLVE_HOST
         || res == CURLE_OPERATION_TIMEDOUT;
 }
+
+// As curl_easy_perform() reports a failure of the multi interface.
+CURLcode to_easy_code(CURLMcode code)
+{
+    return code == CURLM_OUT_OF_MEMORY ? CURLE_OUT_OF_MEMORY : CURLE_BAD_FUNCTION_ARGUMENT;
+}
+
+/**
+ * A socket that never becomes readable (an unbound UDP socket), for curl_multi_wait(), which waits
+ * as curl_multi_poll() does with it. curl_multi_poll() needs libcurl 7.66, and macOS builds use the
+ * system libcurl, which is 7.64.1 on macOS 11. Without a socket to wait on, while libcurl has none
+ * (it resolves the host name), curl_multi_wait() returns at once instead of after its timeout, and
+ * it does not wait for the wakeup by which the threaded resolver of libcurl 8.21 tells that a
+ * resolution finished.
+ */
+class IdleSocket
+{
+public:
+    IdleSocket() : m_socket(::socket(AF_INET, SOCK_DGRAM, 0)) {}
+
+    ~IdleSocket()
+    {
+        if (m_socket != CURL_SOCKET_BAD) {
+#ifdef _WIN32
+            ::closesocket(m_socket);
+#else
+            ::close(m_socket);
+#endif
+        }
+    }
+
+    IdleSocket(const IdleSocket&)            = delete;
+    IdleSocket& operator=(const IdleSocket&) = delete;
+
+    // CURL_SOCKET_BAD when the system gave no socket.
+    curl_socket_t get() const
+    {
+        return m_socket;
+    }
+
+private:
+    curl_socket_t m_socket;
+};
 } // namespace
+
+CURLcode HttpCurl::perform_attempt(CURLM* multi, curl_socket_t idle_socket)
+{
+    CURL* curl             = m_curl.get();
+    m_error_buffer.front() = '\0';
+    if (const CURLMcode added = ::curl_multi_add_handle(multi, curl); added != CURLM_OK) {
+        return added == CURLM_OUT_OF_MEMORY ? CURLE_OUT_OF_MEMORY : CURLE_FAILED_INIT;
+    }
+
+    struct Attached
+    {
+        CURLM* multi;
+        CURL* curl;
+        bool succeeded{false};
+
+        ~Attached()
+        {
+#if LIBCURL_VERSION_NUM >= 0x075700 // 7.87.0
+            // libcurl 7.87 to 8.19 waits here for a name resolution still running (stopped,
+            // timed out), unless this option detaches the resolver thread. libcurl 8.20 and newer
+            // reads it only in curl_easy_perform(): there CURLMOPT_QUICK_EXIT does it, see
+            // perform_sync(). After a success the handle is removed as curl_easy_perform() does.
+            ::curl_easy_setopt(curl, CURLOPT_QUICK_EXIT, succeeded ? 0L : 1L);
+#endif
+            ::curl_multi_remove_handle(multi, curl);
+        }
+    } attached{multi, curl};
+
+    // The loop of curl_easy_perform(): wait for at most 1 s, then let libcurl work. The wait is
+    // split into slices of STOP_CHECK_INTERVAL to check the stop token, also while libcurl calls
+    // no callback (resolving, connecting, TLS handshake). libcurl works only when the wait ends as
+    // in curl_easy_perform(): woken (socket activity, a finished name resolution, a libcurl timer)
+    // or after 1 s, so that it calls the progress callback as often as before.
+    // curl_multi_wait() with the idle socket waits as curl_multi_poll() does, see IdleSocket.
+    using Clock = std::chrono::steady_clock;
+    constexpr std::chrono::milliseconds MAX_WAIT{1000};
+    curl_waitfd idle_wait{idle_socket, CURL_WAIT_POLLIN, 0};
+    const unsigned idle_wait_count = idle_socket != CURL_SOCKET_BAD ? 1 : 0;
+    Clock::time_point last_perform = Clock::now();
+    for (;;) {
+        if (stop_requested()) {
+            m_cancel = true;
+            return CURLE_ABORTED_BY_CALLBACK;
+        }
+        long libcurl_timeout_ms = -1;
+        ::curl_multi_timeout(multi, &libcurl_timeout_ms);
+        const auto waited =
+            std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - last_perform);
+        const int slice_ms = static_cast<int>(
+            std::clamp(MAX_WAIT - waited, std::chrono::milliseconds(0), STOP_CHECK_INTERVAL).count()
+        );
+        const bool timer_due = libcurl_timeout_ms >= 0 && libcurl_timeout_ms <= slice_ms;
+        const Clock::time_point wait_start = Clock::now();
+        int events                         = 0;
+        CURLMcode code                     = ::curl_multi_wait(
+            multi,
+            idle_wait_count > 0 ? &idle_wait : nullptr,
+            idle_wait_count,
+            slice_ms,
+            &events
+        );
+        if (code != CURLM_OK) {
+            return to_easy_code(code);
+        }
+        const auto waited_in_slice = Clock::now() - wait_start;
+        const bool returned_early  = waited_in_slice < std::chrono::milliseconds(slice_ms);
+        if (idle_wait_count == 0 && returned_early && events == 0 && !timer_due) {
+            // No idle socket: curl_multi_wait() returns at once while libcurl has no socket to
+            // wait on (resolving). Sleep out the slice, then let libcurl check the resolution.
+            std::this_thread::sleep_for(std::chrono::milliseconds(slice_ms) - waited_in_slice);
+        }
+        const bool woken =
+            events > 0 || returned_early || timer_due || Clock::now() - last_perform >= MAX_WAIT;
+        if (!woken) {
+            continue;
+        }
+
+        int still_running = 0;
+        code              = ::curl_multi_perform(multi, &still_running);
+        last_perform      = Clock::now();
+        if (code != CURLM_OK) {
+            return to_easy_code(code);
+        }
+        if (still_running == 0) {
+            int messages = 0;
+            while (const CURLMsg* message = ::curl_multi_info_read(multi, &messages)) {
+                if (message->msg == CURLMSG_DONE && message->easy_handle == curl) {
+                    attached.succeeded = message->data.result == CURLE_OK;
+                    return message->data.result;
+                }
+            }
+        }
+    }
+}
+
+bool HttpCurl::wait_unless_stopped(std::chrono::milliseconds duration) const
+{
+    const auto end_time = std::chrono::steady_clock::now() + duration;
+    for (;;) {
+        if (stop_requested()) {
+            return true;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= end_time) {
+            return false;
+        }
+        std::this_thread::sleep_for(
+            std::min<std::chrono::steady_clock::duration>(end_time - now, STOP_CHECK_INTERVAL)
+        );
+    }
+}
 
 void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
 {
@@ -430,6 +591,15 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
         curl_easy_setopt(m_curl.get(), CURLOPT_READFUNCTION, form_memory_read_cb);
     }
 
+    // The multi interface instead of curl_easy_perform(), so that the stop token can be checked
+    // while libcurl waits. One multi handle for all attempts keeps the connection and DNS cache
+    // between them, as the easy handle does.
+    const std::unique_ptr<CURLM, CurlMultiDeleter> multi(::curl_multi_init());
+    const IdleSocket idle_socket;
+    // An attempt that did not succeed (stopped, timed out, failed) may leave a name resolution
+    // running, which the cleanup of the multi handle would wait for.
+    bool attempt_failed = false;
+
     bool retry;
     CURLcode res;
     long http_status                = 0;
@@ -455,7 +625,8 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
         }
 
         m_buffer.clear();
-        res = ::curl_easy_perform(m_curl.get());
+        res = multi ? perform_attempt(multi.get(), idle_socket.get()) : CURLE_OUT_OF_MEMORY;
+        attempt_failed = attempt_failed || res != CURLE_OK;
         // Clear used data.
         m_upload_data.clear();
         m_mime_data.clear();
@@ -489,13 +660,27 @@ void HttpCurl::perform_sync(const HttpRetryOpt& retry_opts)
                     m_cancel = true;
                     break;
                 }
-                std::this_thread::sleep_for(std::chrono::seconds(1));
+                if (wait_unless_stopped(std::chrono::seconds(1))) {
+                    res      = CURLE_ABORTED_BY_CALLBACK;
+                    m_cancel = true;
+                    retry    = false;
+                    break;
+                }
             }
 
             delay = std::min(delay * 2, retry_opts.max_delay);
         }
 
     } while (retry);
+
+#if LIBCURL_VERSION_NUM >= 0x081400 // 8.20.0
+    if (multi && attempt_failed) {
+        // Detach the resolver threads of the multi handle on its cleanup instead of joining them,
+        // so that an abandoned name resolution does not hold the cleanup until the system resolver
+        // returns. Only then: detached idle threads stay for up to 2 s, joined ones end at once.
+        ::curl_multi_setopt(multi.get(), CURLMOPT_QUICK_EXIT, 1L);
+    }
+#endif
 
     m_put_file.reset();
 
