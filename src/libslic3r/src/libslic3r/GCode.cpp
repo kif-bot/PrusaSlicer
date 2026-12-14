@@ -1544,8 +1544,8 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                 // Run the between objects G-code before the travel to the next object, so that the travel
                 // starts wherever the G-code leaves the head and ends at the next object. The head is at the
                 // last point of the finished object, at the clearing height, which is the Z of the top layer
-                // of the tallest printed object: without any z-hop, as the lift of the travel comes after
-                // the G-code. A G-code which moves the head away must lift it first.
+                // of the tallest printed object. When there is a G-code, the head is lifted by the z-hop of
+                // the travel first, so that the G-code does not start on the top of the finished object.
                 // If we are printing the bottom layer of an object, and we have already finished
                 // another one, set first layer temperatures. This happens before the Z move
                 // is triggered, so machine has more time to reach such temperatures.
@@ -1554,24 +1554,36 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                 // Set first layer bed and extruder temperatures, don't wait for it to reach the temperature.
                 this->_print_first_layer_bed_temperature(file, print, between_objects_gcode, initial_extruder_id, false);
                 this->_print_first_layer_extruder_temperatures(file, print, between_objects_gcode, initial_extruder_id, false);
+                const bool has_custom_gcode{!between_objects_gcode.empty()};
+                const Slicing::ExtrudeConfig extrude_config{object.config()};
+                const unsigned int extruder_id{m_writer.extruder()->id()};
+                const double lift{has_custom_gcode ? get_travel_lift(extrude_config, extruder_id, travel_z) : 0.};
+                if (lift > 0.)
+                    file.write(this->writer().travel_to_z(travel_z + lift, "lift before the between objects G-code"));
                 file.writeln(this->with_line_source(
                     Biz::libpgcode::LineSource::BetweenObjects,
                     between_objects_gcode
                 ));
                 // The between objects G-code may move the head without reporting it, also in Z: the travel
-                // starts with a forced move to the clearing height. A position it reports is already in the
-                // writer and in last_position (placeholder_parser_process()): the travel starts there.
-                const bool has_custom_gcode{!between_objects_gcode.empty()};
-                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z))};
+                // starts with a forced move to the height the G-code started at. A position it reports is already
+                // in the writer and in last_position (placeholder_parser_process()): the travel starts there.
+                // The head is lifted already: the travel does not lift it again, it goes at that height and
+                // descends to the clearing height at the origin of the next object, so that it gets no higher
+                // than a lifted travel from the clearing height.
+                Slicing::ExtrudeConfig travel_config{extrude_config};
+                if (lift > 0.) {
+                    travel_config.travel_ramping_lift.at(extruder_id) = false;
+                    travel_config.retract_lift.at(extruder_id) = 0.;
+                }
+                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z + lift))};
                 const Vec3crd to{0, 0, scaled(travel_z)};
-                const Slicing::ExtrudeConfig extrude_config{object.config()};
                 file.write(this->travel_to(
                     from,
                     to,
                     ExtrusionRole::None,
                     "move to origin position for next object",
                     []() { return ""; },
-                    extrude_config,
+                    travel_config,
                     has_custom_gcode ? EnforceFirstZ::True : EnforceFirstZ::False
                 ));
                 m_enable_cooling_markers = true;
