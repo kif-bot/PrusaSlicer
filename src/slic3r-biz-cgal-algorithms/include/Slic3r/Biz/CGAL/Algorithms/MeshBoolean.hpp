@@ -65,6 +65,27 @@ bool does_self_intersect(const Domain::TriangleMesh &mesh);
 bool does_self_intersect(const CGALMesh &mesh);
 
 bool does_bound_a_volume(const CGALMesh &mesh);
+
+/// Thresholds in mm of repair_rounding_folds(): shorter edges are collapsed, lower triangles flipped.
+/// Rounding a boolean result to float (mostly when an export moves it to bed coordinates) folds
+/// slivers over their neighbours. Measured in fork issue #251 (evidence/251):
+/// - 0.001 mm leaves some folds (6 -> 5 self-intersecting pairs of an export about 100 mm from the origin).
+/// - 0.01 mm repairs every fold of exports up to about 400 mm from the origin, changing the volume
+/// by less than 0.001 %.
+/// - Further from the origin the float steps are coarser: an export about 520 mm from the origin
+/// (later export rounds drift there, fork issue #982) keeps one fold at 0.01 mm, and 0.02 mm
+/// repairs it with a volume change of 0.0004 mm3.
+constexpr double ROUNDING_FOLD_THRESHOLD = 0.01;
+/// Used only when the repair with ROUNDING_FOLD_THRESHOLD is rejected.
+constexpr double ROUNDING_FOLD_RETRY_THRESHOLD = 0.02;
+
+/// Repair the slivers folded over by float rounding that make a mesh self-intersect, first with
+/// ROUNDING_FOLD_THRESHOLD, then once with ROUNDING_FOLD_RETRY_THRESHOLD.
+/// A repaired mesh replaces @p its only if it is closed, free of self-intersections, bounds a
+/// volume and keeps the volume of @p its within 1e-4 relative, after the conversion to float.
+/// @return Whether @p its was replaced.
+bool repair_rounding_folds(indexed_triangle_set& its);
+
 bool empty(const CGALMesh &mesh);
 
 } // namespace cgal

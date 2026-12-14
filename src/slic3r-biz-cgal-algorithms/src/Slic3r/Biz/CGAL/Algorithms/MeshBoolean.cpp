@@ -16,10 +16,13 @@
 // CGAL headers
 #include <CGAL/Polygon_mesh_processing/corefinement.h>
 #include <CGAL/Polygon_mesh_processing/repair.h>
+#include <CGAL/Polygon_mesh_processing/measure.h>
+#include <CGAL/Polygon_mesh_processing/repair_degeneracies.h>
 #include <CGAL/Exact_integer.h>
 #include <CGAL/Surface_mesh.h>
 #include <CGAL/Cartesian_converter.h>
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <csignal>
 #include <map>
@@ -329,6 +332,49 @@ void CGALMeshDeleter::operator()(CGALMesh *ptr) { delete ptr; }
 bool does_bound_a_volume(const CGALMesh &mesh)
 {
     return ::CGAL::is_closed(mesh.m) && CGALProc::does_bound_a_volume(mesh.m);
+}
+
+static bool repair_rounding_folds_at(indexed_triangle_set& its, double threshold)
+{
+    _EpicMesh mesh;
+    triangle_mesh_to_cgal(its.vertices, its.indices, mesh);
+    if (mesh.is_empty() || !::CGAL::is_closed(mesh))
+        return false;
+
+    const double volume = CGALProc::volume(mesh);
+
+    try {
+        CGALProc::remove_almost_degenerate_faces(
+            mesh,
+            CGALParams::collapse_length_threshold(threshold)
+                .flip_triangle_height_threshold(threshold)
+        );
+    } catch (...) {
+        return false;
+    }
+    mesh.collect_garbage();
+
+    // The mesh is used in float: check it after the conversion.
+    indexed_triangle_set repaired = cgal_to_indexed_triangle_set(mesh);
+    _EpicMesh check;
+    triangle_mesh_to_cgal(repaired.vertices, repaired.indices, check);
+    if (check.is_empty()
+        || !::CGAL::is_closed(check)
+        || CGALProc::does_self_intersect(check)
+        || !CGALProc::does_bound_a_volume(check))
+        return false;
+
+    if (std::abs(CGALProc::volume(check) - volume) > 1e-4 * std::abs(volume))
+        return false;
+
+    its = std::move(repaired);
+    return true;
+}
+
+bool repair_rounding_folds(indexed_triangle_set& its)
+{
+    return repair_rounding_folds_at(its, ROUNDING_FOLD_THRESHOLD)
+        || repair_rounding_folds_at(its, ROUNDING_FOLD_RETRY_THRESHOLD);
 }
 
 bool empty(const CGALMesh &mesh)

@@ -5,7 +5,9 @@
 #include "Slic3r/Biz/CGAL/Algorithms/MeshBoolean.hpp"
 #include "Slic3r/Biz/Algorithms/MeshSplitImpl.hpp"
 
+#include <algorithm>
 #include <optional>
+#include <string>
 #include <stack>
 #include <vector>
 #include <memory>
@@ -48,16 +50,20 @@ struct CSGPart
     Transform3f trafo;
     CSGType operation;
     CSGStackOp stack_operation;
+    // Name of the volume the mesh comes from, for reporting a rejected part.
+    std::string volume_name;
 
     CSGPart(
         std::shared_ptr<const indexed_triangle_set> ptr = {},
         CSGType op                                      = CSGType::Union,
-        const Transform3f& tr                           = Transform3f::Identity()
+        const Transform3f& tr                           = Transform3f::Identity(),
+        std::string name                                = {}
     ) :
         its_ptr{std::move(ptr)},
         trafo{tr},
         operation{op},
-        stack_operation{CSGStackOp::Continue}
+        stack_operation{CSGStackOp::Continue},
+        volume_name{std::move(name)}
     {}
 };
 
@@ -153,7 +159,8 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
                         CSGPart part{
                             std::make_shared<const indexed_triangle_set>(std::move(its)),
                             meshes == &meshes_union ? CSGType::Union : CSGType::Difference,
-                            vol->get_matrix().cast<float>()
+                            vol->get_matrix().cast<float>(),
+                            vol->name
                         };
                         parts.push_back(std::move(part));
                     }
@@ -169,7 +176,8 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
             CSGPart part{
                 {vol->mesh_ptr(), &vol->mesh().its},
                 vol->is_model_part() ? CSGType::Union : CSGType::Difference,
-                vol->get_matrix().cast<float>()
+                vol->get_matrix().cast<float>(),
+                vol->name
             };
 
             parts.push_back(std::move(part));
@@ -182,7 +190,10 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
 /**
  * @brief csg::check_csgmesh_booleans()
  */
-std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(const std::vector<CSGPart>& csgrange)
+std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(
+    const std::vector<CSGPart>& csgrange,
+    std::vector<std::string>* rejected_volume_names
+)
 {
     std::vector<CGALMeshPtr> cgalmeshes(csgrange.size());
     auto check_part = [&csgrange, &cgalmeshes](size_t i)
@@ -208,7 +219,11 @@ std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(const std::vector
             }
 
             if (MeshBoolean::cgal::does_self_intersect(*ret)) {
-                return;
+                // Float rounding of an earlier boolean result (e.g. an exported and imported mesh) folds slivers.
+                if (!MeshBoolean::cgal::repair_rounding_folds(m)) {
+                    return;
+                }
+                ret = MeshBoolean::cgal::triangle_mesh_to_cgal(m);
             }
 
             if (!MeshBoolean::cgal::does_bound_a_volume(*ret)) {
@@ -228,10 +243,21 @@ std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(const std::vector
         check_part
     );
 
-    for (const CGALMeshPtr& cgalmesh : cgalmeshes) {
-        if (!cgalmesh) {
-            return std::nullopt;
+    bool rejected = false;
+    for (size_t i = 0; i < cgalmeshes.size(); ++i) {
+        if (cgalmeshes[i]) {
+            continue;
         }
+        rejected = true;
+        if (rejected_volume_names != nullptr
+            && std::ranges::find(*rejected_volume_names, csgrange[i].volume_name)
+                == rejected_volume_names->end())
+        {
+            rejected_volume_names->push_back(csgrange[i].volume_name);
+        }
+    }
+    if (rejected) {
+        return std::nullopt;
     }
 
     return std::move(cgalmeshes);
@@ -309,7 +335,10 @@ perform_csgmesh_booleans(const std::vector<CSGPart>& csgrange, std::vector<CGALM
 
 } // namespace
 
-std::optional<TriangleMesh> merge_object_volumes(const ModelObject& model_object)
+std::optional<TriangleMesh> merge_object_volumes(
+    const ModelObject& model_object,
+    std::vector<std::string>* rejected_volume_names
+)
 {
     const std::vector<CSGPart> parts = model_to_csgmesh(model_object);
 
@@ -318,7 +347,8 @@ std::optional<TriangleMesh> merge_object_volumes(const ModelObject& model_object
     }
 
     try {
-        std::optional<std::vector<CGALMeshPtr>> cgalmeshes = check_csgmesh_booleans(parts);
+        std::optional<std::vector<CGALMeshPtr>> cgalmeshes =
+            check_csgmesh_booleans(parts, rejected_volume_names);
         if (!cgalmeshes.has_value()) {
             return std::nullopt;
         }
