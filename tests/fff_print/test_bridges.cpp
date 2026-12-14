@@ -1916,6 +1916,8 @@ SCENARIO("Bridge infill starts on its held end", "[Bridging][BridgeStartE17]")
     // it), the lines over air float at both ends and the lines over the post are held: a run that
     // sweeps from the air to the post starts in the air.
     // A bridge between two posts is held at both ends and keeps starting on a post.
+    // A monotonic bridge keeps its order and is reversed as a whole. A rectilinear bridge is chained
+    // from the previous position and is left alone; its rows guard that it is not made worse.
     constexpr double held_distance = 1.;
     for (const auto& [pattern, bridge_angle] :
          {std::pair{Domain::InfillPattern::ipMonotonicLines, 0.},
