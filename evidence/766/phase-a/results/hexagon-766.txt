@@ -1,0 +1,4 @@
+Hexagon of #766, 200 noise seeds of +-1 unit (1e-6 mm)
+(kept vertices, growth steps) of the 2.9.7 polygon: {(5, 97): 72, (4, 139): 44, (6, 1): 84}
+largest move of the check polygon (support distance): 2.110 mm
+envelope alone: largest move 0.000002 mm

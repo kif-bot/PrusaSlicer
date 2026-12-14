@@ -1,0 +1,14 @@
+Area of the polygon relative to the hull (model), noise-free input.
+chk cur = check today (envelope + 2.9.7 polygon), chk A = union over near-tie branches, chk B = envelope only.
+shape                      chk cur     chk A     chk B   2.9.7 polygon outside the envelope
+hexagon #766                 3.119     4.068     3.119   0.000 mm (noise-free; up to ~2.1 mm with noise)
+regular hexagon 20mm         1.027     1.027     1.027   0.000 mm
+ellipse 60x20 128v           1.176     1.176     1.176   0.000 mm
+cylinder 30mm 128v           1.166     1.166     1.166   0.000 mm
+rounded rect 90x30 r5        1.108     1.108     1.108   0.000 mm
+tip 40x4 (triangle)          2.015     2.015     1.507   2.000 mm (decimated to 3 vertices -> bounding box)
+tip 40x4 + mid               2.015     2.015     1.507   2.000 mm
+rect 100x2                   1.010     1.010     1.010   0.000 mm
+B, model random hulls (200): 2.9.7 polygon beyond the envelope for 102, median 12.7 mm, 90% 72.7 mm, max 142 mm.
+C++ (#736 unit-test output, 4000 random hulls): 897 beyond, median 1.29 mm, 90% 10.6 mm, max 138 mm.
+B: largest move of the envelope under 1-unit noise: 1.3e-5 mm.

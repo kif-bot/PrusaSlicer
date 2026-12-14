@@ -1,0 +1,5 @@
+amp 100 tot 0 jumpy 0 Counter()
+amp 100 current: n>0.1mm 27, n>0.01mm 31, max 3.784
+amp 100 A      : n>0.1mm 28, n>0.01mm 30, max 2.534 overflow 55
+
+[exited with code 0]
