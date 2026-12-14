@@ -1,0 +1,6 @@
+Filters: [UnsavedChangesTransfer]
+Randomness seeded to: 2294192679
+===============================================================================
+All tests passed (25 assertions in 3 test cases)
+
+exit 0

@@ -1,0 +1,54 @@
+Filters: [UnsavedChangesTransfer]
+Randomness seeded to: 2497421438
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A full preset selection discards leftover transferred unsaved changes
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:674
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:726: FAILED:
+  CHECK( brim_width(config_container.selected_preset()) != transferred )
+with expansion:
+  7.0 != 7.0
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:727: FAILED:
+  CHECK( brim_width(config_container.selected_preset()) == brim_width(reference.selected_preset()) )
+with expansion:
+  7.0 == 5.0
+
+-------------------------------------------------------------------------------
+A new project discards leftover transferred unsaved changes
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:746
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:795: FAILED:
+  CHECK( brim_width(selected) == original )
+with expansion:
+  7.0 == 5.0
+
+-------------------------------------------------------------------------------
+A full preset selection with fewer slots discards leftover transferred unsaved
+changes
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:871
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Preset/PresetInteractorTests.cpp:968: FAILED:
+  CHECK( brim_width(config_container.selected_preset()) == brim_width(reference.selected_preset()) )
+with expansion:
+  7.0 == 5.0
+with message:
+  Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4
+  HF, 0.4 HF
+
+===============================================================================
+test cases:  3 |  0 passed | 3 failed
+assertions: 25 | 21 passed | 4 failed
+
+exit 42
