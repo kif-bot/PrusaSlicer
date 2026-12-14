@@ -1,4 +1,8 @@
 #include <stack>
+#include <queue>
+#include <cassert>
+#include <numeric>
+#include <functional>
 #include <algorithm>
 #include <cmath>
 
@@ -222,7 +226,11 @@ static std::vector<size_t> order_of_grouped_perimeter_extrusions_to_minimize_dis
     return grouped_extrusions_order;
 }
 
-static PerimeterExtrusions extract_ordered_perimeter_extrusions(const PerimeterExtrusions &sorted_perimeter_extrusions, const bool external_perimeters_first) {
+static std::vector<const PerimeterExtrusion*> extract_ordered_perimeter_extrusions(
+    const PerimeterExtrusions& sorted_perimeter_extrusions,
+    const bool external_perimeters_first
+)
+{
     // Extrusions are ordered inside each group.
     std::vector<GroupedPerimeterExtrusions> grouped_extrusions;
 
@@ -273,10 +281,10 @@ static PerimeterExtrusions extract_ordered_perimeter_extrusions(const PerimeterE
 
     const std::vector<size_t> grouped_extrusion_order = order_of_grouped_perimeter_extrusions_to_minimize_distances(grouped_extrusions, Point::Zero());
 
-    PerimeterExtrusions ordered_extrusions;
+    std::vector<const PerimeterExtrusion*> ordered_extrusions;
     for (size_t order_idx : grouped_extrusion_order) {
         for (const PerimeterExtrusion *perimeter_extrusion : grouped_extrusions[order_idx].extrusions)
-            ordered_extrusions.emplace_back(*perimeter_extrusion);
+            ordered_extrusions.emplace_back(perimeter_extrusion);
     }
 
     return ordered_extrusions;
@@ -330,13 +338,81 @@ static void print_short_open_extrusions_after_touching_closed(PerimeterExtrusion
     }
 }
 
+// Reorders the extrusions so that each is printed after the extrusions it rests on, and otherwise keeps their order:
+// of the extrusions whose predecessors are all printed, the one that came first is printed next.
+//
+// With the inner perimeters first, a closed extrusion goes after every closed extrusion adjacent to it that lies deeper
+// inside the wall, whichever external perimeter that one is grouped with. Otherwise the external perimeter of a hole
+// whose inner perimeter is shared with the contour, as in a ring three beads wide or between two holes whose inner
+// perimeters merge, was printed first, before the inner perimeter beside it (#161, #159). With the external perimeters
+// first, the extrusions keep their order.
+//
+// The constraints only go from a deeper closed extrusion to a shallower one, so there is always an order that meets
+// them all.
+static PerimeterExtrusions order_extrusions_after_those_they_rest_on(
+    const PerimeterExtrusions& sorted_perimeter_extrusions,
+    const std::vector<const PerimeterExtrusion*>& extrusions,
+    const bool external_perimeters_first
+)
+{
+    // The position of each extrusion of sorted_perimeter_extrusions in the order, or none.
+    constexpr size_t none = std::numeric_limits<size_t>::max();
+    std::vector<size_t> position(sorted_perimeter_extrusions.size(), none);
+    for (size_t idx = 0; idx < extrusions.size(); ++idx)
+        position[extrusions[idx] - sorted_perimeter_extrusions.data()] = idx;
+
+    // successors[i]: the extrusions that wait for the i-th one; predecessors_left[i]: how many the i-th one waits for.
+    std::vector<std::vector<size_t>> successors(extrusions.size());
+    std::vector<size_t> predecessors_left(extrusions.size(), 0);
+    for (size_t idx = 0; idx < extrusions.size(); ++idx) {
+        const PerimeterExtrusion& extrusion = *extrusions[idx];
+        if (!extrusion.is_closed() || external_perimeters_first)
+            continue;
+        for (const PerimeterExtrusion* adjacent : extrusion.adjacent_perimeter_extrusions)
+            if (const size_t adjacent_idx = position[adjacent - sorted_perimeter_extrusions.data()];
+                adjacent_idx != none && adjacent->is_closed() && adjacent->depth > extrusion.depth)
+            {
+                successors[adjacent_idx].emplace_back(idx);
+                ++predecessors_left[idx];
+            }
+    }
+
+    std::priority_queue<size_t, std::vector<size_t>, std::greater<>> ready;
+    for (size_t idx = 0; idx < extrusions.size(); ++idx)
+        if (predecessors_left[idx] == 0)
+            ready.push(idx);
+
+    PerimeterExtrusions ordered_extrusions;
+    ordered_extrusions.reserve(extrusions.size());
+    while (!ready.empty()) {
+        const size_t idx = ready.top();
+        ready.pop();
+        ordered_extrusions.emplace_back(*extrusions[idx]);
+        for (const size_t successor_idx : successors[idx])
+            if (--predecessors_left[successor_idx] == 0)
+                ready.push(successor_idx);
+    }
+
+    assert(ordered_extrusions.size() == extrusions.size());
+    return ordered_extrusions;
+}
+
 // FIXME: From the point of better patch planning, it should be better to do ordering when we have generated all extrusions (for now, when G-Code is exported).
 // FIXME: It would be better to extract the adjacency graph of extrusions from the SkeletalTrapezoidation graph.
 PerimeterExtrusions ordered_perimeter_extrusions(const Perimeters &perimeters, const bool external_perimeters_first) {
     PerimeterExtrusions sorted_perimeter_extrusions = get_sorted_perimeter_extrusions_by_area(perimeters);
     construct_perimeter_extrusions_adjacency_graph(sorted_perimeter_extrusions);
     assign_nearest_external_perimeter(sorted_perimeter_extrusions);
-    PerimeterExtrusions ordered_extrusions = extract_ordered_perimeter_extrusions(sorted_perimeter_extrusions, external_perimeters_first);
+    const std::vector<const PerimeterExtrusion*> grouped_order =
+        extract_ordered_perimeter_extrusions(
+            sorted_perimeter_extrusions,
+            external_perimeters_first
+        );
+    PerimeterExtrusions ordered_extrusions = order_extrusions_after_those_they_rest_on(
+        sorted_perimeter_extrusions,
+        grouped_order,
+        external_perimeters_first
+    );
     print_short_open_extrusions_after_touching_closed(ordered_extrusions);
     return ordered_extrusions;
 }
