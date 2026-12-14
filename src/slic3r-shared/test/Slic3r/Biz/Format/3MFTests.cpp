@@ -29,6 +29,7 @@
 #include <optional>
 #include <regex>
 #include <sstream>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -860,6 +861,61 @@ TEST_CASE("3MF emboss shape is unhealed only when its unhealed flag is true", "[
     CHECK_FALSE(
         loaded->issues_map.has_issue(Read3mfIssueType::project_emboss_shape_is_unhealed_issue)
     );
+}
+
+// Fork issue #244, the same defect in the source of a volume: "isFromInch": false hid
+// "isFromMeters": true.
+TEST_CASE("3MF volume source reads the meters flag when the inch flag is false", "[3mf]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "source_units.3mf";
+    store_3mf(file_path.string(), project);
+
+    struct Flags
+    {
+        std::optional<bool> inch;
+        std::optional<bool> meters;
+    };
+
+    const auto row = GENERATE(
+        std::tuple{Flags{false, true}, false, true},
+        std::tuple{Flags{std::nullopt, true}, false, true},
+        std::tuple{Flags{true, std::nullopt}, true, false},
+        std::tuple{Flags{true, false}, true, false},
+        std::tuple{Flags{false, false}, false, false}
+    );
+    const Flags stored     = std::get<0>(row);
+    const bool from_inches = std::get<1>(row);
+    const bool from_meters = std::get<2>(row);
+    INFO(
+        "isFromInch "
+        << (stored.inch ? (*stored.inch ? "true" : "false") : "absent")
+        << ", isFromMeters "
+        << (stored.meters ? (*stored.meters ? "true" : "false") : "absent")
+    );
+    edit_project_json(
+        file_path,
+        [&stored](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& source_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("source");
+            source_json.erase("isFromInch");
+            source_json.erase("isFromMeters");
+            if (stored.inch)
+                source_json["isFromInch"] = *stored.inch;
+            if (stored.meters)
+                source_json["isFromMeters"] = *stored.meters;
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    CHECK(volume.source.is_converted_from_inches == from_inches);
+    CHECK(volume.source.is_converted_from_meters == from_meters);
 }
 
 #ifndef _WIN32
