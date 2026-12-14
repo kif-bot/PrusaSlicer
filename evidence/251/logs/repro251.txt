@@ -1,0 +1,859 @@
+
+=== scenario A-aligned
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5717.27, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 339.27
+   variant none                       ok: volume 5717.27 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (185 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5807.81; float+tight: si 0 degenerate 0 needles 0 vol 5717.27
+   product mesh in object coordinates (before the instance transform): faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   exported A-aligned-export1.stl: faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   re-imported:      faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5467.28, positive parts 5717.27 -> holes kept
+   part import1        plus  accepted | faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 300.00
+   variant none                       ok: volume 5467.27 (positive 5717.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 68 (214 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5579.86; float+tight: si 0 degenerate 0 needles 10 vol 5467.27
+   product mesh in object coordinates (before the instance transform): faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 68 min_edge 0.000386 bounds 1 vol 5467.27
+   exported A-aligned-export2.stl: faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27
+   re-imported:      faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5341.62, positive parts 5467.27 -> holes kept
+   part import2        plus  accepted | faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 150.79
+   variant none                       ok: volume 5341.61 (positive 5467.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 206 (846 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5535.52; float+tight: si 0 degenerate 0 needles 13 vol 5341.61
+   product mesh in object coordinates (before the instance transform): faces 6612 refused 0 closed 1 si_pairs 0 degenerate 0 needles 206 min_edge 4.32e-05 bounds 1 vol 5341.61
+   exported A-aligned-export3.stl: faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (109.030 106.749 15.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (109.030 106.749 15.000)
+   re-imported:      faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: FAILED (positive parts fallback); volume 5341.62, positive parts 5341.62 -> holes LOST
+   part import3        plus  self-intersects | faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (9.030 6.749 5.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (9.030 6.749 5.000)
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+      part import3 rejected: self-intersects
+   variant none                       FAILED: import3: self-intersects (235 ms)
+      part import3 rejected: self-intersects
+      repair weld+degenerate on import3: still rejected (1.1 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant weld+degenerate            FAILED: import3: self-intersects (436 ms)
+      part import3 rejected: self-intersects
+      repair remove_self_intersections on import3: still rejected (1042.4 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_self_intersections  FAILED: import3: self-intersects (1367 ms)
+      part import3 rejected: self-intersects
+      repair remove_si(preserve_genus=0) on import3: still rejected (1124.6 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_si(preserve_genus=0) FAILED: import3: self-intersects (1449 ms)
+      part import3 rejected: self-intersects
+      autorefine threw: Non-handled triple intersection of input triangles
+      repair autorefine on import3: still rejected (1210.6 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine                 FAILED: import3: self-intersects (1536 ms)
+      part import3 rejected: self-intersects
+      autorefine_and_remove_self_intersections threw: Non-handled triple intersection of input triangles
+      repair autorefine_and_remove_si on import3: still rejected (1222.2 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine_and_remove_si   FAILED: import3: self-intersects (1547 ms)
+      part import3 rejected: self-intersects
+      repair almost_degenerate on import3: accepted (8.9 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate          ok: volume 5432.41 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (302 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5505.12; float+tight: si 0 degenerate 0 needles 1 vol 5432.41
+      part import3 rejected: self-intersects
+      repair almost_degenerate+remove_si on import3: accepted (8.9 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate+remove_si ok: volume 5432.41 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (299 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5505.12; float+tight: si 0 degenerate 0 needles 1 vol 5432.41
+      part import3 rejected: self-intersects
+      repair almost_degenerate(tight 1e-3) on import3: still rejected (2.0 ms), signed volume 5341.62 -> 5341.62 -> faces 6390 refused 0 closed 1 si_pairs 5 degenerate 0 needles 12 min_edge 0.001 bounds 0 vol 0.00
+   variant almost_degenerate(tight 1e-3) FAILED: import3: self-intersects (416 ms)
+      part import3 rejected: self-intersects
+      repair almost_degenerate(tight 1e-2) on import3: accepted (4.1 ms), signed volume 5341.62 -> 5341.61 -> faces 3140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61
+   variant almost_degenerate(tight 1e-2) ok: volume 5250.56 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 77 (781 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5467.37; float+tight: si 0 degenerate 0 needles 1 vol 5250.56
+      part import3 rejected: self-intersects
+      repair almost_degenerate(tight 5e-2) on import3: accepted (5.5 ms), signed volume 5341.62 -> 5341.63 -> faces 2156 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0507 bounds 1 vol 5341.64
+   variant almost_degenerate(tight 5e-2) ok: volume 5250.59 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 77 (668 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5475.04; float+tight: si 0 degenerate 0 needles 1 vol 5250.59
+   variant lenient(no SI pre-check)   ok: volume 5250.56 (positive 5341.62), result si_pairs double 6 -> float 6, float degenerate 0 needles 535 (1513 ms); export-side cleanup: float si 3 degenerate 0 needles 0 vol 0.00; float+tight: si 5 degenerate 0 needles 14 vol 0.00
+   product mesh in object coordinates (before the instance transform): faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   exported A-aligned-export4.stl: faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (109.030 106.749 15.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (109.030 106.749 15.000)
+   re-imported:      faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: FAILED (positive parts fallback); volume 5341.62, positive parts 5341.62 -> holes LOST
+   part import4        plus  self-intersects | faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (9.030 6.749 5.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (9.030 6.749 5.000)
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+      part import4 rejected: self-intersects
+   variant none                       FAILED: import4: self-intersects (237 ms)
+      part import4 rejected: self-intersects
+      repair weld+degenerate on import4: still rejected (1.2 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant weld+degenerate            FAILED: import4: self-intersects (445 ms)
+      part import4 rejected: self-intersects
+      repair remove_self_intersections on import4: still rejected (1056.7 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_self_intersections  FAILED: import4: self-intersects (1383 ms)
+      part import4 rejected: self-intersects
+      repair remove_si(preserve_genus=0) on import4: still rejected (1126.8 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_si(preserve_genus=0) FAILED: import4: self-intersects (1453 ms)
+      part import4 rejected: self-intersects
+      autorefine threw: Non-handled triple intersection of input triangles
+      repair autorefine on import4: still rejected (1198.1 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine                 FAILED: import4: self-intersects (1523 ms)
+      part import4 rejected: self-intersects
+      autorefine_and_remove_self_intersections threw: Non-handled triple intersection of input triangles
+      repair autorefine_and_remove_si on import4: still rejected (1197.7 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine_and_remove_si   FAILED: import4: self-intersects (1521 ms)
+      part import4 rejected: self-intersects
+      repair almost_degenerate on import4: accepted (9.1 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate          ok: volume 5470.11 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (325 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5431.15; float+tight: si 0 degenerate 0 needles 0 vol 5470.11
+      part import4 rejected: self-intersects
+      repair almost_degenerate+remove_si on import4: accepted (9.1 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate+remove_si ok: volume 5470.11 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (324 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5431.15; float+tight: si 0 degenerate 0 needles 0 vol 5470.11
+      part import4 rejected: self-intersects
+      repair almost_degenerate(tight 1e-3) on import4: still rejected (2.0 ms), signed volume 5341.62 -> 5341.62 -> faces 6390 refused 0 closed 1 si_pairs 5 degenerate 0 needles 12 min_edge 0.001 bounds 0 vol 0.00
+   variant almost_degenerate(tight 1e-3) FAILED: import4: self-intersects (418 ms)
+      part import4 rejected: self-intersects
+      repair almost_degenerate(tight 1e-2) on import4: accepted (4.1 ms), signed volume 5341.62 -> 5341.61 -> faces 3140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61
+   variant almost_degenerate(tight 1e-2) ok: volume 5288.27 (positive 5341.62), result si_pairs double 0 -> float 8, float degenerate 2 needles 64 (875 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 5 vol 5288.27
+      part import4 rejected: self-intersects
+      repair almost_degenerate(tight 5e-2) on import4: accepted (5.6 ms), signed volume 5341.62 -> 5341.63 -> faces 2156 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0507 bounds 1 vol 5341.64
+   variant almost_degenerate(tight 5e-2) ok: volume 5288.29 (positive 5341.62), result si_pairs double 0 -> float 8, float degenerate 2 needles 64 (679 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5437.82; float+tight: si 0 degenerate 0 needles 5 vol 5288.29
+   variant lenient(no SI pre-check)   FAILED: boolean threw: Self-intersection detected in input mesh (235 ms)
+   product mesh in object coordinates (before the instance transform): faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   exported A-aligned-export5.stl: faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (109.030 106.749 15.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (109.030 106.749 15.000)
+   re-imported:      faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: FAILED (positive parts fallback); volume 5341.62, positive parts 5341.62 -> holes LOST
+   part import5        plus  self-intersects | faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (-5.163 -0.977 5.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (9.030 6.749 5.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (9.030 6.749 5.000)
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+      part import5 rejected: self-intersects
+   variant none                       FAILED: import5: self-intersects (237 ms)
+      part import5 rejected: self-intersects
+      repair weld+degenerate on import5: still rejected (1.1 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant weld+degenerate            FAILED: import5: self-intersects (440 ms)
+      part import5 rejected: self-intersects
+      repair remove_self_intersections on import5: still rejected (1053.1 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_self_intersections  FAILED: import5: self-intersects (1378 ms)
+      part import5 rejected: self-intersects
+      repair remove_si(preserve_genus=0) on import5: still rejected (1134.3 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant remove_si(preserve_genus=0) FAILED: import5: self-intersects (1463 ms)
+      part import5 rejected: self-intersects
+      autorefine threw: Non-handled triple intersection of input triangles
+      repair autorefine on import5: still rejected (1251.3 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine                 FAILED: import5: self-intersects (1579 ms)
+      part import5 rejected: self-intersects
+      autorefine_and_remove_self_intersections threw: Non-handled triple intersection of input triangles
+      repair autorefine_and_remove_si on import5: still rejected (1236.5 ms), signed volume 5341.62 -> 5341.62 -> faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   variant autorefine_and_remove_si   FAILED: import5: self-intersects (1563 ms)
+      part import5 rejected: self-intersects
+      repair almost_degenerate on import5: accepted (9.0 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate          ok: volume 5485.37 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (317 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5350.06; float+tight: si 0 degenerate 0 needles 0 vol 5485.37
+      part import5 rejected: self-intersects
+      repair almost_degenerate+remove_si on import5: accepted (9.1 ms), signed volume 5341.62 -> 5523.46 -> faces 68 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.418 bounds 1 vol 5523.46
+   variant almost_degenerate+remove_si ok: volume 5485.37 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (316 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5350.06; float+tight: si 0 degenerate 0 needles 0 vol 5485.37
+      part import5 rejected: self-intersects
+      repair almost_degenerate(tight 1e-3) on import5: still rejected (2.0 ms), signed volume 5341.62 -> 5341.62 -> faces 6390 refused 0 closed 1 si_pairs 5 degenerate 0 needles 12 min_edge 0.001 bounds 0 vol 0.00
+   variant almost_degenerate(tight 1e-3) FAILED: import5: self-intersects (422 ms)
+      part import5 rejected: self-intersects
+      repair almost_degenerate(tight 1e-2) on import5: accepted (4.1 ms), signed volume 5341.62 -> 5341.61 -> faces 3140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61
+   variant almost_degenerate(tight 1e-2) ok: volume 5303.53 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (791 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5432.69; float+tight: si 0 degenerate 0 needles 0 vol 5303.53
+      part import5 rejected: self-intersects
+      repair almost_degenerate(tight 5e-2) on import5: accepted (5.6 ms), signed volume 5341.62 -> 5341.63 -> faces 2156 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0507 bounds 1 vol 5341.64
+   variant almost_degenerate(tight 5e-2) ok: volume 5303.55 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (626 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5482.42; float+tight: si 0 degenerate 0 needles 0 vol 5303.55
+   variant lenient(no SI pre-check)   ok: volume 5303.53 (positive 5341.62), result si_pairs double 6 -> float 6, float degenerate 0 needles 205 (1424 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5441.17; float+tight: si 5 degenerate 0 needles 12 vol 0.00
+   product mesh in object coordinates (before the instance transform): faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+   exported A-aligned-export6.stl: faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00
+      si pair: shared vertices 2, areas 0.0099 / 3.39e-06, normals cos -1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 0, areas 0.0099 / 0.00737, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 0.00717, normals cos 0.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 0.0099 / 1.31e-05, normals cos 1.000000, at (94.837 99.023 15.000)
+      si pair: shared vertices 1, areas 3.39e-06 / 0.00737, normals cos -0.000000, at (109.030 106.749 15.000)
+      si pair: shared vertices 2, areas 3.39e-06 / 1.31e-05, normals cos -1.000000, at (109.030 106.749 15.000)
+   re-imported:      faces 6612 refused 0 closed 1 si_pairs 6 degenerate 0 needles 205 min_edge 3.89e-05 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario B-rotated
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5818.82, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 452.37
+   variant none                       ok: volume 5818.82 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (97 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5900.06; float+tight: si 0 degenerate 0 needles 0 vol 5818.82
+   product mesh in object coordinates (before the instance transform): faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   exported B-rotated-export1.stl: faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   re-imported:      faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5566.77, positive parts 5818.81 -> holes kept
+   part import1        plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 400.00
+   variant none                       ok: volume 5566.68 (positive 5818.81), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (111 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5672.11; float+tight: si 0 degenerate 0 needles 0 vol 5566.68
+   product mesh in object coordinates (before the instance transform): faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   exported B-rotated-export2.stl: faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   re-imported:      faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5439.88, positive parts 5566.77 -> holes kept
+   part import2        plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 201.05
+   variant none                       ok: volume 5439.85 (positive 5566.77), result si_pairs double 0 -> float 0, float degenerate 0 needles 38 (464 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5580.37; float+tight: si 0 degenerate 0 needles 0 vol 5439.85
+   product mesh in object coordinates (before the instance transform): faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.42e-05 bounds 1 vol 5439.85
+   exported B-rotated-export3.stl: faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85
+   re-imported:      faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5348.85, positive parts 5439.84 -> holes kept
+   part import3        plus  accepted | faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5348.80 (positive 5439.84), result si_pairs double 0 -> float 0, float degenerate 0 needles 121 (948 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5560.88; float+tight: si 0 degenerate 0 needles 0 vol 5348.80
+   product mesh in object coordinates (before the instance transform): faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 9.82e-06 bounds 1 vol 5348.80
+   exported B-rotated-export4.stl: faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80
+   re-imported:      faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5295.46, positive parts 5348.81 -> holes kept
+   part import4        plus  accepted | faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5295.45 (positive 5348.81), result si_pairs double 0 -> float 0, float degenerate 0 needles 172 (1678 ms); export-side cleanup: float si 3 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 9 vol 5295.45
+   product mesh in object coordinates (before the instance transform): faces 12582 refused 0 closed 1 si_pairs 0 degenerate 0 needles 172 min_edge 1.35e-06 bounds 1 vol 5295.45
+   exported B-rotated-export5.stl: faces 12582 refused 0 closed 1 si_pairs 8 degenerate 2 needles 170 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (115.000 110.000 15.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (108.707 107.569 15.000)
+      si pair: shared vertices 0, areas 0.0513 / 0.0361, normals cos 0.999841, at (108.711 107.578 15.000)
+      si pair: shared vertices 0, areas 0.0246 / 0.0361, normals cos 0.065277, at (115.000 110.000 15.000)
+      si pair: shared vertices 1, areas 0.0513 / 0.0385, normals cos 1.000000, at (108.711 107.578 15.000)
+      si pair: shared vertices 0, areas 0.0246 / 0.0385, normals cos 0.066507, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 0.017 / 0.0513, normals cos 0.066578, at (115.000 110.000 15.000)
+      si pair: shared vertices 1, areas 0.017 / 0.0246, normals cos 1.000000, at (115.000 110.000 15.000)
+   re-imported:      faces 12580 refused 0 closed 1 si_pairs 0 degenerate 0 needles 170 min_edge 1.08e-05 bounds 1 vol 5295.45 (repair: edges fixed 0, degenerate 2, removed 2, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5257.35, positive parts 5295.47 -> holes kept
+   part import5        plus  accepted | faces 12580 refused 0 closed 1 si_pairs 0 degenerate 0 needles 170 min_edge 1.08e-05 bounds 1 vol 5295.45
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5257.36 (positive 5295.47), result si_pairs double 0 -> float 0, float degenerate 0 needles 449 (2561 ms); export-side cleanup: float si 5 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 8 vol 5257.36
+   product mesh in object coordinates (before the instance transform): faces 16248 refused 0 closed 1 si_pairs 0 degenerate 0 needles 449 min_edge 1.07e-06 bounds 1 vol 5257.36
+   exported B-rotated-export6.stl: faces 16248 refused 0 closed 1 si_pairs 8 degenerate 2 needles 447 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (85.000 110.000 5.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (95.250 108.305 5.000)
+      si pair: shared vertices 1, areas 0.00305 / 0.0112, normals cos 1.000000, at (85.000 110.000 5.000)
+      si pair: shared vertices 0, areas 0.0318 / 0.0112, normals cos -0.030763, at (94.650 108.104 15.000)
+      si pair: shared vertices 0, areas 0.00346 / 0.0112, normals cos -0.031769, at (95.250 108.305 5.000)
+      si pair: shared vertices 0, areas 0.0129 / 0.00305, normals cos -0.030647, at (95.252 108.307 5.000)
+      si pair: shared vertices 1, areas 0.0129 / 0.0318, normals cos 0.999998, at (95.252 108.307 5.000)
+      si pair: shared vertices 0, areas 0.00346 / 0.0129, normals cos 0.999791, at (95.250 108.305 5.000)
+   re-imported:      faces 16246 refused 0 closed 1 si_pairs 0 degenerate 0 needles 447 min_edge 1.08e-05 bounds 1 vol 5257.36 (repair: edges fixed 0, degenerate 2, removed 2, reversed 0)
+
+=== scenario C-reporter
+-- export 1: volumes base posbox
+   product merge_object_volumes: ok; volume 6864.00, positive parts 6864.00 -> holes none?
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part posbox         plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 6 bounds 1 vol 864.00
+   variant none                       ok: volume 6552.95 (positive 6864.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (1 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6567.29; float+tight: si 0 degenerate 0 needles 0 vol 6552.95
+   product mesh in object coordinates (before the instance transform): faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00
+   exported C-reporter-export1.stl: faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 72 / 150, normals cos 0.000000, at (115.764 111.541 12.100)
+   re-imported:      faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negcyl2(neg)
+   product merge_object_volumes: ok; volume 6263.88, positive parts 6864.00 -> holes kept
+   part import1#0      plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part import1#1      plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 6 bounds 1 vol 864.00
+   part negcyl2        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 565.46
+   variant none                       ok: volume 6263.87 (positive 6864.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (155 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6431.67; float+tight: si 0 degenerate 0 needles 0 vol 6263.87
+   product mesh in object coordinates (before the instance transform): faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.56e-05 bounds 1 vol 6263.87
+   exported C-reporter-export2.stl: faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87
+   re-imported:      faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 6160.75, positive parts 6263.87 -> holes kept
+   part import2        plus  accepted | faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 251.31
+   variant none                       ok: volume 6160.74 (positive 6263.87), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (429 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6387.38; float+tight: si 0 degenerate 0 needles 0 vol 6160.74
+   product mesh in object coordinates (before the instance transform): faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   exported C-reporter-export3.stl: faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   re-imported:      faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negbox4(neg)
+   product merge_object_volumes: ok; volume 6000.76, positive parts 6160.75 -> holes kept
+   part import3        plus  accepted | faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   part negbox4        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 4 bounds 1 vol 320.00
+   variant none                       ok: volume 6000.74 (positive 6160.75), result si_pairs double 0 -> float 0, float degenerate 0 needles 8 (485 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6315.57; float+tight: si 0 degenerate 0 needles 0 vol 6000.74
+   product mesh in object coordinates (before the instance transform): faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 1.77e-05 bounds 1 vol 6000.74
+   exported C-reporter-export4.stl: faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74
+   re-imported:      faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5909.72, positive parts 6000.75 -> holes kept
+   part import4        plus  accepted | faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5909.69 (positive 6000.75), result si_pairs double 0 -> float 0, float degenerate 0 needles 277 (1517 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6099.44; float+tight: si 0 degenerate 0 needles 22 vol 5909.69
+   product mesh in object coordinates (before the instance transform): faces 11770 refused 0 closed 1 si_pairs 0 degenerate 0 needles 277 min_edge 3.02e-06 bounds 1 vol 5909.69
+   exported C-reporter-export5.stl: faces 11770 refused 0 closed 1 si_pairs 8 degenerate 2 needles 275 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (87.825 91.577 3.450)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (88.125 90.876 13.450)
+      si pair: shared vertices 1, areas 0.0113 / 0.00254, normals cos 1.000000, at (82.674 89.229 3.450)
+      si pair: shared vertices 0, areas 0.0426 / 0.00254, normals cos -0.067965, at (88.125 90.876 13.450)
+      si pair: shared vertices 0, areas 0.00921 / 0.0113, normals cos -0.067262, at (88.114 90.877 13.450)
+      si pair: shared vertices 0, areas 0.0565 / 0.0113, normals cos -0.067347, at (87.825 91.577 3.450)
+      si pair: shared vertices 0, areas 0.00921 / 0.0426, normals cos 0.999795, at (88.114 90.877 13.450)
+      si pair: shared vertices 1, areas 0.0565 / 0.0426, normals cos 0.999842, at (87.825 91.577 3.450)
+   re-imported:      faces 11768 refused 0 closed 1 si_pairs 0 degenerate 0 needles 275 min_edge 1.08e-05 bounds 1 vol 5909.69 (repair: edges fixed 0, degenerate 2, removed 2, reversed 0)
+-- export 6: volumes import5 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5843.41, positive parts 5909.71 -> holes kept
+   part import5        plus  accepted | faces 11768 refused 0 closed 1 si_pairs 0 degenerate 0 needles 275 min_edge 1.08e-05 bounds 1 vol 5909.69
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5843.37 (positive 5909.71), result si_pairs double 0 -> float 0, float degenerate 0 needles 380 (2193 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 38 vol 5843.37
+   product mesh in object coordinates (before the instance transform): faces 15192 refused 0 closed 1 si_pairs 0 degenerate 0 needles 380 min_edge 1.08e-05 bounds 1 vol 5843.37
+   exported C-reporter-export6.stl: faces 15192 refused 0 closed 1 si_pairs 0 degenerate 0 needles 380 min_edge 1.08e-05 bounds 1 vol 5843.37
+   re-imported:      faces 15192 refused 0 closed 1 si_pairs 0 degenerate 0 needles 380 min_edge 1.08e-05 bounds 1 vol 5843.37 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 7: volumes import6 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5805.30, positive parts 5843.37 -> holes kept
+   part import6        plus  accepted | faces 15192 refused 0 closed 1 si_pairs 0 degenerate 0 needles 380 min_edge 1.08e-05 bounds 1 vol 5843.37
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5805.28 (positive 5843.37), result si_pairs double 0 -> float 0, float degenerate 0 needles 380 (2867 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6021.61; float+tight: si 0 degenerate 0 needles 38 vol 5805.28
+   product mesh in object coordinates (before the instance transform): faces 18080 refused 0 closed 1 si_pairs 0 degenerate 0 needles 380 min_edge 1.08e-05 bounds 1 vol 5805.28
+   exported C-reporter-export7.stl: faces 18080 refused 0 closed 1 si_pairs 4 degenerate 0 needles 380 min_edge 1.08e-05 bounds 0 vol 0.00
+      si pair: shared vertices 0, areas 0.037 / 0.00411, normals cos 0.020529, at (95.574 108.500 13.450)
+      si pair: shared vertices 1, areas 0.0271 / 0.00411, normals cos 0.020457, at (96.168 108.701 3.450)
+      si pair: shared vertices 1, areas 0.0691 / 0.00411, normals cos 0.020498, at (96.168 108.701 3.450)
+      si pair: shared vertices 2, areas 2.52e-08 / 0.00411, normals cos -1.000000, at (96.162 108.701 3.450)
+   re-imported:      faces 18080 refused 0 closed 1 si_pairs 4 degenerate 0 needles 380 min_edge 1.08e-05 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario D-flush
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5717.28, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 282.73
+   variant none                       ok: volume 5717.27 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (94 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5944.67; float+tight: si 0 degenerate 0 needles 0 vol 5717.27
+   product mesh in object coordinates (before the instance transform): faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   exported D-flush-export1.stl: faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   re-imported:      faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5467.27, positive parts 5717.25 -> holes kept
+   part import1        plus  accepted | faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 250.00
+   variant none                       ok: volume 5467.27 (positive 5717.25), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (54 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5777.94; float+tight: si 0 degenerate 0 needles 0 vol 5467.27
+   product mesh in object coordinates (before the instance transform): faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   exported D-flush-export2.stl: faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   re-imported:      faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5341.60, positive parts 5467.27 -> holes kept
+   part import2        plus  accepted | faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 125.66
+   variant none                       ok: volume 5341.61 (positive 5467.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 48 (1228 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5387.49; float+tight: si 0 degenerate 0 needles 0 vol 5341.61
+   product mesh in object coordinates (before the instance transform): faces 3528 refused 0 closed 1 si_pairs 0 degenerate 0 needles 48 min_edge 2.38e-07 bounds 1 vol 5341.61
+   exported D-flush-export3.stl: faces 3528 refused 0 closed 1 si_pairs 22 degenerate 4 needles 44 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (95.000 99.948 15.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (95.000 99.948 5.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (103.000 104.000 15.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (103.000 104.000 5.000)
+      si pair: shared vertices 0, areas 0.209 / 0.175, normals cos 0.000000, at (95.000 99.948 15.000)
+      si pair: shared vertices 0, areas 0.209 / 0.175, normals cos 0.000000, at (95.000 99.948 15.000)
+      si pair: shared vertices 1, areas 0.0695 / 0.209, normals cos 1.000000, at (95.000 99.948 15.000)
+      si pair: shared vertices 0, areas 0.0695 / 0.175, normals cos 0.000000, at (95.000 99.948 15.000)
+   re-imported:      faces 3524 refused 0 closed 1 si_pairs 0 degenerate 0 needles 44 min_edge 7.2e-05 bounds 1 vol 5341.61 (repair: edges fixed 0, degenerate 4, removed 4, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5250.59, positive parts 5341.63 -> holes kept
+   part import3        plus  accepted | faces 3524 refused 0 closed 1 si_pairs 0 degenerate 0 needles 44 min_edge 7.2e-05 bounds 1 vol 5341.61
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5250.56 (positive 5341.63), result si_pairs double 0 -> float 0, float degenerate 0 needles 130 (691 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5396.46; float+tight: si 0 degenerate 0 needles 1 vol 5250.56
+   product mesh in object coordinates (before the instance transform): faces 7312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 130 min_edge 4.56e-05 bounds 1 vol 5250.56
+   exported D-flush-export4.stl: faces 7312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 129 min_edge 4.83e-05 bounds 1 vol 5250.56
+   re-imported:      faces 7312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 129 min_edge 4.83e-05 bounds 1 vol 5250.56 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5197.23, positive parts 5250.56 -> holes kept
+   part import4        plus  accepted | faces 7312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 129 min_edge 4.83e-05 bounds 1 vol 5250.56
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5197.21 (positive 5250.56), result si_pairs double 0 -> float 0, float degenerate 0 needles 310 (1519 ms); export-side cleanup: float si 7 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 1 vol 5197.21
+   product mesh in object coordinates (before the instance transform): faces 11436 refused 0 closed 1 si_pairs 0 degenerate 0 needles 310 min_edge 4.77e-07 bounds 1 vol 5197.21
+   exported D-flush-export5.stl: faces 11436 refused 0 closed 1 si_pairs 0 degenerate 0 needles 310 min_edge 7.63e-06 bounds 1 vol 5197.21
+   re-imported:      faces 11436 refused 0 closed 1 si_pairs 0 degenerate 0 needles 310 min_edge 7.63e-06 bounds 1 vol 5197.21 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5159.12, positive parts 5197.20 -> holes kept
+   part import5        plus  accepted | faces 11436 refused 0 closed 1 si_pairs 0 degenerate 0 needles 310 min_edge 7.63e-06 bounds 1 vol 5197.21
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5159.13 (positive 5197.20), result si_pairs double 0 -> float 0, float degenerate 0 needles 358 (1902 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5369.72; float+tight: si 0 degenerate 0 needles 1 vol 5159.13
+   product mesh in object coordinates (before the instance transform): faces 14576 refused 0 closed 1 si_pairs 0 degenerate 0 needles 358 min_edge 7.63e-06 bounds 1 vol 5159.13
+   exported D-flush-export6.stl: faces 14576 refused 0 closed 1 si_pairs 0 degenerate 0 needles 358 min_edge 7.63e-06 bounds 1 vol 5159.13
+   re-imported:      faces 14576 refused 0 closed 1 si_pairs 0 degenerate 0 needles 358 min_edge 7.63e-06 bounds 1 vol 5159.13 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario E-instances
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5818.82, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 452.37
+   variant none                       ok: volume 5818.82 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (98 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5900.06; float+tight: si 0 degenerate 0 needles 0 vol 5818.82
+   product mesh in object coordinates (before the instance transform): faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   exported E-instances-export1.stl: faces 4356 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11637.64
+   re-imported:      faces 4356 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11637.64 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 11385.50, positive parts 11637.55 -> holes kept
+   part import1#0      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   part import1#1      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00263 bounds 1 vol 5818.82
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 400.00
+   variant none                       ok: volume 11385.50 (positive 11637.55), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (216 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11621.40; float+tight: si 0 degenerate 0 needles 0 vol 11385.50
+   product mesh in object coordinates (before the instance transform): faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50
+   exported E-instances-export2.stl: faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50
+   re-imported:      faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 11257.79, positive parts 11385.50 -> holes kept
+   part import2#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import2#1      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00263 bounds 1 vol 5818.82
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 201.05
+   variant none                       ok: volume 11257.85 (positive 11385.50), result si_pairs double 0 -> float 0, float degenerate 0 needles 37 (606 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11580.07; float+tight: si 0 degenerate 0 needles 0 vol 11257.85
+   product mesh in object coordinates (before the instance transform): faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 5.43e-05 bounds 1 vol 11257.85
+   exported E-instances-export3.stl: faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 11257.85
+   re-imported:      faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 11257.85 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 11166.72, positive parts 11257.84 -> holes kept
+   part import3#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import3#1      plus  accepted | faces 5438 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 5691.17
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 11166.80 (positive 11257.84), result si_pairs double 0 -> float 0, float degenerate 0 needles 326 (1301 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11510.93; float+tight: si 0 degenerate 0 needles 59 vol 11166.80
+   product mesh in object coordinates (before the instance transform): faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 326 min_edge 7.86e-06 bounds 1 vol 11166.80
+   exported E-instances-export4.stl: faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 11166.80
+   re-imported:      faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 11166.80 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 11113.53, positive parts 11166.78 -> holes kept
+   part import4#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import4#1      plus  accepted | faces 9922 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 5600.11
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 11113.45 (positive 11166.78), result si_pairs double 0 -> float 0, float degenerate 0 needles 376 (2005 ms); export-side cleanup: float si 7 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 67 vol 11113.45
+   product mesh in object coordinates (before the instance transform): faces 15332 refused 0 closed 1 si_pairs 0 degenerate 0 needles 376 min_edge 4.77e-07 bounds 1 vol 11113.45
+   exported E-instances-export5.stl: faces 15332 refused 0 closed 1 si_pairs 8 degenerate 2 needles 374 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (145.000 110.000 15.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (138.707 107.569 15.000)
+      si pair: shared vertices 1, areas 0.0513 / 0.0385, normals cos 1.000000, at (138.711 107.578 15.000)
+      si pair: shared vertices 0, areas 0.0361 / 0.0513, normals cos 0.999853, at (138.707 107.569 15.000)
+      si pair: shared vertices 0, areas 0.0246 / 0.0385, normals cos 0.066572, at (145.000 110.000 15.000)
+      si pair: shared vertices 0, areas 0.0246 / 0.0361, normals cos 0.065277, at (145.000 110.000 15.000)
+      si pair: shared vertices 0, areas 0.017 / 0.0513, normals cos 0.066529, at (145.000 110.000 15.000)
+      si pair: shared vertices 1, areas 0.017 / 0.0246, normals cos 1.000000, at (145.000 110.000 15.000)
+   re-imported:      faces 15330 refused 0 closed 1 si_pairs 0 degenerate 0 needles 374 min_edge 1.08e-05 bounds 1 vol 11113.45 (repair: edges fixed 0, degenerate 2, removed 2, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 11075.41, positive parts 11113.44 -> holes kept
+   part import5#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import5#1      plus  accepted | faces 13112 refused 0 closed 1 si_pairs 0 degenerate 0 needles 374 min_edge 1.08e-05 bounds 1 vol 5546.77
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 11075.36 (positive 11113.44), result si_pairs double 0 -> float 4, float degenerate 0 needles 669 (3025 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 68 vol 11075.36
+   product mesh in object coordinates (before the instance transform): faces 19094 refused 0 closed 1 si_pairs 4 degenerate 0 needles 669 min_edge 2.13e-06 bounds 0 vol 0.00
+   exported E-instances-export6.stl: faces 19094 refused 0 closed 1 si_pairs 4 degenerate 0 needles 669 min_edge 7.63e-06 bounds 0 vol 0.00
+      si pair: shared vertices 0, areas 0.0644 / 0.00167, normals cos -0.029758, at (124.676 108.133 15.000)
+      si pair: shared vertices 1, areas 0.000729 / 0.00167, normals cos -0.030378, at (125.272 108.328 5.000)
+      si pair: shared vertices 1, areas 0.00121 / 0.00167, normals cos -0.029549, at (124.676 108.133 15.000)
+      si pair: shared vertices 2, areas 2.62e-10 / 0.00167, normals cos -1.000000, at (125.272 108.328 5.000)
+   re-imported:      faces 19094 refused 0 closed 1 si_pairs 4 degenerate 0 needles 669 min_edge 7.63e-06 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario F-blind
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5886.18, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 169.64
+   variant none                       ok: volume 5886.20 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (92 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5905.54; float+tight: si 0 degenerate 0 needles 0 vol 5886.20
+   product mesh in object coordinates (before the instance transform): faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   exported F-blind-export1.stl: faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   re-imported:      faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5783.47, positive parts 5886.20 -> holes kept
+   part import1        plus  accepted | faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 150.00
+   variant none                       ok: volume 5783.40 (positive 5886.20), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (113 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5817.27; float+tight: si 0 degenerate 0 needles 0 vol 5783.40
+   product mesh in object coordinates (before the instance transform): faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   exported F-blind-export2.stl: faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   re-imported:      faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5738.74, positive parts 5783.40 -> holes kept
+   part import2        plus  accepted | faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 75.39
+   variant none                       ok: volume 5738.72 (positive 5783.40), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (352 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5814.08; float+tight: si 0 degenerate 0 needles 0 vol 5738.72
+   product mesh in object coordinates (before the instance transform): faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00074 bounds 1 vol 5738.72
+   exported F-blind-export3.stl: faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72
+   re-imported:      faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5647.68, positive parts 5738.71 -> holes kept
+   part import3        plus  accepted | faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5647.67 (positive 5738.71), result si_pairs double 0 -> float 0, float degenerate 0 needles 88 (760 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5752.13; float+tight: si 0 degenerate 0 needles 1 vol 5647.67
+   product mesh in object coordinates (before the instance transform): faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.32e-05 bounds 1 vol 5647.67
+   exported F-blind-export4.stl: faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67
+   re-imported:      faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5594.31, positive parts 5647.72 -> holes kept
+   part import4        plus  accepted | faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5594.32 (positive 5647.72), result si_pairs double 0 -> float 0, float degenerate 0 needles 153 (1425 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5610.02; float+tight: si 0 degenerate 0 needles 10 vol 5594.32
+   product mesh in object coordinates (before the instance transform): faces 11284 refused 0 closed 1 si_pairs 0 degenerate 0 needles 153 min_edge 3.93e-06 bounds 1 vol 5594.32
+   exported F-blind-export5.stl: faces 11284 refused 0 closed 1 si_pairs 8 degenerate 2 needles 151 min_edge 0 bounds 0 vol 0.00
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (115.000 110.000 15.000)
+      si pair: shared vertices 3, areas 0 / 0, normals cos -nan, at (108.756 107.696 15.000)
+      si pair: shared vertices 1, areas 0.0372 / 0.0386, normals cos 0.999844, at (108.756 107.696 15.000)
+      si pair: shared vertices 0, areas 0.0372 / 0.0299, normals cos 0.999851, at (108.756 107.696 15.000)
+      si pair: shared vertices 0, areas 0.0193 / 0.0386, normals cos 0.073720, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 0.0157 / 0.0372, normals cos 0.072562, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 0.0193 / 0.0299, normals cos 0.073694, at (115.000 110.000 15.000)
+      si pair: shared vertices 1, areas 0.0157 / 0.0193, normals cos 1.000000, at (115.000 110.000 15.000)
+   re-imported:      faces 11282 refused 0 closed 1 si_pairs 0 degenerate 0 needles 151 min_edge 1.08e-05 bounds 1 vol 5594.32 (repair: edges fixed 0, degenerate 2, removed 2, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5556.20, positive parts 5594.30 -> holes kept
+   part import5        plus  accepted | faces 11282 refused 0 closed 1 si_pairs 0 degenerate 0 needles 151 min_edge 1.08e-05 bounds 1 vol 5594.32
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5556.23 (positive 5594.30), result si_pairs double 0 -> float 0, float degenerate 0 needles 163 (2287 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5502.70; float+tight: si 0 degenerate 0 needles 10 vol 5556.23
+   product mesh in object coordinates (before the instance transform): faces 14258 refused 0 closed 1 si_pairs 0 degenerate 0 needles 163 min_edge 1.08e-05 bounds 1 vol 5556.23
+   exported F-blind-export6.stl: faces 14258 refused 0 closed 1 si_pairs 0 degenerate 0 needles 163 min_edge 1.08e-05 bounds 1 vol 5556.23
+   re-imported:      faces 14258 refused 0 closed 1 si_pairs 0 degenerate 0 needles 163 min_edge 1.08e-05 bounds 1 vol 5556.23 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+
+######## the same chains with the export fix (remove_almost_degenerate_faces, 0.01 mm, on the final float mesh before writing)
+
+=== scenario fix-A-aligned
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5717.27, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 339.27
+   variant none                       ok: volume 5717.27 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (185 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5807.81; float+tight: si 0 degenerate 0 needles 0 vol 5717.27
+   product mesh in object coordinates (before the instance transform): faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   exported fix-A-aligned-export1.stl: faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   re-imported:      faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5467.28, positive parts 5717.27 -> holes kept
+   part import1        plus  accepted | faces 2896 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00436 bounds 1 vol 5717.27
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 300.00
+   variant none                       ok: volume 5467.27 (positive 5717.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 68 (215 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5579.86; float+tight: si 0 degenerate 0 needles 10 vol 5467.27
+   product mesh in object coordinates (before the instance transform): faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 68 min_edge 0.000386 bounds 1 vol 5467.27
+   exported fix-A-aligned-export2.stl: faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27
+   re-imported:      faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5341.62, positive parts 5467.27 -> holes kept
+   part import2        plus  accepted | faces 3144 refused 0 closed 1 si_pairs 0 degenerate 0 needles 70 min_edge 0.000381 bounds 1 vol 5467.27
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 150.79
+   variant none                       ok: volume 5341.61 (positive 5467.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 206 (853 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5535.52; float+tight: si 0 degenerate 0 needles 13 vol 5341.61
+   product mesh in object coordinates (before the instance transform): faces 6612 refused 0 closed 1 si_pairs 0 degenerate 0 needles 206 min_edge 4.32e-05 bounds 1 vol 5341.61
+   export fix: si 6 degenerate 0 -> si 0 degenerate 0, signed volume 5341.610 -> 5341.619
+   exported fix-A-aligned-export3.stl: faces 3136 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0102 bounds 1 vol 5341.61
+   re-imported:      faces 3136 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0102 bounds 1 vol 5341.61 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5250.57, positive parts 5341.63 -> holes kept
+   part import3        plus  accepted | faces 3136 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0102 bounds 1 vol 5341.61
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5250.56 (positive 5341.63), result si_pairs double 0 -> float 0, float degenerate 0 needles 77 (626 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5505.95; float+tight: si 0 degenerate 0 needles 1 vol 5250.56
+   product mesh in object coordinates (before the instance transform): faces 6884 refused 0 closed 1 si_pairs 0 degenerate 0 needles 77 min_edge 4.56e-05 bounds 1 vol 5250.56
+   exported fix-A-aligned-export4.stl: faces 6884 refused 0 closed 1 si_pairs 0 degenerate 0 needles 76 min_edge 4.83e-05 bounds 1 vol 5250.56
+   re-imported:      faces 6884 refused 0 closed 1 si_pairs 0 degenerate 0 needles 76 min_edge 4.83e-05 bounds 1 vol 5250.56 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5197.24, positive parts 5250.58 -> holes kept
+   part import4        plus  accepted | faces 6884 refused 0 closed 1 si_pairs 0 degenerate 0 needles 76 min_edge 4.83e-05 bounds 1 vol 5250.56
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5197.21 (positive 5250.58), result si_pairs double 0 -> float 8, float degenerate 2 needles 140 (1182 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5414.57; float+tight: si 0 degenerate 0 needles 6 vol 5197.21
+   product mesh in object coordinates (before the instance transform): faces 10152 refused 0 closed 1 si_pairs 8 degenerate 2 needles 140 min_edge 0 bounds 0 vol 0.00
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 5197.234 -> 5197.234
+   exported fix-A-aligned-export5.stl: faces 6438 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5197.21
+   re-imported:      faces 6438 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5197.21 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5159.15, positive parts 5197.23 -> holes kept
+   part import5        plus  accepted | faces 6438 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5197.21
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5159.13 (positive 5197.23), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (923 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5383.40; float+tight: si 0 degenerate 0 needles 0 vol 5159.13
+   product mesh in object coordinates (before the instance transform): faces 9322 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00633 bounds 1 vol 5159.13
+   exported fix-A-aligned-export6.stl: faces 9322 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00632 bounds 1 vol 5159.13
+   re-imported:      faces 9322 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00632 bounds 1 vol 5159.13 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario fix-B-rotated
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5818.82, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 452.37
+   variant none                       ok: volume 5818.82 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (98 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5900.06; float+tight: si 0 degenerate 0 needles 0 vol 5818.82
+   product mesh in object coordinates (before the instance transform): faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   exported fix-B-rotated-export1.stl: faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   re-imported:      faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5566.77, positive parts 5818.81 -> holes kept
+   part import1        plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 400.00
+   variant none                       ok: volume 5566.68 (positive 5818.81), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (112 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5672.11; float+tight: si 0 degenerate 0 needles 0 vol 5566.68
+   product mesh in object coordinates (before the instance transform): faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   exported fix-B-rotated-export2.stl: faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   re-imported:      faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5439.88, positive parts 5566.77 -> holes kept
+   part import2        plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 201.05
+   variant none                       ok: volume 5439.85 (positive 5566.77), result si_pairs double 0 -> float 0, float degenerate 0 needles 38 (446 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5580.37; float+tight: si 0 degenerate 0 needles 0 vol 5439.85
+   product mesh in object coordinates (before the instance transform): faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.42e-05 bounds 1 vol 5439.85
+   exported fix-B-rotated-export3.stl: faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85
+   re-imported:      faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5348.85, positive parts 5439.84 -> holes kept
+   part import3        plus  accepted | faces 5602 refused 0 closed 1 si_pairs 0 degenerate 0 needles 38 min_edge 5.39e-05 bounds 1 vol 5439.85
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5348.80 (positive 5439.84), result si_pairs double 0 -> float 0, float degenerate 0 needles 121 (937 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5560.88; float+tight: si 0 degenerate 0 needles 0 vol 5348.80
+   product mesh in object coordinates (before the instance transform): faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 9.82e-06 bounds 1 vol 5348.80
+   exported fix-B-rotated-export4.stl: faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80
+   re-imported:      faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5295.46, positive parts 5348.81 -> holes kept
+   part import4        plus  accepted | faces 9390 refused 0 closed 1 si_pairs 0 degenerate 0 needles 121 min_edge 1.08e-05 bounds 1 vol 5348.80
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5295.45 (positive 5348.81), result si_pairs double 0 -> float 0, float degenerate 0 needles 172 (1690 ms); export-side cleanup: float si 3 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 9 vol 5295.45
+   product mesh in object coordinates (before the instance transform): faces 12582 refused 0 closed 1 si_pairs 0 degenerate 0 needles 172 min_edge 1.35e-06 bounds 1 vol 5295.45
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 5295.462 -> 5295.475
+   exported fix-B-rotated-export5.stl: faces 7212 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5295.45
+   re-imported:      faces 7212 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5295.45 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5257.40, positive parts 5295.47 -> holes kept
+   part import5        plus  accepted | faces 7212 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5295.45
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5257.36 (positive 5295.47), result si_pairs double 0 -> float 0, float degenerate 0 needles 85 (1041 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5346.03; float+tight: si 0 degenerate 0 needles 2 vol 5257.36
+   product mesh in object coordinates (before the instance transform): faces 10448 refused 0 closed 1 si_pairs 0 degenerate 0 needles 85 min_edge 1.07e-06 bounds 1 vol 5257.36
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 5257.400 -> 5257.394
+   exported fix-B-rotated-export6.stl: faces 8656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5257.36
+   re-imported:      faces 8656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5257.36 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario fix-C-reporter
+-- export 1: volumes base posbox
+   product merge_object_volumes: ok; volume 6864.00, positive parts 6864.00 -> holes none?
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part posbox         plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 6 bounds 1 vol 864.00
+   variant none                       ok: volume 6552.95 (positive 6864.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (1 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6567.29; float+tight: si 0 degenerate 0 needles 0 vol 6552.95
+   product mesh in object coordinates (before the instance transform): faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00
+   export fix: si 14 degenerate 0 -> si 14 degenerate 0, signed volume 6864.000 -> 6864.000
+   exported fix-C-reporter-export1.stl: faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 300 / 36, normals cos 0.000000, at (115.000 110.000 15.000)
+      si pair: shared vertices 0, areas 72 / 150, normals cos 0.000000, at (115.764 111.541 12.100)
+   re-imported:      faces 24 refused 0 closed 1 si_pairs 14 degenerate 0 needles 0 min_edge 6 bounds 0 vol 0.00 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negcyl2(neg)
+   product merge_object_volumes: ok; volume 6263.88, positive parts 6864.00 -> holes kept
+   part import1#0      plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part import1#1      plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 6 bounds 1 vol 864.00
+   part negcyl2        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 565.46
+   variant none                       ok: volume 6263.87 (positive 6864.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (154 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6431.67; float+tight: si 0 degenerate 0 needles 0 vol 6263.87
+   product mesh in object coordinates (before the instance transform): faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.56e-05 bounds 1 vol 6263.87
+   exported fix-C-reporter-export2.stl: faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87
+   re-imported:      faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 6160.75, positive parts 6263.87 -> holes kept
+   part import2        plus  accepted | faces 2942 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6263.87
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 251.31
+   variant none                       ok: volume 6160.74 (positive 6263.87), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (436 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6387.38; float+tight: si 0 degenerate 0 needles 0 vol 6160.74
+   product mesh in object coordinates (before the instance transform): faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   exported fix-C-reporter-export3.stl: faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   re-imported:      faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negbox4(neg)
+   product merge_object_volumes: ok; volume 6000.76, positive parts 6160.75 -> holes kept
+   part import3        plus  accepted | faces 6298 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 4.45e-05 bounds 1 vol 6160.74
+   part negbox4        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 4 bounds 1 vol 320.00
+   variant none                       ok: volume 6000.74 (positive 6160.75), result si_pairs double 0 -> float 0, float degenerate 0 needles 8 (482 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6315.57; float+tight: si 0 degenerate 0 needles 0 vol 6000.74
+   product mesh in object coordinates (before the instance transform): faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 1.77e-05 bounds 1 vol 6000.74
+   exported fix-C-reporter-export4.stl: faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74
+   re-imported:      faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5909.72, positive parts 6000.75 -> holes kept
+   part import4        plus  accepted | faces 6854 refused 0 closed 1 si_pairs 0 degenerate 0 needles 8 min_edge 2.41e-05 bounds 1 vol 6000.74
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5909.69 (positive 6000.75), result si_pairs double 0 -> float 0, float degenerate 0 needles 277 (1531 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 6099.44; float+tight: si 0 degenerate 0 needles 22 vol 5909.69
+   product mesh in object coordinates (before the instance transform): faces 11770 refused 0 closed 1 si_pairs 0 degenerate 0 needles 277 min_edge 3.02e-06 bounds 1 vol 5909.69
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 5909.719 -> 5909.694
+   exported fix-C-reporter-export5.stl: faces 7522 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5909.69
+   re-imported:      faces 7522 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5909.69 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5843.38, positive parts 5909.71 -> holes kept
+   part import5        plus  accepted | faces 7522 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5909.69
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5843.37 (positive 5909.71), result si_pairs double 0 -> float 0, float degenerate 0 needles 62 (972 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 7 vol 5843.37
+   product mesh in object coordinates (before the instance transform): faces 10690 refused 0 closed 1 si_pairs 0 degenerate 0 needles 62 min_edge 3.85e-05 bounds 1 vol 5843.37
+   exported fix-C-reporter-export6.stl: faces 10690 refused 0 closed 1 si_pairs 0 degenerate 0 needles 62 min_edge 3.81e-05 bounds 1 vol 5843.37
+   re-imported:      faces 10690 refused 0 closed 1 si_pairs 0 degenerate 0 needles 62 min_edge 3.81e-05 bounds 1 vol 5843.37 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 7: volumes import6 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5805.29, positive parts 5843.37 -> holes kept
+   part import6        plus  accepted | faces 10690 refused 0 closed 1 si_pairs 0 degenerate 0 needles 62 min_edge 3.81e-05 bounds 1 vol 5843.37
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5805.28 (positive 5843.37), result si_pairs double 0 -> float 0, float degenerate 0 needles 62 (1523 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5997.38; float+tight: si 0 degenerate 0 needles 7 vol 5805.28
+   product mesh in object coordinates (before the instance transform): faces 13578 refused 0 closed 1 si_pairs 0 degenerate 0 needles 62 min_edge 3.81e-05 bounds 1 vol 5805.28
+   export fix: si 4 degenerate 0 -> si 0 degenerate 0, signed volume 5805.289 -> 5805.290
+   exported fix-C-reporter-export7.stl: faces 10540 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5805.28
+   re-imported:      faces 10540 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5805.28 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario fix-D-flush
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5717.28, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 282.73
+   variant none                       ok: volume 5717.27 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (94 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5944.67; float+tight: si 0 degenerate 0 needles 0 vol 5717.27
+   product mesh in object coordinates (before the instance transform): faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   exported fix-D-flush-export1.stl: faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   re-imported:      faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5467.27, positive parts 5717.25 -> holes kept
+   part import1        plus  accepted | faces 1456 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5717.27
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 250.00
+   variant none                       ok: volume 5467.27 (positive 5717.25), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (54 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5777.94; float+tight: si 0 degenerate 0 needles 0 vol 5467.27
+   product mesh in object coordinates (before the instance transform): faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   exported fix-D-flush-export2.stl: faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   re-imported:      faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5341.60, positive parts 5467.27 -> holes kept
+   part import2        plus  accepted | faces 1476 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 5467.27
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 125.66
+   variant none                       ok: volume 5341.61 (positive 5467.27), result si_pairs double 0 -> float 0, float degenerate 0 needles 48 (1228 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5387.49; float+tight: si 0 degenerate 0 needles 0 vol 5341.61
+   product mesh in object coordinates (before the instance transform): faces 3528 refused 0 closed 1 si_pairs 0 degenerate 0 needles 48 min_edge 2.38e-07 bounds 1 vol 5341.61
+   export fix: si 22 degenerate 4 -> si 0 degenerate 0, signed volume 5341.602 -> 5341.600
+   exported fix-D-flush-export3.stl: faces 3168 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61
+   re-imported:      faces 3168 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5250.59, positive parts 5341.62 -> holes kept
+   part import3        plus  accepted | faces 3168 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5341.61
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5250.56 (positive 5341.62), result si_pairs double 0 -> float 0, float degenerate 0 needles 86 (652 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5374.99; float+tight: si 0 degenerate 0 needles 1 vol 5250.56
+   product mesh in object coordinates (before the instance transform): faces 6956 refused 0 closed 1 si_pairs 0 degenerate 0 needles 86 min_edge 4.56e-05 bounds 1 vol 5250.56
+   exported fix-D-flush-export4.stl: faces 6956 refused 0 closed 1 si_pairs 0 degenerate 0 needles 85 min_edge 4.83e-05 bounds 1 vol 5250.56
+   re-imported:      faces 6956 refused 0 closed 1 si_pairs 0 degenerate 0 needles 85 min_edge 4.83e-05 bounds 1 vol 5250.56 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5197.22, positive parts 5250.59 -> holes kept
+   part import4        plus  accepted | faces 6956 refused 0 closed 1 si_pairs 0 degenerate 0 needles 85 min_edge 4.83e-05 bounds 1 vol 5250.56
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5197.21 (positive 5250.59), result si_pairs double 0 -> float 0, float degenerate 0 needles 216 (1348 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5475.32; float+tight: si 0 degenerate 0 needles 1 vol 5197.21
+   product mesh in object coordinates (before the instance transform): faces 10880 refused 0 closed 1 si_pairs 0 degenerate 0 needles 216 min_edge 8.53e-06 bounds 1 vol 5197.21
+   exported fix-D-flush-export5.stl: faces 10880 refused 0 closed 1 si_pairs 0 degenerate 0 needles 216 min_edge 7.63e-06 bounds 1 vol 5197.21
+   re-imported:      faces 10880 refused 0 closed 1 si_pairs 0 degenerate 0 needles 216 min_edge 7.63e-06 bounds 1 vol 5197.21 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5159.15, positive parts 5197.22 -> holes kept
+   part import5        plus  accepted | faces 10880 refused 0 closed 1 si_pairs 0 degenerate 0 needles 216 min_edge 7.63e-06 bounds 1 vol 5197.21
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5159.13 (positive 5197.22), result si_pairs double 0 -> float 0, float degenerate 0 needles 264 (1734 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5344.37; float+tight: si 0 degenerate 0 needles 1 vol 5159.13
+   product mesh in object coordinates (before the instance transform): faces 14020 refused 0 closed 1 si_pairs 0 degenerate 0 needles 264 min_edge 7.63e-06 bounds 1 vol 5159.13
+   exported fix-D-flush-export6.stl: faces 14020 refused 0 closed 1 si_pairs 0 degenerate 0 needles 264 min_edge 7.63e-06 bounds 1 vol 5159.13
+   re-imported:      faces 14020 refused 0 closed 1 si_pairs 0 degenerate 0 needles 264 min_edge 7.63e-06 bounds 1 vol 5159.13 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario fix-E-instances
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5818.82, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 452.37
+   variant none                       ok: volume 5818.82 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (98 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5900.06; float+tight: si 0 degenerate 0 needles 0 vol 5818.82
+   product mesh in object coordinates (before the instance transform): faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   exported fix-E-instances-export1.stl: faces 4356 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11637.64
+   re-imported:      faces 4356 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11637.64 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 11385.50, positive parts 11637.55 -> holes kept
+   part import1#0      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5818.82
+   part import1#1      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00263 bounds 1 vol 5818.82
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 400.00
+   variant none                       ok: volume 11385.50 (positive 11637.55), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (213 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11621.40; float+tight: si 0 degenerate 0 needles 0 vol 11385.50
+   product mesh in object coordinates (before the instance transform): faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50
+   exported fix-E-instances-export2.stl: faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50
+   re-imported:      faces 4396 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 11385.50 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 11257.79, positive parts 11385.50 -> holes kept
+   part import2#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import2#1      plus  accepted | faces 2178 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00263 bounds 1 vol 5818.82
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 201.05
+   variant none                       ok: volume 11257.85 (positive 11385.50), result si_pairs double 0 -> float 0, float degenerate 0 needles 37 (610 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11580.07; float+tight: si 0 degenerate 0 needles 0 vol 11257.85
+   product mesh in object coordinates (before the instance transform): faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 5.43e-05 bounds 1 vol 11257.85
+   exported fix-E-instances-export3.stl: faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 11257.85
+   re-imported:      faces 7656 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 11257.85 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 11166.72, positive parts 11257.84 -> holes kept
+   part import3#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import3#1      plus  accepted | faces 5438 refused 0 closed 1 si_pairs 0 degenerate 0 needles 37 min_edge 6.15e-05 bounds 1 vol 5691.17
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 11166.80 (positive 11257.84), result si_pairs double 0 -> float 0, float degenerate 0 needles 326 (1262 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 11510.93; float+tight: si 0 degenerate 0 needles 59 vol 11166.80
+   product mesh in object coordinates (before the instance transform): faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 326 min_edge 7.86e-06 bounds 1 vol 11166.80
+   exported fix-E-instances-export4.stl: faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 11166.80
+   re-imported:      faces 12140 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 11166.80 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 11113.53, positive parts 11166.78 -> holes kept
+   part import4#0      plus  accepted | faces 2218 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00262 bounds 1 vol 5566.68
+   part import4#1      plus  accepted | faces 9922 refused 0 closed 1 si_pairs 0 degenerate 0 needles 325 min_edge 1.08e-05 bounds 1 vol 5600.11
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 11113.45 (positive 11166.78), result si_pairs double 0 -> float 0, float degenerate 0 needles 376 (2013 ms); export-side cleanup: float si 7 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 67 vol 11113.45
+   product mesh in object coordinates (before the instance transform): faces 15332 refused 0 closed 1 si_pairs 0 degenerate 0 needles 376 min_edge 4.77e-07 bounds 1 vol 11113.45
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 11113.528 -> 11113.396
+   exported fix-E-instances-export5.stl: faces 9312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 11113.45
+   re-imported:      faces 9312 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 11113.45 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 11075.37, positive parts 11113.45 -> holes kept
+   part import5#0      plus  accepted | faces 2214 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0173 bounds 1 vol 5566.68
+   part import5#1      plus  accepted | faces 7098 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5546.77
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 11075.36 (positive 11113.45), result si_pairs double 0 -> float 0, float degenerate 0 needles 96 (1165 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 5 vol 11075.36
+   product mesh in object coordinates (before the instance transform): faces 12600 refused 0 closed 1 si_pairs 0 degenerate 0 needles 96 min_edge 2.13e-06 bounds 1 vol 11075.36
+   exported fix-E-instances-export6.stl: faces 12600 refused 0 closed 1 si_pairs 0 degenerate 0 needles 96 min_edge 7.63e-06 bounds 1 vol 11075.36
+   re-imported:      faces 12600 refused 0 closed 1 si_pairs 0 degenerate 0 needles 96 min_edge 7.63e-06 bounds 1 vol 11075.36 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+=== scenario fix-F-blind
+-- export 1: volumes base negcyl1(neg)
+   product merge_object_volumes: ok; volume 5886.18, positive parts 6000.00 -> holes kept
+   part base           plus  accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 10 bounds 1 vol 6000.00
+   part negcyl1        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0524 bounds 1 vol 169.64
+   variant none                       ok: volume 5886.20 (positive 6000.00), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (95 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5905.54; float+tight: si 0 degenerate 0 needles 0 vol 5886.20
+   product mesh in object coordinates (before the instance transform): faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   exported fix-F-blind-export1.stl: faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   re-imported:      faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 2: volumes import1 negbox2(neg)
+   product merge_object_volumes: ok; volume 5783.47, positive parts 5886.20 -> holes kept
+   part import1        plus  accepted | faces 2174 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5886.20
+   part negbox2        minus accepted | faces 12 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 5 bounds 1 vol 150.00
+   variant none                       ok: volume 5783.40 (positive 5886.20), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (115 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5817.27; float+tight: si 0 degenerate 0 needles 0 vol 5783.40
+   product mesh in object coordinates (before the instance transform): faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   exported fix-F-blind-export2.stl: faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   re-imported:      faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 3: volumes import2 negcyl3(neg)
+   product merge_object_volumes: ok; volume 5738.74, positive parts 5783.40 -> holes kept
+   part import2        plus  accepted | faces 2202 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0143 bounds 1 vol 5783.40
+   part negcyl3        minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0349 bounds 1 vol 75.39
+   variant none                       ok: volume 5738.72 (positive 5783.40), result si_pairs double 0 -> float 0, float degenerate 0 needles 0 (354 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5814.08; float+tight: si 0 degenerate 0 needles 0 vol 5738.72
+   product mesh in object coordinates (before the instance transform): faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.00074 bounds 1 vol 5738.72
+   exported fix-F-blind-export3.stl: faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72
+   re-imported:      faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 4: volumes import3 negcyl_r4(neg)
+   product merge_object_volumes: ok; volume 5647.68, positive parts 5738.71 -> holes kept
+   part import3        plus  accepted | faces 4384 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.000739 bounds 1 vol 5738.72
+   part negcyl_r4      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0297 bounds 1 vol 272.36
+   variant none                       ok: volume 5647.67 (positive 5738.71), result si_pairs double 0 -> float 0, float degenerate 0 needles 88 (765 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5752.13; float+tight: si 0 degenerate 0 needles 1 vol 5647.67
+   product mesh in object coordinates (before the instance transform): faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.32e-05 bounds 1 vol 5647.67
+   exported fix-F-blind-export4.stl: faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67
+   re-imported:      faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 5: volumes import4 negcyl_r5(neg)
+   product merge_object_volumes: ok; volume 5594.31, positive parts 5647.72 -> holes kept
+   part import4        plus  accepted | faces 8044 refused 0 closed 1 si_pairs 0 degenerate 0 needles 88 min_edge 1.08e-05 bounds 1 vol 5647.67
+   part negcyl_r5      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0227 bounds 1 vol 159.27
+   variant none                       ok: volume 5594.32 (positive 5647.72), result si_pairs double 0 -> float 0, float degenerate 0 needles 153 (1427 ms); export-side cleanup: float si 0 degenerate 0 needles 0 vol 5610.02; float+tight: si 0 degenerate 0 needles 10 vol 5594.32
+   product mesh in object coordinates (before the instance transform): faces 11284 refused 0 closed 1 si_pairs 0 degenerate 0 needles 153 min_edge 3.93e-06 bounds 1 vol 5594.32
+   export fix: si 8 degenerate 2 -> si 0 degenerate 0, signed volume 5594.312 -> 5594.320
+   exported fix-F-blind-export5.stl: faces 7604 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5594.32
+   re-imported:      faces 7604 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5594.32 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+-- export 6: volumes import5 negcyl_r6(neg)
+   product merge_object_volumes: ok; volume 5556.23, positive parts 5594.31 -> holes kept
+   part import5        plus  accepted | faces 7604 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.01 bounds 1 vol 5594.32
+   part negcyl_r6      minus accepted | faces 1440 refused 0 closed 1 si_pairs 0 degenerate 0 needles 0 min_edge 0.0192 bounds 1 vol 114.03
+   variant none                       ok: volume 5556.23 (positive 5594.31), result si_pairs double 0 -> float 0, float degenerate 0 needles 4 (1106 ms); export-side cleanup: float si 4 degenerate 0 needles 0 vol 0.00; float+tight: si 0 degenerate 0 needles 0 vol 5556.23
+   product mesh in object coordinates (before the instance transform): faces 10536 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 9.96e-05 bounds 1 vol 5556.23
+   exported fix-F-blind-export6.stl: faces 10536 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 0.000104 bounds 1 vol 5556.23
+   re-imported:      faces 10536 refused 0 closed 1 si_pairs 0 degenerate 0 needles 4 min_edge 0.000104 bounds 1 vol 5556.23 (repair: edges fixed 0, degenerate 0, removed 0, reversed 0)
+
+==> HARNESS DONE
