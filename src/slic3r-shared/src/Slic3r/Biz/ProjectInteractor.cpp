@@ -1942,9 +1942,11 @@ void ProjectInteractor::load_models_to_project(
         );
 
         if (import_result.geometry_only_3mf) {
-            invoke_listeners<IProjectsChangedListener>([](IProjectsChangedListener* l) {
-                l->on_geometry_only_imported();
-            });
+            invoke_listeners<IProjectsChangedListener>(
+                [with_painting = import_result.geometry_only_3mf_painted](
+                    IProjectsChangedListener* l
+                ) { l->on_geometry_only_imported(with_painting); }
+            );
         }
         if (m_dialog_provider != nullptr) {
             for (const std::string& text : painting_texts) {

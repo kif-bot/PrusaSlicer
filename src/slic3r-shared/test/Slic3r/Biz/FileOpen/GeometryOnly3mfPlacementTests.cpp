@@ -24,6 +24,7 @@
 #include "Slic3r/Domain/ConfigContainer.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/ModelVolume.hpp"
+#include "Slic3r/Domain/Preset/HwConfig.hpp"
 #include "Slic3r/Domain/Workbench.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
@@ -39,8 +40,10 @@
 #include <limits>
 #include <numbers>
 #include <chrono>
+#include <iterator>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -914,10 +917,12 @@ TEST_CASE_METHOD(
     if (above_printer) {
         REQUIRE(painting_infos == 1);
         const std::string expected = fmt::format(
-            "The painting of painted.3mf uses 15 tools, the printer has {0}. Areas painted with a "
-            "tool above {0} are printed with the tool of their part. Select a printer with at "
-            "least 15 tools to print them as painted.",
-            printer_tools
+            "The painting of painted.3mf uses material slot 15, but the printer has only {} "
+            "material {}. Areas painted with a missing slot are printed with the material of "
+            "their part. Select a printer with at least 15 material slots to print them as "
+            "painted.",
+            printer_tools,
+            printer_tools == 1 ? "slot" : "slots"
         );
         CHECK(
             *std::find_if(
@@ -930,4 +935,137 @@ TEST_CASE_METHOD(
     } else {
         CHECK(painting_infos == 0);
     }
+    // The painting is loaded, the user is not told that only the geometry was.
+    if (!as_geometry) {
+        CHECK(
+            std::count(
+                dialogs.infos.begin(),
+                dialogs.infos.end(),
+                "The 3MF file does not contain PrusaSlicer configuration. Only geometry and its "
+                "painting were loaded."
+            )
+            == 1
+        );
+    }
+    CHECK(
+        std::count_if(
+            dialogs.infos.begin(),
+            dialogs.infos.end(),
+            [](const std::string& text) { return text.ends_with("Only geometry was loaded."); }
+        )
+        == 0
+    );
+}
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "The painting of a 3MF imported onto a bed is told about with the printer of the bed",
+    "[FileOpen][GeometryOnly3mf][Painting]"
+)
+{
+    // A multi-tool printer of the test bundle, not the default one.
+    const Slic3r::Domain::Preset::HwPrinterConfig* multi_tool = nullptr;
+    for (const auto& [id, hw_config] : workbench.preset_bundle().printer_configs) {
+        if (hw_config.model.model == "XL"
+            && hw_config.tool_count > 1
+            && !std::ranges::empty(project_interactor->preset_interactor().get_printer_presets(id))
+            && (multi_tool == nullptr || hw_config.tool_count > multi_tool->tool_count))
+        {
+            multi_tool = &hw_config;
+        }
+    }
+    REQUIRE(multi_tool != nullptr);
+    project_interactor->preset_interactor().select_printer_config(multi_tool->id);
+    const std::size_t printer_tools =
+        selected_project()
+            .config_containers()
+            .front()
+            ->selected_preset()
+            .hw_config.material_slot_count();
+    REQUIRE(printer_tools > 1);
+    REQUIRE(printer_tools < 15);
+
+    // "8" is tool 2, which the printer has, "CC" is tool 15.
+    const bool above_printer = GENERATE(false, true);
+    CAPTURE(above_printer, printer_tools);
+    const fs::path file = write_geometry_only_3mf(
+        temp.path() / "painted.3mf",
+        {{Vec3d{0., 0., 0.}, Vec3d{20., 20., 20.}}},
+        1,
+        {"paint_color=\"8\"", above_printer ? "paint_color=\"CC\"" : ""}
+    );
+    AnsweringDialogProvider dialogs{false};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, true);
+    project_interactor->set_dialog_provider(nullptr);
+
+    CAPTURE(dialogs.infos);
+    std::vector<std::string> painting_infos;
+    std::copy_if(
+        dialogs.infos.begin(),
+        dialogs.infos.end(),
+        std::back_inserter(painting_infos),
+        [](const std::string& text) { return text.starts_with("The painting of"); }
+    );
+    if (above_printer) {
+        REQUIRE(painting_infos.size() == 1);
+        CHECK(
+            painting_infos.front()
+            == fmt::format(
+                "The painting of painted.3mf uses material slot 15, but the printer has only {} "
+                "material slots. Areas painted with a missing slot are printed with the material "
+                "of their part. Select a printer with at least 15 material slots to print them as "
+                "painted.",
+                printer_tools
+            )
+        );
+    } else {
+        CHECK(painting_infos.empty());
+    }
+}
+
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "The painting of a 3MF with configuration is not told about",
+    "[FileOpen][GeometryOnly3mf][Painting]"
+)
+{
+    // A painting with tool 15, saved by this version into a project of a single-tool printer.
+    const fs::path painted = write_geometry_only_3mf(
+        temp.path() / "painted.3mf",
+        {{Vec3d{0., 0., 0.}, Vec3d{20., 20., 20.}}},
+        1,
+        {"paint_color=\"CC\""}
+    );
+    open(painted, false);
+    REQUIRE(selected_project().model().objects.size() == 1);
+    const fs::path file = temp.path() / "project.3mf";
+    REQUIRE(
+        project_interactor->save_project(project_interactor->selected_project_id(), file, {}).saved
+    );
+
+    const bool as_geometry = GENERATE(false, true);
+    CAPTURE(as_geometry);
+    project_interactor->new_project();
+    AnsweringDialogProvider dialogs{false};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, as_geometry);
+    project_interactor->set_dialog_provider(nullptr);
+
+    CAPTURE(dialogs.infos);
+    REQUIRE(selected_project().model().objects.size() == 1);
+    const Slic3r::Domain::ModelObject& object = *selected_project().model().objects.front();
+    REQUIRE(object.volumes.size() == 1);
+    CHECK(object.volumes.front()->mm_segmentation_facets.get_triangle_as_string(0) == "CC");
+    CHECK(
+        std::none_of(
+            dialogs.infos.begin(),
+            dialogs.infos.end(),
+            [](const std::string& text)
+            {
+                return text.starts_with("The painting of")
+                    || text.find("Only geometry") != std::string::npos;
+            }
+        )
+    );
 }
