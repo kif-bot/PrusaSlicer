@@ -8,7 +8,9 @@
 
 #include "test_data.hpp" // get access to init_print, etc
 
+#include <cmath>
 #include <set>
+#include <vector>
 
 using namespace Slic3r::Test;
 using namespace Slic3r;
@@ -314,4 +316,115 @@ SCENARIO("Draft shield for levitating objects", "[Skirt][DraftShield]")
             }
         }
     }
+}
+
+// A tube with the outer radius r_outer and the inner radius r_inner, centered at the origin.
+static void append_tube(
+    std::vector<Vec3f>& vertices,
+    std::vector<Domain::Index3>& faces,
+    const float r_outer,
+    const float r_inner,
+    const float height
+)
+{
+    constexpr int segments = 64;
+    const int first        = int(vertices.size());
+    // Per segment: outer bottom, outer top, inner bottom, inner top.
+    for (int i = 0; i < segments; ++i) {
+        const double angle = 2. * PI * i / segments;
+        const float c      = float(std::cos(angle));
+        const float s      = float(std::sin(angle));
+        vertices.emplace_back(r_outer * c, r_outer * s, 0.f);
+        vertices.emplace_back(r_outer * c, r_outer * s, height);
+        vertices.emplace_back(r_inner * c, r_inner * s, 0.f);
+        vertices.emplace_back(r_inner * c, r_inner * s, height);
+    }
+    for (int i = 0; i < segments; ++i) {
+        const int ob = first + 4 * i, ot = ob + 1, ib = ob + 2, it = ob + 3;
+        const int j   = first + 4 * ((i + 1) % segments);
+        const int ob1 = j, ot1 = j + 1, ib1 = j + 2, it1 = j + 3;
+        faces.push_back({ob, ob1, ot1}); // outer wall
+        faces.push_back({ob, ot1, ot});
+        faces.push_back({ib, it1, ib1}); // inner wall
+        faces.push_back({ib, it, it1});
+        faces.push_back({ot, ot1, it1}); // top
+        faces.push_back({ot, it1, it});
+        faces.push_back({ob, ib1, ob1}); // bottom
+        faces.push_back({ob, ib, ib1});
+    }
+}
+
+// prusa3d/PrusaSlicer#13559: an object whose first layer has several ExPolygons (a tube standing
+// in the hole of another tube) lost the inner brim of its innermost hole as soon as it had more
+// than one instance.
+TEST_CASE("Inner brim of an object with several instances", "[SkirtBrim]")
+{
+    using Biz::Algorithms::TriangleMesh::construct;
+
+    // D30/26 tube with a D14/10 tube inside its hole: two ExPolygons, the inner one has the
+    // innermost hole (radius 5 mm).
+    constexpr double inner_hole_radius = 5.;
+    std::vector<Vec3f> vertices;
+    std::vector<Domain::Index3> faces;
+    append_tube(vertices, faces, 15.f, 13.f, 5.f);
+    append_tube(vertices, faces, 7.f, float(inner_hole_radius), 5.f);
+    const Domain::TriangleMesh tube_in_tube = construct(std::move(vertices), std::move(faces));
+
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("brim_type").set(BrimType::OuterAndInner);
+    config.print.items.opt("brim_width").set(3.0);
+    config.print.items.opt("brim_separation").set(0.1);
+
+    struct BrimStats
+    {
+        double length = 0.;
+        // Brim length inside the innermost hole, per instance.
+        std::vector<double> innermost_hole_length;
+    };
+
+    auto brim_stats = [&tube_in_tube, &config](const unsigned instances)
+    {
+        Slic3r::Print print;
+        Domain::Model model;
+        Slic3r::Test::init_print({tube_in_tube}, print, model, config, instances);
+        // Keep the instances apart, so that their outer brims do not clip each other.
+        for (size_t i = 0; i < instances; ++i)
+            model.objects.front()->instances[i]->set_offset(Domain::X, 50. + 50. * double(i));
+        Slic3r::Test::update_print(print, model, config);
+        print.process();
+        REQUIRE(print.objects().size() == 1);
+        REQUIRE(print.objects().front()->instances().size() == instances);
+
+        Domain::Polylines polylines;
+        print.brim().collect_polylines(polylines);
+
+        BrimStats stats;
+        for (const PrintInstance& instance : print.objects().front()->instances()) {
+            const Vec2d center = unscaled(instance.shift());
+            double length      = 0.;
+            for (const Domain::Polyline& polyline : polylines)
+                for (size_t i = 1; i < polyline.points.size(); ++i) {
+                    const Vec2d a = unscaled(polyline.points[i - 1]);
+                    const Vec2d b = unscaled(polyline.points[i]);
+                    if ((a - center).norm() < inner_hole_radius
+                        && (b - center).norm() < inner_hole_radius)
+                        length += (b - a).norm();
+                }
+            stats.innermost_hole_length.emplace_back(length);
+        }
+        for (const Domain::Polyline& polyline : polylines)
+            for (size_t i = 1; i < polyline.points.size(); ++i)
+                stats.length +=
+                    (unscaled(polyline.points[i]) - unscaled(polyline.points[i - 1])).norm();
+        return stats;
+    };
+
+    const BrimStats single = brim_stats(1);
+    REQUIRE(single.innermost_hole_length.front() > 0.);
+
+    const BrimStats twice = brim_stats(2);
+    for (const double length : twice.innermost_hole_length)
+        CHECK(length == Approx(single.innermost_hole_length.front()).epsilon(0.01));
+    CHECK(twice.length == Approx(2. * single.length).epsilon(0.01));
 }
