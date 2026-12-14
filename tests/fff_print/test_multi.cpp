@@ -1612,21 +1612,37 @@ TEST_CASE("The brim is printed by the perimeter extruder of the first object", "
         CHECK(tools.brim == std::set<int>{1});
         CHECK(tools.tool_changes == 0);
     }
-    SECTION("An object with a raft has no brim: the brim setting adds no extruder")
+    SECTION("An object with a raft has no brim: the brim setting does not reorder the first layer")
     {
-        config.print.items.opt("raft_layers").set(2);
-        config.print.items.opt("support_material_extruder").set(1);
-        config.print.items.opt("support_material_interface_extruder").set(1);
-        config.print.items.opt("perimeter_extruder").set(2);
-        config.print.items.opt("infill_extruder").set(2);
-        config.print.items.opt("solid_infill_extruder").set(2);
+        // The first object has a raft printed by tool 0 and its perimeters on tool 1. The second object,
+        // on tool 1 without a brim of its own, puts tool 1 on the first layer next to the raft. No object
+        // has a brim, so the first layer keeps the ascending order, although the perimeter extruder of
+        // the first object prints there.
+        Domain::Model model;
+        for (int object_index = 0; object_index < 2; ++object_index) {
+            Domain::ModelObject* object = model.add_object();
+            object->name                = "object.stl";
+            Domain::ModelVolume* volume =
+                add_volume(object, Test::mesh(Test::TestMesh::cube_20x20x20));
+            translate(*volume, object_index * 40., 0., 0.);
+            VolumeSettings volume_settings;
+            volume_settings.overrides.set("extruder", 2);
+            volume->volume_settings = volume_settings;
+            if (object_index == 0) {
+                object->object_settings.overrides.set("raft_layers", 2);
+                object->object_settings.overrides.set("support_material_extruder", 1);
+                object->object_settings.overrides.set("support_material_interface_extruder", 1);
+            } else {
+                object->object_settings.overrides.set("brim_width", 0.0);
+            }
+            object->add_instance();
+            ensure_on_bed(*object);
+        }
 
-        const FirstLayerTools tools{
-            collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
-        };
-        CHECK(tools.printing == std::set<int>{0});
+        const FirstLayerTools tools{collect_first_layer_tools(slice_model(model, config))};
+        REQUIRE(tools.printing == both_tools);
         CHECK(tools.brim.empty());
-        CHECK(tools.tool_changes == 0);
+        CHECK(tools.order == std::vector<int>{0, 1});
     }
     SECTION("The perimeter extruder of the first object does not print on the first layer")
     {
@@ -1719,21 +1735,31 @@ TEST_CASE("The brim is printed by the perimeter extruder of the first object", "
     }
     SECTION("A sequential print keeps the brim on the first extruder of the first layer")
     {
+        // The sequential tool ordering is built per object and starts the first layer with the last
+        // tool of the object, and the brim goes to that tool, as before the brim rule (follow-up #941).
+        // Perimeters and infill on different tools put both tools on every layer, so which tool is the
+        // last one depends on the number of layers. Of the two assignments, at least one starts the
+        // first layer with the infill tool, so the brim tool is not the perimeter extruder there.
         config.print.items.opt("complete_objects").set(true);
-        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
-        config.print.items.opt("support_material_extruder").set(1);
-        config.print.items.opt("support_material_interface_extruder").set(1);
-        config.print.items.opt("perimeter_extruder").set(2);
-        config.print.items.opt("infill_extruder").set(2);
-        config.print.items.opt("solid_infill_extruder").set(2);
+        bool is_perimeter_tool_not_first{false};
+        for (const int perimeter_tool : {0, 1}) {
+            INFO("perimeter tool " << perimeter_tool);
+            config.print.items.opt("perimeter_extruder").set(perimeter_tool + 1);
+            config.print.items.opt("infill_extruder").set(2 - perimeter_tool);
+            config.print.items.opt("solid_infill_extruder").set(2 - perimeter_tool);
 
-        const FirstLayerTools tools{
-            collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
-        };
-        REQUIRE(tools.printing == both_tools);
-        REQUIRE(!tools.order.empty());
-        CHECK(tools.brim == std::set<int>{tools.order.front()});
-        CHECK(tools.brim_first);
+            const FirstLayerTools tools{
+                collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
+            };
+            REQUIRE(tools.printing == both_tools);
+            REQUIRE(!tools.order.empty());
+            CHECK(tools.brim == std::set<int>{tools.order.front()});
+            CHECK(tools.brim_first);
+            is_perimeter_tool_not_first =
+                is_perimeter_tool_not_first || tools.order.front() != perimeter_tool;
+        }
+        // Otherwise the section could not tell the sequential case from the brim rule.
+        REQUIRE(is_perimeter_tool_not_first);
     }
     SECTION("A single extruder printer prints the brim with its extruder")
     {
