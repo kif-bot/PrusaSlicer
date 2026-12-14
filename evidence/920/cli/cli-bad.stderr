@@ -1,6 +1,5 @@
-[2026-12-14 08:16:35.622] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
-[2026-12-14 08:16:35.622] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
-[2026-12-14 08:16:35.636] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
-[2026-12-14 08:16:35.636] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
-[2026-12-14 08:16:35.649] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
-[2026-12-14 08:16:35.649] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+[2026-12-14 10:22:05.801] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
+[2026-12-14 10:22:05.801] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
+[2026-12-14 10:22:05.801] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item arc_fitting: unknown value 'emit_from_a_newer_profile', accepted values are: disabled, emit_center (preset '920 bad values')
+[2026-12-14 10:22:05.824] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-14 10:22:05.824] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl

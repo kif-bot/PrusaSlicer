@@ -1,4 +1,3 @@
-[2026-12-14 08:17:14.528] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
-[2026-12-14 08:17:14.528] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
-[2026-12-14 08:17:14.547] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
-[2026-12-14 08:17:14.547] [error] [PresetEvaluator.cpp:219] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
+[2026-12-14 10:22:44.741] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')
+[2026-12-14 10:22:44.741] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')
+[2026-12-14 10:22:44.741] [error] [PresetEvaluator.cpp:244] [:0:0]: Invalid value of item arc_fitting: unknown value 'emit_from_a_newer_profile', accepted values are: disabled, emit_center (preset '920 bad values')

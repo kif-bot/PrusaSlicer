@@ -1,8 +1,11 @@
 # #920 evidence: a number which an int or bool item cannot hold is rejected and shown
 
-Head `bb77d6dde6` (branch `epic/24-920-reject-fractional-int`). The builds and tests ran on the
-base `edacd1929c`; the rebase onto `94d66dcfdf` touched no file of this change (the master delta
-is in `libslic3r/GCode`, `Print` and `tests/fff_print` only). Release build, `ctest -j4`.
+Head `42afeab081` (branch `epic/24-920-reject-fractional-int`, review round 1, merged with master
+`3eb457e631`). Built and tested on this head, Release, `ctest -j4`.
+
+Round 1 replaced `after/`, `cli/`, `gui/` and `tools/`; `before/` is unchanged (the tests of the
+first commit against the master evaluator). The tests of round 1 use functions added in round 1, so
+they have no run on the earlier head.
 
 ## Before and after: unit tests
 
@@ -13,13 +16,17 @@ is in `libslic3r/GCode`, `Print` and `tests/fff_print` only). Release build, `ct
     and no error is logged (the value was cast);
   - optional int `idle_temperature: '150.5'`: the CORE One materials have 150 (truncated);
   - SLA `tilt_down_cycles: [2.0, 2.5]` and `use_tilt: [0.0, 0.5]`: cast element by element.
-- `after/preset-tests.log`: head, **all 60 test cases pass (5687 assertions)**.
+- `after/preset-tests.log`: head, **all 78 test cases pass (6036 assertions)**.
+- `after/shipped-profiles-test.log`: "Preset Evaluator finds no value issue in the profiles of the
+  application": the FFF and SLA bundles of `resources/presets`, a printer configuration of each
+  printer template (as at the first start); **no issue, 1.1 s**.
 - `after/ctest.log`: full suite with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`, **22/22 passed**.
 
 ## CLI
 
 A user print preset `cli/print-920 bad values.yaml` (based on `0.20mm SPEED @COREONE 0.4HF`, with
-`solid_infill_every_layers: 2.7` and `thin_walls: 0.5`) in a throwaway `--datadir`, then:
+`solid_infill_every_layers: 2.7`, `thin_walls: 0.5` and `arc_fitting: emit_from_a_newer_profile`) in
+a throwaway `--datadir`, then:
 
 ```
 prusa-slicer --datadir <dir> -g --printer-profile "Prusa CORE One & One+ 0.4 HF" \
@@ -27,13 +34,13 @@ prusa-slicer --datadir <dir> -g --printer-profile "Prusa CORE One & One+ 0.4 HF"
   -o bad.gcode cube.stl
 ```
 
-- `cli/cli-bad.stderr`: at the default log level the error names the item, the value and the preset:
-  `Invalid value of item solid_infill_every_layers: 2.7 is not a whole number (preset '920 bad values')`
-  and `Invalid value of item thin_walls: 0.5 is not a boolean value, use true or false (preset '920 bad values')`.
-  The line is printed once per printer configuration that evaluates the preset.
-- `cli/bad-gcode-values.txt`: the G-code has the definition defaults, `solid_infill_every_layers = 0`
-  and `thin_walls = 1` (the default of `thin_walls` is true; the system preset sets 0. This is the
-  definition-default caveat of the PR). Master would cast them to 2 and 1.
+- `cli/cli-bad.stderr`: at the default log level, one line per bad value, naming the item, the value
+  and the preset. Each line is printed once, although two printer configurations evaluate the
+  preset. The unknown enum value line also lists the accepted values:
+  `Invalid value of item arc_fitting: unknown value 'emit_from_a_newer_profile', accepted values are: disabled, emit_center (preset '920 bad values')`.
+- `cli/bad-gcode-values.txt`: the G-code has the definition defaults, `arc_fitting = disabled`,
+  `solid_infill_every_layers = 0` and `thin_walls = 1` (the default of `thin_walls` is true; the
+  system preset sets 0. This is the definition-default caveat of the PR).
 - `cli/cli-bad.exit`: exit 0, unchanged. A non-zero exit for a used preset is follow-up #947.
 
 Clean start guard: the same command with the shipped `0.20mm SPEED @COREONE 0.4HF` and a fresh data
@@ -46,10 +53,13 @@ The app started headless (Xvfb, in-app test server) with a fresh profile; the we
 first start was skipped by marking the profile initialized. The user preset above was added before
 the second start.
 
-- `gui/bad-start.png`: the warning notification at start: "Some values of the presets cannot be
-  used, their settings have the default values instead:", then `920 bad values: solid_infill_every_layers: 2.7 is not a whole number`
-  and `920 bad values: thin_walls: 0.5 is not a boolean value, use true or false`
-  (`gui/bad.log` has the text read from the UI tree, `gui/bad-app-errors.log` the log lines).
+- `gui/bad-start.png`: the warning notification at start, "Some values of the presets cannot be
+  used. These settings have their built-in default, not the value of the parent preset:", then one
+  line per item and message, sorted: `arc_fitting: unknown value 'emit_from_a_newer_profile' (920 bad values)`,
+  `solid_infill_every_layers: 2.7 is not a whole number (920 bad values)` and
+  `thin_walls: 0.5 is not a boolean value, use true or false (920 bad values)`. The enum line has no
+  list of accepted values. The notification scrolls; `gui/bad.log` has its full text, read from the
+  UI tree, `gui/bad-app-errors.log` the log lines.
 - Clean start guard: `gui/clean-start.png`, the same start without the user preset: **no
   notification**, and no `Invalid value of item` or `Type mismatched` line in the app log
   (`gui/clean.log`, `gui/clean-app-errors.txt`).

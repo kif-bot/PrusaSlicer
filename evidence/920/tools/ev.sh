@@ -28,7 +28,7 @@ $L --datadir .ev-clean -g --printer-profile "$P" --print-profile "0.20mm SPEED @
 # The user preset with the bad values.
 $L --datadir .ev-bad --query-print-tool-filament-profiles --printer-profile "$P" --output "$O/profiles-bad.json" > "$O/query-bad.out" 2>&1; echo "query bad exit $?" >> "$O/query-bad.out"
 $L --datadir .ev-bad -g --printer-profile "$P" --print-profile "920 bad values" --material-profile "Prusament PLA @COREONE HF0.4@COREONE 0.4" -o "$O/bad.gcode" "$O/cube.stl" > "$O/cli-bad.stdout" 2> "$O/cli-bad.stderr"; echo "exit $?" > "$O/cli-bad.exit"
-for g in clean bad; do grep -E "^; (solid_infill_every_layers|thin_walls) =" "$O/$g.gcode" > "$O/$g-gcode-values.txt" 2>&1; done
+for g in clean bad; do grep -E "^; (solid_infill_every_layers|thin_walls|arc_fitting) =" "$O/$g.gcode" > "$O/$g-gcode-values.txt" 2>&1; done
 # GUI.
 python3 -B evidence-920/gui.py clean > "$O/gui-clean.log" 2>&1; echo "gui clean exit $?" >> "$O/gui-clean.log"
 python3 -B evidence-920/gui.py bad > "$O/gui-bad.log" 2>&1; echo "gui bad exit $?" >> "$O/gui-bad.log"

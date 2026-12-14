@@ -2,6 +2,6 @@ first start, welcome dialog: True
 user preset written
 welcome dialog: False
 notification texts: [
- "Some values of the presets cannot be used, their settings have the default values instead:\n920 bad values: solid_infill_every_layers: 2.7 is not a whole number\n920 bad values: thin_walls: 0.5 is not a boolean value, use true or false"
+ "Some values of the presets cannot be used. These settings have their built-in default, not the value of the parent preset:\narc_fitting: unknown value 'emit_from_a_newer_profile' (920 bad values)\nsolid_infill_every_layers: 2.7 is not a whole number (920 bad values)\nthin_walls: 0.5 is not a boolean value, use true or false (920 bad values)"
 ]
 gui bad exit 0
