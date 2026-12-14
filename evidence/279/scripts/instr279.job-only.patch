@@ -1,0 +1,195 @@
+diff --git a/bundled_deps/clipper/src/clipper.cpp b/bundled_deps/clipper/src/clipper.cpp
+index 75a16161c5..aa8acda29e 100644
+--- a/bundled_deps/clipper/src/clipper.cpp
++++ b/bundled_deps/clipper/src/clipper.cpp
+@@ -54,6 +54,15 @@
+ #include <functional>
+ #include <assert.h>
+ #include <Int128.hpp>
++// ---- #279 profiling instrumentation: applied by the profiling job only, never committed ----
++#include <atomic>
++#include <map>
++#include <mutex>
++#include <cstdio>
++#include <ctime>
++#include <dlfcn.h>
++#include <execinfo.h>
++#include <sys/resource.h>
+ 
+ #ifdef CLIPPERLIB_USE_XYZ
+ namespace ClipperLib_Z {
+@@ -61,6 +70,57 @@ namespace ClipperLib_Z {
+ namespace ClipperLib {
+ #endif /* CLIPPERLIB_USE_XYZ */
+ 
++namespace prof279 {
++inline uint64_t tcpu() { timespec ts; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts); return uint64_t(ts.tv_sec) * 1000000000ull + uint64_t(ts.tv_nsec); }
++thread_local int site = 0; // Poly2ContainsPoly1 caller: 0 other, 1 JoinCommonEdges split, 2 FixupFirstLefts, 3 DoSimplePolygons
++struct Prof {
++  std::atomic<uint64_t> exec_ns{0}, exec_n{0}, jce_ns{0}, jce_n{0}, split_n{0}, split_upd_ns{0}, split_upd_pts{0}, simple_ns{0};
++  std::atomic<uint64_t> p2c_ns[4], p2c_n[4], fix_ns[3], fix_n[3];
++  std::atomic<uint64_t> stacked_jce_ns{0};
++  std::mutex mtx;
++  std::map<std::vector<void*>, std::pair<uint64_t, uint64_t>> stacks; // frames -> (JoinCommonEdges ns, calls)
++  Prof() { for (auto &a : p2c_ns) a = 0; for (auto &a : p2c_n) a = 0; for (auto &a : fix_ns) a = 0; for (auto &a : fix_n) a = 0; }
++  void record_stack(uint64_t ns) {
++    void *buf[48]; int n = backtrace(buf, 48);
++    std::vector<void*> key(buf + 1, buf + n);
++    stacked_jce_ns += ns;
++    std::lock_guard<std::mutex> lock(mtx);
++    auto &v = stacks[key]; v.first += ns; v.second += 1;
++  }
++  ~Prof() {
++    const char *path = getenv("CLIPPER_PROF_OUT");
++    if (! path) return;
++#ifdef CLIPPERLIB_USE_XYZ
++    std::string file = std::string(path) + ".z";
++#else
++    std::string file = path;
++#endif
++    FILE *f = fopen(file.c_str(), "w");
++    if (! f) return;
++    rusage ru; getrusage(RUSAGE_SELF, &ru);
++    const double cpu = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec * 1e-6 + ru.ru_stime.tv_sec + ru.ru_stime.tv_usec * 1e-6;
++    fprintf(f, "process_cpu_s %.3f\nexec_s %.3f\nexec_n %llu\njce_s %.3f\njce_n %llu\nsplit_n %llu\nsplit_upd_s %.3f\nsplit_upd_pts %llu\nsimple_s %.3f\nstacked_jce_s %.3f\n",
++      cpu, exec_ns * 1e-9, (unsigned long long)exec_n, jce_ns * 1e-9, (unsigned long long)jce_n, (unsigned long long)split_n, split_upd_ns * 1e-9,
++      (unsigned long long)split_upd_pts, simple_ns * 1e-9, stacked_jce_ns * 1e-9);
++    for (int i = 0; i < 4; ++ i) fprintf(f, "p2c_site%d_s %.3f\np2c_site%d_n %llu\n", i, p2c_ns[i] * 1e-9, i, (unsigned long long)p2c_n[i]);
++    for (int i = 0; i < 3; ++ i) fprintf(f, "fix%d_s %.3f\nfix%d_n %llu\n", i + 1, fix_ns[i] * 1e-9, i + 1, (unsigned long long)fix_n[i]);
++    for (auto &[frames, v] : stacks) {
++      fprintf(f, "stack %.6f %llu", v.first * 1e-9, (unsigned long long)v.second);
++      for (void *a : frames) {
++        Dl_info info; uintptr_t base = 0; const char *obj = "?";
++        if (dladdr(a, &info) && info.dli_fbase) { base = uintptr_t(info.dli_fbase); obj = info.dli_fname ? info.dli_fname : "?"; }
++        const char *slash = strrchr(obj, '/');
++        fprintf(f, " %s+0x%llx", slash ? slash + 1 : obj, (unsigned long long)(uintptr_t(a) - base));
++      }
++      fprintf(f, "\n");
++    }
++    fclose(f);
++  }
++};
++static Prof prof;
++struct SiteGuard { int saved; explicit SiteGuard(int s) : saved(site) { site = s; } ~SiteGuard() { site = saved; } };
++} // namespace prof279
++
+ static double const pi = 3.141592653589793238;
+ static double const two_pi = pi *2;
+ static double const def_arc_tolerance = 0.25;
+@@ -294,7 +354,7 @@ int PointInPolygon(const IntPoint &pt, OutPt *op)
+ //------------------------------------------------------------------------------
+ 
+ // This is potentially very expensive! O(n^2)!
+-bool Poly2ContainsPoly1(OutPt *OutPt1, OutPt *OutPt2)
++static bool Poly2ContainsPoly1_(OutPt *OutPt1, OutPt *OutPt2)
+ {
+   OutPt* op = OutPt1;
+   do
+@@ -307,6 +367,14 @@ bool Poly2ContainsPoly1(OutPt *OutPt1, OutPt *OutPt2)
+   while (op != OutPt1);
+   return true; 
+ }
++bool Poly2ContainsPoly1(OutPt *OutPt1, OutPt *OutPt2)
++{
++  const uint64_t t0 = prof279::tcpu();
++  const bool r = Poly2ContainsPoly1_(OutPt1, OutPt2);
++  prof279::prof.p2c_ns[prof279::site] += prof279::tcpu() - t0;
++  ++ prof279::prof.p2c_n[prof279::site];
++  return r;
++}
+ //----------------------------------------------------------------------
+ 
+ #ifdef CLIPPERLIB_INT32
+@@ -1103,6 +1171,8 @@ bool Clipper::Execute(ClipType clipType, PolyTree& polytree,
+ 
+ bool Clipper::ExecuteInternal()
+ {
++  const uint64_t t_exec0 = prof279::tcpu();
++  uint64_t jce_this = 0;
+   bool succeeded = true;
+   try {
+     Reset();
+@@ -1139,7 +1209,12 @@ bool Clipper::ExecuteInternal()
+           ReversePolyPtLinks(outRec.Pts);
+     }
+ 
+-    JoinCommonEdges();
++    {
++      const uint64_t t1 = prof279::tcpu();
++      JoinCommonEdges();
++      jce_this = prof279::tcpu() - t1;
++      prof279::prof.jce_ns += jce_this; ++ prof279::prof.jce_n;
++    }
+ 
+     //unfortunately FixupOutPolygon() must be done after JoinCommonEdges()
+     {
+@@ -1157,11 +1232,19 @@ bool Clipper::ExecuteInternal()
+     // If such a point is found, the loop is split into two pieces.
+     // Search for the duplicate points is O(n^2)!
+     // http://www.angusj.com/delphi/clipper/documentation/Docs/Units/ClipperLib/Classes/Clipper/Properties/StrictlySimple.htm
+-    if (m_StrictSimple) DoSimplePolygons();
++    if (m_StrictSimple) {
++      const uint64_t t1 = prof279::tcpu();
++      prof279::SiteGuard g(3);
++      DoSimplePolygons();
++      prof279::prof.simple_ns += prof279::tcpu() - t1;
++    }
+   }
+ 
+   m_Joins.clear();
+   m_GhostJoins.clear();
++  prof279::prof.exec_ns += prof279::tcpu() - t_exec0; ++ prof279::prof.exec_n;
++  if (jce_this > 100000)
++    prof279::prof.record_stack(jce_this);
+   return succeeded;
+ }
+ //------------------------------------------------------------------------------
+@@ -3205,6 +3288,8 @@ inline OutRec* ParseFirstLeft(OutRec* FirstLeft)
+ // This is potentially very expensive! O(n^3)!
+ void Clipper::FixupFirstLefts1(OutRec* OldOutRec, OutRec* NewOutRec)
+ { 
++  struct FixTimer { int k; uint64_t t0; FixTimer(int k) : k(k), t0(prof279::tcpu()) {} ~FixTimer() { prof279::prof.fix_ns[k] += prof279::tcpu() - t0; ++ prof279::prof.fix_n[k]; } } fix_timer(0);
++  prof279::SiteGuard site_guard(2);
+   //tests if NewOutRec contains the polygon before reassigning FirstLeft
+   for (OutRec &outRec : m_PolyOuts)
+   {
+@@ -3217,6 +3302,8 @@ void Clipper::FixupFirstLefts1(OutRec* OldOutRec, OutRec* NewOutRec)
+ 
+ void Clipper::FixupFirstLefts2(OutRec* InnerOutRec, OutRec* OuterOutRec)
+ {
++  struct FixTimer { int k; uint64_t t0; FixTimer(int k) : k(k), t0(prof279::tcpu()) {} ~FixTimer() { prof279::prof.fix_ns[k] += prof279::tcpu() - t0; ++ prof279::prof.fix_n[k]; } } fix_timer(1);
++  prof279::SiteGuard site_guard(2);
+   //A polygon has split into two such that one is now the inner of the other.
+   //It's possible that these polygons now wrap around other polygons, so check
+   //every polygon that's also contained by OuterOutRec's FirstLeft container
+@@ -3240,6 +3327,8 @@ void Clipper::FixupFirstLefts2(OutRec* InnerOutRec, OutRec* OuterOutRec)
+ //----------------------------------------------------------------------
+ void Clipper::FixupFirstLefts3(OutRec* OldOutRec, OutRec* NewOutRec)
+ {
++  struct FixTimer { int k; uint64_t t0; FixTimer(int k) : k(k), t0(prof279::tcpu()) {} ~FixTimer() { prof279::prof.fix_ns[k] += prof279::tcpu() - t0; ++ prof279::prof.fix_n[k]; } } fix_timer(2);
++  prof279::SiteGuard site_guard(2);
+   //reassigns FirstLeft WITHOUT testing if NewOutRec contains the polygon
+   for (OutRec &outRec : m_PolyOuts)
+   {
+@@ -3252,6 +3341,7 @@ void Clipper::FixupFirstLefts3(OutRec* OldOutRec, OutRec* NewOutRec)
+ 
+ void Clipper::JoinCommonEdges()
+ {
++  prof279::SiteGuard site_guard(1);
+   for (Join &join : m_Joins)
+   {
+     OutRec *outRec1 = GetOutRec(join.OutPt1->Idx);
+@@ -3280,7 +3370,12 @@ void Clipper::JoinCommonEdges()
+       outRec2->Pts = join.OutPt2;
+ 
+       //update all OutRec2.Pts Idx's ...
+-      UpdateOutPtIdxs(*outRec2);
++      {
++        const uint64_t t1 = prof279::tcpu();
++        UpdateOutPtIdxs(*outRec2);
++        prof279::prof.split_upd_ns += prof279::tcpu() - t1;
++        ++ prof279::prof.split_n;
++      }
+ 
+       if (Poly2ContainsPoly1(outRec2->Pts, outRec1->Pts))
+       {

@@ -1,0 +1,29 @@
+process_cpu_s 9.350
+exec_s 0.561
+exec_n 47061
+jce_s 0.011
+jce_n 47061
+split_n 1629
+split_upd_s 0.000
+split_upd_pts 0
+simple_s 0.003
+stacked_jce_s 0.002
+p2c_site0_s 0.000
+p2c_site0_n 0
+p2c_site1_s 0.001
+p2c_site1_n 3258
+p2c_site2_s 0.000
+p2c_site2_n 346
+p2c_site3_s 0.000
+p2c_site3_n 0
+fix1_s 0.000
+fix1_n 2
+fix2_s 0.000
+fix2_n 2
+fix3_s 0.000
+fix3_n 3
+stack 0.000106 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2794c44 slic3r-app-launcher+0x2797023 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000119 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x28644e8 slic3r-app-launcher+0x241f020 slic3r-app-launcher+0x2421001 slic3r-app-launcher+0x1f45238 slic3r-app-launcher+0x1f476a4 slic3r-app-launcher+0x1f4ced4 slic3r-app-launcher+0x1fe6c54 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1fbb321 slic3r-app-launcher+0x1f648a3 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f79d17 slic3r-app-launcher+0x1f7b9a9 slic3r-app-launcher+0x1c91447 libstdc++.so.6+0xf5ef9 libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000144 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x1fa66ce slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000110 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x27944c0 slic3r-app-launcher+0x279454d slic3r-app-launcher+0x1fef04f slic3r-app-launcher+0x1ff060c slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1ff32aa slic3r-app-launcher+0x1f66075 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f79d17 slic3r-app-launcher+0x1f7b9a9 slic3r-app-launcher+0x1c91447 libstdc++.so.6+0xf5ef9 libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.001251 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x2797000 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1fb93cd slic3r-app-launcher+0x1f652f3 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f79d17 slic3r-app-launcher+0x1f7b9a9 slic3r-app-launcher+0x1c91447 libstdc++.so.6+0xf5ef9 libc.so.6+0xa3dba libc.so.6+0x13758c

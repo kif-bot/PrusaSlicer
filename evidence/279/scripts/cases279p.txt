@@ -1,0 +1,18 @@
+# #279 profiling: name|model (under e33/)|profile set|timeout s|extra CLI options (as cases278.txt)
+# Dense touching grids of the E33 triage, with its reporter-like infill.
+p-posts-32|models/i279_posts_32.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-posts-64|models/i279_posts_64.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-posts-96|models/i279_posts_96.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-posts-96-rot|models/i279_posts_96_rot0.1.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-logpile-32|models/i279_logpile_32.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-logpile-64|models/i279_logpile_64.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+p-logpile-96|models/i279_logpile_96.stl|MK3S|900|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+# Controls: ordinary cases of the #278 corpus subset (the same options as there).
+c-i157-honeycomb-retract|corpus278/i157-honeycomb.3mf|OWN|900|--only-retract-when-crossing-perimeters
+c-i162-thinwalls|corpus278/i162-thinwalls.3mf|OWN|900|
+c-frog-legs-organic|corpus278/frog_legs.obj|MK3S|900|--support-material everywhere --support-material-style organic --brim-width 5
+c-g-ring-overhang|corpus278/g-ring-overhang.stl|MK3S|900|
+c-hooks-w1.5|corpus278/hooks_w1.5.stl|MK3S|900|
+# Fallback controls (generated), used only when corpus278/ is missing.
+f-i283-skyline-touching|models/i283_skyline_touching.stl|MK3S|900|
+f-i282-tjunction|models/i282_tjunction.stl|MK3S|900|--only-retract-when-crossing-perimeters

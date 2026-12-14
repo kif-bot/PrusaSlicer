@@ -1,0 +1,25 @@
+process_cpu_s 6.404
+exec_s 0.109
+exec_n 7697
+jce_s 0.003
+jce_n 7697
+split_n 676
+split_upd_s 0.000
+split_upd_pts 0
+simple_s 0.001
+stacked_jce_s 0.000
+p2c_site0_s 0.000
+p2c_site0_n 0
+p2c_site1_s 0.000
+p2c_site1_n 1352
+p2c_site2_s 0.000
+p2c_site2_n 0
+p2c_site3_s 0.000
+p2c_site3_n 0
+fix1_s 0.000
+fix1_n 27
+fix2_s 0.000
+fix2_n 0
+fix3_s 0.000
+fix3_n 0
+stack 0.000242 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x2797000 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c

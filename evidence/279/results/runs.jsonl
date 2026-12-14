@@ -1,0 +1,13 @@
+{"label": "p-posts-32", "exit": 0, "timed_out": false, "elapsed_s": 3.48, "peak_rss_mb": 1131.6, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-posts-64", "exit": 0, "timed_out": false, "elapsed_s": 7.41, "peak_rss_mb": 1399.0, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-posts-96", "exit": 0, "timed_out": false, "elapsed_s": 16.73, "peak_rss_mb": 1792.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-posts-96-rot", "exit": 0, "timed_out": false, "elapsed_s": 24.53, "peak_rss_mb": 1951.7, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-logpile-32", "exit": 0, "timed_out": false, "elapsed_s": 7.99, "peak_rss_mb": 1153.3, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-logpile-64", "exit": 0, "timed_out": false, "elapsed_s": 16.94, "peak_rss_mb": 1524.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "p-logpile-96", "exit": 0, "timed_out": false, "elapsed_s": 23.52, "peak_rss_mb": 1847.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-i157-honeycomb-retract", "exit": 0, "timed_out": false, "elapsed_s": 6.13, "peak_rss_mb": 1294.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-i162-thinwalls", "exit": 1, "timed_out": false, "elapsed_s": 1.22, "peak_rss_mb": 930.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-i162-thinwalls", "exit": 0, "timed_out": false, "elapsed_s": 2.35, "peak_rss_mb": 937.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-frog-legs-organic", "exit": 0, "timed_out": false, "elapsed_s": 3.71, "peak_rss_mb": 1110.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-g-ring-overhang", "exit": 0, "timed_out": false, "elapsed_s": 2.3, "peak_rss_mb": 1020.5, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "c-hooks-w1.5", "exit": 0, "timed_out": false, "elapsed_s": 2.2, "peak_rss_mb": 1076.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}

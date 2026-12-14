@@ -1,0 +1,31 @@
+process_cpu_s 21.592
+exec_s 0.920
+exec_n 115711
+jce_s 0.034
+jce_n 115711
+split_n 8795
+split_upd_s 0.002
+split_upd_pts 0
+simple_s 0.005
+stacked_jce_s 0.005
+p2c_site0_s 0.000
+p2c_site0_n 0
+p2c_site1_s 0.004
+p2c_site1_n 17575
+p2c_site2_s 0.000
+p2c_site2_n 79
+p2c_site3_s 0.000
+p2c_site3_n 0
+fix1_s 0.000
+fix1_n 353
+fix2_s 0.000
+fix2_n 2
+fix3_s 0.000
+fix3_n 0
+stack 0.001784 14 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x27944c0 slic3r-app-launcher+0x279454d slic3r-app-launcher+0x1fa7fdc slic3r-app-launcher+0x1fe081d slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000149 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x27944c0 slic3r-app-launcher+0x279454d slic3r-app-launcher+0x1fa7fdc slic3r-app-launcher+0x1fe081d slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1fa3634 slic3r-app-launcher+0x1f6562c slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000403 3 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x2797000 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.001825 4 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x2797000 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1fb93cd slic3r-app-launcher+0x1f652f3 slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000178 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x2797000 slic3r-app-launcher+0x2797359 slic3r-app-launcher+0x1fa6ca9 slic3r-app-launcher+0x1fe4935 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1fb93cd slic3r-app-launcher+0x1f652f3 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f79d17 slic3r-app-launcher+0x1f7b9a9 slic3r-app-launcher+0x1c91447 libstdc++.so.6+0xf5ef9 libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000164 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x27adc3e slic3r-app-launcher+0x24435e2 slic3r-app-launcher+0x244984e slic3r-app-launcher+0x244c566 slic3r-app-launcher+0x1fe6712 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f6671e slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c
+stack 0.000165 1 slic3r-app-launcher+0x2863cf9 slic3r-app-launcher+0x2864913 slic3r-app-launcher+0x27adc3e slic3r-app-launcher+0x27ade7b slic3r-app-launcher+0x2442fb2 slic3r-app-launcher+0x244984e slic3r-app-launcher+0x244c566 slic3r-app-launcher+0x1fe6712 slic3r-app-launcher+0x4ae8d30 slic3r-app-launcher+0x1f6671e slic3r-app-launcher+0x4ad12cf slic3r-app-launcher+0x4af2f80 slic3r-app-launcher+0x4ae504e slic3r-app-launcher+0x4ae51dd libc.so.6+0xa3dba libc.so.6+0x13758c

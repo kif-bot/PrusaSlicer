@@ -1,0 +1,25 @@
+process_cpu_s 8.093
+exec_s 8.069
+exec_n 18
+jce_s 7.856
+jce_n 18
+split_n 40740
+split_upd_s 3.889
+split_upd_pts 0
+simple_s 0.000
+stacked_jce_s 7.856
+p2c_site0_s 0.000
+p2c_site0_n 0
+p2c_site1_s 3.855
+p2c_site1_n 81480
+p2c_site2_s 0.000
+p2c_site2_n 0
+p2c_site3_s 0.000
+p2c_site3_n 0
+fix1_s 0.000
+fix1_n 0
+fix2_s 0.000
+fix2_n 0
+fix3_s 0.000
+fix3_n 0
+stack 7.856114 9 grid_instr_N+0x1a007 grid_instr_N+0x1a1fa grid_instr_N+0x5834 libc.so.6+0x2a601 libc.so.6+0x2a718 grid_instr_N+0x6315
