@@ -66,7 +66,9 @@ bool does_self_intersect(const CGALMesh &mesh);
 
 bool does_bound_a_volume(const CGALMesh &mesh);
 
-/// Thresholds in mm of repair_rounding_folds(): shorter edges are collapsed, lower triangles flipped.
+/// Thresholds of repair_rounding_folds(): edges shorter than the threshold are collapsed, triangles lower than it
+/// flipped. They are lengths in the coordinates of the repaired mesh (for a part of the merge its object coordinates,
+/// for an export the coordinates of the file).
 /// Rounding a boolean result to float (mostly when an export moves it to bed coordinates) folds
 /// slivers over their neighbours. Measured in fork issue #251 (evidence/251):
 /// - 0.001 mm leaves some folds (6 -> 5 self-intersecting pairs of an export about 100 mm from the origin).
@@ -76,15 +78,34 @@ bool does_bound_a_volume(const CGALMesh &mesh);
 /// (later export rounds drift there, fork issue #982) keeps one fold at 0.01 mm, and 0.02 mm
 /// repairs it with a volume change of 0.0004 mm3.
 constexpr double ROUNDING_FOLD_THRESHOLD = 0.01;
-/// Used only when the repair with ROUNDING_FOLD_THRESHOLD is rejected.
+/// Used only when the repair with ROUNDING_FOLD_THRESHOLD removed some self-intersecting pairs and left at most
+/// ROUNDING_FOLD_RETRY_MAX_PAIRS.
 constexpr double ROUNDING_FOLD_RETRY_THRESHOLD = 0.02;
+/// A mesh with more self-intersecting face pairs is not repaired, it intersects itself for real. Rounding folded at
+/// most 109 pairs of a measured mesh (a sphere of 330k faces with a hole), a measured real self-intersection of a
+/// large mesh had 1310 pairs (evidence/251/r2).
+constexpr size_t ROUNDING_FOLD_MAX_PAIRS = 200;
+/// The 0.01 mm repair left 3 and 7 pairs where 0.02 mm then succeeded (evidence/251/r2). A real
+/// self-intersection keeps its pairs (14 of 14 in a measured mesh).
+constexpr size_t ROUNDING_FOLD_RETRY_MAX_PAIRS = 10;
 
-/// Repair the slivers folded over by float rounding that make a mesh self-intersect, first with
-/// ROUNDING_FOLD_THRESHOLD, then once with ROUNDING_FOLD_RETRY_THRESHOLD.
-/// A repaired mesh replaces @p its only if it is closed, free of self-intersections, bounds a
-/// volume and keeps the volume of @p its within 1e-4 relative, after the conversion to float.
+/// Repair the slivers folded over by float rounding that make a mesh self-intersect: the faces of the
+/// self-intersecting pairs and the faces sharing a vertex with them are repaired, first with
+/// ROUNDING_FOLD_THRESHOLD, then, when only a few folds are left, once more with ROUNDING_FOLD_RETRY_THRESHOLD.
+/// A repaired mesh replaces @p its only if it is closed, free of self-intersections, bounds a volume and keeps
+/// the volume of @p its within 1e-4 relative, after the conversion to float. For a part of a few mm far from the
+/// origin, the float rounding alone may exceed that tolerance; it is then kept as it was.
+/// Never throws.
+/// @param repaired_mesh When not null, receives the repaired mesh, checked as above.
 /// @return Whether @p its was replaced.
-bool repair_rounding_folds(indexed_triangle_set& its);
+bool repair_rounding_folds(indexed_triangle_set& its, CGALMeshPtr* repaired_mesh = nullptr);
+
+/// One repair as repair_rounding_folds() does it, with the given threshold and no retry. For measurements.
+bool repair_rounding_folds(
+    indexed_triangle_set& its,
+    double threshold,
+    CGALMeshPtr* repaired_mesh = nullptr
+);
 
 bool empty(const CGALMesh &mesh);
 

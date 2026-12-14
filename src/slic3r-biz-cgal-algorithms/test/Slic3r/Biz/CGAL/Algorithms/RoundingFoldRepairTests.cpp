@@ -50,6 +50,19 @@ TEST_CASE("A mesh that really intersects itself is not changed by the repair", "
     CHECK(its.indices == original.indices);
 }
 
+TEST_CASE("An empty or open mesh is not changed by the repair", "[MeshBoolean]")
+{
+    indexed_triangle_set empty;
+    CHECK_FALSE(cgal::repair_rounding_folds(empty));
+    CHECK(empty.empty());
+
+    indexed_triangle_set open = TM::its_make_cube(10., 10., 10.);
+    open.indices.pop_back();
+    const indexed_triangle_set original = open;
+    CHECK_FALSE(cgal::repair_rounding_folds(open));
+    CHECK(open.indices == original.indices);
+}
+
 TEST_CASE("The merge reports the volume whose mesh intersects itself", "[MergeObjectVolumes]")
 {
     Domain::Model model;

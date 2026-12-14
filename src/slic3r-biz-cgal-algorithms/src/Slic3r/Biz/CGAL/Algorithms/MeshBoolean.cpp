@@ -18,6 +18,8 @@
 #include <CGAL/Polygon_mesh_processing/repair.h>
 #include <CGAL/Polygon_mesh_processing/measure.h>
 #include <CGAL/Polygon_mesh_processing/repair_degeneracies.h>
+#include <CGAL/Polygon_mesh_processing/self_intersections.h>
+#include <boost/function_output_iterator.hpp>
 #include <CGAL/Exact_integer.h>
 #include <CGAL/Surface_mesh.h>
 #include <CGAL/Cartesian_converter.h>
@@ -334,47 +336,193 @@ bool does_bound_a_volume(const CGALMesh &mesh)
     return ::CGAL::is_closed(mesh.m) && CGALProc::does_bound_a_volume(mesh.m);
 }
 
-static bool repair_rounding_folds_at(indexed_triangle_set& its, double threshold)
+namespace {
+
+struct PairLimitReached
+{};
+
+/// The faces of the self-intersecting pairs of @p mesh, or nothing when there are more than @p max_pairs pairs.
+/// @param pairs Receives the number of pairs found, at most @p max_pairs + 1.
+std::vector<_EpicMesh::Face_index>
+self_intersecting_faces(const _EpicMesh& mesh, size_t max_pairs, size_t& pairs)
 {
-    _EpicMesh mesh;
-    triangle_mesh_to_cgal(its.vertices, its.indices, mesh);
-    if (mesh.is_empty() || !::CGAL::is_closed(mesh))
-        return false;
-
-    const double volume = CGALProc::volume(mesh);
-
+    std::vector<_EpicMesh::Face_index> faces;
+    pairs = 0;
     try {
-        CGALProc::remove_almost_degenerate_faces(
+        CGALProc::self_intersections(
             mesh,
-            CGALParams::collapse_length_threshold(threshold)
-                .flip_triangle_height_threshold(threshold)
+            boost::make_function_output_iterator(
+                [&faces,
+                 &pairs,
+                 max_pairs](const std::pair<_EpicMesh::Face_index, _EpicMesh::Face_index>& pair)
+                {
+                    if (++pairs > max_pairs) {
+                        throw PairLimitReached{};
+                    }
+                    faces.push_back(pair.first);
+                    faces.push_back(pair.second);
+                }
+            )
         );
-    } catch (...) {
-        return false;
+    } catch (const PairLimitReached&) {
+        return {};
     }
+    return faces;
+}
+
+/// The faces and the faces sharing a vertex with them.
+std::vector<_EpicMesh::Face_index>
+with_neighbours(const _EpicMesh& mesh, const std::vector<_EpicMesh::Face_index>& faces)
+{
+    std::set<_EpicMesh::Face_index> result;
+    for (const _EpicMesh::Face_index face : faces) {
+        for (const _EpicMesh::Vertex_index vertex :
+             ::CGAL::vertices_around_face(mesh.halfedge(face), mesh))
+        {
+            for (const _EpicMesh::Face_index neighbour :
+                 ::CGAL::faces_around_target(mesh.halfedge(vertex), mesh))
+            {
+                if (neighbour != _EpicMesh::null_face()) {
+                    result.insert(neighbour);
+                }
+            }
+        }
+    }
+    return {result.begin(), result.end()};
+}
+
+enum class FoldRepair
+{
+    Repaired,
+    FewFoldsLeft,
+    Rejected,
+};
+
+/// One repair of the faces @p faces of @p mesh with @p threshold. On success @p its and @p repaired_mesh
+/// receive the repaired mesh.
+/// @param pairs The number of self-intersecting pairs of @p mesh.
+FoldRepair repair_rounding_folds_with(
+    _EpicMesh mesh,
+    const std::vector<_EpicMesh::Face_index>& faces,
+    size_t pairs,
+    double volume,
+    double threshold,
+    indexed_triangle_set& its,
+    CGALMeshPtr* repaired_mesh
+)
+{
+    CGALProc::remove_almost_degenerate_faces(
+        faces,
+        mesh,
+        CGALParams::collapse_length_threshold(threshold).flip_triangle_height_threshold(threshold)
+    );
     mesh.collect_garbage();
 
     // The mesh is used in float: check it after the conversion.
     indexed_triangle_set repaired = cgal_to_indexed_triangle_set(mesh);
-    _EpicMesh check;
-    triangle_mesh_to_cgal(repaired.vertices, repaired.indices, check);
-    if (check.is_empty()
-        || !::CGAL::is_closed(check)
-        || CGALProc::does_self_intersect(check)
-        || !CGALProc::does_bound_a_volume(check))
-        return false;
+    CGALMeshPtr check             = triangle_mesh_to_cgal(repaired);
+    if (!check || check->m.is_empty() || !::CGAL::is_closed(check->m)) {
+        return FoldRepair::Rejected;
+    }
 
-    if (std::abs(CGALProc::volume(check) - volume) > 1e-4 * std::abs(volume))
-        return false;
+    size_t pairs_left = 0;
+    self_intersecting_faces(check->m, ROUNDING_FOLD_RETRY_MAX_PAIRS, pairs_left);
+    if (pairs_left > 0) {
+        // A real self-intersection keeps its pairs.
+        return pairs_left < pairs && pairs_left <= ROUNDING_FOLD_RETRY_MAX_PAIRS ?
+            FoldRepair::FewFoldsLeft :
+            FoldRepair::Rejected;
+    }
+
+    if (!CGALProc::does_bound_a_volume(check->m)
+        || std::abs(CGALProc::volume(check->m) - volume) > 1e-4 * std::abs(volume))
+    {
+        return FoldRepair::Rejected;
+    }
 
     its = std::move(repaired);
-    return true;
+    if (repaired_mesh != nullptr) {
+        *repaired_mesh = std::move(check);
+    }
+    return FoldRepair::Repaired;
 }
 
-bool repair_rounding_folds(indexed_triangle_set& its)
+} // namespace
+
+bool repair_rounding_folds(indexed_triangle_set& its, double threshold, CGALMeshPtr* repaired_mesh)
 {
-    return repair_rounding_folds_at(its, ROUNDING_FOLD_THRESHOLD)
-        || repair_rounding_folds_at(its, ROUNDING_FOLD_RETRY_THRESHOLD);
+    try {
+        _EpicMesh mesh;
+        triangle_mesh_to_cgal(its.vertices, its.indices, mesh);
+        if (mesh.is_empty() || !::CGAL::is_closed(mesh)) {
+            return false;
+        }
+
+        size_t pairs = 0;
+        const std::vector<_EpicMesh::Face_index> folded =
+            self_intersecting_faces(mesh, ROUNDING_FOLD_MAX_PAIRS, pairs);
+        if (folded.empty()) {
+            return false;
+        }
+
+        const std::vector<_EpicMesh::Face_index> faces = with_neighbours(mesh, folded);
+        const double volume                            = CGALProc::volume(mesh);
+        return repair_rounding_folds_with(mesh, faces, pairs, volume, threshold, its, repaired_mesh)
+            == FoldRepair::Repaired;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool repair_rounding_folds(indexed_triangle_set& its, CGALMeshPtr* repaired_mesh)
+{
+    try {
+        _EpicMesh mesh;
+        triangle_mesh_to_cgal(its.vertices, its.indices, mesh);
+        if (mesh.is_empty() || !::CGAL::is_closed(mesh)) {
+            return false;
+        }
+
+        // Many pairs are a real self-intersection, not rounding folds: do not spend time on it.
+        size_t pairs = 0;
+        const std::vector<_EpicMesh::Face_index> folded =
+            self_intersecting_faces(mesh, ROUNDING_FOLD_MAX_PAIRS, pairs);
+        if (folded.empty()) {
+            return false;
+        }
+
+        const std::vector<_EpicMesh::Face_index> faces = with_neighbours(mesh, folded);
+        const double volume                            = CGALProc::volume(mesh);
+        switch (repair_rounding_folds_with(
+            mesh,
+            faces,
+            pairs,
+            volume,
+            ROUNDING_FOLD_THRESHOLD,
+            its,
+            repaired_mesh
+        ))
+        {
+        case FoldRepair::Repaired:
+            return true;
+        case FoldRepair::Rejected:
+            return false;
+        case FoldRepair::FewFoldsLeft:
+            break;
+        }
+        return repair_rounding_folds_with(
+                   std::move(mesh),
+                   faces,
+                   pairs,
+                   volume,
+                   ROUNDING_FOLD_RETRY_THRESHOLD,
+                   its,
+                   repaired_mesh
+               )
+            == FoldRepair::Repaired;
+    } catch (...) {
+        return false;
+    }
 }
 
 bool empty(const CGALMesh &mesh)

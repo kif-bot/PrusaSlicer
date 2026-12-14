@@ -220,13 +220,13 @@ std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(
 
             if (MeshBoolean::cgal::does_self_intersect(*ret)) {
                 // Float rounding of an earlier boolean result (e.g. an exported and imported mesh) folds slivers.
-                if (!MeshBoolean::cgal::repair_rounding_folds(m)) {
+                // The repaired mesh is checked to bound a volume.
+                CGALMeshPtr repaired;
+                if (!MeshBoolean::cgal::repair_rounding_folds(m, &repaired)) {
                     return;
                 }
-                ret = MeshBoolean::cgal::triangle_mesh_to_cgal(m);
-            }
-
-            if (!MeshBoolean::cgal::does_bound_a_volume(*ret)) {
+                ret = std::move(repaired);
+            } else if (!MeshBoolean::cgal::does_bound_a_volume(*ret)) {
                 return;
             }
 
