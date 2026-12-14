@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <vector>
 #include <cinttypes>
 
@@ -179,7 +180,8 @@ public:
 private:
     void				initialize_layers(std::vector<double> &zs);
     void 				collect_extruders(const PrintObject &object, const std::vector<std::pair<double, unsigned int>> &per_layer_extruder_switches, const std::vector<std::pair<double, unsigned int>> &per_layer_color_changes);
-    void				reorder_extruders(unsigned int last_extruder_id);
+    // @p brim_extruder_id: the zero-based extruder printing the brim on the first layer, if any.
+    void				reorder_extruders(unsigned int last_extruder_id, std::optional<unsigned int> brim_extruder_id = std::nullopt);
     void 				fill_wipe_tower_partitions(const Domain::ConfigView &config, double object_bottom_z, double max_layer_height);
     bool                insert_wipe_tower_extruder();
     void                mark_skirt_layers(const Domain::ConfigView &config, double max_layer_height);

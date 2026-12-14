@@ -179,8 +179,16 @@ ToolOrdering::ToolOrdering(const Print &print, unsigned int first_extruder, bool
     for (auto object : print.objects())
         this->collect_extruders(*object, per_layer_extruder_switches, per_layer_color_changes);
 
+    // The brim is printed on the first layer by the perimeter extruder of the first object.
+    // The brim is generated after the tool ordering, so a brim setting that generates no brim (for
+    // example an inner brim on an object without holes) still puts that extruder first. Without a
+    // brim setting (brim width 0 or no brim type) the order is not changed.
+    const std::optional<unsigned int> brim_extruder_id{
+        print.has_brim() ? std::optional{print.brim_extruder()} : std::nullopt
+    };
+
     // Reorder the extruders to minimize tool switches.
-    this->reorder_extruders(first_extruder);
+    this->reorder_extruders(first_extruder, brim_extruder_id);
 
     this->fill_wipe_tower_partitions(print.config(), object_bottom_z, max_layer_height);
 
@@ -190,7 +198,7 @@ ToolOrdering::ToolOrdering(const Print &print, unsigned int first_extruder, bool
             for (auto& extruder : lt.extruders)
                     ++extruder;
         }
-        this->reorder_extruders(first_extruder);
+        this->reorder_extruders(first_extruder, brim_extruder_id);
         this->fill_wipe_tower_partitions(print.config(), object_bottom_z, max_layer_height);
     }
 
@@ -344,7 +352,10 @@ void ToolOrdering::collect_extruders(
 }
 
 // Reorder extruders to minimize layer changes.
-void ToolOrdering::reorder_extruders(unsigned int last_extruder_id)
+void ToolOrdering::reorder_extruders(
+    unsigned int last_extruder_id,
+    std::optional<unsigned int> brim_extruder_id
+)
 {
     if (m_layer_tools.empty())
         return;
@@ -396,6 +407,17 @@ void ToolOrdering::reorder_extruders(unsigned int last_extruder_id)
                         break;
                     }
                 }
+            }
+
+            // Start the first layer with the extruder of the brim, so the brim is printed first, unless
+            // the soluble extruder goes first below. The brim extruder may not print on that layer, for
+            // example when the first part of the first object starts above the bed: then it is not
+            // added, the brim goes to the first extruder of the layer.
+            if (&lt == &m_layer_tools.front() && brim_extruder_id) {
+                // 1-based...
+                const auto it = std::ranges::find(lt.extruders, *brim_extruder_id + 1);
+                if (it != lt.extruders.end())
+                    std::rotate(lt.extruders.begin(), it, it + 1);
             }
 
             // On first layer with wipe tower, prefer a soluble extruder

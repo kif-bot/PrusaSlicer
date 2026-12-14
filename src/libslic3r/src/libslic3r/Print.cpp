@@ -1668,9 +1668,15 @@ double Print::skirt_first_layer_height() const
     return m_config.get<Domain::FloatOrPercentage>("first_layer_height").get_abs_value(layer_height);
 }
 
+unsigned int Print::brim_extruder() const
+{
+    assert(!m_print_regions.empty());
+    return m_print_regions.front()->extruder(frPerimeter) - 1;
+}
+
 Flow Print::brim_flow() const
 {
-    const int extruder_id{static_cast<int>(m_print_regions.front()->extruder(frPerimeter)) - 1};
+    const int extruder_id{static_cast<int>(this->brim_extruder())};
     ASSERT(extruder_id >= 0);
 
     Domain::FloatOrPercentage width = m_config.get<std::vector<Domain::FloatOrPercentage>>("first_layer_extrusion_width").at(extruder_id);
@@ -1682,11 +1688,7 @@ Flow Print::brim_flow() const
     if (width.is_zero())
         width = m_objects.front()->config().get<std::vector<Domain::FloatOrPercentage>>("extrusion_width").at(extruder_id);
 
-    /* We currently use a random region's perimeter extruder.
-       While this works for most cases, we should probably consider all of the perimeter
-       extruders and take the one with, say, the smallest index.
-       The same logic should be applied to the code that selects the extruder during G-code
-       generation as well. */
+    // The G-code generation prints the brim with the same extruder, see brim_extruder().
     return Flow::new_from_config_width(
         frPerimeter,
 		width,
