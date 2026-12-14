@@ -3,8 +3,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <functional>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <set>
 #include <sstream>
@@ -211,6 +213,241 @@ SCENARIO("Perimeter nesting", "[Perimeters]")
         data.nesting     = { {0,1},{2,3},{4,5},{6,7},{8,9} };
         test(data, config);
     };
+}
+
+SCENARIO(
+    "Classic perimeters around a hole that lost its ring of inner perimeters",
+    "[Perimeters][ClassicOrderE17]"
+)
+{
+    // The smallest distance between two polygons, scaled.
+    const auto polygon_distance = [](const Polygon& a, const Polygon& b)
+    {
+        double distance = std::numeric_limits<double>::max();
+        for (const auto& [from, to] : {std::pair{&a, &b}, std::pair{&b, &a}})
+            for (const Line& line : Biz::Algorithms::Polygon::to_lines(*to))
+                for (const Point& point : from->points)
+                    distance = std::min(distance, Biz::Algorithms::Line::distance_to(line, point));
+        return distance;
+    };
+
+    GIVEN("A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3 perimeters 1 mm wide")
+    {
+        // The wall between the hole and the edge is too thin for the first inner perimeter on both
+        // sides of it: the ring of inner perimeters around the hole breaks there, and the external
+        // loop of the hole nests beside the inner perimeters of the outer contour.
+        const Vec2d hole_origin =
+            GENERATE(Vec2d(2.5, 2.5), Vec2d(77.5, 40.), Vec2d(40., 77.5), Vec2d(40., 2.5));
+        const bool thin_walls     = GENERATE(false, true);
+        const bool external_first = GENERATE(false, true);
+        CAPTURE(hole_origin.x(), hole_origin.y(), thin_walls, external_first);
+
+        TestConfig config;
+        config.print.items.opt("perimeters").set(3);
+        config.print.items.opt("thin_walls").set(thin_walls);
+        config.print.items.opt("external_perimeters_first").set(external_first);
+        const auto full_config{std::make_shared<const FullConfigFDM>(config.get_full_config())};
+        const ObjectSettings object_settings;
+        const VolumeSettings volume_settings;
+        const Domain::PartialConfig object_config{{object_settings}, full_config->hw_config()};
+        const Domain::PartialConfig volume_config{{volume_settings}, full_config->hw_config()};
+        PrintRegionConfigView region_config_view{full_config, object_config, {volume_config}};
+        region_config_view.finalize();
+
+        const double x = hole_origin.x(), y = hole_origin.y();
+        ExPolygon expolygon{
+            Biz::Algorithms::Polygon::scaled({{0, 0}, {100, 0}, {100, 100}, {0, 100}}),
+            Biz::Algorithms::Polygon::scaled({{x, y}, {x, y + 20}, {x + 20, y + 20}, {x + 20, y}})
+        };
+        SurfaceCollection slices;
+        slices.append({expolygon}, stInternal);
+
+        ExtrusionEntityCollection loops;
+        ExtrusionEntityCollection gap_fill;
+        ExPolygons fill_expolygons;
+        Flow flow(1., 1., 1.);
+        PerimeterRegions perimeter_regions;
+        PerimeterGenerator::Parameters perimeter_generator_params(
+            1., // layer height
+            -1, // layer ID
+            flow,
+            flow,
+            flow,
+            flow,
+            region_config_view,
+            perimeter_regions,
+            false // spiral_vase
+        );
+        Polygons lower_layer_polygons_cache;
+        for (const Surface& surface : slices)
+            PerimeterGenerator::process_classic(
+                perimeter_generator_params,
+                surface,
+                nullptr,
+                nullptr,
+                lower_layer_polygons_cache,
+                loops,
+                gap_fill,
+                fill_expolygons
+            );
+        loops = loops.flatten();
+
+        std::vector<size_t> holes;
+        for (size_t i = 0; i < loops.entities.size(); ++i)
+            if (const auto* loop = dynamic_cast<const ExtrusionLoop*>(loops.entities[i]);
+                loop != nullptr && loop->is_clockwise())
+                holes.emplace_back(i);
+        // The ring is broken: the hole has its external loop only.
+        REQUIRE(holes.size() == 1);
+        const size_t hole = holes.front();
+        const Polygon hole_polygon =
+            dynamic_cast<const ExtrusionLoop*>(loops.entities[hole])->polygon();
+        REQUIRE(loops.entities[hole]->role() == ExtrusionRole::ExternalPerimeter);
+
+        // The inner perimeters beside the external loop of the hole: within 1.5 widths of it.
+        std::vector<size_t> beside;
+        for (size_t i = 0; i < loops.entities.size(); ++i)
+            if (loops.entities[i]->role() == ExtrusionRole::Perimeter
+                && polygon_distance(
+                       dynamic_cast<const ExtrusionLoop*>(loops.entities[i])->polygon(),
+                       hole_polygon
+                   ) < scaled(1.5))
+                beside.emplace_back(i);
+        REQUIRE(!beside.empty());
+
+        if (external_first) {
+            THEN("the external loop of the hole is printed before the inner perimeters beside it")
+            {
+                for (const size_t i : beside)
+                    CHECK(hole < i);
+            }
+        } else {
+            THEN("the inner perimeters beside the external loop of the hole are printed before it")
+            {
+                for (const size_t i : beside)
+                    CHECK(i < hole);
+            }
+        }
+    }
+
+    GIVEN(
+        "A sliced 40 x 40 x 1 mm plate with a hole 1.2 mm from the middle of each edge, Classic, 3 perimeters"
+    )
+    {
+        // The wall between each hole and the edge is too thin for an inner perimeter,
+        // so the ring of inner perimeters around each hole breaks there. Where the plate lies on
+        // the bed, the order happened to be right before the fix too: this guards the G-code.
+        const bool thin_walls = GENERATE(true, false);
+        CAPTURE(thin_walls);
+
+        // The holes, 8 x 8 mm: their minimum corners.
+        const std::array<Vec2d, 4>
+            holes{Vec2d{1.2, 16.}, Vec2d{30.8, 16.}, Vec2d{16., 1.2}, Vec2d{16., 30.8}};
+        const auto in_hole = [&holes](const Vec2d& p)
+        {
+            return std::any_of(
+                holes.begin(),
+                holes.end(),
+                [&p](const Vec2d& hole)
+                {
+                    return p.x() > hole.x()
+                        && p.x() < hole.x() + 8.
+                        && p.y() > hole.y()
+                        && p.y() < hole.y() + 8.;
+                }
+            );
+        };
+        // The plate made of boxes on the grid of the hole edges, the holes left out.
+        const std::array<double, 8> grid{0., 1.2, 9.2, 16., 24., 30.8, 38.8, 40.};
+        indexed_triangle_set its;
+        for (size_t i = 0; i + 1 < grid.size(); ++i)
+            for (size_t j = 0; j + 1 < grid.size(); ++j)
+                if (!in_hole(Vec2d{0.5 * (grid[i] + grid[i + 1]), 0.5 * (grid[j] + grid[j + 1])})) {
+                    indexed_triangle_set box = Biz::Algorithms::TriangleMesh::
+                        its_make_cube(grid[i + 1] - grid[i], grid[j + 1] - grid[j], 1.);
+                    for (stl_vertex& vertex : box.vertices)
+                        vertex += Vec3f{float(grid[i]), float(grid[j]), 0.f};
+                    Domain::its_merge(its, std::move(box));
+                }
+
+        TestConfig config;
+        config.print.items.opt("skirts").set(0);
+        // A brim reverses the order of the perimeters on the first layer.
+        config.print.items.opt("brim_width").set(0.);
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+        config.print.items.opt("perimeters").set(3);
+        config.print.items.opt("perimeter_generator").set(Domain::PerimeterGeneratorType::Classic);
+        config.print.items.opt("thin_walls").set(thin_walls);
+        const std::string gcode =
+            Slic3r::Test::slice({Domain::TriangleMesh{std::move(its)}}, config);
+
+        // The extrusions of each layer: role and middle point, in the order of the G-code.
+        std::map<double, std::vector<std::pair<std::string, Vec2d>>> layers;
+        std::string role;
+        GCodeReader parser;
+        parser.parse_buffer(
+            gcode,
+            [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+            {
+                if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                    role = std::string(comment.substr(5));
+                else if (line.cmd_is("G1") && line.extruding(self) && line.dist_XY(self) > 0)
+                    layers[self.z()].emplace_back(
+                        role,
+                        Vec2d{
+                            0.5 * (self.x() + line.new_X(self)),
+                            0.5 * (self.y() + line.new_Y(self))
+                        }
+                    );
+            }
+        );
+
+        THEN(
+            "on every layer, the inner perimeters beside each hole are printed before its external perimeter"
+        )
+        {
+            size_t num_layers = 0;
+            for (const auto& [z, extrusions] : layers) {
+                // The plate's corner: its outer external perimeter runs half a width inside it.
+                Vec2d
+                    origin{std::numeric_limits<double>::max(), std::numeric_limits<double>::max()};
+                for (const auto& [extrusion_role, p] : extrusions)
+                    if (extrusion_role == "External perimeter")
+                        origin = origin.cwiseMin(p);
+                if (origin.x() == std::numeric_limits<double>::max())
+                    continue;
+                ++num_layers;
+                origin -= Vec2d{0.225, 0.225};
+                for (const Vec2d& hole : holes) {
+                    CAPTURE(z, hole.x(), hole.y());
+                    size_t first_external = std::numeric_limits<size_t>::max();
+                    size_t last_inner     = 0;
+                    size_t num_inner      = 0;
+                    for (size_t i = 0; i < extrusions.size(); ++i) {
+                        const Vec2d p   = extrusions[i].second - origin;
+                        const double dx = std::max({hole.x() - p.x(), 0., p.x() - hole.x() - 8.});
+                        const double dy = std::max({hole.y() - p.y(), 0., p.y() - hole.y() - 8.});
+                        // Distance from the edge of the hole, into the plate.
+                        const double distance = std::hypot(dx, dy);
+                        if (extrusions[i].first == "External perimeter" && distance < 0.45)
+                            first_external = std::min(first_external, i);
+                        else if (extrusions[i].first == "Perimeter"
+                                 && distance > 0.45
+                                 && distance < 1.)
+                        {
+                            last_inner = i;
+                            ++num_inner;
+                        }
+                    }
+                    REQUIRE(first_external != std::numeric_limits<size_t>::max());
+                    REQUIRE(num_inner > 0);
+                    CHECK(last_inner < first_external);
+                }
+            }
+            CHECK(num_layers == 5);
+        }
+    }
 }
 
 SCENARIO("Perimeters", "[Perimeters]")

@@ -292,9 +292,38 @@ static ExtrusionEntityCollection traverse_loops_classic(const PerimeterGenerator
         thin_walls.clear();
     }
     
+    // Chain the siblings deepest first, by nearest neighbour within each depth. Siblings of
+    // different depths occur under a contour when the ring of inner perimeters around a hole
+    // breaks where the wall is too thin for it: the hole loop then nests beside the inner
+    // perimeters next to it, and printing those first keeps it from being printed before the
+    // perimeter it lies against. Thin walls count as depth 0. With a single depth, this is the
+    // plain nearest neighbour chain from (0, 0).
+    const auto entity_depth = [&loops](size_t idx) -> unsigned short
+    { return idx < loops.size() ? loops[idx].depth : 0; };
+    std::vector<unsigned short> depths;
+    for (size_t idx = 0; idx < coll.entities.size(); ++idx)
+        depths.emplace_back(entity_depth(idx));
+    std::sort(depths.begin(), depths.end(), std::greater<>());
+    depths.erase(std::unique(depths.begin(), depths.end()), depths.end());
+    Point start_point(0, 0);
+    std::vector<std::pair<size_t, bool>> chain;
+    chain.reserve(coll.entities.size());
+    for (const unsigned short depth : depths) {
+        std::vector<size_t> group_indices;
+        std::vector<ExtrusionEntity*> group_entities;
+        for (size_t idx = 0; idx < coll.entities.size(); ++idx)
+            if (entity_depth(idx) == depth) {
+                group_indices.emplace_back(idx);
+                group_entities.emplace_back(coll.entities[idx]);
+            }
+        for (const std::pair<size_t, bool>& group_idx :
+             chain_extrusion_entities(group_entities, &start_point))
+            chain.emplace_back(group_indices[group_idx.first], group_idx.second);
+        const ExtrusionEntity& last = *coll.entities[chain.back().first];
+        start_point                 = chain.back().second ? last.first_point() : last.last_point();
+    }
+
     // Traverse children and build the final collection.
-	Point zero_point(0, 0);
-	std::vector<std::pair<size_t, bool>> chain = chain_extrusion_entities(coll.entities, &zero_point);
     ExtrusionEntityCollection out;
     for (const std::pair<size_t, bool> &idx : chain) {
 		assert(coll.entities[idx.first] != nullptr);
