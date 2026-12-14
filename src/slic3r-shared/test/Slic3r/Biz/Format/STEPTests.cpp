@@ -11,6 +11,7 @@
 #include "Slic3r/Biz/Format/STEP.hpp"
 
 #include <boost/filesystem.hpp>
+#include <boost/nowide/filesystem.hpp>
 
 using Slic3r::Domain::Vec3d;
 using Slic3r::Domain::is_approx;
@@ -79,6 +80,8 @@ SCENARIO("Reading a STEP file", "[step]")
 TEST_CASE("A STEP object is named after the file name without its suffix", "[step]")
 {
     namespace fs = boost::filesystem;
+    // Paths are UTF-8 strings, also on Windows, as in the application.
+    boost::nowide::nowide_filesystem();
     const fs::path dir{fs::temp_directory_path() / fs::unique_path("step-name-%%%%-%%%%-%%%%")};
     fs::create_directories(dir);
 
@@ -93,9 +96,11 @@ TEST_CASE("A STEP object is named after the file name without its suffix", "[ste
         }
     } cleanup{dir};
 
+    // file_name may start with directories, relative to the temporary directory.
     const auto load_as = [&dir](const std::string& file_name)
     {
-        const fs::path copy = dir / file_name;
+        const fs::path copy = dir / fs::path(file_name);
+        fs::create_directories(copy.parent_path());
         fs::copy_file(step_path("test.step"), copy);
         auto result = Biz::load_step(copy.string());
         REQUIRE(result.has_value());
@@ -108,14 +113,31 @@ TEST_CASE("A STEP object is named after the file name without its suffix", "[ste
         CHECK(load_as("box 10.0 mm.step") == "box 10.0 mm");
         CHECK(load_as("part.v2.stp") == "part.v2");
     }
+    SECTION("an upper-case suffix is removed")
+    {
+        CHECK(load_as("UPPER.STEP") == "UPPER");
+        CHECK(load_as("a.b.c.STP") == "a.b.c");
+    }
+    SECTION("a name outside of ASCII is kept")
+    {
+        // "díl ěščř 10.5.step" in UTF-8
+        CHECK(
+            load_as("d\xC3\xADl \xC4\x9B\xC5\xA1\xC4\x8D\xC5\x99 10.5.step")
+            == "d\xC3\xADl \xC4\x9B\xC5\xA1\xC4\x8D\xC5\x99 10.5"
+        );
+    }
+    SECTION("dots in the directory do not matter")
+    {
+        CHECK(load_as("my.dir.v2/plain.step") == "plain");
+    }
     SECTION("a file name starting with a dot loads")
     {
         CHECK(load_as(".hidden.step") == ".hidden");
     }
-    SECTION("a file name which is only a suffix keeps the file name")
+    SECTION("a file name which is only dots and a suffix keeps the file name")
     {
-        const std::string name = load_as(".step");
-        CHECK(!name.empty());
+        CHECK(load_as(".step") == ".step");
+        CHECK(load_as("..step") == "..step");
     }
 }
 

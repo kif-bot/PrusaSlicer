@@ -102,10 +102,10 @@ tl::expected<Domain::Model, std::string> load_step(
     ASSERT(! occt_object.volumes.empty());
 
     // Name the object after the file without its last suffix: "box 10.0 mm.step" gives "box 10.0 mm".
-    // A file name which is only a suffix (".step") has an empty stem, so keep the full file name then.
+    // A stem of dots only (".step", "..step") names nothing, so keep the full file name then.
     const boost::filesystem::path file_name = boost::filesystem::path(path).filename();
     std::string object_name                 = file_name.stem().string();
-    if (object_name.empty())
+    if (object_name.find_first_not_of('.') == std::string::npos)
         object_name = file_name.string();
 
     Domain::Model model;
