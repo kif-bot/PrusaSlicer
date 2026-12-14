@@ -92,11 +92,23 @@ void PrinterSettingsDialog::on_config_container_selection_changed(
 void PrinterSettingsDialog::on_preset_bundles_reloaded()
 {
     update_warning();
+    // The printer favorite of a printer is a printer preset of the bundle.
+    update_favorite_stars();
 }
 
 void PrinterSettingsDialog::update_warning()
 {
     m_warning->set_visible(m_project_interactor.preset_interactor().has_invalid_hw_config());
+}
+
+void PrinterSettingsDialog::update_favorite_stars()
+{
+    if (m_printer_list_view == nullptr) {
+        return;
+    }
+    for (size_t i = 0, n = m_printer_list_view->list_item_count(); i < n; ++i) {
+        m_printer_list_view->item_at(i)->update_favorite_state();
+    }
 }
 
 void PrinterSettingsDialog::on_selected_project_changed_final(size_t index)
@@ -247,6 +259,7 @@ void PrinterSettingsDialog::create_page_list()
                 }
             );
         },
+        [this](size_t) { update_favorite_stars(); },
         m_project_interactor.preset_interactor(),
         m_project_interactor.physical_printer_interactor()
     );
@@ -358,6 +371,8 @@ void PrinterSettingsDialog::on_about_to_show()
 {
     m_stack_layout->set_current_index(0);
     update_warning();
+    // The first start wizard sets the favorites anew.
+    update_favorite_stars();
 }
 
 void PrinterSettingsDialog::update_settings_data(

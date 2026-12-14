@@ -673,7 +673,7 @@ TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Unsaved SLA material changes a
 
 TEST_CASE_METHOD(
     LoadedProjectInteractorFixture,
-    "Transferred unsaved changes apply to a full preset selection",
+    "A full preset selection discards leftover transferred unsaved changes",
     "[PresetInteractor][preset][UnsavedChangesTransfer]"
 )
 {
@@ -719,15 +719,104 @@ TEST_CASE_METHOD(
     );
     REQUIRE(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
 
-    // A full selection of all presets, as for a new project, applies the transferred settings.
+    // A full selection of all presets, as of a 3MF with geometry only, starts from clean presets:
+    // it returns without the transferred settings, which belong to another selection.
     Slic3r::Domain::ConfigContainer config_container;
     preset_interactor.initialize_config_container_with_default(config_container);
-    CHECK(brim_width(config_container.selected_preset()) == transferred);
+    CHECK(brim_width(config_container.selected_preset()) != transferred);
+    CHECK(
+        brim_width(config_container.selected_preset()) == brim_width(reference.selected_preset())
+    );
 
-    // The transferred settings are consumed, the next full selection has none.
-    Slic3r::Domain::ConfigContainer next;
-    preset_interactor.initialize_config_container_with_default(next);
-    CHECK(brim_width(next.selected_preset()) == brim_width(reference.selected_preset()));
+    // A leftover state is not applied by a later selection either.
+    preset_interactor.select_print_preset(other_print_id);
+    const auto& selected = preset_interactor.selected_printer_preset();
+    const auto& other_print =
+        preset_interactor
+            .get_print_preset(selected.hw_config.id, selected.printer.id, other_print_id)
+            .first.get();
+    CHECK(
+        brim_width(selected)
+        == std::get<Slic3r::Domain::PrintSettings>(other_print.values)
+               .items.opt("brim_width")
+               .get<double>()
+    );
+}
+
+TEST_CASE_METHOD(
+    LoadedProjectInteractorFixture,
+    "A new project discards leftover transferred unsaved changes",
+    "[PresetInteractor][preset][UnsavedChangesTransfer]"
+)
+{
+    project_interactor.new_project();
+    auto& preset_interactor = project_interactor.preset_interactor();
+    const auto brim_width   = [](const Slic3r::Domain::Preset::SelectedPreset& preset)
+    {
+        return std::get<Slic3r::Domain::PrintSettings>(preset.print.values)
+            .items.opt("brim_width")
+            .get<double>();
+    };
+    const double original = brim_width(preset_interactor.selected_printer_preset());
+
+    const double transferred = original + 2.0;
+    preset_interactor.set_preset_value(
+        Slic3r::Domain::FDMConfigLocation::Print,
+        0,
+        "brim_width",
+        [transferred](auto& item) { item.set(transferred); }
+    );
+
+    std::string other_print_id;
+    {
+        const auto& selected_preset = preset_interactor.selected_printer_preset();
+        const auto& print_items     = preset_interactor.print_presets().items();
+        for (size_t i = 0, n = print_items.size(); i < n; ++i) {
+            if (print_items.at(i).id != selected_preset.print.id) {
+                other_print_id = print_items.at(i).id;
+                break;
+            }
+        }
+    }
+    REQUIRE(!other_print_id.empty());
+
+    // The user transfers the modified print settings in the unsaved changes dialog, but no
+    // selection follows, as after a failed switch or save of a physical printer.
+    preset_dialog_manager.operation = Slic3r::Biz::Preset::PresetDiffOperation::Transfer;
+    REQUIRE(
+        Slic3r::Biz::Preset::PresetSelectionCheck::
+            can_select_print_preset(preset_interactor, other_print_id)
+    );
+    REQUIRE(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
+
+    // The new project starts from clean presets.
+    project_interactor.new_project();
+    const auto& selected = preset_interactor.selected_printer_preset();
+    CHECK(brim_width(selected) == original);
+
+    // No state is left behind: selecting another print preset of the new project gets its own
+    // values.
+    const auto& print_items = preset_interactor.print_presets().items();
+    std::string next_print_id;
+    for (size_t i = 0, n = print_items.size(); i < n; ++i) {
+        if (print_items.at(i).id != selected.print.id) {
+            next_print_id = print_items.at(i).id;
+            break;
+        }
+    }
+    REQUIRE(!next_print_id.empty());
+    preset_interactor.select_print_preset(next_print_id);
+    const auto& next_print =
+        preset_interactor
+            .get_print_preset(selected.hw_config.id, selected.printer.id, next_print_id)
+            .first.get();
+    CHECK(
+        brim_width(preset_interactor.selected_printer_preset())
+        == std::get<Slic3r::Domain::PrintSettings>(next_print.values)
+               .items.opt("brim_width")
+               .get<double>()
+    );
+    CHECK(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
 }
 
 TEST_CASE_METHOD(LoadedProjectInteractorFixture, "Switching to an SLA printer clears the sheet selection", "[PresetInteractor][preset]")
@@ -781,7 +870,7 @@ struct MultiToolProjectInteractorFixture : BaseProjectInteractorFixture
 
 TEST_CASE_METHOD(
     MultiToolProjectInteractorFixture,
-    "Transferred unsaved changes of a slot the full preset selection does not have are skipped",
+    "A full preset selection with fewer slots discards leftover transferred unsaved changes",
     "[PresetInteractor][preset][UnsavedChangesTransfer]"
 )
 {
@@ -870,18 +959,15 @@ TEST_CASE_METHOD(
     );
     REQUIRE(preset_dialog_manager.unsaved_changes_dialog_calls == 1);
 
-    // The full selection of a new project has fewer slots: the states of the missing slots are
-    // skipped, the print settings are applied.
+    // The full selection of a new project has fewer slots: it keeps its slots and discards the
+    // leftover states, the print settings included.
     Slic3r::Domain::ConfigContainer config_container;
     preset_interactor.initialize_config_container_with_default(config_container);
     CHECK(config_container.selected_preset().tools.size() == reference_tools);
     CHECK(config_container.selected_preset().materials.size() == reference_materials);
-    CHECK(brim_width(config_container.selected_preset()) == transferred);
-
-    // The transferred settings are consumed, the next full selection has none.
-    Slic3r::Domain::ConfigContainer next;
-    preset_interactor.initialize_config_container_with_default(next);
-    CHECK(brim_width(next.selected_preset()) == brim_width(reference.selected_preset()));
+    CHECK(
+        brim_width(config_container.selected_preset()) == brim_width(reference.selected_preset())
+    );
 }
 
 TEST_CASE_METHOD(

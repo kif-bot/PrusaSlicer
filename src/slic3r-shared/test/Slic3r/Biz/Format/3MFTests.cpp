@@ -30,6 +30,7 @@
 #include <optional>
 #include <regex>
 #include <sstream>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -818,6 +819,127 @@ TEST_CASE("3MF with malformed volume or layer range settings is loaded with an i
         CHECK(loaded_object.layer_config_ranges.empty());
         CHECK(loaded_object.volumes.front()->volume_settings.overrides.get("fill_density"));
     }
+}
+
+// Fork issue #244: the emboss shape of a project written by another application or by hand may
+// store "unhealed": false; only true marks the shape as unhealed.
+TEST_CASE("3MF emboss shape is unhealed only when its unhealed flag is true", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = true;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    // Not written by PrusaSlicer for a healed shape: "absent".
+    const std::string unhealed =
+        GENERATE(std::string{"false"}, std::string{"true"}, std::string{"absent"});
+    INFO("unhealed: " << unhealed);
+    edit_project_json(
+        file_path,
+        [&unhealed](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& shape_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("shape");
+            if (unhealed == "absent") {
+                shape_json.erase("unhealed");
+            } else {
+                shape_json["unhealed"] = unhealed == "true";
+            }
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK(volume.emboss_shape->final_shape.is_healed == (unhealed != "true"));
+    CHECK_FALSE(
+        loaded->issues_map.has_issue(Read3mfIssueType::project_emboss_shape_is_unhealed_issue)
+    );
+}
+
+// Fork issue #244: an unhealed shape written by PrusaSlicer itself stays unhealed after loading.
+TEST_CASE("3MF emboss shape stored as unhealed loads as unhealed", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = false;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_stored_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK_FALSE(volume.emboss_shape->final_shape.is_healed);
+}
+
+// Fork issue #244, the same defect in the source of a volume: "isFromInch": false hid
+// "isFromMeters": true.
+TEST_CASE("3MF volume source reads the meters flag when the inch flag is false", "[3mf]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "source_units.3mf";
+    store_3mf(file_path.string(), project);
+
+    struct Flags
+    {
+        std::optional<bool> inch;
+        std::optional<bool> meters;
+    };
+
+    const auto row = GENERATE(
+        std::tuple{Flags{false, true}, false, true},
+        std::tuple{Flags{std::nullopt, true}, false, true},
+        std::tuple{Flags{true, std::nullopt}, true, false},
+        std::tuple{Flags{true, false}, true, false},
+        std::tuple{Flags{false, false}, false, false},
+        // Not written by PrusaSlicer; inches win, as before.
+        std::tuple{Flags{true, true}, true, false}
+    );
+    const Flags stored     = std::get<0>(row);
+    const bool from_inches = std::get<1>(row);
+    const bool from_meters = std::get<2>(row);
+    INFO(
+        "isFromInch "
+        << (stored.inch ? (*stored.inch ? "true" : "false") : "absent")
+        << ", isFromMeters "
+        << (stored.meters ? (*stored.meters ? "true" : "false") : "absent")
+    );
+    edit_project_json(
+        file_path,
+        [&stored](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& source_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("source");
+            source_json.erase("isFromInch");
+            source_json.erase("isFromMeters");
+            if (stored.inch)
+                source_json["isFromInch"] = *stored.inch;
+            if (stored.meters)
+                source_json["isFromMeters"] = *stored.meters;
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    CHECK(volume.source.is_converted_from_inches == from_inches);
+    CHECK(volume.source.is_converted_from_meters == from_meters);
 }
 
 #ifndef _WIN32

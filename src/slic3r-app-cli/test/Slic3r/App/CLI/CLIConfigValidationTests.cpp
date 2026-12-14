@@ -181,9 +181,6 @@ TEST_CASE("CLI refuses values out of the range of their definitions", "[cli][con
         {"fill_density = 100%\nfill_pattern = lightning\n",
          "fill_pattern",
          "The selected fill pattern is not supposed to work at 100% density."},
-        {"first_layer_extrusion_width = 5\n",
-         "first_layer_extrusion_width",
-         "Extrusion width is too large to be printable with the nozzle diameter."},
         // A percentage of an automatic speed resolves to zero; 2.x checked the percentage.
         {"solid_infill_speed = 0\nfirst_layer_infill_speed = -10%\n",
          "first_layer_solid_infill_speed",
@@ -198,4 +195,20 @@ TEST_CASE("CLI refuses values out of the range of their definitions", "[cli][con
         CHECK(contains(result.errors, c.key));
         CHECK_FALSE(result.gcode_written);
     }
+}
+
+TEST_CASE(
+    "CLI warns about a first layer extrusion width above 10 times the nozzle diameter and slices",
+    "[cli][config_validation]"
+)
+{
+    // 2.x refused it; it may still print, so it is a warning since #224.
+    const SliceResult result{slice_with("first_layer_extrusion_width = 5\n")};
+    INFO(result.errors);
+    CHECK(result.exit_code == EXIT_SUCCESS);
+    CHECK(contains(
+        result.errors, "Warning: Extrusion width is unusually large for the nozzle diameter"
+    ));
+    CHECK(contains(result.errors, "first_layer_extrusion_width"));
+    CHECK(result.gcode_written);
 }
