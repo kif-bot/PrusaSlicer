@@ -858,6 +858,30 @@ static std::string skipped_painting_warning_text(const Read3mfIssues& issues)
     );
 }
 
+/**
+ * @brief A volume without a source of its own comes from the 3MF it was loaded from, so it can be
+ * reloaded from that file. Call it after objects with zero volume are removed: the indices are those
+ * of the model that a reload reads from the file.
+ */
+static void fill_empty_volume_sources(Model& model, const std::string& file_path)
+{
+    for (int object_idx = 0; object_idx < int(model.objects.size()); ++object_idx) {
+        ModelObject* object = model.objects[object_idx];
+        for (int volume_idx = 0; volume_idx < int(object->volumes.size()); ++volume_idx) {
+            ModelVolume::Source& source = object->volumes[volume_idx]->source;
+            if (source.input_file.empty()) {
+                source.input_file = file_path;
+            }
+            if (source.object_idx == -1) {
+                source.object_idx = object_idx;
+            }
+            if (source.volume_idx == -1) {
+                source.volume_idx = volume_idx;
+            }
+        }
+    }
+}
+
 static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
     const boost::filesystem::path& input_file_path,
     IMessageDialogProvider* dialog_provider,
@@ -903,24 +927,7 @@ static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
                 );
             }
 
-            ret.model = loaded_3mf.model;
-            // A volume which does not name its own source (any 3MF but a PrusaSlicer project of
-            // volumes loaded from other files) comes from this 3MF, so it can be reloaded from it.
-            for (int object_idx = 0; object_idx < int(ret.model->objects.size()); ++object_idx) {
-                ModelObject* object = ret.model->objects[object_idx];
-                for (int volume_idx = 0; volume_idx < int(object->volumes.size()); ++volume_idx) {
-                    ModelVolume::Source& source = object->volumes[volume_idx]->source;
-                    if (source.input_file.empty()) {
-                        source.input_file = path_str;
-                    }
-                    if (source.object_idx == -1) {
-                        source.object_idx = object_idx;
-                    }
-                    if (source.volume_idx == -1) {
-                        source.volume_idx = volume_idx;
-                    }
-                }
-            }
+            ret.model                 = loaded_3mf.model;
             ret.geometry_only_3mf     = true;
             ret.without_configuration = loaded_3mf.config_containers_data.empty();
             return ret;
@@ -1026,6 +1033,9 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
     if (data.value().model) {
         Model& model = data.value().model.value();
         remove_objects_with_zero_volume(model, file_name, dialog_provider);
+        if (data.value().geometry_only_3mf) {
+            fill_empty_volume_sources(model, input_file_path.string());
+        }
     } else if (data.value().mesh) {
         TriangleMesh& mesh = data.value().mesh.value();
         if (has_zero_volume(mesh.stats())) {
@@ -1229,6 +1239,8 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
                 _u8L("Loading 3MF file")
             );
         }
+        // Before the objects may be merged, so each part keeps its own indices.
+        fill_empty_volume_sources(loaded_3mf.model, loaded_3mf.filepath_3mf);
         // The project gets the default printer, the parts are printed by its first tool.
         ask_to_convert_to_multipart_object(loaded_3mf.model, 1, dialog_provider, nullptr);
 

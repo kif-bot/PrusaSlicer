@@ -4,6 +4,7 @@
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/FileLoadingLogic.hpp"
 #include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
@@ -23,8 +24,10 @@
 #include <boost/filesystem/operations.hpp>
 #include <fmt/format.h>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 using Slic3r::App::Plater::ThumbnailImageGenerator;
 using Slic3r::App::Platform::StdMainThreadDispatcher;
@@ -74,15 +77,15 @@ struct VolumeReloadLogicFixture
      */
     void write_geometry_only_3mf(double side) const
     {
-        std::string vertices;
-        for (int i = 0; i < 8; ++i) {
-            vertices += fmt::format(
-                "<vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
-                (i & 1) ? side : 0.,
-                (i & 2) ? side : 0.,
-                (i & 4) ? side : 0.
-            );
-        }
+        write_geometry_only_3mf(std::vector{side});
+    }
+
+    /**
+     * @brief Writes a 3MF without any PrusaSlicer data with one object per side, all named
+     * "Body1": cubes with the given sides at the origin.
+     */
+    void write_geometry_only_3mf(const std::vector<double>& sides) const
+    {
         static constexpr int faces[12][3] = {
             {0, 2, 3},
             {0, 3, 1},
@@ -102,15 +105,36 @@ struct VolumeReloadLogicFixture
             triangles +=
                 fmt::format("<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"/>", face[0], face[1], face[2]);
         }
+        std::string objects;
+        std::string items;
+        for (std::size_t object_idx = 0; object_idx < sides.size(); ++object_idx) {
+            const double side = sides[object_idx];
+            std::string vertices;
+            for (int i = 0; i < 8; ++i) {
+                vertices += fmt::format(
+                    "<vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
+                    (i & 1) ? side : 0.,
+                    (i & 2) ? side : 0.,
+                    (i & 4) ? side : 0.
+                );
+            }
+            objects += fmt::format(
+                "<object id=\"{}\" name=\"Body1\" type=\"model\"><mesh><vertices>{}</vertices>"
+                "<triangles>{}</triangles></mesh></object>",
+                object_idx + 1,
+                vertices,
+                triangles
+            );
+            items += fmt::format("<item objectid=\"{}\"/>", object_idx + 1);
+        }
         const std::string model =
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
             "<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\" "
             "unit=\"millimeter\" xml:lang=\"en-US\"><resources>"
-            "<object id=\"1\" name=\"Body1\" type=\"model\"><mesh><vertices>"
-            + vertices
-            + "</vertices><triangles>"
-            + triangles
-            + "</triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>";
+            + objects
+            + "</resources><build>"
+            + items
+            + "</build></model>";
         const std::string content_types =
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
             "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
@@ -364,4 +388,98 @@ TEST_CASE_METHOD(
         CHECK(unsourced.object_idx >= 0);
         CHECK(unsourced.volume_idx == 0);
     }
+}
+
+// The usual way to open a single 3MF is as a project. Without PrusaSlicer configuration its
+// geometry comes from the 3MF, so it can be reloaded from it.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "A volume of a 3MF without configuration opened as a project can be reloaded from disk",
+    "[VolumeReloadLogic]"
+)
+{
+    // A first object with zero volume is removed when loading, the cube is the first object then.
+    write_geometry_only_3mf(std::vector{0.0001, 10.});
+    const Slic3r::Domain::Preset::Bundle bundle =
+        Slic3r::Biz::Preset::IO::load_bundle(BundlePaths::make_test_runtime(Tests::get_datadir()));
+    const Slic3r::Domain::Project project =
+        Slic3r::Biz::FileLoadingLogic::load_file_as_project(source_3mf_path, bundle, nullptr);
+
+    REQUIRE(project.model().objects.size() == 1);
+    REQUIRE(project.model().objects.front()->volumes.size() == 1);
+    const ModelVolume& volume = *project.model().objects.front()->volumes.front();
+    CHECK(volume.source.input_file == source_3mf_path.string());
+    CHECK(volume.source.object_idx == 0);
+    CHECK(volume.source.volume_idx == 0);
+    CHECK(Slic3r::Biz::Algorithms::ModelVolume::is_reloadable_from_disk(volume));
+}
+
+// The volume of a project whose own volumes store their sources (files on the machine that
+// saved the project) is reloaded from the project, and keeps the project as its source.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "A volume reloaded from a project 3MF keeps the project as its source",
+    "[VolumeReloadLogic]"
+)
+{
+    const ModelVolume::Source
+        inner_source{.input_file = source_file_path.string(), .object_idx = 0, .volume_idx = 0};
+    scene_interactor.new_object_from_mesh(make_cube(10., 10., 10.), "Sourced", inner_source);
+    Slic3r::store_3mf(source_3mf_path.string(), project_interactor.selected_project());
+
+    const ModelVolume::Source
+        project_source{.input_file = source_3mf_path.string(), .object_idx = 0, .volume_idx = 0};
+    const ElementRefs instances =
+        scene_interactor.new_object_from_mesh(make_cube(20., 20., 20.), "Sourced", project_source);
+    REQUIRE(instances.size() == 1);
+
+    select(instances);
+    const ReloadFromDiskResult result = reload();
+    REQUIRE(result.failed_volume_names.empty());
+    REQUIRE(result.changed_volume_count == 1);
+    CHECK(sizes(first_volume(instances).mesh().bounding_box()).x() == Catch::Approx(10.));
+    CHECK(first_volume(instances).source.input_file == source_3mf_path.string());
+
+    select(instances);
+    CHECK(scene_interactor.can_reload_selection_from_disk());
+}
+
+// The source indices are those of the model a reload reads, in which objects with zero volume
+// are removed. Otherwise a reload falls back to the name and may take the wrong object.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "A 3MF with an object of zero volume reloads the right object",
+    "[VolumeReloadLogic]"
+)
+{
+    write_geometry_only_3mf(std::vector{0.0001, 10., 20.});
+    std::vector<Slic3r::Biz::FileLoadingLogic::ImportedFileData> data{
+        Slic3r::Biz::FileLoadingLogic::read_files_for_import({source_3mf_path}, 1, nullptr, nullptr)
+    };
+    REQUIRE(data.size() == 1);
+    const ElementRefs instances =
+        Slic3r::Biz::FileLoadingLogic::add_imported_files_to_scene(
+            std::move(data),
+            scene_interactor,
+            Slic3r::Domain::Vec2d::Zero()
+        )
+            .instances;
+    REQUIRE(instances.size() == 2);
+
+    // The instance of the 20 mm cube.
+    std::optional<ElementRefs> larger;
+    for (const Slic3r::Domain::ElementRef& instance : instances) {
+        if (sizes(first_volume({instance}).mesh().bounding_box()).x() > 15.) {
+            larger = ElementRefs{instance};
+        }
+    }
+    REQUIRE(larger.has_value());
+    CHECK(first_volume(*larger).source.object_idx == 1);
+
+    write_geometry_only_3mf(std::vector{0.0001, 10., 25.});
+    select(*larger);
+    const ReloadFromDiskResult result = reload();
+    REQUIRE(result.failed_volume_names.empty());
+    REQUIRE(result.changed_volume_count == 1);
+    CHECK(sizes(first_volume(*larger).mesh().bounding_box()).x() == Catch::Approx(25.));
 }
