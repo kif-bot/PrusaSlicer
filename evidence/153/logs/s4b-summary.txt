@@ -1,0 +1,12 @@
+s4only [BridgeStartE17]: rc=0 =============================================================================== All tests passed (20 assertions in 1 test case)  
+s4only [BridgeFirstE17]: rc=0 =============================================================================== All tests passed (32 assertions in 1 test case)  
+head build ok
+head [BridgeStartE17]: rc=0 All tests passed (20 assertions in 1 test case)  
+head [BridgeFirstE17]: rc=0 All tests passed (32 assertions in 1 test case)  
+head [Bridging]: rc=0 All tests passed (286 assertions in 17 test cases)  
+head [Fill]: rc=0 All tests passed (212 assertions in 10 test cases)  
+head [Perimeters]: rc=0 All tests passed (612 assertions in 20 test cases)  
+head [Shells]: rc=0 All tests passed (44265 assertions in 17 test cases)  
+head [GCode]: rc=0 All tests passed (34233 assertions in 18 test cases)  
+head ctest rc=0 100% tests passed, 0 tests failed out of 22
+==> Done.

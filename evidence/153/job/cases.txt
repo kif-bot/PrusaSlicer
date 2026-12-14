@@ -1,0 +1,24 @@
+i151-hextop i151-hextop.3mf
+i151-pvc i151-pvc.3mf
+i153-overhang i153-overhang.3mf
+i153-overhang-classic i153-overhang.3mf --perimeter-generator classic
+i160-magnet i160-magnet.3mf
+i160-usbcover i160-usbcover.3mf
+i160-clamp i160-clamp.3mf
+i160-spacer i160-spacer.3mf
+i157-honeycomb i157-honeycomb.3mf
+i157-honeycomb-classic i157-honeycomb.3mf --perimeter-generator classic
+i156-thinair i156-thinair.3mf
+i156-soap i156-soap.3mf
+i155-toe1 i155-toe1.3mf
+i152-sbv i152-sbv.3mf
+g-ringov-a g-ring-overhang.stl --perimeter-generator arachne
+g-ringov-c g-ring-overhang.stl --perimeter-generator classic
+g-ringov-a-extra g-ring-overhang.stl --perimeter-generator arachne --extra-perimeters-on-overhangs
+g-bridge g-bridge.stl
+g-hole-bridge g-hole-bridge.stl
+c-seam-test seam_test_object.3mf
+c-frog-legs frog_legs.obj
+c-extruder-idler extruder_idler.obj
+c-bridge bridge.obj
+c-20mm-cube 20mm_cube.obj

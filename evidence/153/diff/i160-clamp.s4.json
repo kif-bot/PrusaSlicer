@@ -1,0 +1,161 @@
+{
+ "layers_master": 290,
+ "layers_fix": 290,
+ "changed": [
+  {
+   "layer": 26,
+   "roles_changed": [
+    "External perimeter",
+    "Internal infill",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Internal infill": true,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 27,
+   "roles_changed": [
+    "External perimeter",
+    "Internal infill",
+    "Perimeter",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Internal infill": true,
+    "Perimeter": false,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 28,
+   "roles_changed": [
+    "External perimeter",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 278,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 279,
+   "roles_changed": [
+    "External perimeter",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  }
+ ],
+ "identical": 285,
+ "changed_count": 5,
+ "bridge_only_count": 0,
+ "travel_only_count": 0,
+ "non_bridge_changes": [
+  {
+   "layer": 26,
+   "roles_changed": [
+    "External perimeter",
+    "Internal infill",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Internal infill": true,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 27,
+   "roles_changed": [
+    "External perimeter",
+    "Internal infill",
+    "Perimeter",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Internal infill": true,
+    "Perimeter": false,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 28,
+   "roles_changed": [
+    "External perimeter",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 278,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 279,
+   "roles_changed": [
+    "External perimeter",
+    "Perimeter"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "External perimeter": false,
+    "Perimeter": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  }
+ ],
+ "all_same_material": false
+}

@@ -1,0 +1,8 @@
+s4only [BridgeStartE17]: rc=42 test cases:  1 |  0 passed | 1 failed assertions: 44 | 42 passed | 2 failed  
+s4only [BridgeFirstE17]: rc=0 =============================================================================== All tests passed (32 assertions in 1 test case)  
+head build ok
+head [BridgeStartE17]: rc=0 All tests passed (44 assertions in 1 test case)  
+head [BridgeFirstE17]: rc=0 All tests passed (32 assertions in 1 test case)  
+head [Bridging]: rc=0 All tests passed (310 assertions in 17 test cases)  
+head ctest rc=0 100% tests passed, 0 tests failed out of 1
+==> Done.

@@ -1,0 +1,98 @@
+{
+ "file": "out.gcode.gz",
+ "layers": 11,
+ "roles": {
+  "Perimeter": 5497,
+  "External perimeter": 5814,
+  "Solid infill": 7016,
+  "Internal infill": 423,
+  "Top solid infill": 171,
+  "Bridge infill": 278
+ },
+ "bridge_rev": 0,
+ "perim_rev": 0,
+ "bridge_ends": 230,
+ "bridge_ends_float": 0,
+ "bridge_runs": 5,
+ "bridge_air": 0,
+ "bridge_sparse": 0,
+ "bridge_layerfloat": 0,
+ "bridge_air_first_mm": 0.0,
+ "bridge_layer": 0,
+ "bridge_below": 5,
+ "perim_runs": 108,
+ "perim_air": 0,
+ "ext_before_inner_mm": 2.1,
+ "ext_beside_inner_mm": 2329.4,
+ "ext_before_inner_layers": 1,
+ "travel_mm": 3450.0,
+ "travel_into_layer_mm": 292.8,
+ "travels_over_2mm": 330,
+ "details": {},
+ "worst_bridge_layers": [],
+ "worst_bend_layers": [],
+ "worst_ebi_layers": [
+  {
+   "z": 1.0,
+   "mm": 2.1
+  }
+ ],
+ "worst_perim_air_layers": [],
+ "travel_per_layer": [
+  [
+   0.0,
+   90.2,
+   null
+  ],
+  [
+   0.2,
+   346.0,
+   null
+  ],
+  [
+   0.4,
+   302.8,
+   44.1
+  ],
+  [
+   0.6,
+   395.1,
+   41.2
+  ],
+  [
+   0.8,
+   250.7,
+   34.5
+  ],
+  [
+   1.0,
+   420.2,
+   12.7
+  ],
+  [
+   1.2,
+   469.7,
+   41.8
+  ],
+  [
+   1.4,
+   315.2,
+   19.1
+  ],
+  [
+   1.6,
+   265.4,
+   31.3
+  ],
+  [
+   1.8,
+   203.4,
+   32.7
+  ],
+  [
+   2.0,
+   391.3,
+   35.4
+  ]
+ ]
+}

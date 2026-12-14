@@ -1,0 +1,45 @@
+{
+ "layers_master": 50,
+ "layers_fix": 50,
+ "changed": [
+  {
+   "layer": 41,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 42,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  }
+ ],
+ "identical": 48,
+ "changed_count": 2,
+ "bridge_only_count": 0,
+ "travel_only_count": 1,
+ "non_bridge_changes": [
+  {
+   "layer": 41,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  }
+ ],
+ "all_same_material": true
+}

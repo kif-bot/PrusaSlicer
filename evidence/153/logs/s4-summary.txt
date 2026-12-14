@@ -1,0 +1,18 @@
+master build ok
+master [BridgeFirstE17]: rc=42 test cases:  1 |  0 passed | 1 failed assertions: 32 | 28 passed | 4 failed  
+slices master: 24 ok, 0 failed
+s4rev build ok
+s4rev [BridgeFirstE17]: rc=0 =============================================================================== All tests passed (32 assertions in 1 test case)  
+slices s4rev: 24 ok, 0 failed
+s4 build ok
+s4 [BridgeFirstE17]: rc=0 =============================================================================== All tests passed (32 assertions in 1 test case)  
+slices s4: 24 ok, 0 failed
+s4 tag [Bridging]: rc=0 All tests passed (266 assertions in 16 test cases)  
+s4 tag [Fill]: rc=0 All tests passed (212 assertions in 10 test cases)  
+s4 tag [Perimeters]: rc=0 All tests passed (612 assertions in 20 test cases)  
+s4 tag [Shells]: rc=0 All tests passed (44265 assertions in 17 test cases)  
+s4 tag [GCode]: rc=0 All tests passed (34233 assertions in 18 test cases)  
+s4 tag [ArachneStubs177]: rc=2 No tests ran  
+s4 tag [ArachneInnerCorner176]: rc=2 No tests ran  
+s4 ctest rc=0 100% tests passed, 0 tests failed out of 22
+==> Done.
