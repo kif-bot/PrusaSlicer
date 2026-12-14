@@ -230,12 +230,21 @@ static std::vector<bool> has_polygons_nothing_inside(const Print &print, const s
     assert(print.objects().size() == bottom_layers_expolygons.size());
     Polygons islands;
     for(size_t print_object_idx = 0; print_object_idx < print.objects().size(); ++print_object_idx) {
-        const PrintObject *object         = print.objects()[print_object_idx];
-        const Polygons     islands_object = Algorithms::ExPolygon::to_polygons(bottom_layers_expolygons[print_object_idx]);
+        const PrintObject* object    = print.objects()[print_object_idx];
+        const ExPolygons& expolygons = bottom_layers_expolygons[print_object_idx];
 
-        islands.reserve(islands.size() + object->instances().size() * islands_object.size());
-        for (const PrintInstance &instance : object->instances())
-            append_and_translate(islands, islands_object, instance);
+        size_t polygons_count = 0;
+        for (const ExPolygon& ex_poly : expolygons)
+            polygons_count += ex_poly.holes.size() + 1;
+        islands.reserve(islands.size() + object->instances().size() * polygons_count);
+
+        // The polygons have to be numbered exactly as polygon_idx counts them in inner_brim_area():
+        // ExPolygon by ExPolygon, every ExPolygon for all instances, the contour before the holes.
+        for (const ExPolygon& ex_poly : expolygons) {
+            const Polygons islands_ex_poly = Algorithms::ExPolygon::to_polygons(ex_poly);
+            for (const PrintInstance& instance : object->instances())
+                append_and_translate(islands, islands_ex_poly, instance);
+        }
     }
 
     ClipperLib_Z::Paths islands_clip;
@@ -309,7 +318,8 @@ static std::vector<InnerBrimExPolygons> inner_brim_area(const Print             
     ExPolygons              no_brim_area;
     Polygons                holes_reversed;
 
-    // polygon_idx must correspond to idx generated inside has_polygons_nothing_inside()
+    // polygon_idx must correspond to idx generated inside has_polygons_nothing_inside():
+    // ExPolygon by ExPolygon, every ExPolygon for all instances, the contour before the holes.
     size_t polygon_idx = 0;
     for(size_t print_object_idx = 0; print_object_idx < print.objects().size(); ++print_object_idx) {
         const PrintObject *object          = print.objects()[print_object_idx];

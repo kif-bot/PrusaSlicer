@@ -4,7 +4,6 @@
 #include "Slic3r/App/Yoga/ListView.hpp"
 #include "Slic3r/App/Yoga/ScrollArea.hpp"
 #include "Slic3r/App/Yoga/ButtonGroup.hpp"
-#include "Slic3r/App/LogicalPrinterSettingsButton.hpp"
 #include "Slic3r/App/PhysicalPrinterSettingsButton.hpp"
 
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
@@ -67,6 +66,12 @@ protected:
 
     void update_warning();
 
+    /**
+     * @brief Shows the favorite star of each printer as AppSettingsAdvanced has it: the
+     * printers with the same printer configuration share their star.
+     */
+    void update_favorite_stars();
+
 private:
     /// Order matches the filter buttons, value is stored in AppConfig
     enum class PrinterFilter { All, Local, Connect };
@@ -74,6 +79,7 @@ private:
     using PrinterListViewFactory = Yoga::ViewFactory<
         PhysicalPrinterSettingsButton,
         Biz::PhysicalPrinter::PhysicalPrinterConfig,
+        PhysicalPrinterSettingsButton::FnIndexClicked,
         PhysicalPrinterSettingsButton::FnIndexClicked,
         PhysicalPrinterSettingsButton::FnIndexClicked,
         PhysicalPrinterSettingsButton::FnIndexClicked,
