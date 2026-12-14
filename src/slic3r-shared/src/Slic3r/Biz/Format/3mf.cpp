@@ -337,8 +337,7 @@ bool process_object_with_components(
 /**
  * @brief Paints the volume by the multi-material painting written into the triangles of its mesh.
  */
-void
-set_mm_segmentation(ModelVolume& volume, const std::vector<std::pair<int, std::string>>& painting)
+void set_mm_segmentation(ModelVolume& volume, std::vector<std::pair<int, std::string>>& painting)
 {
     Domain::FacetsAnnotation& facets = volume.mm_segmentation_facets;
     facets.reserve(static_cast<int>(painting.size()));
@@ -351,20 +350,24 @@ set_mm_segmentation(ModelVolume& volume, const std::vector<std::pair<int, std::s
         facets.triangle_splitting_data.used_states[static_cast<size_t>(
             Domain::TriangleSelector::TriangleStateType::NONE
         )] = true;
+
+    // Decoded, the strings are not needed any more.
+    painting.clear();
+    painting.shrink_to_fit();
 }
 
-// Return true when processed otherwise false
 /**
- * @param read_mm_segmentation Paint the volume by the painting written into the triangles,
- *                             used when the archive has no Metadata/Slic3r_facets_annotation.json.
+ * @brief Moves the mesh of the object into a volume of temp_object, painted by the painting
+ * written into its triangles (only read without Metadata/Slic3r_facets_annotation.json).
+ *
+ * @return True when processed otherwise false.
  */
 bool move_mesh(
     CT_Object& object_3mf,
     ST_Unit unit,
     ModelObject& temp_object,
     ObjectMap& object_map,
-    const std::string* path,
-    bool read_mm_segmentation
+    const std::string* path
 )
 {
     // By 3mf core spec CT_Object should contain mesh OR components
@@ -407,7 +410,7 @@ bool move_mesh(
         // copy name of volume
         vol->name = object_3mf.name;
 
-        if (read_mm_segmentation && !object_3mf.mesh.mm_segmentation.empty())
+        if (!object_3mf.mesh.mm_segmentation.empty())
             set_mm_segmentation(*vol, object_3mf.mesh.mm_segmentation);
 
         PathId path_id{object_3mf.id, path ? *path : std::string()};
@@ -427,7 +430,6 @@ bool move_mesh(
 /// <param name="unit">Unit loaded from 3MF</param>
 /// <param name="temp_model">Temporary storage for object</param>
 /// <param name="object_map">Conversion from object_3mf to Slic3r::ModelObject</param>
-/// <param name="read_mm_segmentation">Paint the volumes by the painting written into the triangles</param>
 /// <param name="path">For root .model it is null otherwise it contains .model path</param>
 /// <returns>Indices of not moved objects - not core 3mf</returns>
 std::vector<size_t> move_objects(
@@ -435,7 +437,6 @@ std::vector<size_t> move_objects(
     ST_Unit unit,
     Domain::Model& temp_model,
     ObjectMap& object_map,
-    bool read_mm_segmentation,
     const std::string* path = nullptr
 )
 {
@@ -450,7 +451,7 @@ std::vector<size_t> move_objects(
 
     for (CT_Object& object_3mf : objects_3mf) {
         // contain Object mesh?
-        if (move_mesh(object_3mf, unit, temp_object, object_map, path, read_mm_segmentation))
+        if (move_mesh(object_3mf, unit, temp_object, object_map, path))
             continue;
 
         // contain Object componnets?
@@ -600,14 +601,9 @@ bool contain_producution_extension(const format_3MF::Model& model)
 /// <param name="from">Model loaded from 3mf,
 /// NOTE: from is not const because mesh(indexed_triangle_set) is moved out of it! </param>
 /// <param name="to">PrusaSlicer model</param>
-/// <param name="read_mm_segmentation">Paint the volumes by the painting written into the triangles</param>
 /// <returns>Object instances, Index corespond to item in build</returns>
-ModelMap move_model(
-    /*const*/ LoadedModel& from,
-    Slic3r::Domain::Model& to,
-    Read3mfIssues& collected_issues,
-    bool read_mm_segmentation
-)
+ModelMap
+move_model(/*const*/ LoadedModel& from, Slic3r::Domain::Model& to, Read3mfIssues& collected_issues)
 {
     format_3MF::Model& from_root = *from.model;
     // Keep first object as collector for all volumes(3mf object with geometry - without components)
@@ -625,7 +621,6 @@ ModelMap move_model(
                 sub_model.unit,
                 temp_model,
                 object_map,
-                read_mm_segmentation,
                 &path
             );
             if (!not_processed_objects.empty())
@@ -634,13 +629,8 @@ ModelMap move_model(
                 );
         }
     }
-    std::vector<size_t> not_processed_objects = move_objects(
-        from_root.resource.objects,
-        from_root.unit,
-        temp_model,
-        object_map,
-        read_mm_segmentation
-    );
+    std::vector<size_t> not_processed_objects =
+        move_objects(from_root.resource.objects, from_root.unit, temp_model, object_map);
     if (!not_processed_objects.empty())
         collected_issues.add_issue(
             Read3mfIssue(Read3mfIssueType::model_object_contain_unknown_componenet)
@@ -703,10 +693,15 @@ Loaded3MF load_3mf(const std::string& filepath_3mf)
         RELATIONSHIPS_FILE.c_str(),
         collected_issues
     );
-    LoadedModel loaded_model = read_model3mf(
+    // The painting of PrusaSlicer 3.0 is in Metadata/Slic3r_facets_annotation.json, the triangles
+    // of its files carry a copy for PrusaSlicer 2.x only, which is not kept. Other applications
+    // (BambuStudio, OrcaSlicer) write the painting into the triangles only (#245).
+    const bool read_triangle_painting = !has_facets_annotation_file(archive);
+    LoadedModel loaded_model          = read_model3mf(
         archive,
         relations.has_value() ? relations.value().get_main_model_path() : "3D/3dmodel.model",
-        collected_issues
+        collected_issues,
+        read_triangle_painting
     );
 
     if (collected_issues.has_issue(Read3mfIssueType::legacy_loader_required))
@@ -721,11 +716,7 @@ Loaded3MF load_3mf(const std::string& filepath_3mf)
         // return set_result(model, filepath_3mf, std::move(result));
     } else {
         // When not PS 3mf convert model_3mf into model by general rules
-        // The painting of PrusaSlicer 3.0 is in Metadata/Slic3r_facets_annotation.json, the
-        // triangles of its files carry a copy for PrusaSlicer 2.x only. Other applications
-        // (BambuStudio, OrcaSlicer) write the painting into the triangles only (#245).
-        const bool read_mm_segmentation = !has_facets_annotation_file(archive);
-        model_map = move_model(loaded_model, model, collected_issues, read_mm_segmentation);
+        model_map = move_model(loaded_model, model, collected_issues);
 
         // Set the source file path for each loaded model object.
         const std::string fallback_name = boost::filesystem::path(filepath_3mf).stem().string();
