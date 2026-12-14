@@ -292,11 +292,6 @@ struct BedExport
      */
     std::optional<std::string> requested_format_extension;
     /**
-     * --output names a binary G-code, which the printer does not support: requested_path names the
-     * ASCII G-code written instead, as the desktop app proposes.
-     */
-    bool requested_binary_gcode_unsupported{false};
-    /**
      * The output file named by the configuration. It is made once: before slicing, or after
      * slicing when the format uses the slicing statistics.
      */
@@ -371,8 +366,8 @@ static std::string format_object_names(const Domain::ConstModelInstanceList& ins
 
 /**
  * @brief Returns the extension of the G-code @p path, which --output names, as the printer of
- * @p config_container gets it: the ASCII G-code extension instead of the binary G-code one when the
- * printer does not support binary G-code (binary_gcode), see
+ * @p config_container supports it: the ASCII G-code extension instead of the binary G-code one when
+ * the printer does not support binary G-code (binary_gcode), see
  * ExportNameParser::supported_gcode_extension(). Nothing for a printer without G-code or another
  * extension, the output filename format decides the format of the data then.
  */
@@ -554,15 +549,22 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
                 + ".";
         }
         if (output_is_file) {
-            fs::path output_path(misc.output.value());
+            const fs::path output_path(misc.output.value());
             bed_export.requested_format_extension =
                 requested_gcode_extension(*printer->config_container, output_path);
+            // A binary G-code for a printer that cannot read it is refused before any output file
+            // is reserved or written. The desktop app asks whether to save ASCII G-code instead.
             if (bed_export.requested_format_extension.has_value()
                 && bed_export.requested_format_extension.value()
                     != output_path.extension().string())
             {
-                bed_export.requested_binary_gcode_unsupported = true;
-                output_path.replace_extension(bed_export.requested_format_extension.value());
+                return "The output file "
+                    + output_path.string()
+                    + " is a binary G-code, but the printer "
+                    + printer->selection_name
+                    + " does not support binary G-code. Name the output with the "
+                    + bed_export.requested_format_extension.value()
+                    + " extension, or give --binary-gcode if the printer reads binary G-code.";
             }
             bed_export.requested_path = project_export.several_beds ?
                 ResultExport::with_bed_suffix(
@@ -853,16 +855,6 @@ static std::optional<std::string> export_selected_bed(
     }
     // A relative path is relative to the working directory, also when it is a bare file name.
     const fs::path export_path = bed_export.export_path().value();
-    if (bed_export.requested_binary_gcode_unsupported) {
-        boost::nowide::cerr
-            << "Warning: "
-            << warnings_printer.prefix
-            << "The printer does not support binary G-code, the G-code is exported as ASCII "
-               "G-code into "
-            << export_path.string()
-            << "."
-            << std::endl;
-    }
     project_interactor.do_result_export(
         project_interactor.selected_bed_slicing_id(),
         fs::absolute(export_path),
