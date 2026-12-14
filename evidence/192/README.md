@@ -1,6 +1,6 @@
 # #192: Grid and snug support avoid other objects nearby
 
-Branch `epic/20-support-grid-avoid-objects` (PR for #192), on master `0f0072fd7f`. Part (a) of #191 (#803) did this for
+Branch `epic/20-support-grid-avoid-objects` (PR for #192), on master `0f0072fd7f`, master `0f82746e90` merged in later. Part (a) of #191 (#803) did this for
 organic support. This applies the same obstacles to the grid and snug support generator (`SupportMaterial.cpp`).
 
 ## Tests
@@ -22,10 +22,25 @@ organic support. This applies the same obstacles to the grid and snug support ge
 - `test-fix.txt`, second part: with the fix (660f56f0e5), the 7 new tests, `[SupportMaterial]` 25/25,
   `[PrintApply]` 11/11, full build and ctest 22/22.
 
-## Pending
+## Merge of master, slicing time and corpus
 
-The slicing time gate (5x5 grids with grid and snug support against master) and the corpus run (single objects with
-grid and snug support must be unchanged) wait for build capacity.
+- `test-merge.txt`: master `0f82746e90` merged into the PR (head `5948272dac`; only the test file conflicted, both
+  sides had appended tests): `[SupportMaterial]` 26/26, `[PrintApply]` 12/12, ctest 22/22.
+- `perf.txt` (`perf.sh`, `tm2.py`, models from `mkgrid.py`): base = the same build with the master versions of the
+  8 changed library files, 8 reserved cores, 5 runs per variant alternating:
+
+| model | style | median wall s | fastest wall s | median CPU s | peak RSS MB |
+|---|---|---|---|---|---|
+| g5c | grid | 6.08 → 6.19 (+1.8%) | 5.69 → 5.87 (+3.2%) | 31.7 → 33.4 (+5.2%) | 1132 → 1170 (+3.3%) |
+| g5c | snug | 6.01 → 6.11 (+1.7%) | 5.72 → 5.92 (+3.5%) | 33.5 → 33.5 (+0.1%) | 1107 → 1136 (+2.5%) |
+| g5o | grid | 4.67 → 4.55 (-2.6%) | 4.56 → 4.46 (-2.2%) | 26.8 → 25.6 (-4.7%) | 1043 → 1036 (-0.7%) |
+| g5o | snug | 4.50 → 4.43 (-1.6%) | 4.39 → 4.41 (+0.5%) | 25.1 → 24.4 (-3.1%) | 1041 → 1048 (+0.6%) |
+| g10o | grid | 11.31 → 11.67 (+3.2%) | 11.18 → 11.18 (+0.0%) | 66.2 → 65.7 (-0.8%) | 1250 → 1266 (+1.2%) |
+| g10o | snug | 12.56 → 13.51 (+7.6%) | 11.94 → 12.67 (+6.1%) | 69.2 → 77.0 (+11.3%) | 1256 → 1258 (+0.1%) |
+
+  All within the 20% gate; the largest cost is snug support on the 10x10 grid (+6% fastest wall, +11% CPU time).
+- `corpus-hashes.txt`: the single-object corpus (standard models with snug, grid and organic support, build plate only
+  variants, the issue projects), two runs of base and two of the PR: all G-code identical.
 
 ## Limits
 
