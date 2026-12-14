@@ -1,0 +1,5 @@
+Filters: [SVG]
+Randomness seeded to: 1163781133
+===============================================================================
+All tests passed (269 assertions in 18 test cases)
+

@@ -1,0 +1,5 @@
+Filters: "SVG use in a clip path*"
+Randomness seeded to: 2738410460
+===============================================================================
+All tests passed (72 assertions in 1 test case)
+
