@@ -339,8 +339,8 @@ SCENARIO("Perimeters", "[Perimeters]")
         config.print.items.opt("enable_dynamic_overhang_speeds").set(false);
         config.print.items.opt("bridge_speed").set(99.0);
         config.filament.at(0).items.opt("cooling").set(true);
-        config.filament.at(0).items.opt("fan_below_layer_time").set(0);
-        config.filament.at(0).items.opt("slowdown_below_layer_time").set(0);
+        config.filament.at(0).items.opt("fan_below_layer_time").set(0.0);
+        config.filament.at(0).items.opt("slowdown_below_layer_time").set(0.0);
         config.filament.at(0).items.opt("bridge_fan_speed").set(100);
         // The highest allowed value, far from the flow of the other perimeters.
         config.print.items.opt("bridge_flow_ratio").set(2.0);

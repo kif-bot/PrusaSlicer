@@ -1521,6 +1521,8 @@ void SkeletalTrapezoidation::generateSegments()
     export_graph_to_svg(debug_out_path("ST-generateSegments-downward-propagation-%d.svg", iRun), this->graph, this->outline);
 #endif
 
+    findKeptMiddleBeads();
+
     ptr_vector_t<LineJunctions> edge_junctions; // junctions ordered high R to low R
     generateJunctions(node_beadings, edge_junctions);
 
@@ -1727,6 +1729,94 @@ SkeletalTrapezoidation::Beading SkeletalTrapezoidation::interpolate(const Beadin
     return ret;
 }
 
+// GitHub issue #176: the width of the odd middle bead that a node keeps. That is a node outside the central regions
+// (no bead count of its own) whose beading places the middle bead above the node, at a distance greater than the
+// node's distance to the outline (R). Such a beading comes from a higher local maximum (propagateBeadingsDownward)
+// and is thicker than the node. Its side beads leave a gap around the node: the middle bead width minus the excess
+// thickness (total thickness - 2 R). Returns 0 if the node keeps no middle bead or the gap is narrower than
+// min_width (the beading strategy's minimum feature size, compared with the junction width, a spacing width): the thin
+// end of the middle bead is left out.
+static coord_t compute_kept_middle_bead_width(STHalfEdgeNode &node, const coord_t min_width)
+{
+    if (node.data.bead_count >= 0 || !node.data.hasBeading())
+        return 0;
+    const BeadingStrategy::Beading &beading    = node.data.getBeading()->beading;
+    const coord_t                   R          = node.data.distance_to_boundary;
+    const size_t                    bead_count = beading.toolpath_locations.size();
+    if (bead_count % 2 == 0)
+        return 0;
+    const size_t middle = bead_count / 2;
+    if (beading.toolpath_locations[middle] <= R + 1 || beading.bead_widths[middle] <= 0)
+        return 0;
+    const coord_t width = beading.bead_widths[middle] - (beading.total_thickness - 2 * R);
+    return width > 0 && width >= min_width ? width : 0;
+}
+
+using KeptMiddleBeadWidths = ankerl::unordered_dense::map<const STHalfEdgeNode *, coord_t>;
+
+// The width at which the node keeps a middle bead (findKeptMiddleBeads()), 0 if it keeps none.
+static coord_t kept_middle_bead_width(const KeptMiddleBeadWidths &kept, const STHalfEdgeNode &node)
+{
+    const auto it = kept.find(&node);
+    return it == kept.end() ? 0 : it->second;
+}
+
+// Whether the node carries a single middle bead: an odd bead count, or a kept middle bead.
+static bool has_single_middle_bead(const KeptMiddleBeadWidths &kept, const STHalfEdgeNode &node)
+{
+    if (node.data.bead_count >= 0)
+        return node.data.bead_count > 0 && node.data.bead_count % 2 == 1;
+    return kept_middle_bead_width(kept, node) > 0;
+}
+
+// Calls f for each node joined to the node by an edge.
+template<typename F> static void for_each_neighbour(STHalfEdgeNode &node, F &&f)
+{
+    STHalfEdge *edge = node.incident_edge;
+    if (!edge)
+        return;
+    do {
+        f(*edge->to);
+        if (!edge->twin || !edge->twin->next)
+            break;
+        edge = edge->twin->next;
+    } while (edge != node.incident_edge);
+}
+
+void SkeletalTrapezoidation::findKeptMiddleBeads()
+{
+    kept_middle_bead_widths.clear();
+    const coord_t min_width = beading_strategy.getMinFeatureSize();
+    for (node_t &node : graph.nodes)
+        if (const coord_t width = compute_kept_middle_bead_width(node, min_width); width > 0)
+            kept_middle_bead_widths.emplace(&node, width);
+    if (kept_middle_bead_widths.empty())
+        return;
+
+    // Where three or more segments of the middle bead would meet at a node, as at the centre of a cross or a disc,
+    // the kept middle beads end in short spurs around it. The stitching of the toolpaths joins such spurs out and back,
+    // or into a closed loop that the simplification collapses. Leave those middle beads out: the node keeps the single
+    // bead it had before.
+    std::vector<const node_t *> spurs;
+    for (node_t &node : graph.nodes) {
+        if (!has_single_middle_bead(kept_middle_bead_widths, node))
+            continue;
+        size_t middle_beads = 0;
+        size_t kept         = 0;
+        for_each_neighbour(node, [&](const node_t &neighbour) {
+            middle_beads += has_single_middle_bead(kept_middle_bead_widths, neighbour);
+            kept += kept_middle_bead_width(kept_middle_bead_widths, neighbour) > 0;
+        });
+        if (middle_beads >= 3 && kept > 0)
+            for_each_neighbour(node, [&](const node_t &neighbour) {
+                if (kept_middle_bead_width(kept_middle_bead_widths, neighbour) > 0)
+                    spurs.emplace_back(&neighbour);
+            });
+    }
+    for (const node_t *node : spurs)
+        kept_middle_bead_widths.erase(node);
+}
+
 void SkeletalTrapezoidation::generateJunctions(ptr_vector_t<BeadingPropagation>& node_beadings, ptr_vector_t<LineJunctions>& edge_junctions)
 {
     for (edge_t& edge_ : graph.edges)
@@ -1786,6 +1876,10 @@ void SkeletalTrapezoidation::generateJunctions(ptr_vector_t<BeadingPropagation>&
             junction_idx++;
         }
 
+        // The middle bead lies above this node, so the loop below skips it. Keep it at the node, as wide as the gap
+        // that the side beads leave (#176). Otherwise the middle bead ends before a local maximum it leads to.
+        if (const coord_t middle_width = kept_middle_bead_width(kept_middle_bead_widths, *edge->to); middle_width > 0)
+            ret.emplace_back(a, middle_width, num_junctions / 2);
         for (; junction_idx < num_junctions; junction_idx--) //When junction_idx underflows, it'll be more than num_junctions too.
         {
             coord_t bead_R = beading->toolpath_locations[junction_idx];
@@ -2019,6 +2113,9 @@ void SkeletalTrapezoidation::connectJunctions(ptr_vector_t<LineJunctions>& edge_
             }
 
             size_t segment_count = std::min(from_junctions.size(), to_junctions.size());
+            // Whether the nodes at the ends of the quad carry a single middle bead; the same for every segment.
+            const bool from_has_middle_bead = has_single_middle_bead(kept_middle_bead_widths, *quad_start->to);
+            const bool to_has_middle_bead   = has_single_middle_bead(kept_middle_bead_widths, *quad_end->from);
             for (size_t junction_rev_idx = 0; junction_rev_idx < segment_count; junction_rev_idx++)
             {
                 ExtrusionJunction& from = from_junctions[from_junctions.size() - 1 - junction_rev_idx];
@@ -2029,12 +2126,12 @@ void SkeletalTrapezoidation::connectJunctions(ptr_vector_t<LineJunctions>& edge_
                     SPDLOG_WARN("Connecting two perimeters with different indices! Perimeter {} and {}", from.perimeter_index, to.perimeter_index);
                 }
                 const bool from_is_odd =
-                    quad_start->to->data.bead_count > 0 && quad_start->to->data.bead_count % 2 == 1 // quad contains single bead segment
+                    from_has_middle_bead // quad contains single bead segment
                     && quad_start->to->data.transition_ratio == 0 // We're not in a transition
                     && junction_rev_idx == segment_count - 1 // Is single bead segment
                     && shorter_then(from.p - quad_start->to->p, scaled<coord_t>(0.005));
                 const bool to_is_odd =
-                    quad_end->from->data.bead_count > 0 && quad_end->from->data.bead_count % 2 == 1 // quad contains single bead segment
+                    to_has_middle_bead // quad contains single bead segment
                     && quad_end->from->data.transition_ratio == 0 // We're not in a transition
                     && junction_rev_idx == segment_count - 1 // Is single bead segment
                     && shorter_then(to.p - quad_end->from->p, scaled<coord_t>(0.005));
@@ -2058,6 +2155,33 @@ void SkeletalTrapezoidation::connectJunctions(ptr_vector_t<LineJunctions>& edge_
 
 using Slic3r::Biz::Algorithms::Point::round;
 
+// Whether a neighbour of this local maximum keeps its odd middle bead (#176), so that the middle bead may continue to
+// the local maximum.
+static bool middle_bead_reaches(const KeptMiddleBeadWidths &kept, STHalfEdgeNode &node)
+{
+    const size_t bead_count = node.data.getBeading()->beading.bead_widths.size();
+    bool         reaches    = false;
+    for_each_neighbour(node, [&](STHalfEdgeNode &neighbour) {
+        reaches = reaches
+               || (kept_middle_bead_width(kept, neighbour) > 0 && neighbour.data.getBeading()->beading.bead_widths.size() == bead_count);
+    });
+    return reaches;
+}
+
+// The length of the odd lines of the given inset that pass the point (have a junction at it). Lines that end at the
+// point are joined into one line through it later (WallToolPaths::stitchToolPaths()).
+static int64_t odd_lines_length_at(const std::vector<VariableWidthLines> &toolpaths, const size_t inset_idx, const Point &p)
+{
+    int64_t length = 0;
+    if (inset_idx < toolpaths.size())
+        for (const ExtrusionLine &line : toolpaths[inset_idx])
+            if (line.is_odd
+                && std::any_of(line.junctions.begin(), line.junctions.end(),
+                               [&p](const ExtrusionJunction &junction) { return shorter_then(junction.p - p, scaled<coord_t>(0.005)); }))
+                length += line.getLength();
+    return length;
+}
+
 void SkeletalTrapezoidation::generateLocalMaximaSingleBeads()
 {
     std::vector<VariableWidthLines> &generated_toolpaths = *p_generated_toolpaths;
@@ -2069,7 +2193,13 @@ void SkeletalTrapezoidation::generateLocalMaximaSingleBeads()
             continue;
         }
         Beading& beading = node.data.getBeading()->beading;
-        if (beading.bead_widths.size() % 2 == 1 && node.isLocalMaximum(true) && !node.isCentral())
+        // No single bead where the middle bead kept up to the local maximum (#176) is printed through it. Unless the
+        // odd lines through the local maximum are at least as long as the single bead is wide, the single bead stays:
+        // shorter lines may be left out later, for example by the ensuring infill, which drops short thin lines.
+        if (beading.bead_widths.size() % 2 == 1 && node.isLocalMaximum(true) && !node.isCentral()
+            && !(middle_bead_reaches(kept_middle_bead_widths, node)
+                 && odd_lines_length_at(generated_toolpaths, beading.bead_widths.size() / 2, node.p)
+                        >= beading.bead_widths[beading.bead_widths.size() / 2]))
         {
             const size_t inset_index = beading.bead_widths.size() / 2;
             constexpr bool is_odd = true;

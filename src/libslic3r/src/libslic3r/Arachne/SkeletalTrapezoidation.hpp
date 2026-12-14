@@ -178,6 +178,12 @@ protected:
     std::vector<VariableWidthLines> *p_generated_toolpaths;
 
     /*!
+     * The nodes that keep the odd middle bead of a thicker region above them, with the width they keep it at
+     * (GitHub issue #176). Filled by findKeptMiddleBeads().
+     */
+    ankerl::unordered_dense::map<const node_t *, coord_t> kept_middle_bead_widths;
+
+    /*!
      * Transfer an edge from the VD to the HE and perform discretization of parabolic edges (and vertex-vertex edges)
      * \p prev_edge serves as input and output. May be null as input.
      */
@@ -528,6 +534,12 @@ protected:
      * \param edge_to_junctions junctions ordered high R to low R
      */
     void generateJunctions(ptr_vector_t<BeadingPropagation>& node_beadings, ptr_vector_t<LineJunctions>& edge_junctions);
+
+    /*!
+     * Find the nodes that keep the odd middle bead of a thicker region above them (GitHub issue #176), into
+     * kept_middle_bead_widths. Call after the beadings are propagated, before generateJunctions().
+     */
+    void findKeptMiddleBeads();
 
     /*!
      * Add a new toolpath segment, defined between two extrusion-juntions.
