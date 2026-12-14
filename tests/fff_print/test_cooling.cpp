@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <numeric>
+#include <regex>
 #include <sstream>
 
 #include "test_data.hpp" // get access to init_print, etc
@@ -45,10 +46,10 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
     config.filament[0].items.opt("bridge_fan_speed").set(100);
     config.filament[0].items.opt("cooling").set(true);
     config.filament[0].items.opt("fan_always_on").set(false);
-    config.filament[0].items.opt("fan_below_layer_time").set(60);
+    config.filament[0].items.opt("fan_below_layer_time").set(60.0);
     config.filament[0].items.opt("max_fan_speed").set(100);
     config.filament[0].items.opt("min_print_speed").set(10.0);
-    config.filament[0].items.opt("slowdown_below_layer_time").set(5);
+    config.filament[0].items.opt("slowdown_below_layer_time").set(5.0);
     // Default print speeds.
     config.print.items.opt("bridge_speed").set(60.0);
     config.print.items.opt("external_perimeter_speed").set(FloatOrPercentage{Percentage{50}});
@@ -68,8 +69,7 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
         THEN("speed is not altered when elapsed time is greater than slowdown threshold") {
             // Print time of gcode.
             const double print_time = 100. / (3000. / 60.);
-            //FIXME slowdown_below_layer_time is rounded down significantly from 1.8s to 1s.
-            config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time * 0.999));
+            config.filament[0].items.opt("slowdown_below_layer_time").set(print_time * 0.999);
 
             const auto config_view{config.get_view()};
             print.set_config(config_view);
@@ -90,7 +90,7 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
             "G1 E4 F400";
         // Print time of gcode.
         const double print_time = 50. / (2500. / 60.) + 100. / (3000. / 60.) + 4. / (400. / 60.);
-        config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time * 1.001));
+        config.filament[0].items.opt("slowdown_below_layer_time").set(print_time * 1.001);
 
         const auto config_view{config.get_view()};
         print.set_config(config_view);
@@ -113,8 +113,8 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
 
     WHEN("G-code block 1") {
         THEN("fan is not activated when elapsed time is greater than fan threshold") {
-            config.filament[0].items.opt("fan_below_layer_time").set(int(print_time1 * 0.88));
-            config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time1 * 0.99));
+            config.filament[0].items.opt("fan_below_layer_time").set(print_time1 * 0.88);
+            config.filament[0].items.opt("slowdown_below_layer_time").set(print_time1 * 0.99);
             const auto config_view{config.get_view()};
             print.set_config(config_view);
             GCodeGenerator gcodegen{&print};
@@ -130,10 +130,10 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
         config.hw_config = Test::create_dummy_hw_config(2);
         config.filament[0].items.opt("cooling").set(true);
         config.filament[1].items.opt("cooling").set(false);
-        config.filament[0].items.opt("fan_below_layer_time").set(int(print_time2 + 1.));
-        config.filament[1].items.opt("fan_below_layer_time").set(int(print_time2 + 1.));
-        config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time2 + 2.));
-        config.filament[1].items.opt("slowdown_below_layer_time").set(int(print_time2 + 2.));
+        config.filament[0].items.opt("fan_below_layer_time").set(print_time2 + 1.);
+        config.filament[1].items.opt("fan_below_layer_time").set(print_time2 + 1.);
+        config.filament[0].items.opt("slowdown_below_layer_time").set(print_time2 + 2.);
+        config.filament[1].items.opt("slowdown_below_layer_time").set(print_time2 + 2.);
 
         const auto config_view{config.get_view()};
         print.set_config(config_view);
@@ -151,7 +151,7 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
     }
     WHEN("G-code block 2") {
         THEN("slowdown is computed on all objects printing at the same Z") {
-            config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time2 * 0.99));
+            config.filament[0].items.opt("slowdown_below_layer_time").set(print_time2 * 0.99);
             const auto config_view{config.get_view()};
             print.set_config(config_view);
             GCodeGenerator gcodegen{&print};
@@ -161,8 +161,8 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
             REQUIRE(ok);
         }
         THEN("fan is not activated on all objects printing at different Z") {
-            config.filament[0].items.opt("fan_below_layer_time").set(int(print_time2 * 0.65));
-            config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time2 * 0.7));
+            config.filament[0].items.opt("fan_below_layer_time").set(print_time2 * 0.65);
+            config.filament[0].items.opt("slowdown_below_layer_time").set(print_time2 * 0.7);
             const auto config_view{config.get_view()};
             print.set_config(config_view);
             GCodeGenerator gcodegen{&print};
@@ -174,8 +174,8 @@ SCENARIO("Cooling unit tests", "[Cooling]") {
         }
         THEN("fan is activated on all objects printing at different Z") {
             // use an elapsed time which is < the threshold even when summed twice
-            config.filament[0].items.opt("fan_below_layer_time").set(int(print_time2 + 1));
-            config.filament[0].items.opt("slowdown_below_layer_time").set(int(print_time2 + 1));
+            config.filament[0].items.opt("fan_below_layer_time").set(print_time2 + 1);
+            config.filament[0].items.opt("slowdown_below_layer_time").set(print_time2 + 1);
             const auto config_view{config.get_view()};
             print.set_config(config_view);
             GCodeGenerator gcodegen{&print};
@@ -193,8 +193,8 @@ SCENARIO("Cooling integration tests", "[Cooling]") {
         TestConfig config;
         config.filament[0].items.opt("cooling").set(true);
         config.filament[0].items.opt("bridge_fan_speed").set(100);
-        config.filament[0].items.opt("fan_below_layer_time").set(0);
-        config.filament[0].items.opt("slowdown_below_layer_time").set(0);
+        config.filament[0].items.opt("fan_below_layer_time").set(0.0);
+        config.filament[0].items.opt("slowdown_below_layer_time").set(0.0);
         config.print.items.opt("bridge_speed").set(99.0);
         config.print.items.opt("enable_dynamic_overhang_speeds").set(false);
         // internal bridges use solid_infil speed
@@ -241,8 +241,8 @@ SCENARIO("Cooling integration tests", "[Cooling]") {
 
         TestConfig config;
         config.filament[0].items.opt("cooling").set(true);
-        config.filament[0].items.opt("fan_below_layer_time").set(0);
-        config.filament[0].items.opt("slowdown_below_layer_time").set(10);
+        config.filament[0].items.opt("fan_below_layer_time").set(0.0);
+        config.filament[0].items.opt("slowdown_below_layer_time").set(10.0);
         config.filament[0].items.opt("min_print_speed").set(0.0);
         config.printer.items.opt("start_gcode").set(std::string{""});
         config.print.items.opt("first_layer_speed").set(FloatOrPercentage{Percentage{100}});
@@ -280,7 +280,8 @@ SCENARIO("Cooling integration tests", "[Cooling]") {
         });            
         THEN("slowdown_below_layer_time is honored") {
             // Account for some inaccuracies.
-            const double slowdown_below_layer_time = config.filament[0].items.opt("slowdown_below_layer_time").get<int>() - 0.5;
+            const double slowdown_below_layer_time =
+                config.filament[0].items.opt("slowdown_below_layer_time").get<double>() - 0.5;
             size_t minimum_time_honored = std::count_if(layer_times.begin(), layer_times.end(), 
                 [slowdown_below_layer_time](double t){ return t > slowdown_below_layer_time; });
             REQUIRE(minimum_time_honored == layer_times.size());
@@ -348,5 +349,71 @@ TEST_CASE("Cooling buffer keeps the Z restore after a custom relative Z move", "
             CHECK(line != "G1");
             CHECK(line != "G01");
         }
+    }
+}
+
+namespace {
+// Sets a layer time like a preset does, a value of an item holding an integer is truncated.
+void set_layer_time(Domain::ConfigItem& item, const double value)
+{
+    if (item.holds_alternative<int>())
+        item.set(int(value));
+    else
+        item.set(value);
+}
+} // namespace
+
+TEST_CASE("Cooling buffer honors a fractional layer time", "[Cooling]")
+{
+    TestConfig config;
+    config.filament[0].items.opt("cooling").set(true);
+    config.filament[0].items.opt("disable_fan_first_layers").set(0);
+    config.filament[0].items.opt("full_fan_speed_layer").set(0);
+    config.filament[0].items.opt("min_print_speed").set(1.0);
+    config.filament[0].items.opt("min_fan_speed").set(20);
+    config.filament[0].items.opt("max_fan_speed").set(100);
+
+    // 10 mm at 50 mm/s take 0.2 s.
+    const std::string gcode_src{"G1 F3000;_EXTRUDE_SET_SPEED\nG1 X10 E0.1\n;_EXTRUDE_END\n"};
+
+    SECTION("the layer is slowed down to a fractional slowdown_below_layer_time")
+    {
+        set_layer_time(config.filament[0].items.opt("fan_below_layer_time"), 0.);
+        set_layer_time(config.filament[0].items.opt("slowdown_below_layer_time"), 0.8);
+        const auto config_view{config.get_view()};
+        Print print;
+        print.set_config(config_view);
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view);
+        const std::string gcode{buffer->process_layer(gcode_src, 0, true)};
+        INFO(gcode);
+
+        std::smatch match;
+        REQUIRE(std::regex_search(gcode, match, std::regex{"G1 F([0-9.]+)"}));
+        const double layer_time{10. / (std::stod(match[1].str()) / 60.)};
+        CHECK(layer_time > 0.75);
+        CHECK(layer_time < 0.85);
+    }
+
+    SECTION("the fan is enabled below a fractional fan_below_layer_time")
+    {
+        set_layer_time(config.filament[0].items.opt("fan_below_layer_time"), 0.5);
+        set_layer_time(config.filament[0].items.opt("slowdown_below_layer_time"), 0.);
+        const auto config_view{config.get_view()};
+        Print print;
+        print.set_config(config_view);
+        GCodeGenerator gcodegen{&print};
+        auto buffer = make_cooling_buffer(gcodegen, config_view);
+        const std::string gcode{buffer->process_layer(gcode_src, 0, true)};
+        INFO(gcode);
+        // The fan speed is interpolated between max_fan_speed at slowdown_below_layer_time and
+        // min_fan_speed at fan_below_layer_time: 0.2 s of 0.5 s give 68 % (S173 of 255).
+        std::smatch match;
+        REQUIRE(std::regex_search(gcode, match, std::regex{"M106 S([0-9.]+)"}));
+        const double fan_speed{std::stod(match[1].str())};
+        CHECK(fan_speed > 0.6 * 255.);
+        CHECK(fan_speed < 0.75 * 255.);
+        // Not slowed down.
+        CHECK(gcode.find("F3000") != std::string::npos);
     }
 }

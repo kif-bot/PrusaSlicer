@@ -1124,20 +1124,20 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
                    "at its minimum speed. Useful for PLA, harmful for ABS.");
     def->init_fn = init_with(false);
 
-    def = defs.add("fan_below_layer_time", typeid(int));
+    def = defs.add("fan_below_layer_time", typeid(double));
     def->location = Filament;
     def->overrides_in = Locations{ MacroSlotOverrides };
     def->label = L("Enable fan if layer print time is below");
     def->option_group = ConfigItemDef::OptionGroup::Filament_Cooling_CoolingThresholds;
     def->category = ConfigItemDef::Category::Filament_Cooling;
     def->order = 0;
-    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->gui_type = ConfigItemDef::GUIType::textfield;
     def->tooltip = L("If layer print time is estimated below this number of seconds, fan will be enabled "
                    "and its speed will be calculated by interpolating the minimum and maximum speeds.");
     def->units = {L("approximate seconds")};
-    def->min = 0;
-    def->max = 1000;
-    def->init_fn = init_with(60);
+    def->min = 0.0;
+    def->max = 1000.0;
+    def->init_fn = init_with(60.0);
 
     def = defs.add("filament_change_time", typeid(double));
     def->location = Printer;
@@ -3760,20 +3760,20 @@ void fdm_config_init_fn(ConfigDefinitions& defs)
     def->min = 0;
     def->init_fn = init_with(1);
 
-    def = defs.add("slowdown_below_layer_time", typeid(int));
+    def = defs.add("slowdown_below_layer_time", typeid(double));
     def->location = Filament;
     def->overrides_in = Locations{ MacroSlotOverrides };
     def->label = L("Slow down if layer print time is below");
     def->option_group = ConfigItemDef::OptionGroup::Filament_Cooling_CoolingThresholds;
     def->category = ConfigItemDef::Category::Filament_Cooling;
     def->order = 2;
-    def->gui_type = ConfigItemDef::GUIType::spinbox;
+    def->gui_type = ConfigItemDef::GUIType::textfield;
     def->tooltip = L("If layer print time is estimated below this number of seconds, print moves "
                    "speed will be scaled down to extend duration to this value.");
     def->units = {L("s")};
-    def->min = 0;
-    def->max = 1000;
-    def->init_fn = init_with(5);
+    def->min = 0.0;
+    def->max = 1000.0;
+    def->init_fn = init_with(5.0);
 
     def = defs.add("small_perimeter_speed", typeid(FloatOrPercentage));
     def->location = Print;

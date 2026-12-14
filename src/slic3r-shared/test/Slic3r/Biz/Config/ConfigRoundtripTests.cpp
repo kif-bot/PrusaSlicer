@@ -127,3 +127,54 @@ TEST_CASE("Macro overrides layer without slot overrides is loaded", "[ConfigRoun
     REQUIRE(macro_overrides.contains("some_plugin_layer"));
     CHECK(macro_overrides.at("some_plugin_layer").slot_overrides.empty());
 }
+
+TEST_CASE(
+    "Fdm config pack keeps the layer times of an older and of this version",
+    "[ConfigRoundtrip]"
+)
+{
+    const HwPrinterConfig hw_config{.technology = PrinterTechnology::FFF, .tool_count = 2};
+    const std::vector<std::string> keys{"slowdown_below_layer_time", "fan_below_layer_time"};
+
+    SECTION("integers written by an older version load unchanged")
+    {
+        ordered_json json = Slic3r::Biz::Config::to_json(ConfigPackFDM{2});
+        for (const std::string& key : keys) {
+            REQUIRE(json["filament_settings"][key].is_array());
+            json["filament_settings"][key] = ordered_json::array({5, 60});
+        }
+        const auto result{load(json, hw_config)};
+        REQUIRE(result);
+        const auto& config{std::get<ConfigPackFDM>(result->config)};
+        REQUIRE(config.filament.size() == 2);
+        for (const std::string& key : keys) {
+            INFO(key);
+            CHECK(config.filament[0].items.opt(key).get<double>() == 5.);
+            CHECK(config.filament[1].items.opt(key).get<double>() == 60.);
+        }
+        CHECK(result->issues.empty());
+    }
+
+    SECTION("integral and fractional values are written and read back")
+    {
+        ConfigPackFDM config{2};
+        for (const std::string& key : keys) {
+            config.filament[0].items.opt(key).set(5.);
+            config.filament[1].items.opt(key).set(0.8);
+        }
+        const ordered_json json = Slic3r::Biz::Config::to_json(config);
+        for (const std::string& key : keys) {
+            INFO(key);
+            // An integral value is written as a floating point number, e.g. 5.0.
+            REQUIRE(json["filament_settings"][key].is_array());
+            CHECK(json["filament_settings"][key][0].is_number_float());
+            CHECK(json["filament_settings"][key][0].dump() == "5.0");
+            CHECK(json["filament_settings"][key][1].dump() == "0.8");
+        }
+        const auto result{load(json, hw_config)};
+        REQUIRE(result);
+        const auto& loaded{std::get<ConfigPackFDM>(result->config)};
+        CHECK(result->issues.empty());
+        CHECK(loaded == config);
+    }
+}

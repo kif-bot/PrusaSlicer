@@ -35,7 +35,7 @@ BeadingStrategyPtr BeadingStrategyFactory::makeStrategy(const coord_t preferred_
     const coord_t      optimal_width = max_bead_count <= 2 ? preferred_bead_width_outer : preferred_bead_width_inner;
     BeadingStrategyPtr ret = std::make_unique<DistributedBeadingStrategy>(optimal_width, preferred_transition_length, transitioning_angle,
                                                                           wall_split_middle_threshold, wall_add_middle_threshold,
-                                                                          inward_distributed_center_wall_count);
+                                                                          inward_distributed_center_wall_count, min_feature_size);
 
     SPDLOG_TRACE("Applying the Redistribute meta-strategy with outer-wall width = {}, inner-wall width = {}.", preferred_bead_width_outer, preferred_bead_width_inner);
     ret = std::make_unique<RedistributeBeadingStrategy>(preferred_bead_width_outer, minimum_variable_line_ratio, std::move(ret));
