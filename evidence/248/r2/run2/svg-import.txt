@@ -1,0 +1,5 @@
+Filters: [#FileOpeningInteractorTests],[#ArchiveExtractionTests],[#ProjectSaveTests]
+Randomness seeded to: 2832970979
+===============================================================================
+All tests passed (417 assertions in 39 test cases)
+

@@ -1,0 +1,24 @@
+Filters: [Emboss]
+Randomness seeded to: 3271019859
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SVG uses nested deeper than the limit are not expanded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:303
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:317: FAILED:
+  CHECK( shapes.size() == (chain < 32 ? 1u : 0u) )
+with expansion:
+  1 == 0
+with message:
+  chain := 40
+
+===============================================================================
+test cases:  36 |  35 passed | 1 failed
+assertions: 577 | 576 passed | 1 failed
+
