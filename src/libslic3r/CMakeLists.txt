@@ -373,6 +373,8 @@ set(SLIC3R_SOURCES
     src/libslic3r/ConfigValidation.cpp
     src/libslic3r/SlicingInput.cpp
     src/libslic3r/SlicingInput.hpp
+    src/libslic3r/SpeedRegions.cpp
+    src/libslic3r/SpeedRegions.hpp
     src/libslic3r/StepsInvalidation.cpp
     src/libslic3r/StepsInvalidation.hpp
     src/libslic3r/Subdivide.cpp

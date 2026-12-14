@@ -12,7 +12,13 @@ PlatformServices& PlatformServices::instance()
     return instance;
 }
 
-PlatformServices::~PlatformServices() = default;
+PlatformServices::~PlatformServices()
+{
+    // First: the jobs run on their own threads and can use the other services, e.g. a download
+    // reads the download folder from the app config provider for each file. Destroying the job
+    // manager stops and joins them while every service they can reach is still alive.
+    m_job_manager.reset();
+}
 
 void PlatformServices::set_render_request_handler(
     IRenderRequestHandler* render_request_handler

@@ -582,3 +582,75 @@ TEST_CASE("Layer changes are counted like the processor counts them", "[LineCont
     CHECK(count_layer_changes(LineView(std::string{gcode})) == 5);
     CHECK(result.layer_changes == 5);
 }
+
+TEST_CASE("Contexts of a G-code without them are derived from its tags", "[LineContext]")
+{
+    const std::vector<std::string> lines{
+        "G28", // 0: before the first layer
+        "T1", // 1: tool 1
+        ";LAYER_CHANGE", // 2: layer 0 at 0.2
+        ";Z:0.2", // 3
+        ";HEIGHT:0.2", // 4
+        ";TYPE:External perimeter", // 5
+        "G1 X10 Y10 E1", // 6
+        "G1 X20 Y10", // 7
+        ";TYPE:Solid infill", // 8
+        "G1 X20 Y20 E2", // 9
+        "T0 ; back", // 10: tool 0
+        "T1X", // 11: not a tool change
+        ";LAYER_CHANGE", // 12: layer 1 at 0.4
+        ";Z:0.4", // 13
+        "G1 X30 Y20 E3", // 14
+        ";TYPE:Unknown role", // 15
+    };
+
+    // The kinds the G-code processor detects.
+    Processor processor(processor_config(GCodeFlavor::gcfMarlinFirmware, 2));
+    processor.process_buffer(joined(lines));
+    ProcessorResult result = processor.finalize();
+    REQUIRE(result.line_kinds.size() == lines.size());
+    const std::vector<MoveKind> line_kinds = result.line_kinds;
+
+    LineView gcode(joined(lines));
+    REQUIRE(set_tag_contexts(gcode, line_kinds));
+    REQUIRE(gcode.has_contexts());
+    CHECK(gcode.objects().empty());
+
+    CHECK(gcode.context(0).layer == -1);
+    CHECK(gcode.context(0).tool == -1);
+    CHECK(gcode.context(1).tool == 1);
+    CHECK(gcode.context(2).layer == 0);
+    CHECK(gcode.context(2).z == 0.2f);
+    CHECK(gcode.context(5).role == GCodeExtrusionRole::ExternalPerimeter);
+    CHECK(gcode.context(6).role == GCodeExtrusionRole::ExternalPerimeter);
+    CHECK(gcode.context(6).kind == MoveKind::Extrude);
+    CHECK(gcode.context(7).kind == MoveKind::Travel);
+    CHECK(gcode.context(9).role == GCodeExtrusionRole::SolidInfill);
+    CHECK(gcode.context(10).tool == 0);
+    CHECK(gcode.context(11).tool == 0);
+    CHECK(gcode.context(12).layer == 1);
+    CHECK(gcode.context(12).z == 0.4f);
+    CHECK(gcode.context(14).layer == 1);
+    CHECK(gcode.context(14).role == GCodeExtrusionRole::SolidInfill);
+    CHECK(gcode.context(15).role == GCodeExtrusionRole::None);
+    for (size_t i = 0; i < gcode.size(); ++i) {
+        INFO(i);
+        CHECK(gcode.context(i).source == LineSource::Generated);
+        CHECK(gcode.context(i).kind == line_kinds[i]);
+        CHECK(gcode.context(i).object == -1);
+    }
+
+    SECTION("Without kinds, every line is MoveKind::Other")
+    {
+        LineView without_kinds(joined(lines));
+        REQUIRE(set_tag_contexts(without_kinds, {}));
+        CHECK(without_kinds.context(6).kind == MoveKind::Other);
+        CHECK(without_kinds.context(12).layer == 1);
+    }
+    SECTION("Kinds of another G-code are refused")
+    {
+        LineView other(joined(lines));
+        CHECK_FALSE(set_tag_contexts(other, std::vector<MoveKind>(3, MoveKind::Other)));
+        CHECK_FALSE(other.has_contexts());
+    }
+}

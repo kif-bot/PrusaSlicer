@@ -520,6 +520,109 @@ TEST_CASE("SmoothPath clipping test", "[ArcWelder]") {
     }
 }
 
+TEST_CASE(
+    "Clipping the end of a path keeps the flow and height of the clipped position",
+    "[ArcWelder]"
+)
+{
+    using namespace Slic3r::Geometry;
+
+    SECTION("linear segment")
+    {
+        // The flow and height ramp down over the last two linear segments, as at the end of a
+        // scarf seam.
+        ArcWelder::Path path{{Point{0, 0}}, {Point{scaled(1.), 0}}, {Point{scaled(2.), 0}}};
+        path[1].e_fraction      = 0.5f;
+        path[1].height_fraction = 0.75f;
+        path[2].e_fraction      = 0.f;
+        path[2].height_fraction = 0.5f;
+
+        REQUIRE(ArcWelder::clip_end(path, scaled(0.25)) == 0.);
+        REQUIRE(path.size() == 3);
+        CHECK(path.back().point == Point{scaled(1.75), 0});
+        CHECK(path.back().linear());
+        // Interpolated between the remaining segment start (0.5, 0.75) and the removed end (0, 0.5).
+        CHECK(path.back().e_fraction == Approx(0.125f));
+        CHECK(path.back().height_fraction == Approx(0.5625f));
+    }
+
+    SECTION("arc segment")
+    {
+        // A quarter arc of radius 10 mm, ramping the flow from 1 to 0 and the height from 1 to 0.5.
+        const double radius{10.};
+        ArcWelder::Path path{
+            {Point{scaled(radius), 0}},
+            {Point{0, scaled(radius)}, float(scaled(radius)), ArcWelder::Orientation::CCW}
+        };
+        path[1].e_fraction      = 0.f;
+        path[1].height_fraction = 0.5f;
+        const double arc_length{radius * M_PI / 2.};
+
+        REQUIRE(ArcWelder::clip_end(path, scaled(0.25 * arc_length)) == 0.);
+        REQUIRE(path.size() == 2);
+        const double angle{0.75 * M_PI / 2.};
+        CHECK(
+            (unscaled(path.back().point)
+             - Vec2d{radius * std::cos(angle), radius * std::sin(angle)})
+                .norm()
+            < 0.001
+        );
+        CHECK(path.back().radius == path[1].radius);
+        CHECK(path.back().ccw());
+        CHECK(path.back().e_fraction == Approx(0.25f));
+        CHECK(path.back().height_fraction == Approx(0.625f));
+    }
+
+    SECTION("across a vertex and onto a vertex")
+    {
+        // The flow and height ramp down over three linear segments of 1 mm.
+        ArcWelder::Path path{
+            {Point{0, 0}},
+            {Point{scaled(1.), 0}},
+            {Point{scaled(2.), 0}},
+            {Point{scaled(3.), 0}}
+        };
+        const std::vector<std::pair<float, float>>
+            ramp{{1.f, 1.f}, {0.6f, 0.8f}, {0.3f, 0.6f}, {0.f, 0.4f}};
+        for (size_t i = 0; i < path.size(); ++i) {
+            path[i].e_fraction      = ramp[i].first;
+            path[i].height_fraction = ramp[i].second;
+        }
+
+        // Removes the last segment and a quarter of the one before it.
+        ArcWelder::Path across{path};
+        REQUIRE(ArcWelder::clip_end(across, scaled(1.25)) == 0.);
+        REQUIRE(across.size() == 3);
+        CHECK(across.back().point == Point{scaled(1.75), 0});
+        CHECK(across.back().e_fraction == Approx(0.375f));
+        CHECK(across.back().height_fraction == Approx(0.65f));
+
+        // Removes exactly the last segment: the path ends at the vertex with its own values.
+        ArcWelder::Path onto{path};
+        REQUIRE(ArcWelder::clip_end(onto, scaled(1.)) == 0.);
+        REQUIRE(onto.size() == 3);
+        CHECK(onto.back().point == Point{scaled(2.), 0});
+        CHECK(onto.back().e_fraction == 0.3f);
+        CHECK(onto.back().height_fraction == 0.6f);
+    }
+
+    SECTION("path without a ramp")
+    {
+        // Paths at full flow and height stay exactly there.
+        ArcWelder::Path path{
+            {Point{0, 0}},
+            {Point{scaled(1.), 0}},
+            {Point{scaled(1.), scaled(1.)}, float(scaled(1.)), ArcWelder::Orientation::CW}
+        };
+        for (const double distance : {0.3, 1.3}) {
+            ArcWelder::Path clipped{path};
+            REQUIRE(ArcWelder::clip_end(clipped, scaled(distance)) == 0.);
+            CHECK(clipped.back().e_fraction == 1.f);
+            CHECK(clipped.back().height_fraction == 1.f);
+        }
+    }
+}
+
 #if 0
 // For quantization
 //#include <libslic3r/GCode/GCodeWriter.hpp>

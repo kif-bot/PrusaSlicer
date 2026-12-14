@@ -40,7 +40,7 @@ public:
         coord_t left_over; //! The distance not covered by any bead; gap area.
     };
 
-    BeadingStrategy(coord_t optimal_width, double wall_split_middle_threshold, double wall_add_middle_threshold, coord_t default_transition_length, float transitioning_angle = pi_div(3));
+    BeadingStrategy(coord_t optimal_width, double wall_split_middle_threshold, double wall_add_middle_threshold, coord_t default_transition_length, float transitioning_angle = pi_div(3), coord_t min_feature_size = 0);
 
     BeadingStrategy(const BeadingStrategy &other);
 
@@ -96,6 +96,7 @@ public:
 
     double  getSplitMiddleThreshold() const;
     double  getTransitioningAngle() const;
+    coord_t getMinFeatureSize() const { return min_feature_size; }
 
 protected:
     std::string name;
@@ -113,6 +114,11 @@ protected:
      * Equals 180 - the "limit bisector angle" from the paper
      */
     double  transitioning_angle;
+
+    //! The minimum thickness of a feature to print. SkeletalTrapezoidation keeps no middle bead narrower than this (as a
+    //! junction width, i.e. a spacing width) at a local maximum it leads to (#176). The default of 0 keeps any positive
+    //! width: DistributedBeadingStrategy passes the configured value, and the meta-strategies copy it from their parent.
+    coord_t min_feature_size;
 };
 
 using BeadingStrategyPtr = std::unique_ptr<BeadingStrategy>;

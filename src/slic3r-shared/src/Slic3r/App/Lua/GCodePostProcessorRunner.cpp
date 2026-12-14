@@ -58,7 +58,11 @@ std::pair<std::string, std::string> split_lua_error(const std::string& error)
 
 std::string limit_message(const std::string& what)
 {
-    return fmt::format("{} The limit can be raised in the preferences (0 means unlimited).", what);
+    return fmt::format(
+        "{} The limit can be raised in the preferences or by an option of the command line (0 "
+        "means unlimited).",
+        what
+    );
 }
 
 } // namespace

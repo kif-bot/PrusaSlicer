@@ -38,6 +38,7 @@
 #include "libslic3r/Polyline.hpp"
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/ShortestPath.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "libslic3r/HwConfigUtils.hpp"
 
@@ -148,6 +149,8 @@ struct SurfaceFill {
 	Surface 			surface;
 	ExPolygons       	expolygons;
 	SurfaceFillParams	params;
+    // Other regions whose surfaces are filled together with the surfaces of region_id.
+    std::vector<size_t> merged_region_ids;
 };
 
 static inline bool fill_type_monotonic(Domain::InfillPattern pattern)
@@ -479,8 +482,11 @@ std::vector<SurfaceFill> group_fills(const Layer &layer)
 	        			fill.region_id = region_id;
 	        			fill.surface = surface;
 	        			fill.expolygons.emplace_back(std::move(fill.surface.expolygon));
-	        		} else
+	        		} else {
 	        			fill.expolygons.emplace_back(surface.expolygon);
+	        			if (region_id != fill.region_id && std::ranges::find(fill.merged_region_ids, region_id) == fill.merged_region_ids.end())
+	        				fill.merged_region_ids.push_back(region_id);
+	        		}
 				}
 	        }
 	}
@@ -608,6 +614,21 @@ void export_group_fills_to_svg(const char *path, const std::vector<SurfaceFill> 
     svg.Close(); 
 }
 #endif
+
+// Areas of the regions merged into the fill whose speeds differ from the speeds of the region storing the fill.
+static SpeedRegionClips speed_region_clips(const Layer& layer, const SurfaceFill& surface_fill)
+{
+    SpeedRegionClips clips;
+    const PrintRegionConfigView& config =
+        layer.get_region(int(surface_fill.region_id))->region().config();
+    for (const size_t region_id : surface_fill.merged_region_ids) {
+        const LayerRegion& layerm = *layer.get_region(int(region_id));
+        if (!has_equal_speeds(config, layerm.region().config())) {
+            clips.push_back({uint16_t(region_id), to_expolygons(layerm.slices().surfaces)});
+        }
+    }
+    return clips;
+}
 
 static void insert_fills_into_islands(Layer &layer, uint32_t fill_region_id, uint32_t fill_begin, uint32_t fill_end)
 {
@@ -849,6 +870,13 @@ void Layer::make_fills(
 						}, !params.prefer_clockwise_movements);
                     layerm.m_fills.entities.push_back(eec);
                 }
+                // Print the parts of the fill lying in a merged region with other speeds with the speeds of that region.
+                split_extrusions_by_speed_regions(
+                    layerm.m_fills,
+                    fill_begin,
+                    layerm.fills().size(),
+                    speed_region_clips(*this, surface_fill)
+                );
                 insert_fills_into_islands(*this, uint32_t(surface_fill.region_id), fill_begin, uint32_t(layerm.fills().size()));
 		    }
 		}

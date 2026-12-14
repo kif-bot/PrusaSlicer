@@ -27,6 +27,8 @@ class OffscreenGLContext;
 
 namespace Slic3r::App::CLI {
 
+class CLIPostProcessing;
+
 /**
  * @brief Provides the offscreen OpenGL context the thumbnails are rendered in, or nullptr and the
  * reason when there is none.
@@ -119,6 +121,9 @@ struct ExportFinishedJobManagerStatusListener final :
     ) override;
 
     void on_result_export_failed(const std::string& message) override;
+
+    /** Nothing is written: the export is not finished as it should be. */
+    void on_result_export_canceled() override;
 };
 
 struct ProjectLoadResultListener final : public Biz::IProjectsChangedListener
@@ -189,10 +194,17 @@ public:
     const std::vector<std::string>*
     config_option_printer_preset_names(Domain::SelectionId project_id) const;
 
+    /**
+     * @return The G-code post-processors of the run, nullptr for a subcommand (`plugin ...`),
+     * which does not slice.
+     */
+    const CLIPostProcessing* post_processing() const;
+
 private:
     CLIThumbnailImageGenerator m_thumbnail_image_generator;
     Domain::Workbench m_workbench;
     std::optional<Biz::ProjectInteractor> m_project_interactor;
+    std::unique_ptr<CLIPostProcessing> m_post_processing;
     std::map<Domain::SelectionId, std::vector<std::string>> m_input_printer_preset_names;
     std::map<Domain::SelectionId, std::vector<std::string>> m_loaded_printer_preset_names;
 };

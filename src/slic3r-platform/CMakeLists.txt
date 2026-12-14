@@ -103,6 +103,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/App/Platform/StdMainThreadDispatcherTests.cpp
         test/Slic3r/Biz/Platform/JobManager/JobManagerTests.cpp
         test/Slic3r/Biz/Platform/ListenerListTests.cpp
+        test/Slic3r/Biz/Platform/PlatformServicesTests.cpp
         test/Slic3r/App/Platform/OffscreenGLContextTests.cpp
     )
     if (CMAKE_SYSTEM_NAME STREQUAL "Linux")

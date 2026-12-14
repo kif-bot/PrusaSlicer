@@ -5,6 +5,7 @@
 #include "Slic3r/Domain/TriangleSelector.hpp"
 #include "Slic3r/Domain/SlicingId.hpp"
 #include "Slic3r/Exception.hpp"
+#include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/Brim.hpp"
 #include "libslic3r/ClipperUtils.hpp"
@@ -511,7 +512,8 @@ Biz::Slicing::UpdateResult Print::update(
             bed.wipe_tower,
             bed.custom_gcode,
             extruder_candidates,
-            post_process_plan
+            post_process_plan,
+            CustomGCodeUtils::reads_physical_printer(config_fdm)
         );
         if (!is_any_printable(model.objects)) {
             result.status = ApplyStatus::Empty{};
@@ -876,6 +878,52 @@ DONE:;
         ASSERT(m_objects.size() > 0);
         if (m_objects.front()->all_regions().size() > 1) {
             errors.push_back(Error{ErrorCode::SpiralVaseMultipleMaterials, {"spiral_vase"}});
+        }
+
+        // The vase mode layer sets these for every object and region (apply_vase_mode_layer()),
+        // another print mode layer can still change them. The spiral would be left out on every
+        // layer they make incompatible.
+        bool perimeters{false};
+        bool fill_density{false};
+        bool top_solid_layers{false};
+        bool support_material{false};
+        for (const PrintObject* object : m_objects) {
+            // Support of the enforcers only is rejected only when the object has an enforcer: there
+            // is no support layer without one.
+            support_material = support_material || object->is_support_generated();
+            for (const PrintRegion& region : object->all_regions()) {
+                perimeters = perimeters
+                    || region.extruder_config_value<int>("perimeters", FlowRole::frPerimeter) != 1;
+                fill_density = fill_density
+                    || region.extruder_config_value<
+                           Domain::Percentage>("fill_density", FlowRole::frInfill)
+                        > Domain::Percentage{0};
+                top_solid_layers = top_solid_layers
+                    || region.extruder_config_value<
+                           int>("top_solid_layers", FlowRole::frTopSolidInfill)
+                        > 0;
+            }
+        }
+        if (perimeters) {
+            errors.push_back(Error{ErrorCode::SpiralVasePerimeters, {"spiral_vase", "perimeters"}});
+        }
+        if (fill_density) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseFillDensity, {"spiral_vase", "fill_density"}}
+            );
+        }
+        if (top_solid_layers) {
+            errors.push_back(
+                Error{ErrorCode::SpiralVaseTopSolidLayers, {"spiral_vase", "top_solid_layers"}}
+            );
+        }
+        if (support_material) {
+            errors.push_back(
+                Error{
+                    ErrorCode::SpiralVaseSupportMaterial,
+                    {"spiral_vase", "support_material", "support_material_enforce_layers"}
+                }
+            );
         }
     }
 
@@ -1642,6 +1690,24 @@ void Print::process()
         std::optional<std::pair<std::string, std::string>> conflict;
         try {
             conflict = check_sequential_conflict(model(), config());
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
+            // Without a name, the generic text, as for the arrange.
+            const std::string name = sequential_object_name(model(), error.object_id);
+            Biz::Slicing::WarningPayload payload;
+            if (!name.empty()) {
+                payload =
+                    Biz::Slicing::SequentialCheckOutOfRangeWarningPayload{.object_name = name};
+            }
+            this->append_warning_callback(
+                Biz::Slicing::Warning{
+                    .code            = Biz::Slicing::WarningCode::SequentialCollisionCheckFailed,
+                    .item_keys       = {},
+                    .model_object_id = std::nullopt,
+                    .payload         = std::move(payload),
+                    .severity        = Biz::Slicing::WarningSeverity::HIGH
+                }
+            );
         } catch (const std::exception& error) {
             // Not a reason to stop the slicing, but it is not a print without collision either.
             SPDLOG_ERROR("The sequential collision check failed: {}", error.what());
@@ -2159,24 +2225,8 @@ void Print::alert_when_supports_needed()
         // vector of pairs of object and its issues, where each issue is a pair of type and critical flag
         std::vector<std::pair<const PrintObject *, std::vector<std::pair<SupportSpotsGenerator::SupportPointCause, bool>>>> objects_isssues;
 
-        // True when support material actually is generated for the object.
-        const auto is_support_generated = [](const PrintObject& print_object) -> bool
-        {
-            const PrintObjectConfigView& config = print_object.config();
-            const SupportMode support_mode      = config.get<SupportMode>("support_material");
-            if (support_mode == SupportMode::Everywhere) {
-                return true;
-            } else if (config.get<int>("support_material_enforce_layers") > 0) {
-                return true;
-            } else if (support_mode == SupportMode::EnforcersOnly) {
-                return print_object.has_support_enforcers();
-            }
-
-            return false;
-        };
-
         for (const PrintObject* object : m_objects) {
-            if (is_support_generated(*object)) {
+            if (object->is_support_generated()) {
                 continue;
             } else if (!object->m_shared_regions->generated_support_points.has_value()) {
                 continue;

@@ -389,6 +389,9 @@ public:
     bool                        has_support()           const { return m_config.get<Domain::SupportMode>("support_material") != Domain::SupportMode::None || m_config.get<int>("support_material_enforce_layers") > 0; }
     // Whether the object has any support enforcer (an enforcer volume or painted enforcer facets).
     bool                        has_support_enforcers() const;
+    // Whether support material is generated for the object: support everywhere, enforced layers,
+    // or support of the enforcers only with an enforcer on the object.
+    bool                        is_support_generated() const;
     bool                        has_raft()              const { return m_config.get<int>("raft_layers") > 0; }
     bool                        has_support_material()  const { return this->has_support() || this->has_raft(); }
     // Checks if the model object is painted using the multi-material painting gizmo.
@@ -453,6 +456,7 @@ private:
     void detect_surfaces_type();
     void process_external_surfaces();
     void discover_vertical_shells();
+    void support_walls_between_regions();
     void bridge_over_infill();
     void clip_fill_surfaces();
     void discover_horizontal_shells();
@@ -600,7 +604,8 @@ public:
         const Domain::ModelWipeTower& wipe_tower,
         const std::optional<Domain::CustomGCode::Info>& custom_gcode,
         const std::vector<unsigned>& extruder_candidates,
-        const Domain::PostProcessPlan& post_process_plan
+        const Domain::PostProcessPlan& post_process_plan,
+        bool reads_physical_printer
     );
 
     static Domain::ModelInstancePtrs deep_copy_instances(

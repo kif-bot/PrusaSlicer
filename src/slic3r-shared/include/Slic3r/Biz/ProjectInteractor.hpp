@@ -39,9 +39,14 @@
 #include "Slic3r/Biz/MatDb/MatDbInteractor.hpp"
 #include "Slic3r/Biz/FileOpen/FileOpeningInteractor.hpp"
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
+#include <string>
+
+#include <boost/filesystem/path.hpp>
+#include <tl/expected.hpp>
 
 namespace Slic3r::Domain {
 class Model;
@@ -108,6 +113,7 @@ class ProjectInteractor final :
     public ISlicingInputChangedListener,
     public IColorsChangedListener,
     public IVirtualExtrudersChangedListener,
+    public PhysicalPrinter::IPhysicalPrinterChangedListener,
     public UserAccount::IUserAccountListener,
     public Platform::IAppInstanceMessageContentListener,
     public FileDownloader::IFileDownloaderListener,
@@ -184,6 +190,8 @@ public:
         m_removable_drive_service.add_status_listener(&m_export_destination_interactor);
         m_user_account_interactor.add_listener<UserAccount::IUserAccountListener>(&m_export_destination_interactor);
         m_physical_printer_interactor.add_listener<PhysicalPrinter::IPhysicalPrinterChangedListener>(&m_export_destination_interactor);
+        m_physical_printer_interactor
+            .add_listener<PhysicalPrinter::IPhysicalPrinterChangedListener>(this);
     }
 
     const Domain::Workbench& workbench() const
@@ -423,6 +431,15 @@ public:
      * after the plugins were scanned, and re-pushes the plates whose plan changed.
      */
     void on_post_process_plans_changed();
+
+    /**
+     * @brief The preset metadata which the slicing of the beds of @p config_container gets: the
+     * one of its selected preset with the name of its physical printer.
+     */
+    Domain::Preset::SelectedPresetMetadata slicing_preset_metadata(
+        Domain::SelectionId project_id,
+        const Domain::ConfigContainer& config_container
+    ) const;
 
     PrintModeInteractor& print_mode_interactor()
     {
@@ -743,6 +760,29 @@ public:
     }
 
     /**
+     * @brief Decides where a file export goes when the `on_export` entry points of its
+     * post-processors renamed the output (spec E06, 7.6).
+     * @param planned The file the export was started for.
+     * @param renamed The file named by the post-processors, in the directory of @p planned.
+     * @return The file to write, or the error which aborts the export.
+     */
+    using RenamedExportPolicy = std::function<tl::expected<boost::filesystem::path, std::string>(
+        const boost::filesystem::path& planned,
+        const boost::filesystem::path& renamed
+    )>;
+
+    /**
+     * @brief Sets the policy deciding where a renamed file export goes, see RenamedExportPolicy.
+     * Without one (the default), the renamed file is written, after the user confirmed replacing
+     * it if it exists and there is a dialog provider. The command line, which has no dialogs,
+     * keeps a file named by --output and rejects a name another output of the run takes.
+     */
+    void set_renamed_export_policy(RenamedExportPolicy policy)
+    {
+        m_renamed_export_policy = std::move(policy);
+    }
+
+    /**
      * @brief Cancels the export which waits for the `on_export` entry points in the job
      * `job_name`: it ends silently, also when the entry points have already finished and only
      * their result waits for the main thread.
@@ -824,6 +864,10 @@ private:
         Domain::SelectionId project_id,
         Domain::SelectionId config_container_id
     ) override;
+    // Re-pushes the beds whose physical printer name changed, the custom G-code may use it.
+    void on_selected_physical_printer_changed() override;
+    // A Connect printer can be renamed while it is selected.
+    void on_selected_physical_printer_updated() override;
 
     Domain::SelectionId add_project(Domain::Project&& p, InvokeLaterBag& bag);
     /**
@@ -967,6 +1011,7 @@ private:
     ObservableProjectList m_project_list;
     IMessageDialogProvider* m_dialog_provider{ nullptr };
     std::shared_ptr<const ResultExport::IGCodeExportHook> m_gcode_export_hook;
+    RenamedExportPolicy m_renamed_export_policy;
     size_t m_gcode_export_job_counter{0};
     // The exports whose `on_export` entry points run or whose result waits for the main thread,
     // by the name of their job.

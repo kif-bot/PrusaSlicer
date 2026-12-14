@@ -12,6 +12,8 @@
 #include <optional>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Slic3r {
 namespace Biz {
@@ -62,6 +64,25 @@ namespace Slic3rLegacy {
     // Returns true if the 3mf file with the given filename is a PrusaSlicer project file (i.e. if it contains a config).
     extern std::pair<bool, std::optional<Slic3r::Semver>> is_project_3mf(const std::string&);
 
+    // Settings of the objects of a project of PrusaSlicer 2.x that PrusaSlicer 3.0 does not load as
+    // PrusaSlicer 2.x applied them.
+    struct LegacyObjectSettingsReport
+    {
+        struct Object
+        {
+            std::string name;
+            // The index of the object in the model.
+            std::size_t index{};
+            std::vector<std::string> keys;
+        };
+
+        // Keys of an object that no settings of PrusaSlicer 3.0 hold, so they are not loaded.
+        std::vector<Object> dropped;
+        // Keys kept per part only (wipe_into_infill) of which a modifier without its own value keeps
+        // the default of PrusaSlicer 3.0: the regions it modifies may have other values.
+        std::vector<Object> modifier_defaults;
+    };
+
     // Load the content of a 3mf file into the given model and preset bundle.
     // On failure, the errors reported by the importer are stored into error_message (if not null).
     extern bool load_3mf_legacy(
@@ -70,11 +91,12 @@ namespace Slic3rLegacy {
         Slic3r::Biz::LegacyPresetMetadata& preset_metadata,
         Slic3r::Domain::Model* model,
         bool check_version,
-        boost::optional<Slic3r::Semver> &prusaslicer_generator_version,
+        boost::optional<Slic3r::Semver>& prusaslicer_generator_version,
         Slic3r::Domain::WipeTowersOnBeds& wipe_towers,
         Slic3r::Domain::CustomGCodesOnBeds& custom_gcodes,
         Slic3r::Biz::VirtualExtrudersConfig& out_virtual_extruders_config,
-        std::string* error_message = nullptr
+        std::string* error_message                         = nullptr,
+        LegacyObjectSettingsReport* object_settings_report = nullptr
     );
 
     // Save the given model and the config data contained in the given Print into a 3mf file.

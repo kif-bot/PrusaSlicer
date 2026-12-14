@@ -12,6 +12,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include <tl/expected.hpp>
@@ -27,6 +30,8 @@ struct PluginKeygenActionParams
 
 struct PluginInitActionParams
 {
+    /** The type of the plugins of the new bundle, see PLUGIN_INIT_TYPES. */
+    std::string type{"project.plugin"};
     std::string dest_path{"."};
     std::optional<std::string> id;
     std::optional<std::string> name;
@@ -34,6 +39,24 @@ struct PluginInitActionParams
     std::optional<std::string> description;
     std::optional<std::string> license;
     bool force{false};
+};
+
+/** The plugin types `plugin init --type` creates a bundle for. */
+inline constexpr std::array<std::string_view, 2>
+    PLUGIN_INIT_TYPES{"project.plugin", "gcode.post_processor"};
+
+/**
+ * @brief `plugin post-process`: runs one G-code post-processor on an existing G-code file, for
+ * debugging (spec E06, 12).
+ */
+struct PluginPostProcessActionParams
+{
+    /** The full id of the post-processor: <bundle id>.<plugin id>. */
+    std::string plugin;
+    /** The parameters as given, name and value, in their order. */
+    std::vector<std::pair<std::string, std::string>> params;
+    std::string input_path;
+    std::string output_path;
 };
 
 struct PluginSignActionParams
@@ -71,6 +94,7 @@ struct ActionParams
         PluginInitActionParams,
         PluginKeygenActionParams,
         PluginSignActionParams,
+        PluginPostProcessActionParams,
         std::monostate>
         subcommand_action = std::monostate{};
 
@@ -210,6 +234,17 @@ struct MiscParams
     std::optional<std::pair<int, int>> opengl_version;
     std::optional<bool> sw_renderer;
     std::optional<TestModeParams> test_mode;
+
+    /** Directories of plugin bundles loaded for this run only (--plugin-dir), in their order. */
+    std::vector<std::string> plugin_dirs;
+    /**
+     * The limits of the G-code post-processors (spec E06, 8.2): the times in seconds, the sizes
+     * in MiB, -1 for the default, 0 for unlimited. Without a value, the preference applies.
+     */
+    std::optional<int> post_process_timeout;
+    std::optional<int> post_process_export_timeout;
+    std::optional<int> post_process_memory_limit;
+    std::optional<int> post_process_output_limit;
 };
 
 /**

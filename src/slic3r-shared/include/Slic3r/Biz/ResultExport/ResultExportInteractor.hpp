@@ -49,6 +49,13 @@ public:
      */
     void report_warnings(const std::vector<std::string>& warnings);
 
+    /**
+     * @brief An export was cancelled before it was handed to perform(): while its G-code
+     * post-processors ran, or because the user declined to replace the file they renamed it to.
+     * Not a failure (D26): notifies IResultExportFailedListener::on_result_export_canceled().
+     */
+    void report_canceled();
+
 private:
     PrintHost::PrintHostJobManager m_print_host_job_manager;
     ResultExportDataFinalizer m_result_export_data_finalizer;

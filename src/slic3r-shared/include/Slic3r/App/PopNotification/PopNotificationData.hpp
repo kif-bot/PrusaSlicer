@@ -45,7 +45,8 @@ enum class PopNotificationType
     ResultExportError,
     ResultExportWarning,
     SaveError,
-    LegacyPresetImport
+    LegacyPresetImport,
+    ConfigExport
 };
 
 /*

@@ -1741,21 +1741,10 @@ void write(
         cc_json[PRESET_METADATA] = nlohmann::ordered_json(config_container->selected_preset().metadata());
 
         if (!config_container->virtual_extruders().empty()) {
-            std::vector<std::string> extruder_colors = config_container->project_settings()
-                                                           .items.opt("extruder_colour")
-                                                           .get<std::vector<std::string>>();
-            extruder_colors.resize(
-                config_container->selected_preset().hw_config.material_slot_count()
-            );
-            for (std::string& color : extruder_colors) {
-                if (color.empty()) {
-                    color = "#808080";
-                }
-            }
-
             cc_json[VIRTUAL_EXTRUDERS] =
                 Biz::Format::VirtualExtruder::serialize_virtual_extruders_to_project_json(
-                    extruder_colors,
+                    config_container->project_settings(),
+                    config_container->selected_preset().hw_config.material_slot_count(),
                     config_container->virtual_extruders()
                 );
         }
@@ -1770,7 +1759,8 @@ void write(
             };
         }
 
-        const auto& cfg_var = config_container->build_print_config();
+        // What the user set, without the vase mode layer of a plain spiral vase (slicing only).
+        const auto& cfg_var = config_container->build_saved_config();
         cc_json[CONFIGURATION] = std::visit(
             [](const auto& config_pack) { return Biz::Config::to_json(config_pack); }, cfg_var);
         all_containers_json.emplace_back(cc_json);

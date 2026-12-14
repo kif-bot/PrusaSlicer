@@ -41,6 +41,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/find.hpp>
@@ -567,7 +568,7 @@ namespace DoExport {
         return ret;
     }
 
-    static MachineLimitsConfig convert(const PrintConfigView& config)
+    static MachineLimitsConfig convert(const Domain::ConfigView& config)
     {
         MachineLimitsConfig ret;
         ret.usage = MachineLimitsUsageType(int(config.get<Domain::MachineLimitsUsage>("machine_limits_usage")));
@@ -593,7 +594,7 @@ namespace DoExport {
     }
 
     static ProcessorConfig populate_processor_config(
-        const PrintConfigView& config,
+        const Domain::ConfigView& config,
         const Domain::Preset::HwPrinterConfig& hw_printer_config
     )
     {
@@ -696,6 +697,11 @@ namespace DoExport {
     }
 
 } // namespace DoExport
+
+Biz::libpgcode::ProcessorConfig GCode::make_processor_config(const Domain::ConfigView& config)
+{
+    return DoExport::populate_processor_config(config, config.hw_config());
+}
 
 GCodeGenerator::GCodeGenerator(const Print* print) :
     m_origin(Vec2d::Zero()),
@@ -1729,7 +1735,17 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
         } else {
             const std::vector<std::string>& end_filament_gcode{
                 print.config().get<std::vector<std::string>>("end_filament_gcode")};
+            // Only the filaments of the extruders the G-code uses end. Those are the extruders of the
+            // writer: the extruders of the tool ordering, including the wipe tower extruder and the
+            // extruders of the tool changes of the custom G-codes, or of the print in a sequential print.
+            // They are also the extruders of the "is_extruder_used" placeholder.
+            const std::vector<Extruder>& used_extruders{m_writer.extruders()};
             for (int extruder_id{}; extruder_id < end_filament_gcode.size(); ++extruder_id) {
+                if (std::ranges::none_of(used_extruders, [extruder_id](const Extruder& extruder) {
+                        return extruder.id() == unsigned(extruder_id);
+                    })) {
+                    continue;
+                }
                 config.set("filament_extruder_id", extruder_id);
                 file.writeln(this->with_line_source(
                     Biz::libpgcode::LineSource::FilamentEndGCode,
@@ -2049,6 +2065,9 @@ std::string GCodeGenerator::placeholder_parser_process(
         if (auto pos{get_vector<double>(ppi.output_config, "position")}; pos != ppi.position) {
             // Update G-code writer.
             m_writer.update_position({ pos[0], pos[1], pos[2] });
+            // The custom G-code moved the nozzle and reports where to. The travel to the first point of the layer
+            // starts there, the rest of a pending ramping layer change is not needed.
+            this->take_pending_layer_change_move();
             this->last_position = this->gcode_to_point({ pos[0], pos[1] });
         }
 
@@ -2591,14 +2610,33 @@ namespace Skirt {
             // FIXME: The skirt_done should not be empty at this point. The check is a workaround
             // of https://github.com/prusa3d/PrusaSlicer/issues/5652, but it deserves a real fix.
             if (valid) {
-#if 0
-                // Prime just the first printing extruder. This is original Slic3r's implementation.
-                skirt_loops_per_extruder_out[layer_tools.extruders.front()] = std::pair<size_t, size_t>(0, print.config().skirts.value);
-#else
-                // Prime all extruders planned for this layer, see
-                // https://github.com/prusa3d/PrusaSlicer/issues/469#issuecomment-322450619
-                skirt_loops_per_extruder_all_printing(print, layer_tools, skirt_loops_per_extruder_out);
-#endif
+                // Above the first layer, the whole skirt goes to the "Support material/raft/skirt
+                // extruder" when support material is generated (a raft alone does not count), the
+                // extruder is set (not 0) and it prints on this layer anyway, so that no tool change is
+                // added. When the objects differ, the first object decides, as in Print::skirt_flow().
+                const PrintObject& first_object{*print.objects().front()};
+                const int skirt_extruder{
+                    first_object.config().get<int>("support_material_extruder") - 1
+                };
+                if (first_object.is_support_generated()
+                    && skirt_extruder >= 0
+                    && std::find(
+                           layer_tools.extruders.begin(),
+                           layer_tools.extruders.end(),
+                           (unsigned int) skirt_extruder
+                       ) != layer_tools.extruders.end())
+                {
+                    skirt_loops_per_extruder_out[skirt_extruder] =
+                        std::pair<size_t, size_t>(0, print.skirt().entities.size());
+                } else {
+                    // Prime all extruders planned for this layer, see
+                    // https://github.com/prusa3d/PrusaSlicer/issues/469#issuecomment-322450619
+                    skirt_loops_per_extruder_all_printing(
+                        print,
+                        layer_tools,
+                        skirt_loops_per_extruder_out
+                    );
+                }
                 assert(!skirt_done.empty());
                 skirt_done.emplace_back(layer_tools.print_z);
             }
@@ -2681,7 +2719,7 @@ GCode::Impl::Travels::ElevatedTravelParams get_ramping_layer_change_params(
     return elevation_params;
 }
 
-std::string GCodeGenerator::get_ramping_layer_change_gcode(
+GCodeGenerator::RampingLayerChange GCodeGenerator::get_ramping_layer_change_gcode(
     const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
 )
 {
@@ -2694,7 +2732,7 @@ std::string GCodeGenerator::get_ramping_layer_change_gcode(
     return this->generate_ramping_layer_change_gcode(xy_path, from.z(), elevation_params);
 }
 
-std::string GCodeGenerator::generate_ramping_layer_change_gcode(
+GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change_gcode(
     const Polyline &xy_path,
     const double initial_elevation,
     const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
@@ -2712,13 +2750,19 @@ std::string GCodeGenerator::generate_ramping_layer_change_gcode(
         ElevatedTravelFormula{elevation_params}
     )};
 
-    std::string travel_gcode;
-    for (const Vec3crd &point : travel) {
-        const Vec3d gcode_point{this->point_to_gcode(point)};
-        travel_gcode += this->m_writer
-                            .travel_to_xyz_force(gcode_point, "layer change");
+    RampingLayerChange result;
+    for (std::size_t i{0}; i < travel.size(); ++i) {
+        const Vec3d gcode_point{this->point_to_gcode(travel[i])};
+        (i + 1 == travel.size() ? result.last_move : result.travel) +=
+            this->m_writer.travel_to_xyz_force(gcode_point, "layer change");
     }
-    return travel_gcode;
+    return result;
+}
+
+std::string GCodeGenerator::take_pending_layer_change_move()
+{
+    m_pending_layer_change_first_point.reset();
+    return std::exchange(m_pending_layer_change_move, std::string{});
 }
 
 #ifndef NDEBUG
@@ -2842,9 +2886,13 @@ struct SmoothPathGenerator
                 );
             } else if (enable_loop_clipping && extrusion_clipping < 0.) {
                 // Extend the extrusion slightly after the seam.
+                // The extension repeats the loop from the point where the loop ends. A scarf loop
+                // starts with the scarf ramp up (wipe_offset elements) and ends where the ramp up
+                // ends, so the extension starts after the ramp up, at the layer height.
+                assert(wipe_offset <= result.size());
                 const double      smooth_path_extension_length     = -1. * scaled<double>(extrusion_clipping);
-                const double      smooth_path_extension_cut_length = length(result) - smooth_path_extension_length;
-                GCode::SmoothPath smooth_path_extension            = result;
+                GCode::SmoothPath smooth_path_extension(result.begin() + wipe_offset, result.end());
+                const double      smooth_path_extension_cut_length = length(smooth_path_extension) - smooth_path_extension_length;
 
                 clip_end(smooth_path_extension, smooth_path_extension_cut_length, scaled<double>(GCode::ExtrusionOrder::min_gcode_segment_length));
                 Slic3r::append(result, smooth_path_extension);
@@ -3228,6 +3276,14 @@ LayerResult GCodeGenerator::process_layer(
         // the skirt must not be printed at the speed and acceleration over raft.
         m_object_layer_over_raft = false;
 
+        // A tool change starts where the layer change ends. The wipe tower prints only with a tool change or to finish
+        // its layer.
+        if (m_writer.need_toolchange(extruder_extrusions.extruder_id)
+            || (uses_wipe_tower && extruder_extrusions.extruder_id == layer_tools.extruders.back()))
+        {
+            gcode += this->take_pending_layer_change_move();
+        }
+
         gcode += uses_wipe_tower ?
             this->wipe_tower_gcode(
                 [&]()
@@ -3297,6 +3353,15 @@ LayerResult GCodeGenerator::process_layer(
                 <= 10 * std::numeric_limits<double>::epsilon()
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
+
+            // A pending ramping layer change ends exactly above this first point. last_position came there through
+            // two truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled
+            // unit off, which would make the travel to the first point take the pending move before the label
+            // change. The exact point is known: take it.
+            const Point first_point_xy{first_point.head<2>()};
+            if (m_pending_layer_change_first_point == first_point_xy) {
+                this->last_position = Point{first_point_xy - shift};
+            }
 
             gcode += this->travel_to_first_position(
                 first_point - to_3d(shift, 0),
@@ -3545,6 +3610,9 @@ std::string GCodeGenerator::change_layer(
 )
 {
     std::string gcode;
+    // The previous layer took the last move of its layer change with its first travel. Should it still be pending,
+    // it goes first, before anything of this layer.
+    gcode += this->take_pending_layer_change_move();
     if (m_layer_count > 0)
         // Increment a progress bar indicator.
         gcode += this->progress_line(++m_layer_index, m_layer_count);
@@ -3606,7 +3674,14 @@ std::string GCodeGenerator::change_layer(
         const Vec3d from{to_3d(this->point_to_gcode(*this->last_position), previous_layer_z)};
         const Vec3d to{to_3d(get_first_point_gcode(), print_z)};
 
-        gcode += this->get_ramping_layer_change_gcode(from, to, extruder_id, config);
+        // The last move of the ramp, into the first point of the layer, is deferred to the travel to that point,
+        // after the layer G-code and the label of the object it belongs to, see m_pending_layer_change_move.
+        RampingLayerChange ramp{
+            this->get_ramping_layer_change_gcode(from, to, extruder_id, config)
+        };
+        gcode += ramp.travel;
+        m_pending_layer_change_move = std::move(ramp.last_move);
+        m_pending_layer_change_first_point = *first_point;
 
         this->writer().update_position(to);
         this->last_position = this->gcode_to_point(to.head<2>());
@@ -3626,13 +3701,24 @@ std::string GCodeGenerator::change_layer(
     return gcode;
 }
 
+static double region_small_perimeter_speed(const PrintRegion& region)
+{
+    return region
+        .extruder_config_value<
+            Domain::FloatOrPercentage>("small_perimeter_speed", FlowRole::frExternalPerimeter)
+        .get_abs_value(
+            region.extruder_config_value<double>("perimeter_speed", FlowRole::frExternalPerimeter)
+        );
+}
+
 std::string GCodeGenerator::extrude_smooth_path(
     const GCode::SmoothPath &smooth_path,
     const bool is_loop,
     const std::string_view description,
     const double speed,
     const Biz::Slicing::ExtrudeConfig& config,
-    const std::size_t wipe_offset
+    const std::size_t wipe_offset,
+    const bool is_small_perimeter
 ) {
     std::string gcode;
 
@@ -3663,7 +3749,31 @@ std::string GCodeGenerator::extrude_smooth_path(
             emit_modifiers.emit_fan_speed_reset = true;
         }
 
-        gcode += this->_extrude(el_it->path_attributes, el_it->path, description, speed, config, emit_modifiers);
+        // Parts of the path may lie in regions with other speeds. They are printed with the config of
+        // their region, so _extrude limits the small perimeter speed of the region by its role speeds.
+        if (const PrintRegion* region = this->speed_region(el_it->path_attributes);
+            region != nullptr)
+        {
+            const double path_speed =
+                is_small_perimeter ? region_small_perimeter_speed(*region) : speed;
+            gcode += this->_extrude(
+                el_it->path_attributes,
+                el_it->path,
+                description,
+                path_speed,
+                this->speed_region_config(*region),
+                emit_modifiers
+            );
+        } else {
+            gcode += this->_extrude(
+                el_it->path_attributes,
+                el_it->path,
+                description,
+                speed,
+                config,
+                emit_modifiers
+            );
+        }
     }
 
     // reset acceleration
@@ -3724,6 +3834,27 @@ std::string GCodeGenerator::extrude_infill_ranges(
     return gcode;
 }
 
+const PrintRegion* GCodeGenerator::speed_region(const ExtrusionAttributes& path_attributes) const
+{
+    if (!path_attributes.speed_region
+        || m_layer == nullptr
+        || *path_attributes.speed_region >= m_layer->region_count())
+    {
+        return nullptr;
+    }
+    return &m_layer->get_region(*path_attributes.speed_region)->region();
+}
+
+const Biz::Slicing::ExtrudeConfig& GCodeGenerator::speed_region_config(const PrintRegion& region)
+{
+    auto it = m_speed_region_configs.find(&region);
+    if (it == m_speed_region_configs.end()) {
+        it = m_speed_region_configs.emplace(&region, Biz::Slicing::ExtrudeConfig{region.config()})
+                 .first;
+    }
+    return it->second;
+}
+
 std::string GCodeGenerator::extrude_perimeters(
     const PrintRegion &region,
     const std::vector<GCode::ExtrusionOrder::Perimeter> &perimeters,
@@ -3745,23 +3876,18 @@ std::string GCodeGenerator::extrude_perimeters(
 
         double speed{-1};
         // Apply the small perimeter speed.
-        if (perimeter.extrusion_entity->length() <= SMALL_PERIMETER_LENGTH)
-            speed = region
-                        .extruder_config_value<Domain::FloatOrPercentage>(
-                            "small_perimeter_speed",
-                            FlowRole::frExternalPerimeter
-                        )
-                        .get_abs_value(region.extruder_config_value<double>(
-                            "perimeter_speed",
-                            FlowRole::frExternalPerimeter
-                        ));
+        const bool is_small_perimeter =
+            perimeter.extrusion_entity->length() <= SMALL_PERIMETER_LENGTH;
+        if (is_small_perimeter)
+            speed = region_small_perimeter_speed(region);
         gcode += this->extrude_smooth_path(
             perimeter.smooth_path,
             perimeter.extrusion_entity->is_loop(),
             comment_perimeter,
             speed,
             config,
-            perimeter.wipe_offset
+            perimeter.wipe_offset,
+            is_small_perimeter
         );
         this->m_travel_obstacle_tracker.mark_extruded(
             perimeter.extrusion_entity, print_instance.object_layer_to_print_id, print_instance.instance_id
@@ -3912,6 +4038,11 @@ std::string GCodeGenerator::travel_to_first_position(
     const Vec3d gcode_point = to_3d(this->point_to_gcode(point.head<2>()), unscaled(point.z()));
     const std::string comment{"move to first layer point"};
 
+    if (!this->last_position || *this->last_position != point.head<2>()) {
+        // A ramping layer change towards another point, e.g. the wipe tower is first: it ends where it would have.
+        gcode += this->take_pending_layer_change_move();
+    }
+
     // The spiral vase filter keeps the moves with a Z word and drops the other travels. After a ramping layer change
     // the XY part of a ramp would interrupt the spiral, a spiral vase layer continues with a plain XY move instead.
     // A layer which continues the spiral does so too, the travel planner would retract and lift.
@@ -3923,7 +4054,7 @@ std::string GCodeGenerator::travel_to_first_position(
         // A known position, e.g. the end of the previous layer or of the wipe tower. The travel planner applies the
         // retraction and the configured lift, the plain or the ramping one, as to any other travel.
         const Vec3crd from{to_3d(*this->last_position, scaled(from_z))};
-        gcode = this->travel_to(
+        gcode += this->travel_to(
             from, point, role, "travel to first layer point", insert_gcode, config, EnforceFirstZ::True
         );
     } else {
@@ -3941,8 +4072,11 @@ std::string GCodeGenerator::travel_to_first_position(
             gcode += insert_gcode();
             gcode += this->writer().travel_to_xy_force(gcode_point.head<2>(), comment);
         } else {
-            // Already above the first point, e.g. after a ramping layer change.
+            // Already above the first point, e.g. after a ramping layer change. Its last move is emitted after the
+            // label of the object, the cancelled previous object skips the whole travel otherwise, and after the
+            // layer G-code, which may have moved the nozzle.
             gcode += insert_gcode();
+            gcode += this->take_pending_layer_change_move();
         }
         // From an unknown position, the travel height is the actual Z now, the layer Z may be the same.
         gcode += is_unknown_position ?
@@ -4529,12 +4663,13 @@ std::string GCodeGenerator::travel_to(
 
     needs_retraction = this->needs_retraction(xy_path, config, role);
 
-    std::string wipe_retract_gcode{};
+    // The travel starts where a pending layer change ends.
+    std::string wipe_retract_gcode{this->take_pending_layer_change_move()};
     if (needs_retraction) {
         // Wipe at every retraction, also when avoid crossing perimeters keeps the travel inside
         // the object: the wipe also prevents the stringing that does not depend on the path.
         Point position_before_wipe{*this->last_position};
-        wipe_retract_gcode = this->retract_and_wipe(config.retract_speed, config.travel_speed);
+        wipe_retract_gcode += this->retract_and_wipe(config.retract_speed, config.travel_speed);
 
         if (*this->last_position != position_before_wipe) {
             xy_path = generate_travel_xy_path(

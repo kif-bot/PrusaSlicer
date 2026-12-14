@@ -36,6 +36,7 @@
 #include "libslic3r/Polygon.hpp"
 #include "libslic3r/Polyline.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/StepsInvalidation.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/I18N.hpp"
 #include "libslic3r/Layer.hpp"
@@ -44,6 +45,7 @@
 #include "libslic3r/Support/TreeSupport.hpp"
 #include "libslic3r/Surface.hpp"
 #include "libslic3r/Slicing.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 #include "libslic3r/SurfaceCollection.hpp"
 #include "Slic3r/Biz/Algorithms/Tesselate.hpp"
 #include "libslic3r/TriangleMeshSlicer.hpp"
@@ -424,7 +426,12 @@ void PrintObject::prepare_infill()
         } // for each layer
     } // for each region
 #endif /* SLIC3R_DEBUG_SLICE_PROCESSING */
-    
+
+    // Give the walls that separate regions with their own perimeters a solid base. It only inserts
+    // internal solid infill, bridge_over_infill() below bridges the lowest layer of it.
+    this->support_walls_between_regions();
+    m_print->throw_if_canceled();
+
     // the following step needs to be done before combination because it may need
     // to remove only half of the combined infill
     this->bridge_over_infill();
@@ -531,6 +538,20 @@ bool PrintObject::has_support_enforcers() const
         if (Algorithms::ModelVolume::has_support_enforcers(*model_volume)) {
             return true;
         }
+    }
+
+    return false;
+}
+
+bool PrintObject::is_support_generated() const
+{
+    const Domain::SupportMode support_mode{m_config.get<Domain::SupportMode>("support_material")};
+    if (support_mode == Domain::SupportMode::Everywhere) {
+        return true;
+    } else if (m_config.get<int>("support_material_enforce_layers") > 0) {
+        return true;
+    } else if (support_mode == Domain::SupportMode::EnforcersOnly) {
+        return this->has_support_enforcers();
     }
 
     return false;
@@ -648,7 +669,21 @@ void PrintObject::calculate_overhanging_perimeters()
                         continue;
                     }
                     for (LayerRegion *layer_region : l->regions()) {
-                        if (regions_with_dynamic_speeds.find(layer_region->m_region) == regions_with_dynamic_speeds.end()) {
+                        // Parts of the perimeters may be printed with the speeds of other regions, see split_extrusions_by_speed_regions().
+                        bool has_dynamic_speeds =
+                            regions_with_dynamic_speeds.contains(layer_region->m_region);
+                        if (!has_dynamic_speeds) {
+                            for_each_speed_region(
+                                layer_region->m_perimeters,
+                                [&](const uint16_t speed_region)
+                                {
+                                    has_dynamic_speeds |= regions_with_dynamic_speeds.contains(
+                                        &l->get_region(speed_region)->region()
+                                    );
+                                }
+                            );
+                        }
+                        if (!has_dynamic_speeds) {
                             continue;
                         }
                         size_t prev_layer_id = l->lower_layer ? l->lower_layer->id() : size_t(-1);
@@ -823,18 +858,37 @@ void PrintObject::calculate_extrusion_speed_limits()
                         }
                     }
 
+                    const auto is_limited_over_bridges = [](const PrintRegion& region)
+                    {
+                        return !region
+                                    .extruder_config_value<Domain::FloatOrPercentage>(
+                                        "over_bridge_speed",
+                                        FlowRole::frSolidInfill
+                                    )
+                                    .is_zero();
+                    };
+
                     std::vector<LayerRegion*> regions_limited_over_bridges;
                     std::ranges::copy_if(
                         layer.regions(),
                         std::back_inserter(regions_limited_over_bridges),
-                        [](const LayerRegion* layer_region)
+                        [&layer, &is_limited_over_bridges](const LayerRegion* layer_region)
                         {
-                            return !layer_region->region()
-                                        .extruder_config_value<Domain::FloatOrPercentage>(
-                                            "over_bridge_speed",
-                                            FlowRole::frSolidInfill
-                                        )
-                                        .is_zero();
+                            // Parts of the fills may be printed with the speeds of other regions, see
+                            // split_extrusions_by_speed_regions().
+                            bool is_limited = is_limited_over_bridges(layer_region->region());
+                            if (!is_limited) {
+                                for_each_speed_region(
+                                    layer_region->fills(),
+                                    [&](const uint16_t speed_region)
+                                    {
+                                        is_limited |= is_limited_over_bridges(
+                                            layer.get_region(speed_region)->region()
+                                        );
+                                    }
+                                );
+                            }
+                            return is_limited;
                         }
                     );
 
@@ -1000,7 +1054,21 @@ bool PrintObject::invalidate_step(FDMPrintObjectStep step)
         m_slicing_params.valid = false;
     }
 
-	return Inherited::invalidate_step(step);
+    bool invalidated = Inherited::invalidate_step(step);
+    // With soluble support the bottom surfaces are typed by where the support reaches them (detect_surfaces_type()), so
+    // they are typed again when the support changes, e.g. its enforcers or blockers.
+    if (step == posSupportMaterial
+        && this->has_support()
+        && m_config.get<double>("support_material_contact_distance") == 0)
+    {
+        for (const SlicingSync::Step& dependent : SlicingSync::propagate(posPrepareInfill)) {
+            if (const auto* object_step = std::get_if<FDMPrintObjectStep>(&dependent))
+                invalidated |= Inherited::invalidate_step(*object_step);
+            else
+                invalidated |= m_print->invalidate_step(std::get<FDMPrintStep>(dependent));
+        }
+    }
+    return invalidated;
 }
 
 bool PrintObject::invalidate_all_steps()
@@ -1052,6 +1120,38 @@ void PrintObject::detect_surfaces_type()
     bool interface_shells = ! spiral_vase && m_config.get<bool>("interface_shells");
     size_t num_layers     = spiral_vase ? std::min(size_t(this->printing_region(0).extruder_config_value<int>("bottom_solid_layers", FlowRole::frSolidInfill)), m_layers.size()) : m_layers.size();
 
+    // With soluble support (contact distance 0) a bottom hanging in the air is not bridged but squished against the soluble
+    // interface, where the support reaches it: everywhere with automatic support or in the enforced layers, except over the
+    // blockers (not in the enforced layers with tree or organic supports), and over the enforcers. Elsewhere nothing is
+    // under it and it is bridged.
+    const bool soluble_interface =
+        this->has_support() && m_config.get<double>("support_material_contact_distance") == 0;
+    const bool support_auto =
+        m_config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere;
+    const size_t support_enforce_layers =
+        size_t(std::max(0, m_config.get<int>("support_material_enforce_layers")));
+    // Tree and organic supports ignore the blockers in the enforced layers, snug and grid supports do not.
+    const Domain::SupportMaterialStyle support_style =
+        m_config.get<Domain::SupportMaterialStyle>("support_material_style");
+    const bool blockers_in_enforced_layers = support_style != Domain::SupportMaterialStyle::smsTree
+        && support_style != Domain::SupportMaterialStyle::smsOrganic;
+    std::vector<Polygons> support_enforcers;
+    std::vector<Polygons> support_blockers;
+    if (soluble_interface) {
+        support_enforcers = this->slice_support_enforcers();
+        support_blockers  = this->slice_support_blockers();
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::ENFORCER,
+            support_enforcers
+        );
+        this->project_and_append_custom_facets(
+            false,
+            Domain::TriangleSelector::TriangleStateType::BLOCKER,
+            support_blockers
+        );
+    }
+
     for (size_t region_id = 0; region_id < this->num_printing_regions(); ++ region_id) {
         SPDLOG_DEBUG("Detecting solid surfaces for region {} in parallel - start", region_id);
 #ifdef SLIC3R_DEBUG_SLICE_PROCESSING
@@ -1072,13 +1172,8 @@ void PrintObject::detect_surfaces_type()
             		((num_layers > 1) ? num_layers - 1 : num_layers) :
             		// In non-spiral vase mode, go over all layers.
             		m_layers.size()),
-            [this, region_id, interface_shells, &surfaces_new](const tbb::blocked_range<size_t>& range) {
+            [&, this, region_id, interface_shells](const tbb::blocked_range<size_t>& range) {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
-                // If we have soluble support material, don't bridge. The overhang will be squished against a soluble layer separating
-                // the support from the print.
-                SurfaceType surface_type_bottom_other =
-                    (this->has_support() && m_config.get<double>("support_material_contact_distance") == 0) ?
-                    stBottom : stBottomBridge;
                 for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++ idx_layer) {
                     m_print->throw_if_canceled();
                     // SPDLOG_TRACE("Detecting solid surfaces for region {} and layer {} at Z={}", region_id, idx_layer, m_layers[idx_layer]->print_z());
@@ -1121,12 +1216,44 @@ void PrintObject::detect_surfaces_type()
                             surface_type_bottom_other);
 #else
                         // Any surface lying on the void is a true bottom bridge (an overhang)
-                        surfaces_append(
-                            bottom,
-                            opening_ex(
-                                diff_ex(layerm->slices().surfaces, lower_layer->lslices, ApplySafetyOffset::Yes),
-                                filtering_offset),
-                            surface_type_bottom_other);
+                        ExPolygons overhangs = opening_ex(
+                            diff_ex(
+                                layerm->slices().surfaces,
+                                lower_layer->lslices,
+                                ApplySafetyOffset::Yes
+                            ),
+                            filtering_offset
+                        );
+                        if (soluble_interface && !overhangs.empty()) {
+                            // If we have soluble support material, don't bridge where the support reaches. The overhang will be
+                            // squished against a soluble layer separating the support from the print.
+                            Polygons supported;
+                            if (support_auto || idx_layer < support_enforce_layers) {
+                                supported = Algorithms::ExPolygon::to_polygons(overhangs);
+                                if ((blockers_in_enforced_layers
+                                     || idx_layer >= support_enforce_layers)
+                                    && idx_layer < support_blockers.size()
+                                    && !support_blockers[idx_layer].empty())
+                                    supported = diff(
+                                        supported,
+                                        expand(
+                                            union_(support_blockers[idx_layer]),
+                                            float(1000. * SCALED_EPSILON)
+                                        )
+                                    );
+                            }
+                            if (idx_layer < support_enforcers.size()
+                                && !support_enforcers[idx_layer].empty())
+                                supported = union_(
+                                    supported,
+                                    intersection(overhangs, support_enforcers[idx_layer])
+                                );
+                            ExPolygons bridges =
+                                opening_ex(diff_ex(overhangs, supported), filtering_offset);
+                            surfaces_append(bottom, diff_ex(overhangs, bridges), stBottom);
+                            overhangs = std::move(bridges);
+                        }
+                        surfaces_append(bottom, std::move(overhangs), stBottomBridge);
                         // if user requested internal shells, we need to identify surfaces
                         // lying on other slices not belonging to this region
                         if (interface_shells) {
@@ -1316,20 +1443,67 @@ void PrintObject::process_external_surfaces()
         SPDLOG_DEBUG("Collecting surfaces covered with extrusions in parallel - end");
 	}
 
-	for (size_t region_id = 0; region_id < this->num_printing_regions(); ++region_id) {
+    // The solid fill surfaces of the layers below a top surface of a region that ensures the vertical shell
+    // thickness, before any of them is processed. LayerRegion::process_external_surfaces() checks whether a narrow
+    // top surface rests on them, while the layer below is processed in parallel.
+    std::vector<Polygons> solid_surfaces(m_layers.size());
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(1, std::max<size_t>(m_layers.size(), 1)),
+        [this, &solid_surfaces](const tbb::blocked_range<size_t>& range)
+        {
+            for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++layer_idx) {
+                m_print->throw_if_canceled();
+                const bool has_narrow_top_check = std::any_of(
+                    m_layers[layer_idx]->regions().begin(),
+                    m_layers[layer_idx]->regions().end(),
+                    [](const LayerRegion* layerm)
+                    {
+                        return layerm->fill_surfaces().has(stTop)
+                            && layerm->region().config().get<Domain::EnsureVerticalShellThickness>(
+                                   "ensure_vertical_shell_thickness"
+                               )
+                            != Domain::EnsureVerticalShellThickness::Disabled;
+                    }
+                );
+                if (has_narrow_top_check)
+                    for (const LayerRegion* layerm : m_layers[layer_idx - 1]->regions())
+                        for (const Surface& surface : layerm->fill_surfaces())
+                            if (surface.surface_type != stInternal)
+                                append(
+                                    solid_surfaces[layer_idx - 1],
+                                    Algorithms::ExPolygon::to_polygons(surface.expolygon)
+                                );
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+
+    for (size_t region_id = 0; region_id < this->num_printing_regions(); ++region_id) {
         SPDLOG_DEBUG("Processing external surfaces for region {} in parallel - start", region_id);
         tbb::parallel_for(
             tbb::blocked_range<size_t>(0, m_layers.size()),
-            [this, &surfaces_covered, region_id](const tbb::blocked_range<size_t>& range) {
+            [this, &surfaces_covered, &solid_surfaces, region_id](
+                const tbb::blocked_range<size_t>& range
+            )
+            {
                 PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
                 for (size_t layer_idx = range.begin(); layer_idx < range.end(); ++ layer_idx) {
                     m_print->throw_if_canceled();
                     SPDLOG_TRACE("Processing external surface, layer {}", m_layers[layer_idx]->print_z);
-                    m_layers[layer_idx]->get_region(int(region_id))->process_external_surfaces(
-                        // lower layer
-                    	(layer_idx == 0) ? nullptr : m_layers[layer_idx - 1],
-                        // lower layer polygons with density > 0%
-                    	(layer_idx == 0 || surfaces_covered.empty() || surfaces_covered[layer_idx - 1].empty()) ? nullptr : &surfaces_covered[layer_idx - 1]);
+                    m_layers[layer_idx]
+                        ->get_region(int(region_id))
+                        ->process_external_surfaces(
+                            // lower layer
+                            (layer_idx == 0) ? nullptr : m_layers[layer_idx - 1],
+                            // lower layer polygons with density > 0%
+                            (layer_idx == 0
+                             || surfaces_covered.empty()
+                             || surfaces_covered[layer_idx - 1].empty()) ?
+                                nullptr :
+                                &surfaces_covered[layer_idx - 1],
+                            // lower layer solid fill surfaces, before any was processed
+                            (layer_idx == 0) ? nullptr : &solid_surfaces[layer_idx - 1]
+                        );
                 }
             }
         );
@@ -1708,7 +1882,8 @@ void PrintObject::discover_vertical_shells()
                         // Open to remove (filter out) regions narrower than a bit less than an infill extrusion line width.
                         // Such narrow regions are difficult to fill in with a gap fill algorithm (or Arachne), however they are most likely
                         // not needed for print stability / quality.
-                        const float narrow_ensure_vertical_wall_thickness_region_radius = 0.5f * 0.65f * min_perimeter_infill_spacing;
+                        const float narrow_ensure_vertical_wall_thickness_region_radius =
+                            layerm->narrow_vertical_shell_radius();
                         // Then close gaps narrower than 1.2 * line width, such gaps are difficult to fill in with sparse infill,
                         // thus they will be merged into the solid infill.
                         const float narrow_sparse_infill_region_radius                  = 0.5f * 1.2f * min_perimeter_infill_spacing;
@@ -1819,6 +1994,164 @@ template<typename T> void debug_draw(std::string name, const T& a, const T& b, c
     svg.Close();
 }
 #endif
+
+// Regions printed with different perimeter extruders cannot share their perimeters, so each gets its own
+// walls along their common boundary, see Layer::make_perimeters(). Where such a boundary starts inside the
+// object, nothing below it is a top or a bottom surface, because detect_surfaces_type() compares each
+// region with all regions merged: the walls on both sides of the boundary start over sparse infill and are
+// printed over air. Turn the sparse infill of the two layers below these walls into solid infill.
+// bridge_over_infill() then bridges the lower layer over the sparse infill and densifies the adaptive
+// infill under it, as for the first solid layer under a top surface. This is a thin version of what
+// interface_shells does for the whole boundary, so it is not needed with interface_shells. Regions split
+// only by other perimeter parameters (count, width...) of the same extruder are left as they are, so a
+// single material print is never touched.
+void PrintObject::support_walls_between_regions()
+{
+    if (m_layers.size() < 2
+        || this->num_printing_regions() < 2
+        || m_config.get<bool>("interface_shells")
+        || this->print()->config().get<bool>("spiral_vase"))
+        return;
+
+    // Solid infill is only added to sparse infill. Under 0 % infill nothing would anchor a bridge,
+    // 100 % infill is solid already.
+    const auto has_sparse_infill = [](const LayerRegion& layerm)
+    {
+        const Domain::Percentage density =
+            layerm.region()
+                .extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill);
+        return density > Domain::Percentage{0} && density < Domain::Percentage{100};
+    };
+
+    const auto perimeter_extruder = [this](const LayerIsland& island)
+    {
+        return this->printing_region(island.perimeters.region())
+            .config()
+            .get<int>("perimeter_extruder");
+    };
+
+    SPDLOG_DEBUG("Supporting walls between regions in parallel - start");
+    // For each layer, the area of the sparse infill of the layer below on which its walls start.
+    std::vector<Polygons> wall_starts(m_layers.size());
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(1, m_layers.size()),
+        [this, &has_sparse_infill, &perimeter_extruder, &wall_starts](
+            const tbb::blocked_range<size_t>& range
+        )
+        {
+            PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+            for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++idx_layer) {
+                m_print->throw_if_canceled();
+                const Layer& layer = *m_layers[idx_layer];
+                Polygons walls;
+                Polygons fill_area;
+                float max_perimeter_width = 0.f;
+                float max_solid_spacing   = 0.f;
+                for (const LayerSlice& lslice : layer.lslices_ex) {
+                    for (const LayerIsland& island : lslice.islands) {
+                        // Boundaries of the islands of this slice printed with another perimeter extruder.
+                        Polygons neighbors;
+                        for (const LayerIsland& other : lslice.islands)
+                            if (perimeter_extruder(other) != perimeter_extruder(island))
+                                append(
+                                    neighbors,
+                                    Algorithms::ExPolygon::to_polygons(other.boundary)
+                                );
+                        if (neighbors.empty())
+                            continue;
+                        if (fill_area.empty()) {
+                            for (const LayerRegion* layerm : layer.regions())
+                                append(fill_area, to_polygons(layerm->fill_surfaces().surfaces));
+                            fill_area = union_(fill_area);
+                        }
+                        const LayerRegion& layerm =
+                            *layer.get_region(int(island.perimeters.region()));
+                        const Flow external_flow = layerm.flow(frExternalPerimeter);
+                        const Flow flow          = layerm.flow(frPerimeter);
+                        const int perimeters     = layerm.region().extruder_config_value<int>(
+                            "perimeters",
+                            FlowRole::frPerimeter
+                        );
+                        // The walls of this island are its boundary minus its infill. Only those along the
+                        // neighbors are wanted, not those along the outline of the object. The thickness
+                        // only selects the walls near the neighbors; extra perimeters or wider Arachne walls
+                        // may reach further, then less is selected, never more.
+                        const float wall_thickness = float(external_flow.scaled_width())
+                            + float(std::max(perimeters, 1)) * float(flow.scaled_spacing());
+                        append(
+                            walls,
+                            intersection(
+                                diff(
+                                    Algorithms::ExPolygon::to_polygons(island.boundary),
+                                    fill_area
+                                ),
+                                expand(neighbors, wall_thickness)
+                            )
+                        );
+                        max_perimeter_width =
+                            std::max(max_perimeter_width, float(flow.scaled_width()));
+                        max_solid_spacing = std::max(
+                            max_solid_spacing,
+                            float(layerm.flow(frSolidInfill).scaled_spacing())
+                        );
+                    }
+                }
+                if (walls.empty())
+                    continue;
+                Polygons sparse;
+                for (const LayerRegion* layerm : m_layers[idx_layer - 1]->regions())
+                    if (has_sparse_infill(*layerm))
+                        layerm->fill_surfaces().filter_by_type(stInternal, &sparse);
+                if (sparse.empty())
+                    continue;
+                // A wall that moves by less than one extrusion width from the wall below is supported by it,
+                // as an ordinary overhang is. This keeps vertical and steep boundaries between regions as they are.
+                Polygons starts = opening(intersection(walls, sparse), 0.5f * max_perimeter_width);
+                if (starts.empty())
+                    continue;
+                wall_starts[idx_layer] = intersection(expand(starts, max_solid_spacing), sparse);
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, m_layers.size() - 1),
+        [this, &has_sparse_infill, &wall_starts](const tbb::blocked_range<size_t>& range)
+        {
+            PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+            for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++idx_layer) {
+                m_print->throw_if_canceled();
+                // One layer of solid infill right under the walls and one under it, which will be bridged.
+                Polygons solid = wall_starts[idx_layer + 1];
+                if (idx_layer + 2 < m_layers.size())
+                    append(solid, wall_starts[idx_layer + 2]);
+                if (solid.empty())
+                    continue;
+                for (LayerRegion* layerm : m_layers[idx_layer]->regions()) {
+                    if (!has_sparse_infill(*layerm))
+                        continue;
+                    const Polygons internal =
+                        to_polygons(layerm->m_fill_surfaces.filter_by_type(stInternal));
+                    ExPolygons new_solid = intersection_ex(internal, solid);
+                    if (new_solid.empty())
+                        continue;
+                    ExPolygons new_internal = diff_ex(internal, solid);
+                    append(
+                        new_solid,
+                        to_expolygons(layerm->m_fill_surfaces.filter_by_type(stInternalSolid))
+                    );
+                    new_solid = union_safety_offset_ex(new_solid);
+                    layerm->m_fill_surfaces.remove_types({stInternal, stInternalSolid});
+                    layerm->m_fill_surfaces.append(std::move(new_internal), stInternal);
+                    layerm->m_fill_surfaces.append(std::move(new_solid), stInternalSolid);
+                }
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+    SPDLOG_DEBUG("Supporting walls between regions in parallel - end");
+}
 
 // This method applies bridge flow to the first internal solid layer above sparse infill.
 void PrintObject::bridge_over_infill()

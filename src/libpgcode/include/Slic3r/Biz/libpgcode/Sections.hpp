@@ -30,6 +30,16 @@ struct SectionBounds
 SectionBounds find_sections(const LineView& gcode);
 
 /**
+ * @brief Finds the sections of a G-code file, which may have been exported (spec E06, 12).
+ *
+ * As find_sections() when the G-code has contexts or both M73 placeholder tags. Otherwise, e.g.
+ * in an exported file whose placeholders were replaced, the prologue is the leading block of
+ * comment and blank lines (header, thumbnails) and the epilogue the trailing one (statistics,
+ * configuration blocks).
+ */
+SectionBounds find_file_sections(const LineView& gcode);
+
+/**
  * @brief The sections of a G-code as separate line views (with their contexts).
  */
 struct Sections

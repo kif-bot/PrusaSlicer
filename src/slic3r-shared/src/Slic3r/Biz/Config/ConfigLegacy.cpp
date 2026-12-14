@@ -2,7 +2,7 @@
 #include "Slic3r/Biz/Config/LegacyConfigImport.hpp"
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/Domain/Types.hpp"
-#include "Slic3r/Domain/MacroOverrides.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Log.hpp"
 
@@ -105,7 +105,7 @@ namespace {
                 "overhang_fan_speed_0", "overhang_fan_speed_1", "overhang_fan_speed_2", "overhang_fan_speed_3", "overhang_speed_0",
                 "overhang_speed_1", "overhang_speed_2", "overhang_speed_3", "overhangs", "parking_pos_retraction",
                 "pause_print_gcode", "perimeter_acceleration", "perimeter_extruder", "perimeter_extrusion_width",
-                "perimeter_generator", "perimeter_speed", "perimeters", "physical_printer_settings_id", "post_process",
+                "perimeter_generator", "perimeter_speed", "perimeters", "physical_printer_settings_id",
                 "prefer_clockwise_movements", "print_post_processors", "print_settings_id", "printer_model", "printer_notes",
                 "printer_post_processors", "printer_settings_id",
                 "printer_technology", "printer_variant", "printer_vendor", "raft_contact_distance", "raft_expansion",
@@ -797,13 +797,9 @@ ConfigPack convert_dynamic_print_config_to_new(
 
             fill_config_box_from_legacy(cfg, out.project, legacy_data, consumed_keys);
 
-            ConfigItem& spiral_vase{out.print.items.opt("spiral_vase")};
-            if (spiral_vase.get<bool>()) {
-                spiral_vase.set(false);
-                out.macro_overrides.insert_or_assign(
-                    Domain::vase_mode_layer_id(),
-                    Domain::make_vase_mode_layer(out.filament.size())
-                );
+            // The vase mode of the project, which the desktop app can turn off.
+            if (Domain::apply_vase_mode_layer(out)) {
+                out.print.items.opt("spiral_vase").set(false);
             }
             return out;
         }

@@ -7,6 +7,7 @@
 #include <utility>
 #include <cstddef>
 #include "Slic3r/Domain/CustomGCode.hpp"
+#include "Slic3r/Domain/ConfigPack.hpp"
 
 namespace Slic3r {
 
@@ -33,6 +34,16 @@ std::vector<std::pair<double, unsigned int>> custom_tool_changes(const Domain::C
 // Return pairs of <print_z, 1-based extruder ID> sorted by increasing print_z from custom_gcode_per_print_z.
 // Where print_z corresponds to the layer on which we perform a color change for the specified extruder.
 std::vector<std::pair<double, unsigned int>> custom_color_changes(const Domain::CustomGCode::Info& custom_gcode_per_print_z, size_t num_extruders);
+
+/**
+ * @brief Whether a custom G-code template of @p config mentions the physical printer
+ * placeholders (`physical_printer_preset`, `physical_printer_settings_id`).
+ *
+ * These are the templates the G-code export processes with the placeholder parser: the printer
+ * G-codes and the start and end G-code of each filament. A mention which the template never
+ * reads (a comment, a branch not taken) counts too, it only costs an export.
+ */
+bool reads_physical_printer(const Domain::ConfigPackFDM& config);
 
 } // namespace CustomGCode
 

@@ -660,7 +660,8 @@ ProjectInteractor::new_project_with_preset(const Config::PresetAndConfig& preset
     const ConfigPack& config_pack{preset_and_config.config_pack()};
     config_container.mutable_selected_preset() = preset_and_config.make_selected_preset();
     if (const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack)) {
-        config_container.project_settings() = config_pack_fdm->project;
+        config_container.project_settings()  = config_pack_fdm->project;
+        config_container.virtual_extruders() = config_pack_fdm->virtual_extruders;
     } else if (const ConfigPackSLA* config_pack_sla = std::get_if<ConfigPackSLA>(&config_pack)) {
         config_container.sla_project_settings() = config_pack_sla->sla_project_settings;
     }
@@ -911,16 +912,67 @@ void ProjectInteractor::on_slicing_input_changed(const Domain::BedRef& bed_insta
     const auto* config_container{project.find_config_container(bed_instance.config_container_id)};
     ASSERT(config_container);
 
-    const auto& selected_preset = config_container->selected_preset();
-
     project.model().assert_is_valid();
     m_slicing_interactor.update_process(
         project.model(),
         project.metadata(),
-        selected_preset.metadata(),
+        slicing_preset_metadata(selected_project_id(), *config_container),
         config_container->build_print_config(),
         *instance
     );
+}
+
+Domain::Preset::SelectedPresetMetadata ProjectInteractor::slicing_preset_metadata(
+    const Domain::SelectionId project_id,
+    const Domain::ConfigContainer& config_container
+) const
+{
+    Domain::Preset::SelectedPresetMetadata metadata{config_container.selected_preset().metadata()};
+    metadata.physical_printer_name =
+        m_physical_printer_interactor.configured_printer_name(project_id, config_container);
+    return metadata;
+}
+
+void ProjectInteractor::on_selected_physical_printer_changed()
+{
+    for (auto& [project_id, project] : m_workbench.projects()) {
+        for (const std::unique_ptr<Domain::ConfigContainer>& config_container :
+             project.config_containers())
+        {
+            const Domain::Preset::SelectedPresetMetadata metadata{
+                slicing_preset_metadata(project_id, *config_container)
+            };
+            // Built only for a bed whose name changed: this runs on every selection change.
+            std::optional<Domain::ConfigPack> config;
+            for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
+                 config_container->bed_instances())
+            {
+                if (!m_slicing_interactor.physical_printer_name_changed(
+                        {project_id, bed_instance->id().id},
+                        metadata.physical_printer_name
+                    ))
+                {
+                    continue;
+                }
+                if (!config) {
+                    config.emplace(config_container->build_print_config());
+                }
+                m_slicing_interactor.refresh_physical_printer_name(
+                    project_id,
+                    project.model(),
+                    project.metadata(),
+                    metadata,
+                    *config,
+                    *bed_instance
+                );
+            }
+        }
+    }
+}
+
+void ProjectInteractor::on_selected_physical_printer_updated()
+{
+    on_selected_physical_printer_changed();
 }
 
 void ProjectInteractor::on_post_process_plans_changed()
@@ -932,7 +984,9 @@ void ProjectInteractor::on_post_process_plans_changed()
              project.config_containers())
         {
             const Domain::ConfigPack config{config_container->build_print_config()};
-            const auto& selected_preset = config_container->selected_preset();
+            const Domain::Preset::SelectedPresetMetadata metadata{
+                slicing_preset_metadata(project_id, *config_container)
+            };
             for (const std::unique_ptr<Domain::BedInstance>& bed_instance :
                  config_container->bed_instances())
             {
@@ -940,7 +994,7 @@ void ProjectInteractor::on_post_process_plans_changed()
                     project_id,
                     project.model(),
                     project.metadata(),
-                    selected_preset.metadata(),
+                    metadata,
                     config,
                     *bed_instance
                 );
@@ -965,12 +1019,14 @@ void ProjectInteractor::on_colors_changed(
     if (!config_container)
         return;
 
-    const auto& selected_preset = config_container->selected_preset();
+    const Domain::Preset::SelectedPresetMetadata metadata{
+        slicing_preset_metadata(selected_project_id(), *config_container)
+    };
     for (const auto& bed_instance : config_container->bed_instances()) {
         m_slicing_interactor.update_process(
             project.model(),
             project.metadata(),
-            selected_preset.metadata(),
+            metadata,
             config_container->build_print_config(),
             *bed_instance
         );
@@ -992,12 +1048,14 @@ void ProjectInteractor::on_virtual_extruders_changed(
         return;
     }
 
-    const SelectedPreset& selected_preset = config_container->selected_preset();
+    const Domain::Preset::SelectedPresetMetadata metadata{
+        slicing_preset_metadata(project_id, *config_container)
+    };
     for (const auto& bed_instance : config_container->bed_instances()) {
         m_slicing_interactor.update_process(
             project->model(),
             project->metadata(),
-            selected_preset.metadata(),
+            metadata,
             config_container->build_print_config(),
             *bed_instance
         );
@@ -1122,12 +1180,14 @@ tl::expected<void, std::string> ProjectInteractor::apply_virtual_extruders(
 
     // Dropping the references changed the model, so every bed has to reslice.
     for (const std::unique_ptr<ConfigContainer>& config_container : project->config_containers()) {
-        const SelectedPreset& selected_preset = config_container->selected_preset();
+        const Domain::Preset::SelectedPresetMetadata metadata{
+            slicing_preset_metadata(project_id, *config_container)
+        };
         for (const auto& bed_instance : config_container->bed_instances()) {
             m_slicing_interactor.update_process(
                 project->model(),
                 project->metadata(),
-                selected_preset.metadata(),
+                metadata,
                 config_container->build_print_config(),
                 *bed_instance
             );
@@ -1394,6 +1454,7 @@ void ProjectInteractor::run_gcode_export_hook(
             {
                 m_pending_gcode_exports.erase(job_name);
                 if (pending->canceled) {
+                    m_result_export_interactor.report_canceled();
                     return;
                 }
                 std::string message{"Unknown error"};
@@ -1446,6 +1507,7 @@ void ProjectInteractor::finish_gcode_export(
     if (result.canceled || pending->canceled) {
         // Silent: the user cancelled it.
         SPDLOG_INFO("The export was cancelled while its post-processors ran.");
+        m_result_export_interactor.report_canceled();
         return;
     }
     if (result.error) {
@@ -1457,7 +1519,7 @@ void ProjectInteractor::finish_gcode_export(
         return;
     }
     // The warnings are shown with the export, not for an export the user declines (D26).
-    const auto export_with_warnings = [this, pending, warnings{std::move(result.warnings)}]
+    const auto export_with_warnings = [this, pending, warnings{result.warnings}]
     {
         if (!warnings.empty()) {
             m_result_export_interactor.report_warnings(warnings);
@@ -1473,6 +1535,25 @@ void ProjectInteractor::finish_gcode_export(
         const bool file_target{
             std::holds_alternative<PhysicalPrinter::FileSystemExport>(pending->config.payload)
         };
+        if (file_target && m_renamed_export_policy) {
+            tl::expected<boost::filesystem::path, std::string> decided;
+            try {
+                decided = m_renamed_export_policy(original, data.dest_path);
+            } catch (const std::exception& e) {
+                decided = tl::make_unexpected(std::string{e.what()});
+            }
+            if (!decided.has_value()) {
+                SPDLOG_ERROR("The renamed export was rejected: {}", decided.error());
+                if (!result.warnings.empty()) {
+                    m_result_export_interactor.report_warnings(result.warnings);
+                }
+                m_result_export_interactor.report_failure(decided.error());
+                return;
+            }
+            data.dest_path = std::move(decided.value());
+            export_with_warnings();
+            return;
+        }
         if (file_target
             && m_dialog_provider != nullptr
             && boost::filesystem::exists(data.dest_path, ec))
@@ -1485,10 +1566,11 @@ void ProjectInteractor::finish_gcode_export(
                     ),
                     result.output_name
                 ),
-                [export_with_warnings](const bool replace)
+                [this, export_with_warnings](const bool replace)
                 {
                     if (!replace) {
                         SPDLOG_INFO("The export was cancelled, the renamed output exists.");
+                        m_result_export_interactor.report_canceled();
                         return;
                     }
                     export_with_warnings();

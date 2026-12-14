@@ -275,4 +275,25 @@ bool update_deprecated_ids(
     }
     return modified;
 }
+
+void apply_selected_hw_items(
+    const Domain::Preset::VendorData& vendor_data,
+    const std::vector<const Domain::Preset::HwToolConfigDef*>& selected_tools,
+    const Domain::Preset::HwSheetConfigDef* selected_sheet,
+    Domain::Preset::HwPrinterConfig& config
+)
+{
+    ASSERT(selected_tools.size() == config.tools.size());
+    for (size_t i = 0; i < selected_tools.size(); ++i) {
+        const Domain::Preset::HwToolConfigDef* tool_def = selected_tools[i];
+        ASSERT(tool_def != nullptr);
+        if (config.tools.at(i).id != tool_def->id) {
+            config.tools[i] = from_def(vendor_data, *tool_def);
+        }
+    }
+
+    if (selected_sheet != nullptr && config.sheet.id != selected_sheet->id) {
+        config.sheet = from_def(vendor_data, *selected_sheet);
+    }
+}
 } // namespace Slic3r::Biz::Preset

@@ -1,0 +1,12 @@
+{
+	"id": "com.prusa3d.slicer.postprocessors",
+	"name": "G-code post-processors",
+	"license": "AGPL-3.0-only",
+	"min_slicer_version": "3.0.0-alpha15",
+	"version": "1.0.0",
+	"author": "prusa3d",
+	"description": "Sample G-code post-processors",
+	"required_apis": {
+		"gcode.post_processor": "1.0.0"
+	}
+}

@@ -700,16 +700,8 @@ RootPresetNode user_preset(
     source.user_file.reset();
     apply_changes(source.config_box(), converted, converted_base, explicit_options);
 
-    RootPresetNode result{IO::transform_for_saving(source, &parent, {}, other_values)};
-    // An override the parent sets and the 2.x preset does not (nil): a stored value without a value
-    // disables it (the saver would store the value the override has when disabled).
-    PresetNode& node{result.variants.front()};
-    const Domain::ConfigBox& source_box{source.config_box()};
-    const Domain::ConfigBox& parent_box{parent.config_box()};
-    for (const Domain::ConfigItem& item : source_box.overrides.all_items())
-        if (!source_box.overrides.get(item.name()).has_value() && parent_box.overrides.get(item.name()).has_value())
-            node.values[item.name()] = std::monostate{};
-    return result;
+    // An override the parent sets and the 2.x preset does not (nil) is saved disabled.
+    return IO::transform_for_saving(source, &parent, {}, other_values);
 }
 
 struct ConvertedPreset

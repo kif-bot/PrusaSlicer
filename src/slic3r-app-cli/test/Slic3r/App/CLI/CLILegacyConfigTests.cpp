@@ -5,6 +5,9 @@
 #include "Slic3r/App/CLI/CLIApp.hpp"
 #include "Slic3r/App/Init.hpp"
 #include "Slic3r/Biz/Algorithms/ZipArchive.hpp"
+#include "Slic3r/Biz/Format/ProjectFileConstants.hpp"
+#include "Slic3r/Domain/ConfigDef.hpp"
+#include "Slic3r/Domain/MacroOverrides.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -19,6 +22,7 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <boost/nowide/iostream.hpp>
+#include <nlohmann/json.hpp>
 
 // --load of configurations written by PrusaSlicer 2.x (Export Config). The fixtures in test/data:
 // legacy_2_9_7_mk4s_full.ini was saved by PrusaSlicer 2.9.7 with the system presets of the
@@ -218,6 +222,44 @@ TEST_CASE("CLI loads several PrusaSlicer 2.x configurations as one", "[cli][lega
     CHECK(actual.at("layer_height") == "0.1");
     CHECK(actual.at("perimeters") == "5");
     CHECK(actual.at("retract_length") == "0.7");
+}
+
+TEST_CASE("CLI saves the vase mode of a PrusaSlicer 2.x configuration as the vase mode layer", "[cli][legacy_config]")
+{
+    const ScopedTempDir temp_dir;
+    const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
+    const fs::path vase_path     = temp_dir.path() / "vase.ini";
+    write_file(vase_path, "binary_gcode = 0\nspiral_vase = 1\n");
+    const std::vector<fs::path> config_paths{data_path("legacy_2_9_7_mk4s_full.ini"), vase_path};
+
+    const fs::path gcode_path = temp_dir.path() / "vase.gcode";
+    REQUIRE(run_cli(make_legacy_params(config_paths, cube_stl_path, gcode_path)) == EXIT_SUCCESS);
+
+    // The import moves spiral vase to the vase mode layer of the project, as the desktop vase mode
+    // has it, and --save writes it so.
+    const fs::path saved_path = temp_dir.path() / "saved.json";
+    App::InitParams save_params;
+    for (const fs::path& config_path : config_paths)
+        save_params.input.config_files.push_back(config_path.string());
+    save_params.action.configuration_save = true;
+    save_params.misc.output               = saved_path.string();
+    REQUIRE(run_cli(save_params) == EXIT_SUCCESS);
+    nlohmann::ordered_json saved;
+    {
+        boost::nowide::ifstream file(saved_path.string());
+        saved = nlohmann::ordered_json::parse(file);
+    }
+    const nlohmann::ordered_json& configuration{
+        saved.at(std::string{Biz::Format::ProjectFileConstants::CONFIGURATION})
+    };
+    CHECK(configuration.at(Domain::get_location_name(Domain::FDMConfigLocation::Print)).at("spiral_vase") == false);
+    CHECK(configuration.at(Domain::get_location_name(Domain::FDMConfigLocation::MacroOverrides))
+              .contains(Domain::vase_mode_layer_id()));
+
+    // The saved configuration slices the same toolpaths.
+    const fs::path saved_gcode_path = temp_dir.path() / "vase-saved.gcode";
+    REQUIRE(run_cli(make_legacy_params({saved_path}, cube_stl_path, saved_gcode_path)) == EXIT_SUCCESS);
+    CHECK(read_gcode_commands(saved_gcode_path) == read_gcode_commands(gcode_path));
 }
 
 TEST_CASE("CLI refuses a JSON configuration with another configuration", "[cli][legacy_config]")
@@ -753,7 +795,8 @@ TEST_CASE(
     "[cli][legacy_config]"
 )
 {
-    // Fork-Issue #738: the key makes it a configuration of PrusaSlicer 3.0, not migrated from 2.x.
+    // Fork-Issue #738: without a generator line, the key makes it a configuration of PrusaSlicer
+    // 3.0, not migrated from 2.x.
     const ScopedTempDir temp_dir;
     const fs::path cube_stl_path = write_cube_stl(temp_dir.path(), "cube.stl", 20.);
     const fs::path gcode_path    = temp_dir.path() / "cube.gcode";
@@ -771,7 +814,8 @@ TEST_CASE(
     );
     CHECK(errors.text().find("cannot be loaded together") != std::string::npos);
 
-    // Alone, in one file.
+    // Fork-Issue #774: in one file with the generator line of PrusaSlicer 2.x, migrated from 2.x
+    // and the key of 3.0 kept, with a warning.
     std::string content;
     {
         boost::nowide::ifstream
@@ -784,5 +828,17 @@ TEST_CASE(
     const fs::path config_path = temp_dir.path() / "with_key_of_3_0.ini";
     write_file(config_path, content + "\nfirst_layer_solid_infill_speed = 30\n");
     CHECK(run_cli(make_legacy_params({config_path}, cube_stl_path, gcode_path)) == EXIT_SUCCESS);
-    CHECK(fs::exists(gcode_path));
+    INFO(errors.text());
+    REQUIRE(fs::exists(gcode_path));
+    CHECK(
+        errors.text().find(
+            "check: first_layer_solid_infill_speed = 30 -> first_layer_solid_infill_speed = 30. "
+            "The configuration says in its first line that PrusaSlicer 2.x wrote it, but "
+            "PrusaSlicer 2.x did not have this option."
+        )
+        != std::string::npos
+    );
+    const std::map<std::string, std::string> actual{read_config_block(gcode_path)};
+    CHECK(actual.at("filament_change_time") == "10.5");
+    CHECK(actual.at("first_layer_solid_infill_speed") == "30");
 }

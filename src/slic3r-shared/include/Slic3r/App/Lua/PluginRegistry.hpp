@@ -2,6 +2,9 @@
 
 #include <map>
 #include <string>
+#include <vector>
+
+#include <boost/filesystem/path.hpp>
 
 #include "Slic3r/App/Lua/Plugin.hpp"
 #include "Slic3r/App/Lua/PluginBundle.hpp"
@@ -25,7 +28,10 @@ public:
     PluginRegistry();
 
     void clear();
+    /// Scans the bundles in the subdirectories of `path`.
     void scan(const std::string& path, bool is_protected);
+    /// Scans the one bundle in the directory `bundle_path`, as scan() scans each of its bundles.
+    void scan_bundle(const std::string& bundle_path, bool is_protected);
 
     PluginInstallResult install(PluginBundle& bundle, PublicKeyLookupStrategy lookup_strategy);
     /**
@@ -63,6 +69,8 @@ public:
     }
 
 private:
+    void scan_entries(const std::vector<boost::filesystem::path>& entries, bool is_protected);
+
     Plugins m_plugins;
     PluginBundles m_bundles;
     PublicKeyRegistry m_key_registry;

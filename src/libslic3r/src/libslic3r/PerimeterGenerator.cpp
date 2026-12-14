@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cassert>
 #include <cstdlib>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <unordered_map>
@@ -422,6 +423,189 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
     return clipped_paths;
 }
 
+int PerimeterGenerator::layers_keeping_overhang_tails(const Domain::ConfigView& config)
+{
+    if (config.get<Domain::SupportMode>("support_material") == Domain::SupportMode::Everywhere)
+        return std::numeric_limits<int>::max();
+    return std::max(0, config.get<int>("support_material_enforce_layers"));
+}
+
+// Whether other lines of the island run beside an overhanging tail on both of its sides, given its points from the
+// supported part to the free end. The tail is sampled at every spacing of its length. A sample is flanked when another
+// line of the island passes within max_distance on its left and on its right, in a direction at most 60 degrees off the
+// normal of the tail, so that a line only ahead of or behind the sample does not count. The tail is flanked when at
+// least three quarters of its samples are, which allows for its tip running a little past the lines beside it.
+// Only a line that is held counts: a closed loop, or an open line where it lies on the lower slices. Another tail
+// hanging in the air, as the fins of a comb are, would leave the cut part of this one over nothing in the layer above.
+// The samples are taken on the line after the fuzzy skin, the one that was clipped into the tail: its noise can only
+// turn a side away from the normal and keep the tail.
+static bool is_flanked(
+    const Points& tail,
+    const Arachne::PerimeterOrder::PerimeterExtrusions& extrusions,
+    const Arachne::PerimeterOrder::PerimeterExtrusion& self,
+    const Polygons& lower_slices,
+    const double spacing,
+    const double max_distance
+)
+{
+    double length = 0.;
+    BoundingBox bbox;
+    for (size_t i = 0; i < tail.size(); ++i) {
+        bbox = BB::merge(bbox, tail[i]);
+        if (i > 0)
+            length += (tail[i] - tail[i - 1]).cast<double>().norm();
+    }
+    if (length <= 0.)
+        return false;
+    bbox = BB::inflated(bbox, coord_t(max_distance + SCALED_EPSILON));
+    // The lower slices around the tail, which hold the open lines beside it.
+    Polygons supports;
+    {
+        Points clipped;
+        for (const Polygon& polygon : lower_slices) {
+            clipped.clear();
+            ClipperUtils::clip_clipper_polygon_with_subject_bbox(polygon.points, bbox, clipped);
+            if (!clipped.empty()) {
+                supports.emplace_back();
+                supports.back().points = std::move(clipped);
+            }
+        }
+    }
+
+    const size_t num_samples = std::max<size_t>(1, size_t(length / spacing));
+    size_t num_flanked       = 0;
+    size_t segment           = 1;
+    double segment_end       = (tail[1] - tail[0]).cast<double>().norm();
+    for (size_t i = 0; i < num_samples; ++i) {
+        // The sample in the middle of the i-th piece of the tail.
+        const double distance = (double(i) + 0.5) * length / double(num_samples);
+        while (segment + 1 < tail.size() && segment_end < distance) {
+            ++segment;
+            segment_end += (tail[segment] - tail[segment - 1]).cast<double>().norm();
+        }
+        const Vec2d a       = tail[segment - 1].cast<double>();
+        const Vec2d b       = tail[segment].cast<double>();
+        const double ab_len = (b - a).norm();
+        if (ab_len <= 0.)
+            continue;
+        const Vec2d dir    = (b - a) / ab_len;
+        const Vec2d sample = b - dir * std::clamp(segment_end - distance, 0., ab_len);
+        const Vec2d normal(-dir.y(), dir.x());
+
+        bool left  = false;
+        bool right = false;
+        for (const Arachne::PerimeterOrder::PerimeterExtrusion& other : extrusions) {
+            if (&other == &self || !other.bbox.overlap(bbox))
+                continue;
+            const std::vector<Arachne::ExtrusionJunction>& junctions = other.extrusion.junctions;
+            for (size_t j = 1; j < junctions.size() && !(left && right); ++j) {
+                const Vec2d p      = junctions[j - 1].p.cast<double>();
+                const Vec2d q      = junctions[j].p.cast<double>();
+                const double pq_sq = (q - p).squaredNorm();
+                const double t =
+                    pq_sq > 0. ? std::clamp((sample - p).dot(q - p) / pq_sq, 0., 1.) : 0.;
+                const Vec2d v     = p + t * (q - p) - sample;
+                const double dist = v.norm();
+                if (dist > max_distance || dist <= 0.)
+                    continue;
+                const double side = v.dot(normal);
+                bool* flank       = nullptr;
+                if (side >= 0.5 * dist)
+                    flank = &left;
+                else if (side <= -0.5 * dist)
+                    flank = &right;
+                if (flank == nullptr || *flank)
+                    continue;
+                // Another tail hanging in the air does not hold this one.
+                const Vec2d nearest = sample + v;
+                if (!other.extrusion.is_closed
+                    && !Algorithms::Polygon::contains(
+                        supports,
+                        Point{coord_t(std::round(nearest.x())), coord_t(std::round(nearest.y()))}
+                    ))
+                    continue;
+                *flank = true;
+            }
+            if (left && right)
+                break;
+        }
+        if (left && right)
+            ++num_flanked;
+    }
+    return 4 * num_flanked >= 3 * num_samples;
+}
+
+// Cuts back the overhanging paths at the end of an open line to at most max_tail, if the tail is flanked.
+static void trim_overhang_tail_at_end(
+    ExtrusionPaths& paths,
+    const double max_tail,
+    const std::function<bool(const Points&)>& tail_is_flanked
+)
+{
+    double tail   = 0.;
+    auto it_first = paths.end();
+    for (auto it = paths.rbegin(); it != paths.rend() && it->role().is_bridge(); ++it) {
+        tail += it->length();
+        it_first = std::prev(it.base());
+    }
+    if (tail <= max_tail)
+        return;
+    Points tail_points;
+    for (auto it = it_first; it != paths.end(); ++it)
+        tail_points.insert(
+            tail_points.end(),
+            it->polyline.points.begin() + (tail_points.empty() ? 0 : 1),
+            it->polyline.points.end()
+        );
+    if (!tail_is_flanked(tail_points))
+        return;
+    for (double excess = tail - max_tail; excess > 0. && !paths.empty();) {
+        ExtrusionPath& last = paths.back();
+        if (const double length = last.length(); length <= excess) {
+            excess -= length;
+            paths.pop_back();
+        } else {
+            last.clip_end(excess);
+            excess = 0.;
+        }
+    }
+}
+
+// An open Arachne line, such as the single middle wall of a region getting narrower, ends where the region becomes too
+// narrow for it. Arachne decides that from the width alone, so over an overhang the end may fall in the air: the line
+// starts on the layer below, runs out over the gap and stops with nothing under its end and nothing to bridge to
+// (the strips over the gaps in #135). Such a tail is a cantilever, it droops and leaves a blob. The overhanging tail at
+// a free end of the line is cut back to max_tail beyond the supported part, about what an extrusion holds over its
+// anchor, as the overhangs of a sloped thin wall do.
+// Only a tail flanked by other lines of the island is cut back. The layer above sees the model below it, not what was
+// printed, and takes the cut part of the tail as supported. Between two lines it bridges the narrow slit left by the
+// cut, but over a lone thin fin it would print the whole tail over nothing, without the overhang settings. Such a tail
+// is kept. An overhang between two supported parts is a bridge and stays, and a line with no supported part is kept
+// whole, so that it does not vanish.
+static void trim_unsupported_overhang_tails(
+    ExtrusionPaths& paths,
+    const double max_tail,
+    const std::function<bool(const Points&)>& tail_is_flanked
+)
+{
+    const auto is_overhang = [](const ExtrusionPath& path) { return path.role().is_bridge(); };
+    if (std::none_of(paths.begin(), paths.end(), is_overhang)
+        || std::all_of(paths.begin(), paths.end(), is_overhang))
+        return;
+    if (paths.back().role().is_bridge())
+        trim_overhang_tail_at_end(paths, max_tail, tail_is_flanked);
+    if (paths.front().role().is_bridge()) {
+        // The start of the line, reversed to be the end.
+        std::reverse(paths.begin(), paths.end());
+        for (ExtrusionPath& path : paths)
+            path.reverse();
+        trim_overhang_tail_at_end(paths, max_tail, tail_is_flanked);
+        std::reverse(paths.begin(), paths.end());
+        for (ExtrusionPath& path : paths)
+            path.reverse();
+    }
+}
+
 static ExtrusionEntityCollection traverse_extrusions(const PerimeterGenerator::Parameters &params, const Polygons &lower_slices_polygons_cache, Arachne::PerimeterOrder::PerimeterExtrusions &pg_extrusions)
 {
     using namespace Slic3r::Feature::FuzzySkin;
@@ -519,6 +703,30 @@ static ExtrusionEntityCollection traverse_extrusions(const PerimeterGenerator::P
                 }
 
                 chain_and_reorder_extrusion_paths(paths, &start_point);
+
+                // Where support may hold the tails (automatic support, the enforced support layers), they are kept.
+                if (!extrusion.is_closed
+                    && params.layer_id - params.config.get<int>("raft_layers")
+                        >= PerimeterGenerator::layers_keeping_overhang_tails(params.config))
+                {
+                    // Another line within two spacings beside the tail: the next bead, or one a bead's width apart.
+                    const double spacing = double(params.perimeter_flow.scaled_spacing());
+                    trim_unsupported_overhang_tails(
+                        paths,
+                        double(params.overhang_flow.scaled_width()),
+                        [&](const Points& tail)
+                        {
+                            return is_flanked(
+                                tail,
+                                pg_extrusions,
+                                pg_extrusion,
+                                lower_slices_polygons_cache,
+                                spacing,
+                                2. * spacing
+                            );
+                        }
+                    );
+                }
             }
         } else {
             extrusion_paths_append(paths, extrusion, role_normal, is_external ? params.ext_perimeter_flow : params.perimeter_flow, extrusion.inset_idx);
@@ -1052,6 +1260,40 @@ std::tuple<std::vector<ExtrusionPaths>, Polygons> generate_extra_perimeters_over
     return {extra_perims, diff(inset_overhang_area, inset_overhang_area_left_unfilled)};
 }
 
+// The lower layer slices supporting a perimeter, for overhang detection. We consider overhang any part where the entire
+// nozzle diameter is not supported by the lower layer, so we take lower slices and offset them by half the nozzle diameter
+// used in the current layer. The parts of the lower slices thinner than the minimum feature size are left out first:
+// Arachne does not print them, so nothing is under a perimeter resting on them. (The classic generator does not print
+// them either, nor parts somewhat wider, up to about one perimeter, which stay in.) A layer without such parts keeps
+// exactly the lower slices grown by half the nozzle: the opening would move their outlines by rounding, and the anchors
+// of the extra perimeters over overhangs depend on them.
+static Polygons lower_slices_for_overhangs(
+    const PerimeterGenerator::Parameters& params,
+    const ExPolygons& lower_slices,
+    int extruder_id
+)
+{
+    const double nozzle_diameter =
+        Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
+    // As in Arachne::WallToolPaths: a percentage is of the smallest nozzle diameter.
+    const auto nozzle_diameters = Biz::Slicing::get_nozzle_diameters(params.config.hw_config());
+    const double min_nozzle_diameter =
+        *std::min_element(nozzle_diameters.begin(), nozzle_diameters.end());
+    const float min_feature_size = scaled<float>(
+        params.config.get<std::vector<Domain::FloatOrPercentage>>("min_feature_size")
+            .at(extruder_id)
+            .get_abs_value(min_nozzle_diameter)
+    );
+    const float half_nozzle = float(scale_(nozzle_diameter / 2));
+    const Polygons opened =
+        offset2(lower_slices, -0.5f * min_feature_size, 0.5f * min_feature_size);
+    // A tolerance well under the minimum feature size, for the rounding of the two offsets.
+    if (diff(Algorithms::ExPolygon::to_polygons(lower_slices), expand(opened, scaled<float>(0.01)))
+            .empty())
+        return offset(lower_slices, half_nozzle);
+    return expand(opened, half_nozzle);
+}
+
 // Thanks, Cura developers, for implementing an algorithm for generating perimeters with variable width (Arachne) that is based on the paper
 // "A framework for adaptive width control of dense contour-parallel toolpaths in fused deposition modeling"
 void PerimeterGenerator::process_arachne(
@@ -1085,11 +1327,8 @@ void PerimeterGenerator::process_arachne(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different
@@ -1312,11 +1551,8 @@ void PerimeterGenerator::process_classic(
 
     // prepare grown lower layer slices for overhang detection
     if (params.config.get<std::vector<bool>>("overhangs").at(extruder_id) && lower_slices != nullptr && lower_slices_polygons_cache.empty()) {
-        // We consider overhang any part where the entire nozzle diameter is not supported by the
-        // lower layer, so we take lower slices and offset them by half the nozzle diameter used 
-        // in the current layer
-        double nozzle_diameter = Biz::Slicing::get_nozzle_diameter(params.config.hw_config(), extruder_id);
-        lower_slices_polygons_cache = offset(*lower_slices, float(scale_(+nozzle_diameter/2)));
+        lower_slices_polygons_cache =
+            lower_slices_for_overhangs(params, *lower_slices, extruder_id);
     }
 
     // we need to process each island separately because we might have different
@@ -1337,6 +1573,32 @@ void PerimeterGenerator::process_classic(
         std::vector<PerimeterGeneratorLoops> contours(loop_number+1);    // depth => loops
         std::vector<PerimeterGeneratorLoops> holes(loop_number+1);       // depth => loops
         ThickPolylines thin_walls;
+
+        // The fill density of this region at its infill extruder, resolved as PrintRegion::extruder() resolves it.
+        // The perimeter regions are only the other regions that share these slices, so they are often none.
+        const Domain::Percentage fill_density = [&params]() {
+            unsigned int infill_extruder = unsigned(std::max(params.config.get<int>("infill_extruder"), 1));
+            if (infill_extruder > params.config.hw_config().material_slot_count()) {
+                const Domain::VirtualExtruders &virtual_extruders = params.config.virtual_extruders();
+                const auto it = std::find_if(virtual_extruders.begin(), virtual_extruders.end(), [infill_extruder](const Domain::VirtualExtruder &virtual_extruder) {
+                    return virtual_extruder.id == infill_extruder && !virtual_extruder.components.empty();
+                });
+                infill_extruder = it == virtual_extruders.end() ? 1 : it->components.front().extruder_id;
+            }
+            return params.config.get<std::vector<Domain::Percentage>>("fill_density").at(infill_extruder - 1);
+        }();
+        bool all_regions_no_fill{fill_density == Domain::Percentage{0}};
+        for (const PerimeterRegion& region : params.perimeter_regions) {
+            const auto density{region.region->extruder_config_value<Domain::Percentage>(
+                "fill_density",
+                FlowRole::frInfill
+            )};
+            if (density != Domain::Percentage{0}) {
+                all_regions_no_fill = false;
+                break;
+            }
+        }
+
         // we loop one time more than needed in order to find gaps after the last perimeter was applied
         for (int i = 0;; ++ i) {  // outer loop is 0
             // Calculate next onion shell of perimeters.
@@ -1483,18 +1745,6 @@ void PerimeterGenerator::process_classic(
 
                     if (has_gap_fill)
                         last = union_ex(last, top_gap);
-                }
-            }
-
-            bool all_regions_no_fill{true};
-            for (const PerimeterRegion& region : params.perimeter_regions) {
-                const auto density{region.region->extruder_config_value<Domain::Percentage>(
-                    "fill_density",
-                    FlowRole::frInfill
-                )};
-                if (density != Domain::Percentage{0}) {
-                    all_regions_no_fill = false;
-                    break;
                 }
             }
 

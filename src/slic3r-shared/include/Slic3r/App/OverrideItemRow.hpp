@@ -41,6 +41,8 @@ private:
     // Sets or clears an optional value, which the control alone cannot do.
     Yoga::ToggleButton* m_toggle_enable{nullptr};
     Domain::ConfigItemDef::GUIType m_gui_type{Domain::ConfigItemDef::GUIType::undefined};
+    /// The control is disabled because the value is unused by "Wipe into this object".
+    bool m_disabled_as_unused{false};
 };
 
 } // namespace Slic3r::App

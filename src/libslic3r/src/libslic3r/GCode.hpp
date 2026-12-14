@@ -96,6 +96,10 @@ struct PrintObjectInstance
 // the line contexts attached to it do.
 void set_line_context_markers_enabled(bool enabled);
 
+// The configuration of the analysis of the G-code of a print with the configuration @p config, as
+// the export of the G-code analyses it.
+Biz::libpgcode::ProcessorConfig make_processor_config(const Domain::ConfigView& config);
+
 } // namespace GCode
 
 class GCodeGenerator {
@@ -226,16 +230,31 @@ private:
 
     Polyline get_layer_change_xy_path(const Vec3d &from, const Vec3d &to, const Biz::Slicing::ExtrudeConfig& object_config);
 
-    std::string get_ramping_layer_change_gcode(
+    /** @brief G-code of a ramping layer change, split before its last move. */
+    struct RampingLayerChange
+    {
+        // The moves up to the one before the last.
+        std::string travel;
+        // The last move, which ends above the first point of the layer.
+        std::string last_move;
+    };
+
+    RampingLayerChange get_ramping_layer_change_gcode(
         const Vec3d& from, const Vec3d& to, const unsigned extruder_id, const Biz::Slicing::ExtrudeConfig& config
     );
 
     /** @brief Generates ramping travel gcode for layer change. */
-    std::string generate_ramping_layer_change_gcode(
+    RampingLayerChange generate_ramping_layer_change_gcode(
         const Polyline &xy_path,
         const double initial_elevation,
         const GCode::Impl::Travels::ElevatedTravelParams &elevation_params
     );
+
+    /**
+     * @brief The deferred last move of a ramping layer change, see m_pending_layer_change_move. Empty if there is
+     * none. Once taken, it is no longer pending.
+     */
+    std::string take_pending_layer_change_move();
 
     std::vector<GCode::ExtrusionOrder::ExtruderExtrusions> get_sorted_extrusions(
         const Print &print,
@@ -299,8 +318,14 @@ private:
         const std::string_view description,
         const double speed,
         const Biz::Slicing::ExtrudeConfig& config,
-        const std::size_t wipe_offset = 0
+        const std::size_t wipe_offset = 0,
+        // The speed is the small perimeter speed of the region printing the path.
+        const bool is_small_perimeter = false
     );
+    // The region whose speeds apply to the path, nullptr for the region printing the path.
+    // See split_extrusions_by_speed_regions().
+    const PrintRegion* speed_region(const ExtrusionAttributes& path_attributes) const;
+    const Biz::Slicing::ExtrudeConfig& speed_region_config(const PrintRegion& region);
     std::string extrude_skirt(
         GCode::SmoothPath smooth_path,
         const ExtrusionFlow& extrusion_flow_override,
@@ -551,6 +576,8 @@ private:
     const Layer*                        m_layer;
     // m_layer is an object layer and it is being printed over raft surface.
     bool                                m_object_layer_over_raft;
+    // Configs of the regions whose speeds apply to parts of the extrusions of other regions, see speed_region().
+    std::unordered_map<const PrintRegion*, Biz::Slicing::ExtrudeConfig> m_speed_region_configs;
     std::map<unsigned, double>          m_volumetric_speed;
     // Support for the extrusion role markers. Which marker is active?
     Slic3r::Domain::GCodeExtrusionRole m_last_extrusion_role;
@@ -567,6 +594,14 @@ private:
     std::optional<Vec3d>                m_previous_layer_last_position;
     std::optional<Vec3d>                m_previous_layer_last_position_before_wipe;
     bool                                m_moved_to_first_layer_point{false};
+    // The last move of a ramping layer change, which ends above the first point of the layer. change_layer()
+    // defers it: travel_to_first_position() emits it after the layer G-code and after the label of the object which
+    // starts the layer, so that the travel into the object belongs to its label block and the nozzle returns to the
+    // first point after a layer G-code which moves it. Any other move takes it first, see
+    // take_pending_layer_change_move(). The writer and last_position already are at its end.
+    std::string                         m_pending_layer_change_move;
+    // The first point of the layer, in the coordinates of the print, above which m_pending_layer_change_move ends.
+    std::optional<Point>                m_pending_layer_change_first_point;
 
     // This needs to be populated during the layer processing!
     std::unique_ptr<CoolingBuffer>      m_cooling_buffer;

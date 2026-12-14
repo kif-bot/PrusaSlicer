@@ -309,6 +309,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SearchObservableList.cpp
         include/Slic3r/App/SearchResultRow.hpp
         src/Slic3r/App/SearchResultRow.cpp
+        include/Slic3r/App/ConfigExport.hpp
+        src/Slic3r/App/ConfigExport.cpp
         include/Slic3r/App/ConfigSettingsDialog.hpp
         src/Slic3r/App/ConfigSettingsDialog.cpp
         include/Slic3r/App/PreferencesDialog.hpp
@@ -1145,6 +1147,7 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/Network/IHttp.hpp
         include/Slic3r/Biz/Network/HttpFactory.hpp
+        include/Slic3r/Biz/Network/HttpRequestJobs.hpp
         include/Slic3r/Biz/Network/HttpCurl.hpp
         include/Slic3r/Biz/ConnectLocal/ConnectLocalDiscovery.hpp
         src/Slic3r/Biz/ConnectLocal/ConnectLocalDiscovery.cpp
@@ -1160,6 +1163,7 @@ set(SLIC3R_SHARED_FILES
         include/Slic3r/Biz/Network/MqttSubscriber.hpp
         src/Slic3r/Biz/Network/IHttp.cpp
         src/Slic3r/Biz/Network/HttpCurl.cpp
+        src/Slic3r/Biz/Network/HttpRequestJobs.cpp
         src/Slic3r/Biz/Network/Bonjour.cpp
         src/Slic3r/Biz/Network/TCPConsole.cpp
         src/Slic3r/Biz/Network/ServiceConfig.cpp
@@ -1258,6 +1262,8 @@ set(SLIC3R_SHARED_FILES
 
         include/Slic3r/Biz/Config/ConfigLoad.hpp
         src/Slic3r/Biz/Config/ConfigLoad.cpp
+        include/Slic3r/Biz/Config/ConfigFile.hpp
+        src/Slic3r/Biz/Config/ConfigFile.cpp
         src/Slic3r/Biz/Config/ConfigJson.hpp
         src/Slic3r/Biz/Config/ConfigJson.cpp
 
@@ -1808,6 +1814,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/DialogNavigationTests.cpp
             test/Slic3r/App/LoadingProgressDialogTests.cpp
             test/Slic3r/App/AppSettingsAdvancedTests.cpp
+            test/Slic3r/App/PhysicalPrinterFormTests.cpp
             test/Slic3r/App/Browser/BrowserCookieTests.cpp
             test/Slic3r/App/Browser/ConnectPageAuthTests.cpp
             test/Slic3r/App/Browser/ConnectNavigationLockTests.cpp
@@ -1816,6 +1823,7 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/LegacyImport/LegacyImportOfferTests.cpp
             test/Slic3r/App/LegacyImport/LegacyImportReportModelTests.cpp
             test/Slic3r/App/WildcardsTests.cpp
+            test/Slic3r/App/ConfigExportTests.cpp
 
             test/Slic3r/App/Lua/PluginBundleTests.cpp
             test/Slic3r/App/Lua/MarketplaceClientTests.cpp
@@ -1824,9 +1832,11 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/App/Lua/PostProcessorListTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorModulesTests.cpp
             test/Slic3r/App/Lua/GCodePostProcessorExportTests.cpp
+            test/Slic3r/App/Lua/GCodePostProcessorSamplesTests.cpp
             test/Slic3r/App/Lua/PluginSystemFontsTests.cpp
 
             test/Slic3r/App/Config/CategoryUtilsTests.cpp
+            test/Slic3r/App/Config/ConfigItemCheckBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemComboBoxTests.cpp
             test/Slic3r/App/Config/ConfigItemSubstitutionsTests.cpp
             test/Slic3r/App/Config/ConfigItemUtilsTests.cpp
@@ -1893,11 +1903,13 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/PrintHost/PrintHostJobManagerTests.cpp
             test/Slic3r/Biz/PrintHost/PrintHostLocalTests.cpp
             test/Slic3r/Biz/ConnectPrinter/ConnectPrinterTests.cpp
+            test/Slic3r/Biz/ConnectPrinter/ConnectPrinterServiceTests.cpp
             test/Slic3r/Biz/UserAccount/ConnectUtilsTests.cpp
             test/Slic3r/Biz/Scene/SceneInteractorTests.cpp
             test/Slic3r/Biz/SlaPointsOperationsTests.cpp
             test/Slic3r/Biz/Scene/VirtualBedPreviewTests.cpp
             test/Slic3r/Biz/ObjectList/ObjectListSelectionTests.cpp
+            test/Slic3r/Biz/ObjectSettingsObservableListTests.cpp
             test/Slic3r/Biz/WeakerPointerTests.cpp
             test/Slic3r/Biz/FileDownloader/FileDownloaderJobTests.cpp
             test/Slic3r/Biz/ObservableListSortFilterTests.cpp
@@ -1907,6 +1919,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp
         test/Slic3r/TestUtils/BeforeReplaceScope.hpp
         test/Slic3r/TestUtils/DispatchUtils.hpp
+        test/Slic3r/TestUtils/FinishedJobsCounter.hpp
         test/Slic3r/TestUtils/InvalidUtf8Names.hpp
         test/Slic3r/TestUtils/JobManagerScope.hpp
         test/Slic3r/TestUtils/LockAttemptScope.hpp
@@ -1943,16 +1956,20 @@ if(SLIC3R_BUILD_TESTS)
             test/Slic3r/Biz/Slicing/ActionsTests.cpp
             test/Slic3r/Biz/Slicing/ListenersTests.cpp
             test/Slic3r/Biz/Slicing/PostProcessTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessSamplesTests.cpp
+            test/Slic3r/Biz/Slicing/PostProcessBenchmark.cpp
             test/Slic3r/Biz/Slicing/PostProcessViewTests.cpp
             test/Slic3r/Biz/Slicing/ConfigValidationPresetsTests.cpp
             test/Slic3r/Biz/Slicing/ConfigValidationSlicingTests.cpp
             test/Slic3r/Biz/Slicing/SLAObjectRequestTests.cpp
             test/Slic3r/Biz/Slicing/ThumbnailsTests.cpp
             test/Slic3r/Biz/Slicing/GCodeSubstitutionsTests.cpp
+            test/Slic3r/Biz/Slicing/PresetPlaceholdersTests.cpp
 
             test/Slic3r/Biz/Config/ConfigLegacyTests.cpp
             test/Slic3r/Biz/Config/LegacyConfigImportTests.cpp
             test/Slic3r/Biz/Config/ConfigLoadTests.cpp
+            test/Slic3r/Biz/Config/ConfigFileTests.cpp
             test/Slic3r/Biz/Config/ConfigRoundtripTests.cpp
 
             test/Slic3r/Biz/Config/HwConfigJsonTests.cpp
@@ -1991,6 +2008,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/UserAccount/UserAccountPairingTests.cpp
         test/Slic3r/Biz/UserAccount/UserAccountTokenStoreTests.cpp
         test/Slic3r/Biz/Network/ServiceConfigTests.cpp
+        test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
         test/Slic3r/Biz/Network/ServerTrustTests.cpp
         test/Slic3r/Biz/Network/UrlTests.cpp
         test/Slic3r/Biz/ConnectLocal/ConnectLocalDiscoveryTests.cpp
@@ -2025,6 +2043,16 @@ if(SLIC3R_BUILD_TESTS)
     add_test(NAME slic3r-shared-tests
             COMMAND slic3r-shared-tests ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    # The benchmarks of the G-code post-processing, hidden from the test run above. The sizes
+    # come from the environment, see test/Slic3r/Biz/Slicing/PostProcessBenchmark.cpp.
+    add_custom_target(post-processor-benchmark
+            COMMAND slic3r-shared-tests "[post_processor_benchmark]" --durations yes
+            DEPENDS slic3r-shared-tests
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            USES_TERMINAL
+            VERBATIM
     )
 
     if (WIN32)

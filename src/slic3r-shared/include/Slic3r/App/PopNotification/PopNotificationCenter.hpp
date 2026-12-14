@@ -111,6 +111,10 @@ public:
         Domain::SelectionId project_id,
         Biz::SequentialArrangeError error
     ) override;
+    void on_sequential_arrange_object_out_of_range(
+        Domain::SelectionId project_id,
+        const std::string& object_name
+    ) override;
     void on_sequential_arrange_kept_other_printers(Domain::SelectionId project_id) override;
 
     PopNotificationObservableList& observable_list() {return m_notification_list;}
@@ -150,6 +154,8 @@ public:
 
 private:
     void notify_stored_printer_load_failures();
+    // The error notification of a sequential arrange that changed nothing, saying @p text.
+    void show_sequential_arrange_failed(Domain::SelectionId project_id, const std::string& text);
 
     void on_job_progress(
         const JobNotificationSpec& spec,

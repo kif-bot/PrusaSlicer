@@ -2,6 +2,7 @@
 
 #include "Slic3r/Domain/Config.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
+#include "Slic3r/Domain/PostProcessorEntry.hpp"
 #include "Slic3r/Domain/Types.hpp"
 #include "Slic3r/Semver.hpp"
 
@@ -10,11 +11,13 @@
 #include <cassert>
 #include <charconv>
 #include <exception>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
 #include <thread>
 #include <iostream>
+#include <limits>
 #include <vector>
 #include <string>
 #include <string_view>
@@ -559,6 +562,84 @@ std::vector<App::BedSelection> parse_bed_selections(const std::string& text)
     return result;
 }
 
+/**
+ * @brief Adds --plugin-dir, the plugin bundles loaded for this run only.
+ */
+void add_plugin_dir_option(CLI::App& app, App::MiscParams& misc)
+{
+    app.add_option_function<std::string>(
+           "--plugin-dir",
+           [&misc](const std::string& value) { misc.plugin_dirs.push_back(value); },
+           "Load the plugin bundles of the directory for this run only, without installing or "
+           "verifying them: a directory of bundles, or a bundle itself. Repeat the option for "
+           "several directories. A bundle given here is used instead of an installed copy of it."
+    )
+        ->type_name("DIR")
+        ->check(CLI::ExistingDirectory)
+        // One directory per occurrence, the following arguments are input files.
+        ->trigger_on_parse()
+        ->multi_option_policy(CLI::MultiOptionPolicy::TakeAll)
+        ->expected(1)
+        ->allow_extra_args(false);
+}
+
+/**
+ * @brief Adds the options of the limits of the G-code post-processors (spec E06, 8.2), as the
+ * preferences store them.
+ * @param export_timeout Also the limit of the on_export entry point, which runs only for an
+ * export of a sliced bed.
+ */
+void add_post_process_limit_options(CLI::App& app, App::MiscParams& misc, const bool export_timeout)
+{
+    const auto add_limit =
+        [&app](
+            const std::string& name,
+            std::optional<int>& value,
+            const std::string& description,
+            const std::string& unit
+        )
+    {
+        app.add_option(
+               name,
+               value,
+               description
+                   + " -1 is the default, 0 means unlimited. By default, the value of the "
+                     "preferences of the desktop app is used."
+        )
+            ->type_name(unit)
+            ->check(CLI::Range(-1, std::numeric_limits<int>::max()));
+    };
+    add_limit(
+        "--post-process-timeout",
+        misc.post_process_timeout,
+        "The longest time a G-code post-processor may run on a bed, in seconds (default 600).",
+        "SECONDS"
+    );
+    if (export_timeout) {
+        add_limit(
+            "--post-process-export-timeout",
+            misc.post_process_export_timeout,
+            "The longest time the on_export entry point of a G-code post-processor may run on "
+            "an exported file, in seconds (default 10).",
+            "SECONDS"
+        );
+    }
+    add_limit(
+        "--post-process-memory-limit",
+        misc.post_process_memory_limit,
+        "The memory a G-code post-processor may use, in MiB (default: 1024 or 4 times the size "
+        "of the G-code, whichever is larger).",
+        "MIB"
+    );
+    add_limit(
+        "--post-process-output-limit",
+        misc.post_process_output_limit,
+        "The size of the G-code a post-processor may write, in MiB (default: 8 times the size of "
+        "the G-code plus 64).",
+        "MIB"
+    );
+}
+
 void add_misc_options(CLI::App& app, App::InitParams& params)
 {
     app.option_defaults()->group("Other options");
@@ -699,6 +780,9 @@ void add_misc_options(CLI::App& app, App::InitParams& params)
     )
         ->type_name("ABCD");
 
+    add_plugin_dir_option(app, params.misc);
+    add_post_process_limit_options(app, params.misc, true);
+
     app.add_flag(
         "--single-instance,!--no-single-instance,--single-instance-on-url",
         params.misc.single_instance,
@@ -802,9 +886,15 @@ void add_action_options(CLI::App& app, App::InitParams& params)
                    params.misc.output = file;
                }
            },
-           "Save configuration to the specified file."
+           "Save the configuration of the printer to FILE (for example config.json) as a "
+           "configuration file of PrusaSlicer 3.0 in JSON: the selected presets and printer "
+           "(\"preset\"), the configuration values (\"configuration\") and the virtual "
+           "extruders (\"virtual_extruders\"), as a 3MF project stores them with its printer. "
+           "--output, when given, is written instead of FILE. "
+           "File > Export > Export Config of the desktop application writes the same file. "
+           "PrusaSlicer 3.0 loads it with --load; PrusaSlicer 2.x cannot load it."
     )
-        ->option_text("ABCD");
+        ->option_text("FILE");
 
     app.add_flag(
         "--slice,-s",
@@ -1198,6 +1288,11 @@ struct ConfigOption
     ConfigOptionDefs defs;
     /** Nothing for a flag. */
     std::optional<ConfigOptionArguments> arguments;
+    /**
+     * Checks a converted value beyond its type, nullptr for none.
+     * @throw CLI::Error for a value the option does not take.
+     */
+    std::function<void(const std::string& option_name, const ConfigItem& item)> check;
 };
 
 /** The configuration options by the option, e.g. "--layer-height". */
@@ -1216,7 +1311,7 @@ ConfigItem convert_config_arguments(
     const bool named_printer
 )
 {
-    return convert_config_option(
+    ConfigItem item = convert_config_option(
         option_name,
         def,
         option.arguments.has_value() ?
@@ -1224,6 +1319,51 @@ ConfigItem convert_config_arguments(
             arguments,
         named_printer
     );
+    if (option.check) {
+        option.check(option_name, item);
+    }
+    return item;
+}
+
+/**
+ * @brief Checks the entries of a list of G-code post-processors given on the command line (D21):
+ * a JSON entry is taken as it is, an invalid one fails the bed at slicing (D20); other text must
+ * be the short form <bundle id>.<plugin id>[@<version>].
+ * @throw CLI::ValidationError for text that is neither.
+ */
+void check_post_processor_entries(const std::string& option_name, const ConfigItem& item)
+{
+    for (const std::string& entry : item.get<std::vector<std::string>>()) {
+        if (Domain::is_post_processor_json_text(entry)) {
+            continue;
+        }
+        const tl::expected<Domain::PostProcessorShorthand, std::string> shorthand =
+            Domain::PostProcessorShorthand::parse(entry);
+        if (!shorthand.has_value()) {
+            throw CLI::ValidationError(option_name, shorthand.error());
+        }
+    }
+}
+
+/**
+ * @return The help of the option of a list of G-code post-processors (D21).
+ */
+std::string post_processor_list_description(const ConfigItemDef& def)
+{
+    const bool print_list = def.name == "print_post_processors";
+    return std::string{"A G-code post-processor (Lua plugin) of the "}
+        + (print_list ? "print" : "printer")
+        + " settings, which run "
+        + (print_list ? "before" : "after")
+        + " those of the "
+        + (print_list ? "printer" : "print")
+        + " settings. Repeat the option for several post-processors, they run in the order of "
+          "the options. The value is a JSON entry, e.g. "
+          "{\"plugin\":\"<bundle id>.<plugin id>\",\"version\":\"1.0.0\",\"enabled\":true,"
+          "\"params\":{}}, or the short form <bundle id>.<plugin id>[@<version>] of an enabled "
+          "entry without parameters (the installed version when none is given). Given on the "
+          "command line, the option replaces the whole list of the presets and of a 3MF project; "
+          "an empty value gives an empty list. See also --plugin-dir.";
 }
 
 /**
@@ -1664,6 +1804,26 @@ void add_config_item_override(
         }
     );
 
+    if (config_item_def.gui_type == ConfigItemDef::GUIType::post_processors) {
+        // One entry per occurrence: a JSON entry has commas, it is not split (D21).
+        config_option->arguments = ConfigOptionArguments::of<std::vector<std::string>>('\0');
+        config_option->check     = check_post_processor_entries;
+        prototype->joins_values  = true;
+        add_config_option(
+            app,
+            params,
+            option_name_with_prefix,
+            post_processor_list_description(config_item_def),
+            config_option->arguments.value(),
+            prototype
+        )
+            ->option_text("ENTRY")
+            // One entry per occurrence, the following arguments are input files.
+            ->expected(1)
+            ->allow_extra_args(false);
+        return;
+    }
+
     config_item.visit(
         [&app,
          &params,
@@ -1736,9 +1896,11 @@ void add_config_boxes_overrides(
 {
     for (const ConfigBox& config_box : config_boxes) {
         for (const ConfigItem& config_item : config_box.items.all_items()) {
+            // The lists of post-processors are command line options of their own (D21).
             if (const ConfigItemDef& config_item_def = config_item.def();
-                config_item_def.cli == ConfigItemDef::nocli
-                || config_item_def.category == ConfigItemDef::Category::Hidden)
+                config_item_def.gui_type != ConfigItemDef::GUIType::post_processors
+                && (config_item_def.cli == ConfigItemDef::nocli
+                    || config_item_def.category == ConfigItemDef::Category::Hidden))
             {
                 continue;
             }
@@ -1838,6 +2000,20 @@ void add_plugin_subcommand(CLI::App& app, App::InitParams& params)
             },
             "Remove old artifacts if encountered, or suppress warnings being treated as errors"
         );
+        std::vector<std::string>
+            plugin_types{App::PLUGIN_INIT_TYPES.begin(), App::PLUGIN_INIT_TYPES.end()};
+        plugin_init_app
+            ->add_option(
+                "-t,--type",
+                make_string_opt_parser<PluginInitActionParams>(
+                    params,
+                    [](auto& action_params) -> auto& { return action_params.type; }
+                ),
+                "The type of the plugins of the bundle: project.plugin (a command of the menu), "
+                "or gcode.post_processor (a G-code post-processor)"
+            )
+            ->default_str("project.plugin")
+            ->check(CLI::IsMember(plugin_types));
         plugin_init_app->add_option(
             "-d",
             make_string_opt_parser<PluginInitActionParams>(
@@ -1860,6 +2036,81 @@ void add_plugin_subcommand(CLI::App& app, App::InitParams& params)
             ),
             "An ID of newly created plugin bundle"
         );
+    }
+
+    // Command: plugin post-process (spec E06, 12)
+    {
+        auto* post_process_app = plugin_app->add_subcommand(
+            "post-process",
+            "Run one G-code post-processor on an existing G-code file, for debugging. A degraded "
+            "mode: the line contexts are derived from the tags of the G-code, the statistics "
+            "from a new analysis, the configuration from the configuration block of the file, "
+            "and a binary G-code is converted to ASCII first. The output is ASCII G-code."
+        );
+        post_process_app->preparse_callback(
+            [&params](size_t) { params.action.subcommand_action = PluginPostProcessActionParams{}; }
+        );
+        post_process_app
+            ->add_option(
+                "--plugin",
+                make_string_opt_parser<PluginPostProcessActionParams>(
+                    params,
+                    [](auto& action_params) -> auto& { return action_params.plugin; }
+                ),
+                "The full id of the post-processor: <bundle id>.<plugin id>"
+            )
+            ->type_name("ID")
+            ->required();
+        post_process_app
+            ->add_option_function<std::string>(
+                "--param",
+                [&params](const std::string& value)
+                {
+                    const std::size_t separator = value.find('=');
+                    if (separator == 0 || separator == std::string::npos) {
+                        throw CLI::ValidationError(
+                            "--param",
+                            "Expected <name>=<value>, got '" + value + "'"
+                        );
+                    }
+                    std::get<PluginPostProcessActionParams>(params.action.subcommand_action)
+                        .params
+                        .emplace_back(value.substr(0, separator), value.substr(separator + 1));
+                },
+                "A parameter of the post-processor, converted to the type the post-processor "
+                "declares; repeat the option for several parameters. The other parameters have "
+                "their defaults."
+            )
+            ->type_name("NAME=VALUE")
+            // One parameter per occurrence.
+            ->trigger_on_parse()
+            ->multi_option_policy(CLI::MultiOptionPolicy::TakeAll)
+            ->expected(1)
+            ->allow_extra_args(false);
+        add_plugin_dir_option(*post_process_app, params.misc);
+        add_post_process_limit_options(*post_process_app, params.misc, false);
+        post_process_app
+            ->add_option(
+                "-o,--output",
+                make_string_opt_parser<PluginPostProcessActionParams>(
+                    params,
+                    [](auto& action_params) -> auto& { return action_params.output_path; }
+                ),
+                "The output G-code file (ASCII)"
+            )
+            ->type_name("FILE")
+            ->required();
+        post_process_app
+            ->add_option(
+                "input",
+                make_string_opt_parser<PluginPostProcessActionParams>(
+                    params,
+                    [](auto& action_params) -> auto& { return action_params.input_path; }
+                ),
+                "The input G-code file (.gcode or .bgcode)"
+            )
+            ->check(CLI::ExistingFile)
+            ->required();
     }
 
     // Command: plugin keygen

@@ -253,6 +253,7 @@ enum class Read3mfIssueType: unsigned short {
     legacy_loader_required, // project identified as produced by PrusaSlicer 2.x. Should be readable by legacy loader.
     legacy_loader_failed, // Legacy loader tried to read the file but failed for unknown reason.
     legacy_printer_with_mmu, // The printer of a project of PrusaSlicer 2.x is loaded with a multi-material unit; msg says which and why (not a stopper)
+    legacy_object_settings_dropped, // Settings of objects of a project of PrusaSlicer 2.x that PrusaSlicer 3.0 does not have; msg lists them (not a stopper)
 
     unknown
 }; // Read3mfIssueType

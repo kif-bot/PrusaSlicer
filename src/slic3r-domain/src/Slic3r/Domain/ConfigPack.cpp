@@ -178,4 +178,16 @@ ConstFindResult ConfigPackSLA::contains(const std::string& key) const
     return {};
 }
 
+bool apply_vase_mode_layer(ConfigPackFDM& config_pack)
+{
+    if (!config_pack.print.items.opt("spiral_vase").get<bool>()) {
+        return false;
+    }
+    if (!config_pack.macro_overrides.contains(vase_mode_layer_id())) {
+        config_pack.macro_overrides
+            .emplace(vase_mode_layer_id(), make_vase_mode_layer(config_pack.filament.size()));
+    }
+    return true;
+}
+
 } // namespace Slic3r::Domain

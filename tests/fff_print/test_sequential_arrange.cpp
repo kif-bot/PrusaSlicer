@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
@@ -68,6 +69,8 @@ struct Box
     bool printable{true};
     // Size in X when set, otherwise size.
     double length{0.};
+    // How far the mesh lies from the origin of its object in X.
+    double mesh_x{0.};
 };
 
 // One object per box with its instances, all at the same place (as loaded, before arrange).
@@ -77,13 +80,12 @@ Domain::Model make_model(const std::vector<Box>& boxes)
     for (const Box& box : boxes) {
         Domain::ModelObject* object = model.add_object();
         object->name                = box.name;
-        add_volume(
-            object,
-            Domain::TriangleMesh{
-                Biz::Algorithms::TriangleMesh::
-                    its_make_cube(box.length > 0. ? box.length : box.size, box.size, box.height)
-            }
-        );
+        auto its                    = Biz::Algorithms::TriangleMesh::
+            its_make_cube(box.length > 0. ? box.length : box.size, box.size, box.height);
+        for (auto& vertex : its.vertices) {
+            vertex.x() += float(box.mesh_x);
+        }
+        add_volume(object, Domain::TriangleMesh{std::move(its)});
         for (int i = 0; i < box.instances; ++i) {
             Domain::ModelInstance* instance = object->add_instance();
             instance->set_offset(Vec3d{100., 100., 0.});
@@ -399,6 +401,109 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     ResourcesFixture,
+    "Sequential arrange rotates a glued group that can share a bed only rotated, when allowed",
+    "[SequentialArrange]"
+)
+{
+    // Two instances (a glued group) of a thin bar 1 mm shorter than the bed. As they are, each
+    // fits the bed only alone: the polygon of the arrangement is wider than the bed. Rotated, it
+    // can share a bed, so the arrange rotates the group. With this printer, the solver still puts
+    // the two rotated bars on two beds: the test pins the rotation, not a gain of beds.
+    const TestConfig config   = generic_printer({250., 210.});
+    const Domain::Model model = make_model({{"Bar", 2., 20., 2, true, 249.}});
+
+    SECTION("Without rotations, each instance goes alone on a bed of its own, in order")
+    {
+        const SequentialArrangeResult result = arrange(model, config);
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        CHECK(result.bed_count == 2);
+        REQUIRE(result.placements.size() == 2);
+        CHECK(result.placements[0].bed == 0);
+        CHECK(result.placements[1].bed == 1);
+        CHECK(result.placements[0].instance_id < result.placements[1].instance_id);
+        check_printable_in_order(model, result, config);
+    }
+
+    SECTION("With rotations, the group is rotated")
+    {
+        const SequentialArrangeResult result = arrange(model, config, {.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            CHECK(std::abs(placement.rotation) > 1e-3);
+        }
+        for (std::size_t bed = 0; bed < result.bed_count; ++bed) {
+            for (const Domain::BoundingBox2d& box : footprints(model, result, bed)) {
+                CHECK(box.min.x() >= -1e-3);
+                CHECK(box.min.y() >= -1e-3);
+                CHECK(box.max.x() <= 250. + 1e-3);
+                CHECK(box.max.y() <= 210. + 1e-3);
+            }
+        }
+        check_printable_in_order(model, result, config);
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential arrange of a glued group far from its origin that can share a bed only rotated",
+    "[SequentialArrange]"
+)
+{
+    // As above, with the meshes 1100 mm from the origin of their object: their zones leave the
+    // range of the coordinates where they are, so the arrange solves them about their center.
+    const TestConfig config   = generic_printer({250., 210.});
+    const Domain::Model model = make_model({
+        {"Bar", 2., 20., 2, true, 249., 1100.},
+        {"Small", 5.},
+    });
+
+    // Every instance within the bed, as arranged.
+    const auto check_within_bed{
+        [&](const SequentialArrangeResult& result)
+        {
+            for (std::size_t bed = 0; bed < result.bed_count; ++bed) {
+                for (const Domain::BoundingBox2d& box : footprints(model, result, bed)) {
+                    CHECK(box.min.x() >= -1e-3);
+                    CHECK(box.min.y() >= -1e-3);
+                    CHECK(box.max.x() <= 250. + 1e-3);
+                    CHECK(box.max.y() <= 210. + 1e-3);
+                }
+            }
+        }
+    };
+
+    SECTION("Without rotations, each bar goes alone on a bed of its own after the small box")
+    {
+        const SequentialArrangeResult result = arrange(model, config);
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        CHECK(result.bed_count == 3);
+        CHECK(print_order(model, result, 0) == std::vector<std::string>{"Small"});
+        CHECK(print_order(model, result, 1) == std::vector<std::string>{"Bar"});
+        CHECK(print_order(model, result, 2) == std::vector<std::string>{"Bar"});
+        check_within_bed(result);
+        check_printable_in_order(model, result, config);
+    }
+
+    SECTION("With rotations, the group is rotated")
+    {
+        const SequentialArrangeResult result = arrange(model, config, {.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 3);
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            if (find_instance(model, placement.instance_id)->get_object()->name == "Bar") {
+                CHECK(std::abs(placement.rotation) > 1e-3);
+            } else {
+                CHECK(placement.rotation == 0.);
+            }
+        }
+        check_within_bed(result);
+        check_printable_in_order(model, result, config);
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
     "Sequential arrange keeps the spacing between the objects and from the bed edge",
     "[SequentialArrange]"
 )
@@ -505,4 +610,77 @@ TEST_CASE_METHOD(
     }
     // The collision check of the slicing still works on this bed.
     check_printable_in_order(model, result, config);
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential arrange keeps the clearance of a tip exactly at a slice height",
+    "[SequentialArrange]"
+)
+{
+    // Two pyramids whose apex lies exactly at the slice of 23 mm of the CORE One, and a box. While
+    // an object is printed after a pyramid, the slice of 23 mm must not reach the apex: the
+    // footprint of that object stays out of the zone of the apex, the slice moved to it. With a
+    // spacing, the outline of the apex is grown by half the spacing too, so the footprint, grown
+    // by the other half, keeps the whole spacing from that zone.
+    TestConfig config = generic_printer({250., 220.});
+    config.printer.items.opt("printer_model").set(std::string{"COREONE"});
+    const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    const std::vector<Domain::Polygon>& slice  = geometry.extruder_slices.at(scaled(23.));
+    REQUIRE(slice.size() == 2);
+
+    Domain::Model model = make_model({{"Box", 5.}});
+    for (const std::string name : {"Pyramid A", "Pyramid B"}) {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = name;
+        add_volume(
+            object,
+            Domain::TriangleMesh{Biz::Algorithms::TriangleMesh::its_make_pyramid(10.f, 23.f)}
+        );
+        object->add_instance()->set_offset(Vec3d{100., 100., 0.});
+    }
+
+    for (const double spacing : {0., 6.}) {
+        INFO("spacing " << spacing);
+        const SequentialArrangeResult result = arrange(model, config, {.spacing = spacing});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.bed_count == 1);
+        check_printable_in_order(model, result, config);
+
+        // The objects of the bed in print order.
+        const Domain::Model arranged                    = bed_model(model, result, 0);
+        std::vector<const Domain::ModelInstance*> order = all_instances(arranged);
+        REQUIRE(order.size() == 3);
+        int pairs = 0;
+        for (std::size_t i = 0; i < order.size(); ++i) {
+            if (order[i]->get_object()->name == "Box") {
+                continue;
+            }
+            // The pyramid has its apex above the offset of its instance.
+            const Domain::Point apex = scaled(Vec2d{order[i]->get_offset().head<2>()});
+            Domain::Polygons zone;
+            for (Domain::Polygon polygon : slice) {
+                polygon.translate(apex);
+                zone.push_back(std::move(polygon));
+            }
+            if (spacing > 0.) {
+                zone = Biz::Algorithms::ClipperUtils::offset(zone, float(scaled(spacing - 0.1)));
+            }
+            for (std::size_t j = i + 1; j < order.size(); ++j) {
+                INFO(order[i]->get_object()->name << " before " << order[j]->get_object()->name);
+                const Domain::BoundingBox3d box = Biz::Algorithms::ModelObject::
+                    instance_bounding_box(*order[j]->get_object(), *order[j]);
+                const Domain::Polygon footprint{
+                    scaled(Vec2d{box.min.x(), box.min.y()}),
+                    scaled(Vec2d{box.max.x(), box.min.y()}),
+                    scaled(Vec2d{box.max.x(), box.max.y()}),
+                    scaled(Vec2d{box.min.x(), box.max.y()})
+                };
+                CHECK(Biz::Algorithms::ClipperUtils::intersection(footprint, zone).empty());
+                ++pairs;
+            }
+        }
+        // At least the first pyramid is printed before another object.
+        CHECK(pairs > 0);
+    }
 }

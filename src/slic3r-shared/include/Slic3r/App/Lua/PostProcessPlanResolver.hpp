@@ -87,6 +87,12 @@ public:
     installed(const Domain::Preset::HwPrinterConfig& hw_config) const;
 
     /**
+     * @brief The version of the bundle of the installed post-processor with the full id `id`,
+     * nothing if it is not installed.
+     */
+    std::optional<Semver> installed_version(const std::string& id) const;
+
+    /**
      * @brief The number of the updates so far: a view of the installed post-processors is out of
      * date when it changes.
      */

@@ -86,6 +86,122 @@ PerimeterPoints remove_redundant_points(
     return result;
 }
 
+void classify_overhang_neighbourhood(
+    PerimeterPoints& points,
+    const double distance,
+    const double max_extension,
+    const std::optional<AABBTreeLines::LinesDistancer<Linef>>& previous_layer
+)
+{
+    if (distance <= 0.0) {
+        return;
+    }
+    const auto next_index{
+        [&](const std::size_t index) { return index == points.size() - 1 ? 0 : index + 1; }
+    };
+    const auto previous_index{
+        [&](const std::size_t index) { return index == 0 ? points.size() - 1 : index - 1; }
+    };
+    const auto is_supported{
+        [&](const Vec2d& point)
+        {
+            constexpr double tolerance{1e-3};
+            return previous_layer->distance_from_lines<true>(point) <= tolerance;
+        }
+    };
+
+    // The overhangs of the perimeter: its points classified as overhangs and the edges between
+    // two of them. An overhanging extrusion path starts past the edge of the layer below, so from
+    // its ends the perimeter is followed back to where it leaves the layer below.
+    Linesf overhang_lines;
+    const auto extend_to_support{
+        [&](const std::size_t start, const bool forward)
+        {
+            if (!previous_layer || is_supported(points[start].position)) {
+                return;
+            }
+            double remaining{max_extension};
+            Vec2d from{points[start].position};
+            for (std::size_t index{forward ? next_index(start) : previous_index(start)};
+                 remaining > 0.0 && index != start;
+                 index = forward ? next_index(index) : previous_index(index))
+            {
+                const Vec2d to{points[index].position};
+                const double length{(to - from).norm()};
+                const Vec2d end{
+                    length > remaining ? Vec2d{from + (to - from) * (remaining / length)} : to
+                };
+                if (is_supported(end)) {
+                    Vec2d unsupported{from};
+                    Vec2d supported{end};
+                    for (int step{0}; step < 20; ++step) {
+                        const Vec2d middle{(unsupported + supported) / 2.0};
+                        (is_supported(middle) ? supported : unsupported) = middle;
+                    }
+                    overhang_lines.emplace_back(from, supported);
+                    return;
+                }
+                overhang_lines.emplace_back(from, end);
+                if (length >= remaining
+                    || points[index].classification == PointClassification::overhang)
+                {
+                    return;
+                }
+                remaining -= length;
+                from = to;
+            }
+        }
+    };
+    for (std::size_t index{0}; index < points.size(); ++index) {
+        const PerimeterPoint& point{points[index]};
+        if (point.classification != PointClassification::overhang) {
+            continue;
+        }
+        const PerimeterPoint& next{points[next_index(index)]};
+        if (next.classification == PointClassification::overhang) {
+            overhang_lines.emplace_back(point.position, next.position);
+        } else {
+            overhang_lines.emplace_back(point.position, point.position);
+            if (point.is_overhang_path_end) {
+                extend_to_support(index, true);
+            }
+        }
+        if (point.is_overhang_path_end
+            && points[previous_index(index)].classification != PointClassification::overhang)
+        {
+            extend_to_support(index, false);
+        }
+    }
+    if (overhang_lines.empty()) {
+        return;
+    }
+    const AABBTreeLines::LinesDistancer<Linef> overhang_distancer{std::move(overhang_lines)};
+
+    std::vector<std::size_t> near_overhang;
+    bool has_other_common_point{false};
+    for (std::size_t index{0}; index < points.size(); ++index) {
+        const PerimeterPoint& point{points[index]};
+        if (point.type != PointType::common
+            || point.classification == PointClassification::overhang)
+        {
+            continue;
+        }
+        if (overhang_distancer.distance_from_lines<false>(point.position) < distance) {
+            near_overhang.push_back(index);
+        } else {
+            has_other_common_point = true;
+        }
+    }
+
+    // Moving the seam away needs a point to move it to.
+    if (!has_other_common_point) {
+        return;
+    }
+    for (const std::size_t index : near_overhang) {
+        points[index].classification = PointClassification::overhang;
+    }
+}
+
 PerimeterPoints get_point_types(
     const PerimeterPoints &perimeter_points,
     const ModelInfo::Painting &painting,
@@ -133,6 +249,7 @@ void project_overhang(
     PerimeterPoint perimeter_start_point{};
     perimeter_start_point.position = start_point;
     perimeter_start_point.classification = PointClassification::overhang;
+    perimeter_start_point.is_overhang_path_end = true;
     output[start_line_index].push_back(perimeter_start_point);
 
 
@@ -144,6 +261,7 @@ void project_overhang(
     PerimeterPoint perimeter_end_point{};
     perimeter_end_point.position = end_point;
     perimeter_end_point.classification = PointClassification::overhang;
+    perimeter_end_point.is_overhang_path_end = true;
     output[end_line_index].push_back(perimeter_end_point);
 
     PerimeterPoint common_end_point{};
@@ -340,8 +458,11 @@ PerimeterPoints get_perimeter_points(const std::vector<Vec2d> &points){
 namespace Slic3r::Seams::Perimeters {
 
 LayerInfos get_layer_infos(
-    std::span<const Slic3r::Layer* const> object_layers, const double elephant_foot_compensation
-) {
+    std::span<const Slic3r::Layer* const> object_layers,
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
     LayerInfos result(object_layers.size());
 
     using Range = tbb::blocked_range<size_t>;
@@ -349,7 +470,10 @@ LayerInfos get_layer_infos(
     tbb::parallel_for(range, [&](Range range) {
         for (std::size_t layer_index{range.begin()}; layer_index < range.end(); ++layer_index) {
             result[layer_index] = LayerInfo::create(
-                *object_layers[layer_index], layer_index, elephant_foot_compensation
+                *object_layers[layer_index],
+                layer_index,
+                elephant_foot_compensation,
+                xy_size_compensation
             );
         }
     });
@@ -359,16 +483,34 @@ LayerInfos get_layer_infos(
 LayerInfo LayerInfo::create(
     const Slic3r::Layer &object_layer,
     const std::size_t index,
-    const double elephant_foot_compensation
-) {
-    AABBTreeLines::LinesDistancer<Linef> perimeter_distancer{
-        to_unscaled_linesf({object_layer.lslices})};
+    const double elephant_foot_compensation,
+    const double xy_size_compensation
+)
+{
+    // Undo the XY size compensation, so that the distances are measured on the same geometry
+    // as the perimeter points (see Perimeter::create).
+    const auto uncompensated{
+        [&](const ExPolygons& lslices)
+        {
+            return xy_size_compensation == 0.0 ?
+                to_unscaled_linesf(lslices) :
+                to_unscaled_linesf(offset_ex(lslices, -scaled(xy_size_compensation)));
+        }
+    };
+
+    AABBTreeLines::LinesDistancer<Linef> perimeter_distancer{uncompensated(object_layer.lslices)};
 
     using PreviousLayerDistancer = std::optional<AABBTreeLines::LinesDistancer<Linef>>;
     PreviousLayerDistancer previous_layer_perimeter_distancer;
     if (object_layer.lower_layer != nullptr) {
-        previous_layer_perimeter_distancer = PreviousLayerDistancer{
-            to_unscaled_linesf(object_layer.lower_layer->lslices)};
+        previous_layer_perimeter_distancer =
+            PreviousLayerDistancer{uncompensated(object_layer.lower_layer->lslices)};
+    }
+
+    double external_perimeter_width{0.0};
+    for (const LayerRegion* layer_region : object_layer.regions()) {
+        const double width{layer_region->flow(frExternalPerimeter).width()};
+        external_perimeter_width = std::max(external_perimeter_width, width);
     }
 
     return {
@@ -377,7 +519,10 @@ LayerInfo LayerInfo::create(
         index,
         object_layer.height,
         object_layer.slice_z,
-        index == 0 ? elephant_foot_compensation : 0.0};
+        index == 0 ? elephant_foot_compensation : 0.0,
+        xy_size_compensation,
+        external_perimeter_width
+    };
 }
 
 double Perimeter::IndexToCoord::operator()(const size_t index, size_t dim) const {
@@ -481,12 +626,21 @@ Perimeter Perimeter::create(
         );
     }
     std::vector<Vec2d> points;
-    if (layer_info.elephant_foot_compensation > 0) {
-        const Polygons expanded{expand(polygon, scaled(layer_info.elephant_foot_compensation))};
-        if (expanded.empty()) {
-            points = Geometry::unscaled(polygon.points);
+    // Undo the elephant foot and the XY size compensation, so that the points lie on the model
+    // surface, where the painting is looked up. The walls of negative volumes are not grown by
+    // a positive XY size compensation, so their points end up that far off the surface; that
+    // only shifts the candidates, which are projected onto the extrusion loop later.
+    const double compensation{
+        layer_info.elephant_foot_compensation - layer_info.xy_size_compensation
+    };
+    if (compensation != 0.0) {
+        const Polygons uncompensated{offset(polygon, scaled(compensation))};
+        if (uncompensated.size() == 1) {
+            points = Geometry::unscaled(uncompensated.front().points);
         } else {
-            points = Geometry::unscaled(expanded.front().points);
+            // Vanished, or split into parts that the compensation fused into one loop. No single
+            // part follows the whole loop, so keep the polygon as sliced.
+            points = Geometry::unscaled(polygon.points);
         }
     } else {
         points = Geometry::unscaled(polygon.points);
@@ -514,6 +668,16 @@ Perimeter Perimeter::create(
     );
 
     perimeter_points = Impl::get_point_types(perimeter_points, painting, layer_info.slice_z, params.painting_radius);
+
+    // A seam next to an overhang or a bridge, e.g. in the corner where a bridge is anchored,
+    // pulls on the fresh extrusion when the nozzle retracts and wipes. An overhanging extrusion
+    // path starts up to an external perimeter width past the edge of the layer below.
+    Impl::classify_overhang_neighbourhood(
+        perimeter_points,
+        params.overhang_neighbourhood * layer_info.external_perimeter_width,
+        layer_info.external_perimeter_width,
+        layer_info.previous_distancer
+    );
 
     perimeter_points = Impl::remove_redundant_points(perimeter_points, params.simplification_epsilon);
 

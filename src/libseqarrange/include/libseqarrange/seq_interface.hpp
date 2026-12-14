@@ -39,6 +39,22 @@ namespace Sequential
 // like them, stay within it; otherwise the object is rejected as too large.
 const int64_t SEQ_CLIPPER_MAX_COORDINATE = int64_t{65536} * 16383;
 
+// An object rejected because its unreachable zones leave SEQ_CLIPPER_MAX_COORDINATE. The check
+// and the arrange then translate the object by a whole number of steps of the solver to about its
+// origin, and throw it only when the zones leave the range there too (the object with the extruder
+// slices is larger than the range, even when it fits the plate) or when a coordinate moved by that
+// translation leaves coord_t. object_id is the id of its ObjectToPrint.
+class ObjectOutOfRangeException : public ObjectTooLargeException
+{
+public:
+    explicit ObjectOutOfRangeException(const int object_id) :
+        ObjectTooLargeException("OBJECT OUT OF RANGE"),
+        object_id(object_id)
+    {}
+
+    int object_id;
+};
+
 
     
 /*----------------------------------------------------------------*/
@@ -138,7 +154,7 @@ struct ScheduledPlate {
 
   Please see the corresponding example of usage (seq_test_interface.cpp)
 
-  Note: The function always succeeds, does not throw any exception.
+  Throws as check_ScheduledObjectsForSequentialConflict().
 */
 
 bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration         &solver_configuration,
@@ -154,8 +170,15 @@ bool check_ScheduledObjectsForSequentialPrintability(const SolverConfiguration  
   first object. The returned conflict is not necessarily the first collision to
   occur when printing the object according to the given input schedule.
 
-  Note: The function always succeeds, does not throw any exception.
- */  
+  An object out of the range of the coordinates where it is (see
+  ObjectOutOfRangeException) is checked about its center, at its scheduled
+  position moved along, in the same way as schedule_ObjectsForSequentialPrint()
+  decides to arrange it so. Any scheduled position in coord_t is checked
+  exactly. Throws ObjectTooLargeException when an object does not fit the
+  plate by its own polygons, and ObjectOutOfRangeException with the id of the
+  object when it is out of the range about its center too, or when a vertex
+  moved there leaves coord_t.
+ */
 std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(const SolverConfiguration         &solver_configuration,
 										const PrinterGeometry             &printer_geometry,
 										const std::vector<ObjectToPrint>  &objects_to_print,
@@ -171,7 +194,10 @@ std::optional<std::pair<int, int> > check_ScheduledObjectsForSequentialConflict(
   with it when its decimated polygon overlaps the zone.
   The zone is in the coordinates of object_polygon (scaled), at the precision
   of the check (SEQ_SLICER_SCALE_FACTOR); empty for an empty polygon.
-  Throws ObjectTooLargeException when the object does not fit the plate.
+  Throws ObjectTooLargeException when the object does not fit the plate, and
+  ObjectOutOfRangeException when its zone is out of SEQ_CLIPPER_MAX_COORDINATE.
+  Unlike the check, it does not move an object far from its origin to its
+  center, as the zone is returned in the coordinates of object_polygon.
 */
 std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
     const SolverConfiguration& solver_configuration,
@@ -192,6 +218,18 @@ std::vector<Slic3r::Domain::Polygon> calc_NozzleUnreachableZone(
   is detected by timeout and should not normally happen. These failures
   are reported via exceptions.
 
+  An object that fits the plate by its own polygons, but not with the
+  clearance and growth of the polygons of the arrangement, is placed
+  alone on a plate of its own, centred, after the other plates. A chain
+  of glued objects of which any object fits only alone goes alone in
+  that way as a whole, an object per plate, on consecutive plates; it is
+  too large if one of its objects does not fit alone.
+
+  An object out of the range where it is is arranged, alone or not, about
+  its center (see ObjectOutOfRangeException); one that is out of the range
+  there too even without the growth of the arrangement, or whose position
+  leaves coord_t, throws ObjectOutOfRangeException with its id.
+
   The trans_bed_glue parameter should be set to false when scheduling
   all objects. If only objects on a separate bed are scheduled, then
   trans_bed_glue should be set to true when there is an object on the
@@ -209,13 +247,33 @@ void schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver
 					const std::vector<ObjectToPrint> &objects_to_print,
 					std::vector<ScheduledPlate>      &scheduled_plates,
 					std::function<void(int)>          progress_callback = [](int progress){});
+
+/*
+  Whether the object fits the plate with the clearance and growth of the
+  polygons of the arrangement, its unreachable zones within the range of
+  the coordinates (about its center if it is out of the range where it
+  is), so that it can share a plate with other objects: then
+  schedule_ObjectsForSequentialPrint() gives it to the solver. It places
+  an object that does not, but fits by its own polygons, alone on a
+  plate.
+*/
+bool check_ObjectFitsSharedPlate(const SolverConfiguration &solver_configuration,
+				 const PrinterGeometry     &printer_geometry,
+				 const ObjectToPrint       &object_to_print);
     
     
 /*----------------------------------------------------------------*/
 /*
   The following interface is for more internal use.
+
+  The overloads below model the printer by a fixed printer type instead of
+  a PrinterGeometry. They return -1 when an object does not fit the plate,
+  and throw ObjectTooLargeException when the unreachable zone of an object
+  at any level (its polygon plus the extruder polygons of the level) leaves
+  SEQ_CLIPPER_MAX_COORDINATE; they do not move such an object to its
+  center.
  */
-           
+
 int schedule_ObjectsForSequentialPrint(const SolverConfiguration        &solver_configuration,
 				       const std::vector<ObjectToPrint> &objects_to_print,
 				       std::vector<ScheduledPlate>      &scheduled_plates,

@@ -198,7 +198,8 @@ if (SLIC3R_BUILD_TESTS AND UNIX AND NOT APPLE)
             test/Slic3r/Biz/WX/FontManagerTests.cpp
     )
 
-    target_include_directories(slic3r-shared-wx-tests PRIVATE test src)
+    # The test utilities of slic3r-shared (Slic3r/TestUtils), e.g. ScopedFileSizeLimit.hpp.
+    target_include_directories(slic3r-shared-wx-tests PRIVATE test src ../slic3r-shared/test)
     target_link_libraries(slic3r-shared-wx-tests PRIVATE slic3r-shared-wx Catch2::Catch2)
     file(TO_NATIVE_PATH "${SLIC3R_RESOURCES_DIR}" TEST_RESOURCES_DIR)
     target_compile_definitions(slic3r-shared-wx-tests PRIVATE TEST_RESOURCES_DIR=R"\(${TEST_RESOURCES_DIR}\)")

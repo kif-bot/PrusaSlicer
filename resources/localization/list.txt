@@ -61,6 +61,7 @@ src/slic3r-shared/src/Slic3r/App/Config/PrintToolRowItem.cpp
 src/slic3r-shared/src/Slic3r/App/Config/ToolRowControl.cpp
 src/slic3r-shared/src/Slic3r/App/Config/ToolToFeatureDialog.cpp
 src/slic3r-shared/src/Slic3r/App/Config/ToolToFeatureDialogHeader.cpp
+src/slic3r-shared/src/Slic3r/App/ConfigExport.cpp
 src/slic3r-shared/src/Slic3r/App/ConnectLocalTrust.cpp
 src/slic3r-shared/src/Slic3r/App/ConnectServiceName.cpp
 src/slic3r-shared/src/Slic3r/App/CrashedProjectsDialog.cpp
@@ -159,6 +160,7 @@ src/slic3r-shared/src/Slic3r/App/Preview/SidebarPreviewActionButtons.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/SlaViewerWrapper.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/TickCodeManager.cpp
 src/slic3r-shared/src/Slic3r/App/Preview/Types.cpp
+src/slic3r-shared/src/Slic3r/App/PrinterAddDialog.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterAdvancedSettingsDialog.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterSettingsButton.cpp
 src/slic3r-shared/src/Slic3r/App/PrinterSettingsDialog.cpp

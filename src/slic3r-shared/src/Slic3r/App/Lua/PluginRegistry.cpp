@@ -86,6 +86,27 @@ void PluginRegistry::clear()
 
 void PluginRegistry::scan(const std::string& path, bool is_protected)
 {
+    fs::path p(path);
+    if (!fs::exists(p)) {
+        return;
+    }
+    std::vector<fs::path> entries;
+    for (const auto& entry : fs::directory_iterator{p}) {
+        entries.push_back(entry.path());
+    }
+    scan_entries(entries, is_protected);
+}
+
+void PluginRegistry::scan_bundle(const std::string& bundle_path, bool is_protected)
+{
+    if (!fs::exists(fs::path{bundle_path})) {
+        return;
+    }
+    scan_entries({fs::path{bundle_path}}, is_protected);
+}
+
+void PluginRegistry::scan_entries(const std::vector<fs::path>& entries, bool is_protected)
+{
     struct PluginPath
     {
         std::string bundle_id;
@@ -94,14 +115,10 @@ void PluginRegistry::scan(const std::string& path, bool is_protected)
 
     std::map<std::string, std::vector<PluginPath>> plugin_menu_items;
 
-    fs::path p(path);
-    if (!fs::exists(p)) {
-        return;
-    }
-
     auto slicer_ver = Semver::parse(VERSION);
 
-    for (const auto& entry : fs::directory_iterator{p}) {
+    for (const fs::path& entry_path : entries) {
+        const fs::directory_entry entry{entry_path};
         if (!entry.is_directory()) {
             if (entry.path().extension() == ".lua") {
                 std::string file_path = entry.path().string();

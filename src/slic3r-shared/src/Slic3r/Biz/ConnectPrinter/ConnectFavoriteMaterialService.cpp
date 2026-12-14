@@ -10,15 +10,12 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
-#include <thread>
 
 namespace Slic3r::Biz::ConnectPrinter {
 
 ConnectFavoriteMaterialService::ConnectFavoriteMaterialService(
-    Platform::IMainThreadDispatcher& dispatcher,
     UserAccount::UserAccountInteractor& user_account_interactor
 ) :
-    m_dispatcher(dispatcher),
     m_user_account_interactor(user_account_interactor)
 {}
 
@@ -57,70 +54,45 @@ void ConnectFavoriteMaterialService::request_refresh()
 
 void ConnectFavoriteMaterialService::fetch()
 {
-    std::thread(
-        [this,
-         generation   = m_session_generation,
-         url          = Network::ServiceConfig::instance().connect_graphql_url(),
-         access_token = m_user_account_interactor.access_token()]()
+    m_requests.start(
+        Network::IHttp::RequestMethod::Post,
+        Network::ServiceConfig::instance().connect_graphql_url(),
+        [access_token = m_user_account_interactor.access_token()](Network::IHttp& http)
         {
-            std::unique_ptr<Network::IHttp> http = Network::IHttp::create(
-                Network::IHttp::RequestMethod::Post,
-                url,
-                [](Network::IHttp::Retry retry, bool& cancel)
-                {
-                    SPDLOG_INFO(
-                        "Retry attempt {}: {} ms to next attempt",
-                        retry.attempt,
-                        retry.ms_to_next_attempt
-                    );
-                }
-            );
-
-            http->header("Authorization", "Bearer " + access_token)
+            http.header("Authorization", "Bearer " + access_token)
                 .header("Content-Type", "application/json")
                 .set_post_body(favorite_materials_request_body());
-
-            http->on_complete(
-                [this, generation](std::string body, unsigned status)
+        },
+        [this, generation = m_session_generation](Network::HttpRequestJobs::Response response)
+        {
+            if (!response.completed && !response.cancelled) {
+                SPDLOG_ERROR(
+                    "Connect favorite materials request failed. Status: {}, Error: {}",
+                    response.http_status,
+                    response.error
+                );
+            }
+            if (generation != m_session_generation) {
+                return;
+            }
+            if (response.completed) {
+                if (std::optional<std::vector<std::string>> uuids =
+                        parse_favorite_materials(response.body))
                 {
-                    std::optional<std::vector<std::string>> uuids = parse_favorite_materials(body);
-                    m_dispatcher.dispatch_on_main_thread(
-                        [this, generation, uuids = std::move(uuids)]() mutable
-                        {
-                            if (generation != m_session_generation) {
-                                return;
-                            }
-                            if (uuids) {
-                                apply(std::move(*uuids));
-                            }
-                            on_fetch_finished();
-                        }
-                    );
+                    apply(std::move(*uuids));
                 }
+            }
+            on_fetch_finished();
+        },
+        [](Network::IHttp::Retry retry, bool&)
+        {
+            SPDLOG_INFO(
+                "Retry attempt {}: {} ms to next attempt",
+                retry.attempt,
+                retry.ms_to_next_attempt
             );
-
-            http->on_error(
-                [this, generation](std::string body, std::string error, unsigned status)
-                {
-                    SPDLOG_ERROR(
-                        "Connect favorite materials request failed. Status: {}, Error: {}",
-                        status,
-                        error
-                    );
-                    m_dispatcher.dispatch_on_main_thread(
-                        [this, generation]()
-                        {
-                            if (generation == m_session_generation) {
-                                on_fetch_finished();
-                            }
-                        }
-                    );
-                }
-            );
-
-            http->perform_sync(Network::HttpRetryOpt::default_retry());
         }
-    ).detach();
+    );
 }
 
 void ConnectFavoriteMaterialService::on_fetch_finished()

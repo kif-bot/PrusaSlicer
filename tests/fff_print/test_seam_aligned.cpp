@@ -1,9 +1,19 @@
 #include <libslic3r/Point.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <libslic3r/GCode/SeamAligned.hpp>
+#include <libslic3r/SlicesToTriangleMesh.hpp>
+#include <Slic3r/Biz/GCodeReader/GCodeReader.hpp>
 #include "test_data.hpp"
+#include <algorithm>
+#include <cmath>
 #include <fstream>
+#include <limits>
+#include <map>
+#include <numbers>
+#include <string>
+#include <vector>
 
 using namespace Slic3r;
 using namespace Slic3r::Seams;
@@ -161,6 +171,214 @@ TEST_CASE_METHOD(Test::SeamsFixture, "Calculate visibility", "[Seams][SeamAligne
                     // clang-format on
                 }
             }
+        }
+    }
+}
+
+namespace AlignedTest {
+struct GCodeLoop
+{
+    Vec2d start;
+    std::vector<Vec2d> points;
+};
+
+// The loops of the given extrusion role in the G-code, per layer z.
+std::map<double, std::vector<GCodeLoop>>
+get_loops(const std::string& gcode, const std::string& role)
+{
+    using Biz::GCodeReader::GCodeReader;
+    std::map<double, std::vector<GCodeLoop>> result;
+    std::string current_role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment{line.comment()}; comment.starts_with("TYPE:")) {
+                current_role = std::string{comment.substr(5)};
+                in_loop      = false;
+                return;
+            }
+            const bool extruding{line.extruding(self) && line.dist_XY(self) > 0};
+            if (extruding && current_role == role) {
+                std::vector<GCodeLoop>& loops{result[std::round(self.z() * 100.0) / 100.0]};
+                if (!in_loop) {
+                    const Vec2d start{self.x(), self.y()};
+                    loops.push_back({start, {start}});
+                }
+                loops.back().points.emplace_back(line.new_X(self), line.new_Y(self));
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || extruding) {
+                in_loop = false;
+            }
+        }
+    );
+    return result;
+}
+
+Vec2d get_nearest_point(const std::vector<Vec2d>& polyline, const Vec2d& point)
+{
+    Vec2d result{polyline.front()};
+    double min_distance{std::numeric_limits<double>::max()};
+    for (std::size_t i{1}; i < polyline.size(); ++i) {
+        const Vec2d& a{polyline[i - 1]};
+        const Vec2d ab{polyline[i] - a};
+        const double t{
+            ab.squaredNorm() > 0.0 ?
+                std::clamp((point - a).dot(ab) / ab.squaredNorm(), 0.0, 1.0) :
+                0.0
+        };
+        const Vec2d candidate{a + t * ab};
+        if ((candidate - point).norm() < min_distance) {
+            min_distance = (candidate - point).norm();
+            result       = candidate;
+        }
+    }
+    return result;
+}
+
+// On each layer with a single outer loop: the distance of each inner loop start from the point of
+// that loop nearest the outer seam.
+std::vector<double> get_inner_seam_offsets(const std::string& gcode)
+{
+    const auto outer_loops{get_loops(gcode, "External perimeter")};
+    const auto inner_loops{get_loops(gcode, "Perimeter")};
+    std::vector<double> result;
+    for (const auto& [z, outer] : outer_loops) {
+        if (outer.size() != 1 || !inner_loops.contains(z)) {
+            continue;
+        }
+        for (const GCodeLoop& loop : inner_loops.at(z)) {
+            const Vec2d nearest{get_nearest_point(loop.points, outer.front().start)};
+            result.push_back((loop.start - nearest).norm());
+        }
+    }
+    return result;
+}
+
+Test::TestConfig get_seam_config()
+{
+    Test::TestConfig config;
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("bottom_solid_layers").set(1);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("seam_position").set(Domain::SeamPosition::spAligned);
+    return config;
+}
+
+Domain::TriangleMesh extrude(const Points& contour, const double height)
+{
+    return slices_to_mesh({ExPolygons{ExPolygon{Polygon{contour}}}}, 0.0, 0.2, height);
+}
+} // namespace AlignedTest
+
+TEST_CASE("Seam of an inner loop far from the outer seam", "[Seams][SeamAligned][Integration]")
+{
+    // A U of two rails (100 x 2.5 mm) joined by a 1 mm end wall, with the inner corners rounded
+    // (r 3 mm). One external perimeter goes around the whole U, while each rail gets an inner
+    // perimeter loop of its own, up to 78 mm away from the outer seam.
+    constexpr double rail{2.5};
+    constexpr double end_wall{1.0};
+    constexpr double radius{3.0};
+    constexpr int arc_segments{8};
+    const auto to_point{[](const double x, const double y) { return Point{scaled(x), scaled(y)}; }};
+    Points u{
+        to_point(0.0, 0.0),
+        to_point(100.0, 0.0),
+        to_point(100.0, 80.0),
+        to_point(0.0, 80.0),
+        to_point(0.0, 80.0 - rail)
+    };
+    for (const double center_y : {80.0 - rail - radius, rail + radius}) {
+        const double start_angle{center_y > 40.0 ? 90.0 : 0.0};
+        for (int i{0}; i <= arc_segments; ++i) {
+            const double angle{(start_angle - 90.0 * i / arc_segments) * std::numbers::pi / 180.0};
+            u.push_back(to_point(
+                100.0 - end_wall - radius + radius * std::cos(angle),
+                center_y + radius * std::sin(angle)
+            ));
+        }
+    }
+    u.push_back(to_point(0.0, rail));
+    const Domain::TriangleMesh mesh{AlignedTest::extrude(u, 10.0)};
+
+    Test::TestConfig config{AlignedTest::get_seam_config()};
+    config.print.items.opt("perimeters").set(2);
+    const auto generator{
+        GENERATE(Domain::PerimeterGeneratorType::Arachne, Domain::PerimeterGeneratorType::Classic)
+    };
+    config.print.items.opt("perimeter_generator").set(generator);
+    SECTION("Without staggered inner seams")
+    {
+        config.print.items.opt("staggered_inner_seams").set(false);
+    }
+    SECTION("With staggered inner seams")
+    {
+        config.print.items.opt("staggered_inner_seams").set(true);
+    }
+
+    const std::string gcode{Test::slice({mesh}, config)};
+    const std::vector<double> offsets{AlignedTest::get_inner_seam_offsets(gcode)};
+
+    // The seam of each inner loop should be where the loop comes nearest to the outer seam.
+    const auto far{std::count_if(
+        offsets.begin(),
+        offsets.end(),
+        [](const double offset) { return offset > 3.0; }
+    )};
+    INFO(
+        (generator == Domain::PerimeterGeneratorType::Arachne ? "Arachne: " : "Classic: ")
+        << far
+        << " of "
+        << offsets.size()
+        << " inner loop seams are more than 3 mm off, the worst "
+        << (offsets.empty() ? 0.0 : *std::max_element(offsets.begin(), offsets.end()))
+    );
+    REQUIRE(!offsets.empty());
+    CHECK(far == 0);
+}
+
+TEST_CASE("Seam of an inner loop of the same wall", "[Seams][SeamAligned][Integration]")
+{
+    // A cylinder (r 10 mm) with three perimeters: its two inner loops lie within one wall of the
+    // outer loop, so they keep the projection along the normal and, if enabled, the staggering.
+    constexpr int segments{64};
+    Points circle;
+    for (int i{0}; i < segments; ++i) {
+        const double angle{2.0 * std::numbers::pi * i / segments};
+        circle.emplace_back(scaled(10.0 * std::cos(angle)), scaled(10.0 * std::sin(angle)));
+    }
+    const Domain::TriangleMesh mesh{AlignedTest::extrude(circle, 5.0)};
+
+    Test::TestConfig config{AlignedTest::get_seam_config()};
+    config.print.items.opt("perimeters").set(3);
+    const auto generator{
+        GENERATE(Domain::PerimeterGeneratorType::Arachne, Domain::PerimeterGeneratorType::Classic)
+    };
+    config.print.items.opt("perimeter_generator").set(generator);
+    const bool staggered{GENERATE(false, true)};
+    config.print.items.opt("staggered_inner_seams").set(staggered);
+
+    const std::vector<double> offsets{
+        AlignedTest::get_inner_seam_offsets(Test::slice({mesh}, config))
+    };
+    REQUIRE(!offsets.empty());
+    for (const double offset : offsets) {
+        INFO(
+            (generator == Domain::PerimeterGeneratorType::Arachne ? "Arachne" : "Classic")
+            << (staggered ? ", staggered" : "")
+            << ": inner seam "
+            << offset
+            << " mm from the loop point nearest the outer seam"
+        );
+        if (staggered) {
+            // Staggering moves each inner seam along the wall by about its depth.
+            CHECK(offset > 0.2);
+            CHECK(offset < 3.0);
+        } else {
+            CHECK(offset < 0.2);
         }
     }
 }

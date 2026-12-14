@@ -4,10 +4,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <memory>
 #include <numbers>
+#include <optional>
 #include <regex>
 #include <set>
 #include <string>
@@ -577,4 +579,329 @@ TEST_CASE("The small perimeter speed does not speed up a slower perimeter", "[GC
         CHECK(feed_rates.at("External perimeter") == std::set<double>{20. * 60.});
         CHECK(feed_rates.at("Perimeter") == std::set<double>{60. * 60.});
     }
+}
+
+TEST_CASE("The scarf seam ramps the flow down to the end of the clipped loop", "[GCode][Scarf]")
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("scarf_seam_placement").set(Domain::ScarfSeamPlacement::everywhere);
+    // The default seam gap clips the end of each loop.
+    config.print.items.opt("seam_gap_distance").set(FloatOrPercentage{Domain::Percentage{15.}});
+    const auto arc_fitting =
+        GENERATE(Domain::ArcFittingType::Disabled, Domain::ArcFittingType::EmitCenter);
+    config.print.items.opt("arc_fitting").set(arc_fitting);
+    INFO("arc fitting " << int(arc_fitting));
+
+    const std::string gcode{slice(
+        {Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(15., 3., 2. * std::numbers::pi / 128.)
+        }},
+        config
+    )};
+
+    // E per mm of the moves of each external perimeter loop, which ends with a travel or a retract.
+    std::vector<std::vector<double>> loops;
+    std::string role;
+    bool in_loop{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+                role    = std::string(comment.substr(5));
+                in_loop = false;
+            } else if (line.extruding(self)
+                       && line.dist_XY(self) > 0
+                       && role == "External perimeter") {
+                if (!in_loop)
+                    loops.emplace_back();
+                loops.back().push_back(line.dist_E(self) / line.dist_XY(self));
+                in_loop = true;
+            } else if (line.dist_XY(self) > 0 || line.dist_E(self) < 0) {
+                in_loop = false;
+            }
+        }
+    );
+
+    int ramped_loops{0};
+    for (const std::vector<double>& loop : loops) {
+        if (loop.size() < 3)
+            continue;
+        std::vector<double> sorted{loop};
+        std::sort(sorted.begin(), sorted.end());
+        const double nominal{sorted[sorted.size() / 2]};
+        // A scarf loop ramps the flow down towards its end.
+        if (loop[loop.size() - 2] > 0.5 * nominal)
+            continue;
+        ++ramped_loops;
+        INFO(
+            "loop "
+            << ramped_loops
+            << ": the last two moves extrude "
+            << loop[loop.size() - 2] / nominal
+            << " and "
+            << loop.back() / nominal
+            << " of the nominal E per mm"
+        );
+        CHECK(loop.back() <= 0.5 * nominal);
+    }
+    CHECK(ramped_loops > 0);
+}
+
+TEST_CASE("No move leaves a scarf loop below the layer height", "[GCode][Scarf]")
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("scarf_seam_placement").set(Domain::ScarfSeamPlacement::everywhere);
+    const auto seam_gap =
+        GENERATE(FloatOrPercentage{-0.2}, FloatOrPercentage{Domain::Percentage{15.}});
+    config.print.items.opt("seam_gap_distance").set(seam_gap);
+    const bool wipe = GENERATE(false, true);
+    config.print.items.opt("wipe").set(wipe);
+    INFO("seam gap " << (seam_gap.is_percentage() ? "15 %" : "-0.2 mm") << ", wipe " << wipe);
+
+    const std::string gcode{slice(
+        {Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(15., 3., 2. * std::numbers::pi / 128.)
+        }},
+        config
+    )};
+
+    // The scarf starts below the layer height and rises along the loop, so the loop must end at the
+    // layer height: a travel or a wipe that starts lower would drag the nozzle through the layer.
+    double layer_z{0.};
+    std::optional<double> extrusion_layer_z;
+    int moves_after_extrusion{0};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("Z:")) {
+                layer_z = std::stod(std::string(comment.substr(2)));
+            } else if (line.extruding(self) && line.dist_XY(self) > 0) {
+                extrusion_layer_z = layer_z;
+            } else if (line.dist_XY(self) > 0 && extrusion_layer_z) {
+                ++moves_after_extrusion;
+                INFO(
+                    "line "
+                    << line.raw()
+                    << " starts at z "
+                    << self.z()
+                    << " after a layer at z "
+                    << *extrusion_layer_z
+                );
+                CHECK(self.z() >= *extrusion_layer_z - EPSILON);
+            }
+        }
+    );
+    CHECK(moves_after_extrusion > 0);
+}
+
+TEST_CASE("A negative seam gap continues the scarf loop where it ends", "[GCode][Scarf]")
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("fill_density").set(Domain::Percentage{0});
+    config.print.items.opt("top_solid_layers").set(0);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("scarf_seam_placement").set(Domain::ScarfSeamPlacement::everywhere);
+    // 0: a scarf of the default length, 1: a scarf along the entire loop, 2: a short scarf starting
+    // at half of the layer height, 3: a scarf along the entire loop with a gap longer than the first
+    // step of its ramp.
+    const int scarf = GENERATE(0, 1, 2, 3);
+    const double seam_gap{scarf == 3 ? -1. : -0.2};
+    config.print.items.opt("seam_gap_distance").set(FloatOrPercentage{seam_gap});
+    if (scarf == 1 || scarf == 3) {
+        config.print.items.opt("scarf_seam_entire_loop").set(true);
+    } else if (scarf == 2) {
+        config.print.items.opt("scarf_seam_length").set(5.);
+        config.print.items.opt("scarf_seam_start_height").set(Domain::Percentage{50.});
+    }
+    const auto arc_fitting =
+        GENERATE(Domain::ArcFittingType::Disabled, Domain::ArcFittingType::EmitCenter);
+    config.print.items.opt("arc_fitting").set(arc_fitting);
+    const bool wipe = GENERATE(false, true);
+    config.print.items.opt("wipe").set(wipe);
+    INFO("scarf " << scarf << ", arc fitting " << int(arc_fitting) << ", wipe " << wipe);
+
+    const std::string gcode{slice(
+        {Domain::TriangleMesh{
+            Biz::Algorithms::TriangleMesh::its_make_cylinder(15., 3., 2. * std::numbers::pi / 128.)
+        }},
+        config
+    )};
+
+    // A line, or an arc around a center.
+    struct Move
+    {
+        Vec2d from;
+        Vec2d to;
+        std::optional<Vec2d> center;
+        bool ccw;
+        double from_z;
+        double to_z;
+        // The scarf ramp up moves in Z, the rest of the loop does not.
+        bool has_z;
+        double e;
+        // A retract or a move without extrusion came before this move.
+        bool interrupted;
+        std::string raw;
+
+        // The angle of a point from the start of the arc, in the direction of the arc.
+        double angle_to(const Vec2d& point) const
+        {
+            const Vec2d a{from - *center};
+            const Vec2d b{point - *center};
+            double angle{std::atan2(a.x() * b.y() - a.y() * b.x(), a.dot(b))};
+            if (!ccw)
+                angle = -angle;
+            return angle < 0. ? angle + 2. * std::numbers::pi : angle;
+        }
+
+        double length() const
+        {
+            return center ? angle_to(to) * (from - *center).norm() : (to - from).norm();
+        }
+
+        double e_per_mm() const
+        {
+            return e / length();
+        }
+
+        // The position of a point along the move from 0 to 1, if the point lies on the move.
+        std::optional<double> position(const Vec2d& point) const
+        {
+            if (center) {
+                if (std::abs((point - *center).norm() - (from - *center).norm()) > 0.01)
+                    return std::nullopt;
+                const double sweep{angle_to(to)};
+                const double angle{angle_to(point)};
+                return angle <= sweep + 1e-3 ?
+                    std::optional{std::min(angle / sweep, 1.)} :
+                    std::nullopt;
+            }
+            const Vec2d v{to - from};
+            const double t{std::clamp((point - from).dot(v) / v.squaredNorm(), 0., 1.)};
+            return (from + t * v - point).norm() < 0.01 ? std::optional{t} : std::nullopt;
+        }
+    };
+
+    // The external perimeter moves of each layer, and the Z of the travel and wipe moves that leave
+    // the layer after its last external perimeter move.
+    std::map<double, std::vector<Move>> layers;
+    std::map<double, std::vector<double>> moves_after_loop_z;
+    double layer_z{0.};
+    std::string role;
+    bool interrupted{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const bool arc{line.cmd_is("G2") || line.cmd_is("G3")};
+            if (const std::string_view comment = line.comment(); comment.starts_with("Z:")) {
+                layer_z = std::stod(std::string(comment.substr(2)));
+            } else if (comment.starts_with("TYPE:")) {
+                role = std::string(comment.substr(5));
+            } else if ((line.cmd_is("G1") || arc)
+                       && line.has_e()
+                       && line.dist_E(self) >= 0
+                       && line.dist_XY(self) > 0)
+            {
+                // A move of the loop. The end of the scarf ramp down extrudes nothing.
+                if (role == "External perimeter") {
+                    const Vec2d from{self.x(), self.y()};
+                    std::optional<Vec2d> center;
+                    if (float i{0.f}, j{0.f};
+                        arc && line.has_value('I', i) && line.has_value('J', j))
+                        center = from + Vec2d{i, j};
+                    REQUIRE(arc == center.has_value());
+                    layers[layer_z].push_back(
+                        Move{
+                            from,
+                            Vec2d{line.new_X(self), line.new_Y(self)},
+                            center,
+                            line.cmd_is("G3"),
+                            self.z(),
+                            line.new_Z(self),
+                            line.has_z(),
+                            line.dist_E(self),
+                            interrupted,
+                            line.raw()
+                        }
+                    );
+                    moves_after_loop_z[layer_z].clear();
+                }
+                interrupted = false;
+            } else if (line.retracting(self) || line.dist_E(self) < 0 || line.dist_XY(self) > 0) {
+                interrupted = true;
+                if (line.dist_XY(self) > 0 && layers.count(layer_z) > 0)
+                    moves_after_loop_z[layer_z].push_back(self.z());
+            }
+        }
+    );
+
+    // The move that the loop printed through a point, and the Z there.
+    const auto printed_at =
+        [](std::span<const Move> loop, const Vec2d& point) -> std::optional<std::pair<Move, double>>
+    {
+        for (const Move& move : loop)
+            if (const std::optional<double> t{move.position(point)})
+                return std::pair{move, move.from_z + *t * (move.to_z - move.from_z)};
+        return std::nullopt;
+    };
+
+    int scarf_loops{0};
+    for (const auto& [z, moves] : layers) {
+        // A scarf loop starts below the layer height.
+        if (moves.empty() || moves.front().from_z > z - 0.01)
+            continue;
+        ++scarf_loops;
+        INFO("layer at z " << z);
+        // The loop ramps up from below the layer height to the layer height, goes around and then
+        // ramps the flow down along the scarf again, to the point where the ramp up ended. The
+        // moves after the end of the ramp down are the extension.
+        const auto after_ramp_up{
+            std::find_if(moves.begin(), moves.end(), [](const Move& move) { return !move.has_z; })
+        };
+        REQUIRE(after_ramp_up != moves.begin());
+        const auto ramp_up_end{std::prev(after_ramp_up)};
+        REQUIRE(ramp_up_end->to_z == Approx(z).margin(EPSILON));
+        // The G-code repeats the coordinates of a point exactly.
+        const auto ramp_down_end{std::find_if(
+            after_ramp_up,
+            moves.end(),
+            [&](const Move& move) { return (move.to - ramp_up_end->to).norm() < EPSILON; }
+        )};
+        REQUIRE(ramp_down_end != moves.end());
+        // What the loop printed after its ramp up, up to the end of the ramp down.
+        const std::span<const Move> after_ramp_up_moves{after_ramp_up, std::next(ramp_down_end)};
+        const std::span<const Move> extension{std::next(ramp_down_end), moves.end()};
+        REQUIRE(!extension.empty());
+
+        double extension_length{0.};
+        for (const Move& move : extension) {
+            INFO("extension move " << move.raw);
+            extension_length += move.length();
+            CHECK_FALSE(move.interrupted);
+            const auto printed{printed_at(after_ramp_up_moves, move.to)};
+            REQUIRE(printed);
+            INFO("the loop printed " << printed->first.raw);
+            CHECK(move.to_z == Approx(printed->second).margin(0.01));
+            CHECK(move.e_per_mm() == Approx(printed->first.e_per_mm()).epsilon(0.05));
+        }
+        CHECK(extension_length == Approx(-seam_gap).margin(0.01));
+        for (const double move_z : moves_after_loop_z[z])
+            CHECK(move_z >= z - EPSILON);
+    }
+    CHECK(scarf_loops > 0);
 }

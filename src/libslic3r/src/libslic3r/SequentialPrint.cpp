@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <sstream>
 
 #include <boost/algorithm/string/replace.hpp>
@@ -10,11 +11,14 @@
 #include <boost/regex.hpp>
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/Model.hpp"
+#include "Slic3r/Domain/Polyline.hpp"
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/ConfigViews.hpp"
 #include "libslic3r/Utils.hpp"
@@ -174,6 +178,20 @@ std::vector<Polygon> sequential_gantry_nozzle_polygons(
     return polygons;
 }
 
+bool sequential_printer_has_gantry_model(
+    const std::string& printer_model,
+    const std::string& printer_notes
+)
+{
+    // The condition of printer_geometry() for its generic model.
+    return !read_extruder_slices(printer_model, printer_notes).empty();
+}
+
+Domain::coord_t sequential_generic_gantry_height(const double clearance_height)
+{
+    return scaled(std::max(0.1, clearance_height));
+}
+
 namespace {
 
 Sequential::PrinterGeometry printer_geometry(
@@ -204,10 +222,11 @@ Sequential::PrinterGeometry printer_geometry(
 
     std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
     if (slices.empty()) {
-        // Generic model: the nozzle, a box of the clearance radius above it, and a gantry
-        // spanning the whole bed in X at the clearance height.
+        // Generic model (no gantry model, see sequential_printer_has_gantry_model()): the nozzle,
+        // a box of the clearance radius above it, and a gantry spanning the whole bed in X at the
+        // clearance height.
         const coord_t r = scaled(std::max(0.1, clearance_radius));
-        const coord_t h = scaled(std::max(0.1, clearance_height));
+        const coord_t h = sequential_generic_gantry_height(clearance_height);
         const coord_t bed_x =
             scaled(Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x());
         slices.push_back(
@@ -247,6 +266,29 @@ Sequential::PrinterGeometry printer_geometry(
     return out;
 }
 
+// Whether a coordinate of a mesh in millimetres, scaled, fits coord_t. 10 um are kept for the
+// rounding of the points that the hull interpolates on the edges in float (a few ULPs).
+bool fits_scaled(const double value)
+{
+    const double limit =
+        double(std::numeric_limits<coord_t>::max()) * Algorithms::Scaling::SCALING_FACTOR - 0.01;
+    return std::abs(value) < limit;
+}
+
+// The offset of an instance in millimetres as a position of the check. An offset whose scaled value
+// does not fit coord_t is out of the range of the check, reported for the instance.
+coord_t scheduled_coordinate(const double offset, const int instance_id)
+{
+    const double value = offset / Algorithms::Scaling::SCALING_FACTOR;
+    // Converted by truncation, as scaled(): any value strictly between these bounds fits.
+    if (!(value > double(std::numeric_limits<coord_t>::min()) - 1.
+          && value < double(std::numeric_limits<coord_t>::max()) + 1.))
+    {
+        throw Sequential::ObjectOutOfRangeException(instance_id);
+    }
+    return scaled(offset);
+}
+
 } // namespace
 
 Sequential::PrinterGeometry sequential_printer_geometry(const PrintConfigView& config)
@@ -269,6 +311,67 @@ Sequential::PrinterGeometry sequential_printer_geometry(const Domain::ConfigPack
         items.opt("printer_notes").get<std::string>(),
         items.opt("extruder_clearance_radius").get<double>(),
         items.opt("extruder_clearance_height").get<double>()
+    );
+}
+
+Domain::Polygon sequential_outline(Domain::Points points)
+{
+    Domain::Polygon hull = Algorithms::Geometry::convex_hull(points);
+    if (!hull.points.empty()) {
+        return hull;
+    }
+    std::ranges::sort(
+        points,
+        [](const Domain::Point& a, const Domain::Point& b)
+        { return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y()); }
+    );
+    points.erase(std::unique(points.begin(), points.end()), points.end());
+    return Domain::Polygon{std::move(points)};
+}
+
+Domain::Polygon sequential_outline_above(
+    const indexed_triangle_set& its,
+    const Domain::Transform3f& transform,
+    const float z
+)
+{
+    Domain::Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(its, transform, z);
+    if (!hull.points.empty()) {
+        return hull;
+    }
+    // Every point above z is a vertex at or above z, or on an edge to one: without such a vertex,
+    // the usual case of a slice above the object, there are no points.
+    if (std::ranges::none_of(
+            its.vertices,
+            [&](const Domain::Vec3f& vertex) { return (transform * vertex).z() >= z; }
+        ))
+    {
+        return hull;
+    }
+    Domain::Points points;
+    Algorithms::TriangleMesh::its_collect_mesh_projection_points_above(its, transform, z, points);
+    return sequential_outline(std::move(points));
+}
+
+Domain::Polygons offset_sequential_outline(
+    const Domain::Polygon& outline,
+    const float delta,
+    const ClipperLib::JoinType join_type,
+    const double limit
+)
+{
+    if (outline.points.empty() || !(delta > 0.f)) {
+        return {};
+    }
+    if (outline.points.size() >= 3) {
+        return Algorithms::ClipperUtils::offset(outline, delta, join_type, limit);
+    }
+    return Algorithms::ClipperUtils::offset(
+        Domain::Polyline(outline.points),
+        delta,
+        join_type,
+        limit,
+        join_type == ClipperLib::jtRound ? ClipperLib::etOpenRound : ClipperLib::etOpenSquare
     );
 }
 
@@ -309,32 +412,58 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
             raw_mesh        = model_object->raw_mesh();
             previous_object = model_object;
         }
-        const coord_t height = scaled(
+        const int instance_id = int(instance->id().id);
+        const double height =
             Algorithms::BoundingBox::sizes(
                 Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
             )
-                .z()
-        );
-        Sequential::ObjectToPrint& object = objects.emplace_back(
-            Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
-        );
+                .z();
+        if (!fits_scaled(height)) {
+            throw Sequential::ObjectOutOfRangeException(instance_id);
+        }
+        Sequential::ObjectToPrint& object =
+            objects.emplace_back(Sequential::ObjectToPrint{instance_id, true, scaled(height), {}});
+        // The hull is computed in the instance coordinates without the offset, the bed is at
+        // -offset.z() there. A slice above the highest vertex has no outline: no pass over the
+        // mesh for it. Its points are scaled to coord_t: a vertex out of that range, relative to
+        // the origin of the mesh, would wrap, so the instance is out of the range of the check.
+        // The points on the edges are between the vertices.
+        const Domain::Transform3f transform = instance->get_matrix_no_offset().cast<float>();
+        float top                           = -std::numeric_limits<float>::infinity();
+        for (const Domain::Vec3f& vertex : raw_mesh.its.vertices) {
+            const Domain::Vec3f point = transform * vertex;
+            if (!fits_scaled(point.x()) || !fits_scaled(point.y())) {
+                throw Sequential::ObjectOutOfRangeException(instance_id);
+            }
+            top = std::max(top, point.z());
+        }
         // The solver looks the hulls up by the heights of the extruder slices, so the keys
         // must be kept exactly (scaling an unscaled height back may not give the same value).
         for (const auto& [slice_height, polygons] : printer_geometry.extruder_slices) {
-            // The hull is computed in the instance coordinates without the offset, the bed is
-            // at -offset.z() there.
-            const Polygon hull = Algorithms::TriangleMesh::its_convex_hull_2d_above(
-                raw_mesh.its,
-                instance->get_matrix_no_offset().cast<float>(),
-                float(unscaled(slice_height) - instance->get_offset().z())
+            const float z = float(unscaled(slice_height) - instance->get_offset().z());
+            // A tip or an edge of the object exactly at the height keeps its points.
+            object.pgns_at_height.emplace_back(
+                slice_height,
+                z > top ? Domain::Polygon{} : sequential_outline_above(raw_mesh.its, transform, z)
             );
-            object.pgns_at_height.emplace_back(slice_height, hull);
         }
     }
     if (!objects.empty()) {
         objects.back().glued_to_next = false;
     }
     return objects;
+}
+
+std::string sequential_object_name(const Domain::Model& model, const int instance_id)
+{
+    for (const Domain::ModelObject* model_object : model.objects) {
+        for (const Domain::ModelInstance* instance : model_object->instances) {
+            if (int(instance->id().id) == instance_id) {
+                return model_object->name;
+            }
+        }
+    }
+    return {};
 }
 
 std::optional<std::pair<std::string, std::string>>
@@ -359,10 +488,11 @@ std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
     for (const Domain::ModelObject* model_object : model.objects) {
         for (const Domain::ModelInstance* instance : model_object->instances) {
             if (instance->printable) {
+                const int instance_id = int(instance->id().id);
                 plate.scheduled_objects.emplace_back(
-                    int(instance->id().id),
-                    scaled(instance->get_offset().x()),
-                    scaled(instance->get_offset().y())
+                    instance_id,
+                    scheduled_coordinate(instance->get_offset().x(), instance_id),
+                    scheduled_coordinate(instance->get_offset().y(), instance_id)
                 );
             }
         }
@@ -380,18 +510,10 @@ std::optional<std::pair<std::string, std::string>> check_sequential_conflict(
         return std::nullopt;
     }
 
-    std::pair<std::string, std::string> names;
-    for (const Domain::ModelObject* model_object : model.objects) {
-        for (const Domain::ModelInstance* instance : model_object->instances) {
-            if (int(instance->id().id) == conflict->first) {
-                names.first = model_object->name;
-            }
-            if (int(instance->id().id) == conflict->second) {
-                names.second = model_object->name;
-            }
-        }
-    }
-    return names;
+    return std::pair{
+        sequential_object_name(model, conflict->first),
+        sequential_object_name(model, conflict->second)
+    };
 }
 
 } // namespace Slic3r

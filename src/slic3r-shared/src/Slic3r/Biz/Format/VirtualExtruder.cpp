@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstddef>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -415,6 +416,23 @@ nlohmann::json serialize_virtual_extruders_to_project_json(
 )
 {
     return serialize_virtual_extruder_entries(virtual_extruders, physical_extruders_colors);
+}
+
+nlohmann::json serialize_virtual_extruders_to_project_json(
+    const Domain::ProjectSettings& project_settings,
+    const std::size_t material_slot_count,
+    const VirtualExtruders& virtual_extruders
+)
+{
+    std::vector<std::string> extruder_colors =
+        project_settings.items.opt("extruder_colour").get<std::vector<std::string>>();
+    extruder_colors.resize(material_slot_count);
+    for (std::string& color : extruder_colors) {
+        if (color.empty()) {
+            color = "#808080";
+        }
+    }
+    return serialize_virtual_extruders_to_project_json(extruder_colors, virtual_extruders);
 }
 
 VirtualExtruders deserialize_virtual_extruders_from_project_json(

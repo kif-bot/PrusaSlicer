@@ -972,7 +972,7 @@ struct PostProcessorRun::Impl
             fail(
                 fmt::format(
                     "The output exceeded the limit of {} MiB. The limit can be raised in the "
-                    "preferences (0 means unlimited).",
+                    "preferences or by an option of the command line (0 means unlimited).",
                     (setup.output_limit + (1 << 20) - 1) >> 20
                 ),
                 {}

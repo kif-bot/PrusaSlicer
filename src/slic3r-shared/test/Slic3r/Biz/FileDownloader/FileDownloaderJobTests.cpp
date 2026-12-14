@@ -1,8 +1,20 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <Slic3r/App/Platform/StdMainThreadDispatcher.hpp>
 #include <Slic3r/Biz/FileDownloader/FileDownloaderJob.hpp>
+#include <Slic3r/Biz/Network/MockHttp.hpp>
+#include <Slic3r/Biz/Network/MockHttpFactory.hpp>
+#include <Slic3r/TestUtils/TestTempDir.hpp>
+
+#include <boost/filesystem/operations.hpp>
+
+#include <atomic>
+#include <memory>
+#include <string>
+#include <vector>
 
 using namespace Slic3r::Biz::FileDownloader;
+using namespace Slic3r::Biz;
 
 TEST_CASE("sanitize_filename keeps plain names")
 {
@@ -50,4 +62,62 @@ TEST_CASE("sanitize_filename prefixes Windows reserved device names")
     CHECK(sanitize_filename("COM10.gcode") == "COM10.gcode");
     CHECK(sanitize_filename("CONSOLE.stl") == "CONSOLE.stl");
     CHECK(sanitize_filename(".NUL") == ".NUL");
+}
+
+// A stopped job must not start a transfer: libcurl calls no progress callback while it connects,
+// so the stop would only come with the connection or the connect timeout. The HTTP layer asks the
+// retry callback before it starts, as HttpCurl::perform_sync() does.
+TEST_CASE("A stopped download does not start its transfer", "[FileDownloader]")
+{
+    Tests::TestTempDir dest_folder;
+    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+    bool transfer_started{false};
+    std::vector<std::unique_ptr<trompeloeil::expectation>> expectations;
+    Network::configure_http_factory_with_mock();
+    Network::MockHttpProvider::get().set_create_fn(
+        [&](Network::IHttp::RequestMethod method,
+            const std::string& url,
+            Network::IHttp::RetryFn retry_fn)
+        {
+            auto http = std::make_unique<Network::MockHttp>(method, url, std::move(retry_fn));
+            expectations.push_back(NAMED_ALLOW_CALL(*http, size_limit_mock(trompeloeil::_)));
+            expectations.push_back(NAMED_ALLOW_CALL(*http, restrict_redirects_mock(trompeloeil::_)));
+            expectations.push_back(NAMED_ALLOW_CALL(*http, set_range_mock(trompeloeil::_)));
+            http->set_perform_override_fn(
+                [&](Network::MockHttp* performed, const Network::HttpRetryOpt&)
+                {
+                    if (performed->invoke_retry()) {
+                        // HttpCurl reports a cancelled request through the progress callback.
+                        performed->invoke_progress(0, 0);
+                        return;
+                    }
+                    transfer_started = true;
+                    performed->invoke_complete("model", 200);
+                }
+            );
+            return http;
+        }
+    );
+
+    JThread::StopSource stop_source{std::make_unique<std::atomic<bool>>(true)};
+    FileDownloaderJobInput input;
+    input.file_name = "model.3mf";
+    input.file_url  = "https://example.com/model.3mf";
+    FileDownloaderJobData data{std::move(input), 1, dest_folder.path(), 0.0, 1.0, 1, nullptr};
+    Platform::JobManager::ProgressTracker progress{
+        dispatcher, [](Platform::JobManager::Progress) {}
+    };
+    // As the job manager does before it runs a job.
+    progress.set_status_unsafe(Slic3r::Domain::JobStatus::Started);
+
+    CHECK_THROWS_AS(
+        perform_job(JThread::StopToken{stop_source}, dispatcher, progress, std::move(data)),
+        FileDownloadFailed
+    );
+    CHECK_FALSE(transfer_started);
+    // Neither the file nor its temporary file is left.
+    CHECK(boost::filesystem::is_empty(dest_folder.path()));
+
+    Network::MockHttpProvider::get().set_create_fn(nullptr);
+    dispatcher.close();
 }

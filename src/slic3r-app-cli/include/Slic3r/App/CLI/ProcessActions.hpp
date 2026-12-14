@@ -44,5 +44,9 @@ int process_actions(
  * @return The exit code of the process, or nullopt if no profile sharing action was requested.
  */
 std::optional<int> process_profiles_sharing(CLIRuntime& runtime, const InitParams& init_params);
-bool process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params);
+/**
+ * @brief Runs the `plugin` subcommand of the command line, if any.
+ * @return The exit code of the process, or nullopt if no subcommand was given.
+ */
+std::optional<int> process_plugin_subcommand(CLIRuntime& runtime, InitParams& init_params);
 } // namespace Slic3r::App::CLI

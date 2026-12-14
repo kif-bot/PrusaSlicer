@@ -2,7 +2,19 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+#include <vector>
+
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "Slic3r/Biz/Slicing/BackgroundProcess.hpp"
+#include "Slic3r/Domain/MacroOverrides.hpp"
+#include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Layer.hpp"
+#include "libslic3r/Print.hpp"
 
 #include "test_data.hpp" // get access to init_print, etc
 
@@ -11,6 +23,7 @@ using namespace Slic3r;
 using Biz::GCodeReader::GCodeReader;
 using Domain::FloatOrPercentage;
 using Domain::Percentage;
+using Domain::SupportMode;
 
 SCENARIO("Shells", "[Shells]") {
     GIVEN("20mm box") {
@@ -586,4 +599,339 @@ TEST_CASE(
     CHECK(retractions.at_spiral_start == 1);
     CHECK(retractions.in_spiral == 0);
     CHECK(retractions.after_last_extrusion == 1);
+}
+
+namespace {
+
+// The print values spiral vase cannot print: the vase mode layer replaces them.
+TestConfig vase_conflict_config()
+{
+    TestConfig config;
+    config.print.items.opt("perimeters").set(3);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("top_solid_layers").set(4);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.printer.items.opt("start_gcode").set("");
+    config.printer.items.opt("end_gcode").set("");
+    return config;
+}
+
+// The error codes of Print::update() for a 20 mm cube, with a support enforcer painted on a facet.
+std::vector<Biz::Slicing::ErrorCode> update_errors(
+    const TestConfig& config, const bool paint_support_enforcer = false
+)
+{
+    Print print;
+    Domain::Model model;
+    Slic3r::Test::init_print({TestMesh::cube_20x20x20}, print, model, TestConfig{});
+    if (paint_support_enforcer) {
+        Domain::ModelVolume& volume{*model.objects.front()->volumes.front()};
+        Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+        selector.set_facet(0, Domain::TriangleSelector::TriangleStateType::ENFORCER);
+        volume.supported_facets.triangle_splitting_data = selector.serialize();
+    }
+    Domain::Bed bed;
+    Domain::BedInstance bed_instance{bed};
+    bed_instance.model_instances = {model.objects.front()->instances.front()};
+    const auto preset_metadata{create_dummy_selected_preset_metadata(config.hw_config)};
+    const auto metadata{Biz::Slicing::build_gcode_metadata({}, preset_metadata, config)};
+    const Biz::Slicing::UpdateResult result{print.update(
+        model,
+        config,
+        bed_instance,
+        preset_metadata,
+        Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
+        Domain::PostProcessPlan{}
+    )};
+    std::vector<Biz::Slicing::ErrorCode> codes;
+    if (const auto* invalid{std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)}) {
+        for (const Biz::Slicing::Error& error : invalid->errors) {
+            codes.push_back(error.code);
+        }
+    }
+    return codes;
+}
+
+// The extrusions without a Z after the spiral started, below the top layer: they belong to the
+// layers on which the spiral was left out.
+unsigned extrusions_outside_spiral(const std::string& gcode, double top_z)
+{
+    bool is_spiral{false};
+    unsigned result{0};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (!line.extruding(self) || line.dist_XY(self) == 0.f) {
+                return;
+            }
+            if (line.has_z()) {
+                // The spiral vase filter raises Z along the extrusions of the spiral.
+                is_spiral = true;
+            } else if (is_spiral && self.z() < top_z) {
+                ++result;
+            }
+        }
+    );
+    REQUIRE(is_spiral);
+    return result;
+}
+
+} // namespace
+
+TEST_CASE(
+    "The vase mode layer prints a spiral over incompatible print values",
+    "[Shells][SpiralVase]"
+)
+{
+    TestConfig config{vase_conflict_config()};
+    config.print.items.opt("support_material").set(SupportMode::Everywhere);
+    config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+    CHECK(update_errors(config).empty());
+    CHECK(
+        extrusions_outside_spiral(Slic3r::Test::slice({TestMesh::cube_20x20x20}, config), 19.8) == 0
+    );
+}
+
+TEST_CASE(
+    "Spiral vase rejects a print mode that prints what the spiral cannot",
+    "[Shells][SpiralVase]"
+)
+{
+    using Biz::Slicing::ErrorCode;
+    TestConfig config{vase_conflict_config()};
+    // A print mode plugin layer, applied after the vase mode layer.
+    Domain::MacroOverridesLayerFDM& plugin_layer{config.macro_overrides["org.example.print_mode"]};
+    plugin_layer.slot_overrides.resize(1);
+
+    SECTION("spiral vase only, with the print values")
+    {
+        plugin_layer.overrides.overrides.set("spiral_vase", true);
+        config.print.items.opt("support_material_enforce_layers").set(2);
+        CHECK(
+            update_errors(config)
+            == std::vector{
+                ErrorCode::SpiralVasePerimeters,
+                ErrorCode::SpiralVaseFillDensity,
+                ErrorCode::SpiralVaseTopSolidLayers,
+                ErrorCode::SpiralVaseSupportMaterial
+            }
+        );
+    }
+    SECTION("over the vase mode layer")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        CHECK(update_errors(config).empty());
+        plugin_layer.slot_overrides.front().overrides.set("perimeters", 2);
+        plugin_layer.overrides.overrides.set("support_material", SupportMode::Everywhere);
+        CHECK(
+            update_errors(config)
+            == std::vector{ErrorCode::SpiralVasePerimeters, ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("support of the enforcers only, with and without an enforcer")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        plugin_layer.overrides.overrides.set("support_material", SupportMode::EnforcersOnly);
+        // No support layer without an enforcer: the spiral prints.
+        CHECK(update_errors(config).empty());
+        // 2.9.7 rejected support with spiral vase, enforcers included.
+        CHECK(
+            update_errors(config, true) == std::vector{ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("spiral vase only, with support of the enforcers only and an enforcer")
+    {
+        config.print.items.opt("perimeters").set(1);
+        config.print.items.opt("fill_density").set(Percentage{0});
+        config.print.items.opt("top_solid_layers").set(0);
+        config.print.items.opt("support_material").set(SupportMode::EnforcersOnly);
+        plugin_layer.overrides.overrides.set("spiral_vase", true);
+        CHECK(update_errors(config).empty());
+        CHECK(
+            update_errors(config, true) == std::vector{ErrorCode::SpiralVaseSupportMaterial}
+        );
+    }
+    SECTION("perimeters below one")
+    {
+        config.macro_overrides[Domain::vase_mode_layer_id()] = Domain::make_vase_mode_layer(1);
+        plugin_layer.slot_overrides.front().overrides.set("perimeters", 0);
+        CHECK(update_errors(config) == std::vector{ErrorCode::SpiralVasePerimeters});
+    }
+}
+
+namespace {
+
+// A closed 20 mm cube with a box cavity inside, given by its minimum corner and size. The
+// triangles of the cavity face inwards.
+Domain::TriangleMesh cube_with_cavity(const Vec3d& cavity_origin, const Vec3d& cavity_size)
+{
+    indexed_triangle_set its = Biz::Algorithms::TriangleMesh::its_make_cube(20., 20., 20.);
+    indexed_triangle_set cavity =
+        Biz::Algorithms::TriangleMesh::its_make_cube(cavity_size.x(), cavity_size.y(), cavity_size.z());
+    for (stl_vertex& vertex : cavity.vertices)
+        vertex += cavity_origin.cast<float>();
+    Domain::its_flip_triangles(cavity);
+    Domain::its_merge(its, std::move(cavity));
+    return Domain::TriangleMesh{std::move(its)};
+}
+
+// The longest top solid infill of a layer of the only object of the print that lies over nothing
+// printed in the layer below, in mm. Only the top solid infill below max_z and in the square of the
+// given half size around the center of the object is measured.
+double max_top_solid_infill_over_air(const Print& print, double max_z, double half_size)
+{
+    const PrintObject& object = *print.objects().front();
+    // The center of the first layer.
+    coord_t min_x = std::numeric_limits<coord_t>::max(), min_y = min_x;
+    coord_t max_x = std::numeric_limits<coord_t>::lowest(), max_y = max_x;
+    for (const ExPolygon& expolygon : object.layers().front()->lslices)
+        for (const Point& point : expolygon.contour.points) {
+            min_x = std::min(min_x, point.x());
+            min_y = std::min(min_y, point.y());
+            max_x = std::max(max_x, point.x());
+            max_y = std::max(max_y, point.y());
+        }
+    const coord_t x = (min_x + max_x) / 2;
+    const coord_t y = (min_y + max_y) / 2;
+    const coord_t r = scaled<coord_t>(half_size);
+    const Polygon window{Point(x - r, y - r), Point(x + r, y - r), Point(x + r, y + r), Point(x - r, y + r)};
+    double max_length = 0.;
+    for (size_t layer_idx = 1; layer_idx < object.layers().size() && object.layers()[layer_idx]->print_z < max_z; ++layer_idx) {
+        Polygons below;
+        for (const LayerRegion* layerm : object.layers()[layer_idx - 1]->regions())
+            for (const ExtrusionEntityCollection* collection :
+                 {&layerm->perimeters(), &layerm->fills(), &layerm->thin_fills()})
+                for (const ExtrusionEntity* ee : collection->flatten().entities)
+                    append(below, ee->polygons_covered_by_width());
+        Polylines top;
+        for (const LayerRegion* layerm : object.layers()[layer_idx]->regions())
+            for (const ExtrusionEntity* ee : layerm->fills().flatten().entities)
+                if (ee->role() == ExtrusionRole::TopSolidInfill)
+                    ee->collect_polylines(top);
+        double length = 0.;
+        for (const Polyline& polyline : diff_pl(intersection_pl(top, Polygons{window}), union_(below)))
+            length += unscaled<double>(polyline.length());
+        max_length = std::max(max_length, length);
+    }
+    return max_length;
+}
+
+// Boxes given by their minimum corner and size, merged into one mesh.
+Domain::TriangleMesh stacked_boxes(const std::vector<std::pair<Vec3d, Vec3d>>& boxes)
+{
+    indexed_triangle_set its;
+    for (const auto& [origin, size] : boxes) {
+        indexed_triangle_set box =
+            Biz::Algorithms::TriangleMesh::its_make_cube(size.x(), size.y(), size.z());
+        for (stl_vertex& vertex : box.vertices)
+            vertex += origin.cast<float>();
+        Domain::its_merge(its, std::move(box));
+    }
+    return Domain::TriangleMesh{std::move(its)};
+}
+
+// The length of the top solid infill of the layer of the only object of the print at print_z, in mm.
+double top_solid_infill_length(const Print& print, double print_z)
+{
+    double length = 0.;
+    for (const Layer* layer : print.objects().front()->layers())
+        if (std::abs(layer->print_z - print_z) < EPSILON)
+            for (const LayerRegion* layerm : layer->regions())
+                for (const ExtrusionEntity* ee : layerm->fills().flatten().entities)
+                    if (ee->role() == ExtrusionRole::TopSolidInfill) {
+                        Polylines polylines;
+                        ee->collect_polylines(polylines);
+                        for (const Polyline& polyline : polylines)
+                            length += unscaled<double>(polyline.length());
+                    }
+    return length;
+}
+
+} // namespace
+
+SCENARIO("Top solid infill of a narrow cavity floor is not printed in mid-air", "[Shells]")
+{
+    // With 0 % infill, the floor of a thin hole inside the object is a top surface narrower than a
+    // solid infill line, over the void of the infill. The shells under it are too small to print, so
+    // PrintObject::discover_vertical_shells() drops them (by their area here, a narrower floor by the
+    // opening of the shells). With partial vertical shells, no shells are added under the walls of
+    // the hole either. The top surface must not grow into the void as a printable top solid infill
+    // that hangs in the air.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("ensure_vertical_shell_thickness").set(Domain::EnsureVerticalShellThickness::Partial);
+
+    GIVEN("a 20 mm cube with a 0.25 mm wide hole cavity in the middle")
+    {
+        Print print;
+        init_and_process_print({cube_with_cavity({9.875, 9.875, 10.05}, {0.25, 0.25, 3.})}, print, config);
+        THEN("no top solid infill lies over nothing printed in the layer below")
+        {
+            // The cavity is below the top solid layers of the cube.
+            CHECK(max_top_solid_infill_over_air(print, 15., 3.) < 0.2);
+        }
+    }
+}
+
+SCENARIO("Top solid infill of a narrow top resting on the layer below is printed", "[Shells]")
+{
+    // A narrow top surface that rests on the perimeters or on the solid infill of the layer below is
+    // carried by them, so it keeps its top solid infill, even with 0 % infill around it.
+    TestConfig config;
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("fill_density").set(Percentage{0});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(5);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("ensure_vertical_shell_thickness")
+        .set(Domain::EnsureVerticalShellThickness::Partial);
+
+    GIVEN("a 20 mm block with a one layer ledge on one side and a slightly narrower block on it")
+    {
+        // The ledge sticks out by 0.6 mm, so the infill of its layer reaches over the perimeters of
+        // the layer below. The block on it is 0.3 mm narrower than the one below, which leaves a
+        // narrow top surface on the outer edge of the infill of the ledge layer, over those perimeters.
+        Print print;
+        init_and_process_print(
+            {stacked_boxes(
+                {{{0., 0., 0.}, {20., 20., 10.}},
+                 {{0., 0., 10.}, {20.6, 20., 0.2}},
+                 {{0., 0., 10.2}, {19.7, 20., 9.8}}}
+            )},
+            print,
+            config
+        );
+        THEN("the narrow top surface of the ledge layer gets top solid infill")
+        {
+            CHECK(top_solid_infill_length(print, 10.2) > 10.);
+        }
+    }
+    GIVEN("a 20 mm cube with a slot cavity 0.25 mm wide and 8 mm long in the middle")
+    {
+        // The floor of the slot is as narrow as the floor of a thin hole, but it is long enough for
+        // its shells to be kept, so it rests on the solid infill of the layer below.
+        Print print;
+        init_and_process_print(
+            {cube_with_cavity({9.875, 6., 10.05}, {0.25, 8., 3.})},
+            print,
+            config
+        );
+        THEN("the floor of the slot gets top solid infill")
+        {
+            CHECK(top_solid_infill_length(print, 10.) > 10.);
+        }
+    }
 }

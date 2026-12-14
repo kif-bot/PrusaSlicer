@@ -360,6 +360,45 @@ std::string PostProcessorEntry::serialize() const
     return root.dump(-1, ' ', false, ordered_json::error_handler_t::replace);
 }
 
+tl::expected<PostProcessorShorthand, std::string>
+PostProcessorShorthand::parse(const std::string_view text)
+{
+    const size_t at{text.find('@')};
+    PostProcessorShorthand shorthand;
+    shorthand.plugin = std::string{text.substr(0, at)};
+    if (!is_valid_plugin_id(shorthand.plugin)) {
+        return tl::unexpected{
+            "\"" + std::string{text}
+            + "\" is neither a JSON entry nor a post-processor id of the form "
+              "<bundle id>.<plugin id>[@<version>]."
+        };
+    }
+    if (at != std::string_view::npos) {
+        const std::string version{text.substr(at + 1)};
+        if (!is_valid_semantic_version(version) || !Semver::parse(version)) {
+            return tl::unexpected{
+                "\"" + version + "\" is not a version of the form MAJOR.MINOR.PATCH."
+            };
+        }
+        shorthand.version = version;
+    }
+    return shorthand;
+}
+
+PostProcessorEntry PostProcessorShorthand::entry(std::string bundle_version) const
+{
+    PostProcessorEntry result;
+    result.plugin  = plugin;
+    result.version = version.value_or(std::move(bundle_version));
+    return result;
+}
+
+bool is_post_processor_json_text(const std::string_view text)
+{
+    const size_t first{text.find_first_not_of(" \t\r\n")};
+    return first != std::string_view::npos && text[first] == '{';
+}
+
 PostProcessorChain chain_post_processor_entries(
     const std::vector<std::string>& print_list,
     const std::vector<std::string>& printer_list

@@ -4,7 +4,9 @@
 
 #include "Slic3r/Domain/Constants.hpp"
 
+#include "libslic3r/PerimeterGenerator.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/SpeedRegions.hpp"
 
 using Slic3r::Domain::is_approx;
 
@@ -425,7 +427,6 @@ const std::map<std::string, std::vector<Step>> invalidated_by{
     {"perimeter_generator", steps({propagate(posSlice)})},
     {"perimeter_speed", steps({propagate(psWipeTower), propagate(psGCodeExport)})},
     {"perimeters", steps({propagate(posPerimeters)})},
-    {"post_process", steps({propagate(psGCodeExport)})},
     {"prefer_clockwise_movements", steps({propagate(posSlice)})},
     {"print_post_processors", steps({propagate(psGCodeExport)})},
     {"printer_model", steps({propagate(psGCodeExport)})},
@@ -592,13 +593,19 @@ std::set<Step> handle_special_cases(
 {
     std::set<Step> result;
     for (const std::string& opt_key : diff) {
-        if (opt_key == "support_material") {
+        if (opt_key == "support_material" || opt_key == "support_material_enforce_layers") {
             if (new_config.get<double>("support_material_contact_distance") == 0.) {
                 // Enabling / disabling supports while soluble support interface is enabled.
                 // This changes the bridging logic (bridging enabled without supports, disabled with supports).
+                // The enforced layers are where the soluble support reaches, so they change it too.
                 // Reset everything.
                 // See GH #1482 for details.
                 result.insert(posSlice);
+            } else if (PerimeterGenerator::layers_keeping_overhang_tails(old_config)
+                       != PerimeterGenerator::layers_keeping_overhang_tails(new_config))
+            {
+                // The Arachne perimeters keep or cut back the overhanging tails of their open lines.
+                result.insert(posPerimeters);
             }
         } else if (opt_key == "fill_density") {
             // One likely wants to reslice only when switching between zero infill to simulate boolean difference (subtracting volumes),
@@ -832,6 +839,36 @@ PrintAndObjectSteps get_invalidated_steps(
     return result;
 }
 
+/**
+ * @brief Do the regions with equal speeds stay the same?
+ *
+ * The perimeters and fills of regions that differ only in speeds are split by the regions with other speeds, see
+ * split_extrusions_by_speed_regions(). The split has to be redone when the regions with equal speeds change.
+ */
+static bool has_same_speed_partition(
+    const PrintObjectRegions& current_regions,
+    const PrintObjectRegions& next_regions
+)
+{
+    const auto& current{current_regions.all_regions};
+    const auto& next{next_regions.all_regions};
+    if (current.size() != next.size()) {
+        return false;
+    }
+
+    for (std::size_t i{}; i < current.size(); ++i) {
+        for (std::size_t j{i + 1}; j < current.size(); ++j) {
+            if (has_equal_speeds(current[i]->config(), current[j]->config())
+                != has_equal_speeds(next[i]->config(), next[j]->config()))
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 PrintAndObjectSteps get_invalidated_steps(
     const PrintObjectRegions& current_regions,
     const PrintObjectRegions& next_regions
@@ -869,6 +906,21 @@ PrintAndObjectSteps get_invalidated_steps(
         if (is_all_steps(result)) {
             return result;
         }
+    }
+
+    if (!has_same_speed_partition(current_regions, next_regions)) {
+        std::set<FDMPrintStep> print_steps;
+        std::set<FDMPrintObjectStep> print_object_steps;
+        for (const Step& step : propagate(posPerimeters)) {
+            std::visit(
+                Domain::overloaded{
+                    [&](const FDMPrintStep& step) { print_steps.insert(step); },
+                    [&](const FDMPrintObjectStep& step) { print_object_steps.insert(step); }
+                },
+                step
+            );
+        }
+        result = merge(result, PrintAndObjectSteps{print_steps, print_object_steps});
     }
 
     return result;

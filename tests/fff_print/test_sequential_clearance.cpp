@@ -9,6 +9,7 @@
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
+#include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
@@ -258,6 +259,133 @@ TEST_CASE(
 
     CHECK(sequential_clearance_outline(Domain::Polygon{}, SequentialClearanceShape{.radius = 10.})
               .empty());
+}
+
+TEST_CASE(
+    "Sequential clearance outline grows a tip or an edge by the clearance radius",
+    "[SequentialPrint]"
+)
+{
+    const SequentialClearanceShape shape{.radius = 10.};
+    SECTION("A point")
+    {
+        const Domain::Polygons outline =
+            sequential_clearance_outline(Domain::Polygon{scaled(Vec2d{5., 5.})}, shape);
+        const Domain::BoundingBox2d box = extents_mm(outline);
+        // A circle of 10 mm, its arcs within 0.1 mm.
+        CHECK(box.min.x() == Approx(-5.).margin(0.1));
+        CHECK(box.max.y() == Approx(15.).margin(0.1));
+        CHECK(area_mm2(outline) == Approx(M_PI * 100.).epsilon(0.03));
+    }
+    SECTION("A segment")
+    {
+        const Domain::Polygons outline = sequential_clearance_outline(
+            Domain::Polygon{scaled(Vec2d{0., 0.}), scaled(Vec2d{20., 0.})},
+            shape
+        );
+        const Domain::BoundingBox2d box = extents_mm(outline);
+        CHECK(box.min.x() == Approx(-10.).margin(0.1));
+        CHECK(box.max.x() == Approx(30.).margin(0.1));
+        CHECK(box.max.y() == Approx(10.).margin(0.1));
+        CHECK(area_mm2(outline) == Approx(20. * 20. + M_PI * 100.).epsilon(0.02));
+    }
+}
+
+TEST_CASE("Sequential outline keeps the points that have no hull", "[SequentialPrint]")
+{
+    const Domain::Point a = scaled(Vec2d{1., 2.});
+    const Domain::Point b = scaled(Vec2d{-3., 4.});
+    const Domain::Point c = scaled(Vec2d{5., 6.});
+
+    CHECK(sequential_outline({}).points.empty());
+    CHECK(sequential_outline({a, a, a}) == Domain::Polygon{a});
+    // Sorted by X, then Y.
+    CHECK(sequential_outline({a, b, a}) == Domain::Polygon{b, a});
+    // 3 or more distinct points: the hull, the segment of collinear ones.
+    CHECK(
+        sequential_outline({a, b, c})
+        == Biz::Algorithms::Geometry::convex_hull(Domain::Points{a, b, c})
+    );
+    const Domain::Point middle = scaled(Vec2d{3., 4.});
+    CHECK(sequential_outline({a, middle, c}).points.size() == 2);
+}
+
+TEST_CASE("Sequential outline above a height keeps a tip and an edge", "[SequentialPrint]")
+{
+    using namespace Biz::Algorithms::TriangleMesh;
+    const auto pyramid = its_make_pyramid(10.f, 23.f);
+    // The edge along Y, from -5 to 5 mm.
+    const auto wedge              = its_make_prism(20.f, 10.f, 23.f);
+    Domain::Transform3f transform = Domain::Transform3f::Identity();
+    transform.translate(Domain::Vec3f{100.f, 50.f, 0.f});
+
+    SECTION("At the height of the top")
+    {
+        CHECK(its_convex_hull_2d_above(pyramid, transform, 23.f).points.empty());
+        CHECK(
+            sequential_outline_above(pyramid, transform, 23.f)
+            == Domain::Polygon{scaled(Vec2d{100., 50.})}
+        );
+        CHECK(
+            sequential_outline_above(wedge, transform, 23.f)
+            == Domain::Polygon{scaled(Vec2d{100., 45.}), scaled(Vec2d{100., 55.})}
+        );
+    }
+    SECTION("Above the top")
+    {
+        CHECK(sequential_outline_above(pyramid, transform, 23.5f).points.empty());
+        CHECK(sequential_outline_above(wedge, transform, 23.5f).points.empty());
+    }
+    SECTION("Below the top: the hull")
+    {
+        for (const auto* its : {&pyramid, &wedge}) {
+            const Domain::Polygon outline = sequential_outline_above(*its, transform, 10.f);
+            CHECK(outline.points.size() == 4);
+            CHECK(outline == its_convex_hull_2d_above(*its, transform, 10.f));
+        }
+    }
+}
+
+TEST_CASE("Sequential outline is grown also when it has no hull", "[SequentialPrint]")
+{
+    const Domain::Polygon point{scaled(Vec2d{0., 0.})};
+    const Domain::Polygon segment{scaled(Vec2d{0., 0.}), scaled(Vec2d{20., 0.})};
+    const Domain::Polygon square{
+        scaled(Vec2d{0., 0.}),
+        scaled(Vec2d{20., 0.}),
+        scaled(Vec2d{20., 20.}),
+        scaled(Vec2d{0., 20.})
+    };
+    const float delta = float(scaled(5.));
+
+    SECTION("Round")
+    {
+        CHECK(
+            area_mm2(offset_sequential_outline(point, delta, ClipperLib::jtRound, scaled(0.01)))
+            == Approx(M_PI * 25.).epsilon(0.01)
+        );
+        CHECK(
+            area_mm2(offset_sequential_outline(segment, delta, ClipperLib::jtRound, scaled(0.01)))
+            == Approx(20. * 10. + M_PI * 25.).epsilon(0.01)
+        );
+    }
+    SECTION("Square, containing the round one")
+    {
+        CHECK(area_mm2(offset_sequential_outline(point, delta)) == Approx(100.).epsilon(1e-6));
+        CHECK(area_mm2(offset_sequential_outline(segment, delta)) == Approx(300.).epsilon(1e-6));
+    }
+    SECTION("A polygon as offset() grows it")
+    {
+        CHECK(
+            offset_sequential_outline(square, delta)
+            == Biz::Algorithms::ClipperUtils::offset(square, delta)
+        );
+    }
+    SECTION("Nothing to grow")
+    {
+        CHECK(offset_sequential_outline(Domain::Polygon{}, delta).empty());
+        CHECK(offset_sequential_outline(point, 0.f).empty());
+    }
 }
 
 TEST_CASE_METHOD(
@@ -602,34 +730,196 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     ResourcesFixture,
-    "Sequential clearance and check of an object whose zone leaves the range of Clipper",
+    "Sequential clearance, check and arrange of an object far from its origin",
     "[SequentialPrint]"
 )
 {
     // A 10 mm square that fits the CORE One bed, but whose mesh lies about 1045 mm from its
-    // origin: its hull, relative to the instance, plus the nozzle slice (at most 37 mm) leaves the
-    // range of the 32-bit Clipper (about 1073.7 mm). The check and the arrange reject it as too
-    // large instead of overflowing, and the plater draws no outline for it.
+    // origin: its hull, relative to the instance, plus the nozzle slice (at most 37 mm) would leave
+    // the range of the 32-bit Clipper (about 1073.7 mm). The solver takes it exactly as its mesh
+    // translated by 1045 mm, a whole number of its steps (here the square centred on its origin), so
+    // the check and the arrange are those of the translated square, moved back by 1045 mm. The
+    // outline of the plater, in the coordinates of the instance, stays out of that range, so the
+    // plater draws none.
     const TestConfig config              = printer("COREONE");
     const SequentialClearanceShape shape = sequential_clearance_shape(config);
     REQUIRE_FALSE(shape.nozzle_polygons.empty());
+    const Vec2d distance{1045., 0.};
     const std::vector<Vec2d> far{{1040., -5.}, {1050., -5.}, {1050., 5.}, {1040., 5.}};
     // On the bed at X 120..130, Y 105..115.
-    const Vec2d far_position{-920., 110.};
+    const Vec2d bed_position{125., 110.};
 
-    Domain::Model model;
-    add_prism(model, "far", far, far_position);
-    add_prism(model, "square", square_mm(2.5), Vec2d{40., 40.});
-
-    SECTION("The check fails as too large")
+    // The square far from its origin, or translated, followed by a small square.
+    const auto make_model = [&](const bool translated, const Vec2d& square_position)
     {
-        CHECK_THROWS_AS(
-            check_sequential_conflict(model, config.get_view()),
-            Sequential::ObjectTooLargeException
-        );
+        Domain::Model model;
+        if (translated) {
+            add_prism(model, "square", square_mm(5.), bed_position);
+        } else {
+            add_prism(model, "square", far, bed_position - distance);
+        }
+        add_prism(model, "small", square_mm(2.5), square_position);
+        return model;
+    };
+
+    SECTION("The check gives the verdicts of the translated square")
+    {
+        // Far from the square, and close to it on each side.
+        int conflicts = 0;
+        for (const Vec2d& square_position :
+             {Vec2d{40., 40.},
+              Vec2d{140., 110.},
+              Vec2d{110., 110.},
+              Vec2d{125., 135.},
+              Vec2d{125., 60.},
+              Vec2d{200., 180.}})
+        {
+            CAPTURE(square_position);
+            const auto far_conflict =
+                check_sequential_conflict(make_model(false, square_position), config.get_view());
+            const auto translated_conflict =
+                check_sequential_conflict(make_model(true, square_position), config.get_view());
+            CHECK(far_conflict == translated_conflict);
+            conflicts += far_conflict.has_value() ? 1 : 0;
+        }
+        // Both verdicts are tested.
+        CHECK(conflicts > 0);
+        CHECK(conflicts < 6);
     }
 
-    SECTION("The arrange fails as too large")
+    SECTION("The arrange places it on the bed without a collision")
+    {
+        // With the timeout of production, two runs of the solver need not give the same
+        // placement, so the far square is not compared with the translated one: its position,
+        // carried back by the shift, puts it on the bed, and the layout passes the check.
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        const Domain::Model far_model              = make_model(false, Vec2d{40., 40.});
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : far_model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        const SequentialArrangeResult far_result = sequential_arrange(
+            sequential_arrange_input(instances, geometry),
+            geometry,
+            SequentialArrangeOptions{},
+            [](int) {},
+            []() { return false; }
+        );
+        REQUIRE(far_result.status == SequentialArrangeStatus::Done);
+        REQUIRE(far_result.bed_count == 1);
+        REQUIRE(far_result.placements.size() == 2);
+        const std::size_t far_square_id = far_model.objects.front()->instances.front()->id().id;
+        // The arranged layout in print order.
+        Domain::Model placed;
+        int squares = 0;
+        for (const SequentialArrangePlacement& placement : far_result.placements) {
+            CHECK(placement.bed == 0);
+            CHECK(placement.rotation == 0.);
+            if (placement.instance_id == far_square_id) {
+                ++squares;
+                // The mesh, X 1040..1050 and Y -5..5, on the CORE One bed (250 x 220 mm).
+                CHECK(placement.position.x() + 1040. > 0.);
+                CHECK(placement.position.x() + 1050. < 250.);
+                CHECK(placement.position.y() - 5. > 0.);
+                CHECK(placement.position.y() + 5. < 220.);
+                add_prism(placed, "square", far, placement.position);
+            } else {
+                add_prism(placed, "small", square_mm(2.5), placement.position);
+            }
+        }
+        CHECK(squares == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+    }
+
+    SECTION("The plater draws no outline")
+    {
+        // The outline is in the coordinates of the instance, out of the range of Clipper.
+        const Domain::Model model             = make_model(false, Vec2d{40., 40.});
+        const Domain::ModelInstance& instance = *model.objects.front()->instances.front();
+        const Domain::Polygon hull            = sequential_clearance_hull(instance);
+        REQUIRE_FALSE(hull.points.empty());
+        CHECK(sequential_clearance_outline(hull, shape).empty());
+        CHECK(
+            sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)).empty()
+        );
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check of an object close to the range keeps its verdicts",
+    "[SequentialPrint]"
+)
+{
+    // A 10 mm square whose mesh lies 1021.03 to 1031.03 mm from its origin, off the 0.1 mm grid of
+    // the solver. With the CORE One nozzle slice (at most 37 mm) its zone stays within the range of
+    // the 32-bit Clipper, so the check takes it where it is, as the base did. A small square printed
+    // after it, swept in steps of 0.05 mm away from it on each side, finds the same positions where
+    // the verdict changes as on the base.
+    const TestConfig config = printer("COREONE");
+    const std::vector<Vec2d>
+        boundary{{1021.03, -4.97}, {1031.03, -4.97}, {1031.03, 5.03}, {1021.03, 5.03}};
+    // On the bed at X 120..130, Y 105..115.
+    const Vec2d position{125. - 1026.03, 110. - 0.03};
+    const auto conflicts = [&](const Vec2d& small_position)
+    {
+        Domain::Model model;
+        add_prism(model, "boundary", boundary, position);
+        add_prism(model, "small", square_mm(2.5), small_position);
+        return check_sequential_conflict(model, config.get_view()).has_value();
+    };
+    // The first position, going away from the square, from which there is no conflict.
+    const auto first_free = [&](const Vec2d& start, const Vec2d& step)
+    {
+        REQUIRE(conflicts(start));
+        for (int i = 1; i <= 2000; ++i) {
+            if (!conflicts(start + i * step)) {
+                return i;
+            }
+        }
+        return -1;
+    };
+    const int right = first_free(Vec2d{133., 110.}, Vec2d{0.05, 0.});
+    const int left  = first_free(Vec2d{117., 110.}, Vec2d{-0.05, 0.});
+    const int up    = first_free(Vec2d{125., 118.}, Vec2d{0., 0.05});
+    const int down  = first_free(Vec2d{125., 102.}, Vec2d{0., -0.05});
+    WARN(
+        "first free step right " << right << ", left " << left << ", up " << up << ", down " << down
+    );
+    CHECK(right == 530);
+    CHECK(left == 651);
+    CHECK(up == 370);
+    CHECK(down == 729);
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check and arrange of an object whose zone leaves the range of Clipper",
+    "[SequentialPrint]"
+)
+{
+    // A 1000 mm bed without gantry data: the generic gantry spans the bed in X on both sides of
+    // the nozzle (1000 mm). A 300 mm square taller than the clearance height fits the bed, but
+    // even translated near its origin, its hull at the gantry height plus the gantry leaves the
+    // range of the 32-bit Clipper (about 1073.7 mm). The check and the arrange report the range,
+    // not the bed.
+    const TestConfig config = printer("", 10., Vec2d{1000., 1000.});
+    Domain::Model model;
+    add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+    add_prism(model, "wide", square_mm(150.), Vec2d{300., 300.}, 30.);
+    add_prism(model, "other", square_mm(5.), Vec2d{800., 800.});
+
+    SECTION("The check fails for the range, naming the object")
+    {
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "wide");
+        }
+    }
+
+    SECTION("The arrange fails for the range, giving the instance")
     {
         std::vector<const Domain::ModelInstance*> instances;
         for (const Domain::ModelObject* object : model.objects) {
@@ -643,17 +933,311 @@ TEST_CASE_METHOD(
             [](int) {},
             []() { return false; }
         );
-        CHECK(result.status == SequentialArrangeStatus::ObjectTooLarge);
+        CHECK(result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        REQUIRE(result.out_of_range_instance_id.has_value());
+        CHECK(*result.out_of_range_instance_id == model.objects[1]->instances.front()->id().id);
+        CHECK(sequential_object_name(model, int(*result.out_of_range_instance_id)) == "wide");
     }
 
-    SECTION("The plater draws no outline")
+    SECTION("With rotations, the object that no rotation fits is reported")
     {
-        const Domain::ModelInstance& instance = *model.objects.front()->instances.front();
-        const Domain::Polygon hull            = sequential_clearance_hull(instance);
-        REQUIRE_FALSE(hull.points.empty());
-        CHECK(sequential_clearance_outline(hull, shape).empty());
-        CHECK(
-            sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)).empty()
+        // A 180 x 10 mm bar centred on its origin, taller than the clearance height, leaves the
+        // range unrotated (90 mm plus the gantry) and fits it at 45 degrees (about 67 mm plus the
+        // gantry); the wide square leaves it at every angle. The arrange rotates the bar and then
+        // reports the square, not the first failure of the bar.
+        Domain::Model rotated;
+        add_prism(
+            rotated,
+            "bar",
+            {{-90., -5.}, {90., -5.}, {90., 5.}, {-90., 5.}},
+            {300., 300.},
+            30.
         );
+        add_prism(rotated, "wide", square_mm(150.), Vec2d{600., 600.}, 30.);
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : rotated.objects) {
+            instances.push_back(object->instances.front());
+        }
+        const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+        const std::vector<Sequential::ObjectToPrint> input =
+            sequential_arrange_input(instances, geometry);
+        // The bar alone is arranged rotated.
+        const SequentialArrangeResult bar = sequential_arrange(
+            {input.front()},
+            geometry,
+            SequentialArrangeOptions{.allow_rotations = true},
+            [](int) {},
+            []() { return false; }
+        );
+        REQUIRE(bar.status == SequentialArrangeStatus::Done);
+        REQUIRE(bar.placements.size() == 1);
+        CHECK(std::abs(bar.placements.front().rotation) > 1e-3);
+        const SequentialArrangeResult result = sequential_arrange(
+            input,
+            geometry,
+            SequentialArrangeOptions{.allow_rotations = true},
+            [](int) {},
+            []() { return false; }
+        );
+        CHECK(result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        REQUIRE(result.out_of_range_instance_id.has_value());
+        CHECK(sequential_object_name(rotated, int(*result.out_of_range_instance_id)) == "wide");
+    }
+
+    SECTION("An offset beyond coord_t is reported for its object")
+    {
+        // A mesh 2140 mm left of its origin, placed on the bed with its origin at X 2265 mm: the
+        // offset does not fit coord_t (about 2147 mm), and the check names the object.
+        Domain::Model offset_model;
+        add_prism(
+            offset_model,
+            "far left",
+            {{-2145., 105.}, {-2135., 105.}, {-2135., 115.}, {-2145., 115.}},
+            Vec2d{2265., 0.}
+        );
+        add_prism(offset_model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(offset_model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(offset_model, error.object_id) == "far left");
+        }
+    }
+
+    SECTION("An object larger than the bed is still reported as too large")
+    {
+        Domain::Model large;
+        add_prism(large, "large", square_mm(600.), Vec2d{500., 500.}, 30.);
+        add_prism(large, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(large, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException&) {
+            FAIL("Reported as out of range");
+        } catch (const Sequential::ObjectTooLargeException&) {
+            SUCCEED();
+        }
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential check and arrange of a mesh far from its origin, near the end of coord_t",
+    "[SequentialPrint]"
+)
+{
+    // The CORE One bed is 250 x 220 mm. Scaled coordinates end at about 2147.48 mm.
+    const TestConfig config                    = printer("COREONE");
+    const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config);
+    const auto arrange = [&](const Domain::Model& model, const SequentialArrangeOptions& options)
+    {
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        return sequential_arrange(
+            sequential_arrange_input(instances, geometry),
+            geometry,
+            options,
+            [](int) {},
+            []() { return false; }
+        );
+    };
+    const auto id_of = [](const Domain::Model& model, const std::size_t index)
+    { return model.objects[index]->instances.front()->id().id; };
+    // @p points rotated about the origin of the mesh by @p angle.
+    const auto rotated = [](const std::vector<Vec2d>& points, const double angle)
+    {
+        std::vector<Vec2d> out;
+        for (const Vec2d& point : points) {
+            out.emplace_back(
+                std::cos(angle) * point.x() - std::sin(angle) * point.y(),
+                std::sin(angle) * point.x() + std::cos(angle) * point.y()
+            );
+        }
+        return out;
+    };
+    // The placements of @p result as a model of the meshes of @p model (prisms over @p outlines)
+    // rotated and placed; each mesh on the bed.
+    const auto placed_model =
+        [&](const Domain::Model& model,
+            const std::vector<std::vector<Vec2d>>& outlines,
+            const SequentialArrangeResult& result)
+    {
+        Domain::Model placed;
+        for (const SequentialArrangePlacement& placement : result.placements) {
+            for (std::size_t i = 0; i < model.objects.size(); ++i) {
+                if (id_of(model, i) != placement.instance_id) {
+                    continue;
+                }
+                CAPTURE(model.objects[i]->name, placement.position, placement.rotation);
+                const std::vector<Vec2d> outline = rotated(outlines[i], placement.rotation);
+                for (const Vec2d& point : outline) {
+                    CHECK(std::abs(point.x()) < 2147.);
+                    CHECK(std::abs(point.y()) < 2147.);
+                    CHECK(point.x() + placement.position.x() > -0.1);
+                    CHECK(point.x() + placement.position.x() < 250.1);
+                    CHECK(point.y() + placement.position.y() > -0.1);
+                    CHECK(point.y() + placement.position.y() < 220.1);
+                }
+                add_prism(placed, model.objects[i]->name, outline, placement.position);
+            }
+        }
+        return placed;
+    };
+    const auto box_at = [](const Vec2d& min, const Vec2d& size)
+    {
+        return std::vector<
+            Vec2d>{min, {min.x() + size.x(), min.y()}, min + size, {min.x(), min.y() + size.y()}};
+    };
+
+    SECTION("A mesh beyond coord_t is reported by name and not wrapped")
+    {
+        // A 10 mm box 2195 to 2205 mm from its origin, placed on the bed.
+        Domain::Model model;
+        add_prism(model, "far mesh", box_at({2195., -5.}, {10., 10.}), Vec2d{-2075., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "far mesh");
+        }
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        try {
+            sequential_arrange_input(instances, geometry);
+            FAIL("The input of the arrange did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(std::size_t(error.object_id) == id_of(model, 0));
+        }
+    }
+
+    SECTION("An instance taller than coord_t is reported by name")
+    {
+        // A 1 mm square prism 2200 mm tall: its height does not fit coord_t.
+        Domain::Model model;
+        add_prism(model, "tall", square_mm(0.5), Vec2d{125., 110.}, 2200.);
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        try {
+            check_sequential_conflict(model, config.get_view());
+            FAIL("The check did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(sequential_object_name(model, error.object_id) == "tall");
+        }
+        std::vector<const Domain::ModelInstance*> instances;
+        for (const Domain::ModelObject* object : model.objects) {
+            instances.push_back(object->instances.front());
+        }
+        try {
+            sequential_arrange_input(instances, geometry);
+            FAIL("The input of the arrange did not fail");
+        } catch (const Sequential::ObjectOutOfRangeException& error) {
+            CHECK(std::size_t(error.object_id) == id_of(model, 0));
+        }
+    }
+
+    SECTION("A footprint 1.6 m from its origin is not rotated out of coord_t")
+    {
+        // A 245 x 10 mm bar centred 1600 mm from its origin in X and Y (2263 mm away). It shares
+        // the bed only rotated; the roomiest rotations (about 40 degrees) would take it out of
+        // coord_t, so the arrange takes another one, at which the mesh stays within it.
+        const std::vector<Vec2d> bar = box_at({1600. - 122.5, 1600. - 5.}, {245., 10.});
+        Domain::Model model;
+        add_prism(model, "bar", bar, Vec2d{125. - 1600., 110. - 1600.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult result =
+            arrange(model, SequentialArrangeOptions{.allow_rotations = true});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {bar, square_mm(2.5)}, result);
+        REQUIRE(result.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+    }
+
+    SECTION("An object far from its origin is rotated so that its position fits coord_t")
+    {
+        // A 20 mm box 1990 to 2010 mm left of its origin: on the bed, the origin is 1990 to
+        // 2240 mm right of it, beyond coord_t on part of the bed. Rotated by about 180 degrees, its
+        // position fits wherever it goes.
+        const std::vector<Vec2d> box = box_at({-2010., -10.}, {20., 20.});
+        Domain::Model model;
+        add_prism(model, "far box", box, Vec2d{2135., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult rotations =
+            arrange(model, SequentialArrangeOptions{.allow_rotations = true});
+        REQUIRE(rotations.status == SequentialArrangeStatus::Done);
+        REQUIRE(rotations.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, rotations);
+        for (const SequentialArrangePlacement& placement : rotations.placements) {
+            if (placement.instance_id == id_of(model, 0)) {
+                CHECK(std::abs(placement.rotation) > 1e-3);
+                CHECK(std::abs(placement.position.x()) < 2147.);
+            }
+        }
+        REQUIRE(rotations.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+
+        // Without rotations, it is arranged at the left of the bed, where its position fits. This
+        // pins the placement of the solver, deterministic for a given Z3: the contract also allows
+        // ObjectOutOfRange here, when the solver puts it where its position leaves coord_t.
+        const SequentialArrangeResult fixed = arrange(model, SequentialArrangeOptions{});
+        REQUIRE(fixed.status == SequentialArrangeStatus::Done);
+        REQUIRE(fixed.placements.size() == 2);
+        REQUIRE(fixed.bed_count == 1);
+        const Domain::Model fixed_placed = placed_model(model, {box, square_mm(2.5)}, fixed);
+        for (const SequentialArrangePlacement& placement : fixed.placements) {
+            if (placement.instance_id == id_of(model, 0)) {
+                CHECK(std::abs(placement.rotation) < 1e-9);
+                CHECK(placement.position.x() < 2147.);
+            }
+        }
+        CHECK_FALSE(check_sequential_conflict(fixed_placed, config.get_view()).has_value());
+    }
+
+    SECTION("The spacing grows an outline far from its origin within the range")
+    {
+        // A 20 mm box 1890 to 1910 mm from its origin: beyond the range of Clipper, the spacing
+        // grows it moved to its center. Then a box whose spacing takes it out of coord_t.
+        const std::vector<Vec2d> box = box_at({1890., -10.}, {20., 20.});
+        Domain::Model model;
+        add_prism(model, "far box", box, Vec2d{125. - 1900., 110.});
+        add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult result =
+            arrange(model, SequentialArrangeOptions{.spacing = 4.});
+        REQUIRE(result.status == SequentialArrangeStatus::Done);
+        REQUIRE(result.placements.size() == 2);
+        const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, result);
+        REQUIRE(result.bed_count == 1);
+        CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+
+        Domain::Model edge;
+        add_prism(edge, "edge box", box_at({2126.5, -10.}, {20., 20.}), Vec2d{125. - 2136.5, 110.});
+        add_prism(edge, "small", square_mm(2.5), Vec2d{40., 40.});
+        const SequentialArrangeResult edge_result =
+            arrange(edge, SequentialArrangeOptions{.spacing = 6.});
+        CHECK(edge_result.status == SequentialArrangeStatus::ObjectOutOfRange);
+        CHECK(edge_result.out_of_range_instance_id == std::optional<std::size_t>{id_of(edge, 0)});
+    }
+
+    SECTION("At the limit of the range of the zones the check accepts what the arrange returns")
+    {
+        // A 20 mm box whose far edge is swept across the band where the arrange moves it about
+        // its center while the check alone would take it where it is (the nozzle slice of the
+        // CORE One reaches 37 mm, the range about 1073.7 mm), arranged with a small square.
+        for (const double far : {1030., 1032., 1033.5, 1034.5, 1035.5, 1036.5, 1038.}) {
+            CAPTURE(far);
+            const std::vector<Vec2d> box = box_at({far - 20., -10.}, {20., 20.});
+            Domain::Model model;
+            add_prism(model, "far box", box, Vec2d{125. - far, 110.});
+            add_prism(model, "small", square_mm(2.5), Vec2d{40., 40.});
+            const SequentialArrangeResult result = arrange(model, SequentialArrangeOptions{});
+            REQUIRE(result.status == SequentialArrangeStatus::Done);
+            REQUIRE(result.bed_count == 1);
+            const Domain::Model placed = placed_model(model, {box, square_mm(2.5)}, result);
+            CHECK_FALSE(check_sequential_conflict(placed, config.get_view()).has_value());
+        }
     }
 }

@@ -5,6 +5,7 @@
 #include "Slic3r/App/Yoga/ImGuiUtils.hpp"
 #include "Slic3r/App/Yoga/Text.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
+#include "Slic3r/Utils.hpp"
 
 #include <algorithm>
 #include <imgui_internal.h>
@@ -91,6 +92,15 @@ static float fpx(float value) {
 void ColorMenuItem::render(const Yoga::Vec2f& pos, const Yoga::Vec2f& size)
 {
     Yoga::RectangleButton::render(pos, size);
+
+    // The label is drawn here, so it takes the disabled text colour like Yoga::Text.
+    ImGui::PushStyleColor(
+        ImGuiCol_Text,
+        enabled() ?
+            ImGui::GetStyleColorVec4(ImGuiCol_Text) :
+            ImVec4(m_theme->color_imgui(Platform::Color::Text, Platform::ColorGroup::Disabled))
+    );
+    const ScopeGuard pop_text_color{[] { ImGui::PopStyleColor(); }};
 
     const ImRect bb{to_im(pos), to_im(pos + size)};
 

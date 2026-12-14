@@ -1217,7 +1217,7 @@ struct HwConfigMutationFixture :
             }
         }
         messages.clear();
-        const std::string uuid{physical_printers().save_physical_printer(*loaded)};
+        const std::string uuid{physical_printers().save_physical_printer(*loaded).value()};
         const bool selected{physical_printers().select_uuid(uuid)};
         std::optional<std::string> result;
         if (!selected) {
@@ -2349,11 +2349,15 @@ TEST_CASE_METHOD(
                         && failure.reason.find("could not be moved aside") != std::string::npos);
             }
             CHECK(reported);
-            // Neither startup nor an edit or a removal deletes or writes a file of the printer.
+            // Neither startup nor an edit or a removal deletes or writes a file of the printer. The
+            // edit and the removal are reported, and the printer stays as the next start loads it.
             auto printer{storage.all_printers().at(STORED_PRINTER_UUID)};
+            const std::string host{printer.host};
             printer.host = "edited.local";
-            storage.save_or_create(printer);
-            storage.remove_one(STORED_PRINTER_UUID);
+            CHECK_FALSE(storage.save_or_create(printer).has_value());
+            CHECK_FALSE(storage.remove_one(STORED_PRINTER_UUID).has_value());
+            REQUIRE(storage.all_printers().contains(STORED_PRINTER_UUID));
+            CHECK(storage.all_printers().at(STORED_PRINTER_UUID).host == host);
             CHECK(read_file(stored_printer_path()) == rejected);
             CHECK(read_file(copy) == valid);
         }

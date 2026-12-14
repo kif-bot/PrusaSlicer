@@ -5,6 +5,7 @@
 #include "Slic3r/Biz/ConnectPrinter/ConnectPrinterUpdates.hpp"
 #include "Slic3r/Biz/Platform/IMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/UserAccount/IUserAccountListener.hpp"
+#include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
 #include "Slic3r/Biz/Network/IHttp.hpp"
 #include "Slic3r/Biz/IObservableList.hpp"
 #include "Slic3r/Log.hpp"
@@ -53,7 +54,14 @@ public:
     ConnectFavoriteMaterialService& favorite_material_service();
     const ConnectFavoriteMaterialService& favorite_material_service() const;
 
-    /// Fetches the printer list and applies it to the service. All callbacks run on a worker thread.
+    /**
+     * @brief Fetches the printer list in a job and applies it to the service.
+     *
+     * success_fn and fail_fn run on the main thread, after the list is applied, and only while
+     * the service lives. retry_fn and progress_fn run on the thread of the request. A request
+     * which they cancel calls neither success_fn nor fail_fn. Destroying the service stops the
+     * request without waiting for it (see HttpRequestJobs for when it ends).
+     */
     void fetch_printer_list(
         std::function<void(const std::string&)> success_fn,
         std::function<void(const std::string&)> fail_fn,
@@ -97,6 +105,8 @@ private:
     bool m_refresh_pending{false};
     /** @brief The list was refused (401): fetch it again once the account has a new token. */
     bool m_list_refused{false};
+    // Last: its responses use the members above.
+    Network::HttpRequestJobs m_requests{"connect_printer_list"};
 };
 
 } // namespace Slic3r::Biz::ConnectPrinter

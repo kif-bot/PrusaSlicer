@@ -147,8 +147,15 @@ FileDownloaderJobData perform_job(
         throw FileDownloadFailed{""};
     }
 
-    auto retry_fn = [](Network::IHttp::Retry retry, bool& cancel)
+    // The HTTP layer asks it before it starts the transfer: a stopped job does not start one.
+    // libcurl calls no progress callback while it connects, which can take up to the connect
+    // timeout.
+    auto retry_fn = [stop_token](Network::IHttp::Retry retry, bool& cancel)
     {
+        if (stop_token.stop_requested()) {
+            cancel = true;
+            return;
+        }
         SPDLOG_INFO(
             "Downloader retry attempt {}:{} ms to next attempt",
             retry.attempt,

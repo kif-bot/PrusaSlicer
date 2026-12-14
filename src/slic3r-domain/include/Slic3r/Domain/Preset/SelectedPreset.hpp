@@ -4,6 +4,8 @@
 #include "Slic3r/Domain/MacroOverrides.hpp"
 #include "Slic3r/Domain/Preset/EvaluatedPreset.hpp"
 
+#include <string>
+
 namespace Slic3r::Domain::Preset {
 
 using EvaluatedPresetMetadatas = std::vector<EvaluatedPresetMetadata>;
@@ -17,6 +19,12 @@ struct SelectedPresetMetadata
     EvaluatedPresetMetadatas tools;
     EvaluatedPresetMetadatas materials;
     MatDbUuids material_matdb_uuids;
+    /**
+     * Name of the configured physical printer the presets are sliced for, empty when there is
+     * none. It is set for slicing only (the physical_printer_preset placeholder of the custom
+     * G-code), projects do not store it.
+     */
+    std::string physical_printer_name;
 };
 
 struct SelectedPreset

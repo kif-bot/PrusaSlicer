@@ -3,7 +3,9 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cmath>
 #include <map>
 #include <numeric>
 #include <set>
@@ -13,9 +15,11 @@
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
+#include "libslic3r/Layer.hpp"
 #include "libslic3r/Print.hpp"
 #include "libslic3r/libslic3r.h"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
@@ -643,4 +647,685 @@ TEST_CASE("A printer with one extruder ends with the normal retraction", "[Multi
         const EndState state{end_state(Test::slice({Test::TestMesh::cube_20x20x20}, config), true)};
         CHECK(state.retracted.at(state.last_tool) == Approx(1.));
     }
+}
+
+namespace {
+// Counts the lines of @p text equal to @p line.
+size_t count_lines(const std::string& text, const std::string& line)
+{
+    const std::string pattern{"\n" + line + "\n"};
+    size_t count{0};
+    for (size_t pos{text.find(pattern)}; pos != std::string::npos; pos = text.find(pattern, pos + 1)) {
+        ++count;
+    }
+    return count;
+}
+
+// The custom G-code block at the end of the print, which holds the filament end G-code: from the last
+// role tag before the end G-code (@p end_gcode_line) to it. The filament end G-code at tool changes
+// and the configuration dump at the end of the file are outside of it.
+std::string end_of_print_block(const std::string& gcode, const std::string& end_gcode_line)
+{
+    const size_t end{gcode.find("\n" + end_gcode_line + "\n")};
+    REQUIRE(end != std::string::npos);
+    const size_t start{gcode.rfind("\n;TYPE:Custom\n", end)};
+    REQUIRE(start != std::string::npos);
+    return gcode.substr(start, end - start + 1);
+}
+} // namespace
+
+TEST_CASE("The filament end G-code is emitted for the used extruders only", "[Multi]")
+{
+    const std::string end_gcode{"; END_GCODE"};
+    TestConfig config{2};
+    config.filament.at(0).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_0"});
+    config.filament.at(1).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_1"});
+    config.printer.items.opt("end_gcode").set(end_gcode);
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(0);
+
+    SECTION("An unused extruder gets no filament end G-code")
+    {
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 0);
+    }
+    SECTION("A support extruder without support gets no filament end G-code")
+    {
+        // The support is enabled on the second extruder, but a cube needs none: the second extruder
+        // never starts.
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extruder").set(2);
+        config.print.items.opt("support_material_interface_extruder").set(2);
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 0);
+    }
+    SECTION("Every used extruder gets its filament end G-code once")
+    {
+        print_with_both_tools(config);
+        const std::string block{end_of_print_block(
+            Slic3r::Test::slice({Slic3r::Test::TestMesh::cube_20x20x20}, config), end_gcode
+        )};
+        CHECK(count_lines(block, "; END_FILAMENT_0") == 1);
+        CHECK(count_lines(block, "; END_FILAMENT_1") == 1);
+    }
+}
+
+namespace {
+
+// A 20 mm cube printed by the first extruder beside a 30 mm cube printed by the second one: the
+// layers up to 20 mm print with both extruders, the layers above with the second one only.
+// @p support_object: the object (0 or 1) that enables the support in its object settings, -1 none.
+std::string slice_cubes_of_two_heights_with_different_extruders(
+    const TestConfig& config,
+    const int support_object = -1
+)
+{
+    Domain::Model model;
+
+    for (int object_index = 0; object_index < 2; ++object_index) {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        Domain::ModelVolume* volume = add_volume(
+            object,
+            Test::mesh(
+                Test::TestMesh::cube_20x20x20,
+                Vec3d::Zero(),
+                Vec3d{1., 1., object_index == 0 ? 1. : 1.5}
+            )
+        );
+        translate(*volume, object_index * 40., 0., 0.);
+        VolumeSettings volume_settings;
+        volume_settings.overrides.set("extruder", object_index + 1);
+        volume->volume_settings = volume_settings;
+        if (object_index == support_object) {
+            object->object_settings.overrides
+                .set("support_material", Domain::SupportMode::Everywhere);
+        }
+        object->add_instance();
+        ensure_on_bed(*object);
+    }
+
+    return slice_model(model, config);
+}
+
+struct SkirtTools
+{
+    // Per layer (0 = the first layer): the tools that extrude the skirt and the tools that extrude
+    // anything.
+    std::vector<std::set<int>> skirt;
+    std::vector<std::set<int>> printing;
+    // The number of tool changes after the initial tool selection.
+    int tool_changes{0};
+};
+
+SkirtTools collect_skirt_tools(const std::string& gcode)
+{
+    SkirtTools result;
+    int tool{-1};
+    bool is_skirt{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const std::string_view comment{line.comment()};
+            if (comment.starts_with("LAYER_CHANGE")) {
+                result.skirt.emplace_back();
+                result.printing.emplace_back();
+            } else if (comment.starts_with("TYPE:")) {
+                is_skirt = comment.starts_with("TYPE:Skirt/Brim");
+            }
+            if (boost::starts_with(line.cmd(), "T")) {
+                const int new_tool{atoi(line.cmd().data() + 1)};
+                if (tool != -1 && new_tool != tool) {
+                    ++result.tool_changes;
+                }
+                tool = new_tool;
+            } else if (
+                // An extrusion that moves, not the deretraction after a tool change.
+                !result.printing.empty() && line.dist_E(self) > 0 &&
+                ((line.cmd_is("G1") && line.dist_XY(self) > 0) || line.cmd_is("G2") || line.cmd_is("G3"))
+            ) {
+                result.printing.back().insert(tool);
+                if (is_skirt) {
+                    result.skirt.back().insert(tool);
+                }
+            }
+        }
+    );
+    return result;
+}
+
+} // namespace
+
+TEST_CASE(
+    "With support, the skirt above the first layer uses the support material/raft/skirt extruder",
+    "[Multi]"
+)
+{
+    TestConfig config{2};
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(2);
+    config.print.items.opt("skirt_height").set(1000);
+
+    const std::set<int> both_tools{0, 1};
+
+    // The skirt is split between the extruders of every layer, as without the skirt extruder rule.
+    const auto check_split = [](const SkirtTools& tools)
+    {
+        REQUIRE(tools.skirt.size() > 2);
+        for (size_t layer = 0; layer < tools.skirt.size(); ++layer) {
+            INFO("layer " << layer);
+            CHECK(tools.skirt[layer] == tools.printing[layer]);
+        }
+    };
+
+    SECTION("The skirt extruder takes the whole skirt on the layers it prints")
+    {
+        // The cubes need no support, the support is only enabled.
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        const int skirt_tool{GENERATE(0, 1)};
+        config.print.items.opt("support_material_extruder").set(skirt_tool + 1);
+
+        const SkirtTools tools{
+            collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+        };
+        REQUIRE(tools.skirt.size() > 2);
+
+        // The first layer primes all its extruders over the skirt loops.
+        CHECK(tools.printing.front() == both_tools);
+        CHECK(tools.skirt.front() == both_tools);
+
+        bool layer_with_both_tools{false};
+        bool layer_without_first_tool{false};
+        for (size_t layer = 1; layer < tools.skirt.size(); ++layer) {
+            INFO("layer " << layer);
+            REQUIRE(!tools.skirt[layer].empty());
+            if (tools.printing[layer].count(skirt_tool) > 0) {
+                CHECK(tools.skirt[layer] == std::set<int>{skirt_tool});
+            } else {
+                // The skirt extruder does not print on this layer: the skirt does not add a tool change.
+                CHECK(tools.skirt[layer] == tools.printing[layer]);
+            }
+            layer_with_both_tools |= tools.printing[layer] == both_tools;
+            layer_without_first_tool |= tools.printing[layer] == std::set<int>{1};
+        }
+        // Both kinds of layers were checked.
+        CHECK(layer_with_both_tools);
+        CHECK(layer_without_first_tool);
+
+        // The skirt adds no tool change.
+        config.print.items.opt("skirts").set(0);
+        CHECK(
+            tools.tool_changes
+            == collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+                   .tool_changes
+        );
+    }
+    SECTION("Without support or without a skirt extruder the skirt stays split")
+    {
+        const int variant{GENERATE(0, 1, 2, 3)};
+        INFO("variant " << variant);
+        if (variant == 0) {
+            // No support, the default skirt extruder 1.
+            config.print.items.opt("support_material").set(Domain::SupportMode::None);
+        } else if (variant == 1) {
+            // A raft alone, printed by the skirt extruder: only generated support counts.
+            config.print.items.opt("support_material").set(Domain::SupportMode::None);
+            config.print.items.opt("raft_layers").set(3);
+            config.print.items.opt("support_material_extruder").set(2);
+        } else if (variant == 2) {
+            // Support from enforcers only, but the objects have no enforcer: no support is generated.
+            config.print.items.opt("support_material").set(Domain::SupportMode::EnforcersOnly);
+            config.print.items.opt("support_material_extruder").set(2);
+        } else {
+            // Support with the current extruder.
+            config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+            config.print.items.opt("support_material_extruder").set(0);
+        }
+        check_split(
+            collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config))
+        );
+    }
+    SECTION("The first object decides when the objects differ")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::None);
+        config.print.items.opt("support_material_extruder").set(2);
+        SECTION("Support on the first object")
+        {
+            // The second extruder prints on every layer, so it takes the skirt above the first layer.
+            const SkirtTools tools{
+                collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config, 0))
+            };
+            REQUIRE(tools.skirt.size() > 2);
+            CHECK(tools.skirt.front() == both_tools);
+            for (size_t layer = 1; layer < tools.skirt.size(); ++layer) {
+                INFO("layer " << layer);
+                CHECK(tools.skirt[layer] == std::set<int>{1});
+            }
+        }
+        SECTION("Support on the second object only")
+        {
+            check_split(
+                collect_skirt_tools(slice_cubes_of_two_heights_with_different_extruders(config, 1))
+            );
+        }
+    }
+}
+
+namespace {
+
+// A 40 x 40 mm box of the given height with a 16 x 16 mm part at its center, from part_bottom to the top of
+// the box. The part is a later model volume, so it replaces the box where they overlap.
+void process_box_with_part(
+    Print& print,
+    Domain::Model& model,
+    const TestConfig& config,
+    const double box_height,
+    const VolumeSettings& part_settings,
+    const double part_bottom,
+    const double part_top
+)
+{
+    Domain::ModelObject* object = model.add_object();
+    object->name                = "object.stl";
+    add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(40., 40., box_height));
+    Domain::ModelVolume* part = add_volume(
+        object,
+        Biz::Algorithms::TriangleMesh::make_cube(16., 16., part_top - part_bottom)
+    );
+    translate(*part, 12., 12., part_bottom);
+    part->volume_settings = part_settings;
+    object->add_instance();
+    ensure_on_bed(*object);
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+}
+
+TestConfig walls_between_regions_config()
+{
+    TestConfig config{2};
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(3);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipRectilinear);
+    return config;
+}
+
+// The index of the layer region of the part: the region that has no slices on the first layer.
+size_t part_region_id(const PrintObject& object)
+{
+    const Layer& first_layer = *object.layers().front();
+    for (size_t region_id = 0; region_id < first_layer.regions().size(); ++region_id)
+        if (first_layer.regions()[region_id]->slices().empty())
+            return region_id;
+    return first_layer.regions().size();
+}
+
+// The index of the first layer where the region has slices.
+size_t first_layer_of_region(const PrintObject& object, const size_t region_id)
+{
+    for (size_t layer_idx = 0; layer_idx < object.layers().size(); ++layer_idx)
+        if (!object.layers()[layer_idx]->regions()[region_id]->slices().empty())
+            return layer_idx;
+    return object.layers().size();
+}
+
+// The area of the given polygons covered by the fill surfaces of the given types of all regions of a layer.
+double covered_area(
+    const Layer& layer,
+    const Polygons& polygons,
+    const std::initializer_list<SurfaceType> types
+)
+{
+    Polygons surfaces;
+    for (const LayerRegion* layerm : layer.regions())
+        append(surfaces, to_polygons(layerm->fill_surfaces().filter_by_types(types)));
+    return Biz::Algorithms::Polygon::area(intersection(polygons, union_(surfaces)));
+}
+
+// The footprint of the part on the layer where it starts: a 16 mm square.
+Polygons part_footprint(const PrintObject& object, const size_t region_id, const size_t layer_idx)
+{
+    return union_(to_polygons(object.layers()[layer_idx]->regions()[region_id]->slices().surfaces));
+}
+
+// Wall sets of one slice made by different layer regions: the boundaries between them are walls.
+size_t slices_with_walls_between_regions(const PrintObject& object)
+{
+    size_t count = 0;
+    for (const Layer* layer : object.layers())
+        for (const LayerSlice& lslice : layer->lslices_ex)
+            for (const LayerIsland& island : lslice.islands)
+                if (island.perimeters.region() != lslice.islands.front().perimeters.region()) {
+                    ++count;
+                    break;
+                }
+    return count;
+}
+
+} // namespace
+
+TEST_CASE(
+    "Walls of a part starting inside another region get a bridge and a solid layer under them",
+    "[Multi][Shells][PrintObject]"
+)
+{
+    // The part has its own perimeter extruder, so both regions get walls along their boundary. The part starts
+    // inside the box, over its sparse infill. Nothing there is a top or a bottom surface, so without an
+    // interface the walls on both sides of the boundary are printed over the gaps of the sparse infill.
+    const TestConfig config = walls_between_regions_config();
+    VolumeSettings part_settings;
+    part_settings.overrides.set("extruder", 2);
+    Domain::Model model;
+    Print print;
+    process_box_with_part(print, model, config, 6., part_settings, 3., 6.);
+
+    const PrintObject& object = *print.objects().front();
+    const size_t part_id      = part_region_id(object);
+    REQUIRE(part_id < object.layers().front()->regions().size());
+    const size_t start = first_layer_of_region(object, part_id);
+    REQUIRE(start >= 4);
+    REQUIRE(start < object.layers().size());
+    REQUIRE(slices_with_walls_between_regions(object) > 0);
+
+    const Polygons footprint = part_footprint(object, part_id, start);
+    // The walls of both regions lie within 1 mm of the boundary (2 perimeters of 0.45 mm).
+    const Polygons under_walls =
+        diff(expand(footprint, scaled<float>(1.)), shrink(footprint, scaled<float>(1.)));
+    const Polygons part_core = shrink(footprint, scaled<float>(3.));
+    const Polygons box_far   = diff(
+        shrink(union_(object.layers()[start - 1]->lslices), scaled<float>(3.)),
+        expand(footprint, scaled<float>(6.))
+    );
+    const double under_walls_area = Biz::Algorithms::Polygon::area(under_walls);
+    REQUIRE(under_walls_area > 0.);
+    REQUIRE(Biz::Algorithms::Polygon::area(part_core) > 0.);
+    REQUIRE(Biz::Algorithms::Polygon::area(box_far) > 0.);
+
+    const Layer& solid_layer  = *object.layers()[start - 1];
+    const Layer& bridge_layer = *object.layers()[start - 2];
+    const Layer& below        = *object.layers()[start - 3];
+    CHECK(covered_area(solid_layer, under_walls, {stInternalSolid}) > 0.9 * under_walls_area);
+    CHECK(covered_area(bridge_layer, under_walls, {stInternalBridge}) > 0.75 * under_walls_area);
+    CHECK(
+        covered_area(below, under_walls, {stInternalSolid, stInternalBridge})
+        < 0.05 * under_walls_area
+    );
+    // Only under the walls: not under the middle of the part and not away from it.
+    CHECK(covered_area(solid_layer, part_core, {stInternalSolid, stInternalBridge}) == 0.);
+    CHECK(covered_area(solid_layer, box_far, {stInternalSolid, stInternalBridge}) == 0.);
+    CHECK(covered_area(bridge_layer, box_far, {stInternalSolid, stInternalBridge}) == 0.);
+}
+
+TEST_CASE(
+    "A part with the perimeter extruder of the box gets no interface",
+    "[Multi][Shells][PrintObject]"
+)
+{
+    // The part only has another infill extruder. The regions share their perimeters, so there are no walls
+    // along their boundary and nothing changes under it.
+    const TestConfig config = walls_between_regions_config();
+    VolumeSettings part_settings;
+    part_settings.overrides.set("infill_extruder", 2);
+    Domain::Model model;
+    Print print;
+    process_box_with_part(print, model, config, 6., part_settings, 3., 6.);
+
+    const PrintObject& object = *print.objects().front();
+    const size_t part_id      = part_region_id(object);
+    REQUIRE(part_id < object.layers().front()->regions().size());
+    const size_t start = first_layer_of_region(object, part_id);
+    REQUIRE(start >= 4);
+    REQUIRE(start < object.layers().size());
+    CHECK(slices_with_walls_between_regions(object) == 0);
+
+    const Polygons footprint = part_footprint(object, part_id, start);
+    const Polygons under_walls =
+        diff(expand(footprint, scaled<float>(1.)), shrink(footprint, scaled<float>(1.)));
+    for (const size_t layer_idx : {start - 1, start - 2})
+        CHECK(
+            covered_area(
+                *object.layers()[layer_idx],
+                under_walls,
+                {stInternalSolid, stInternalBridge}
+            )
+            == 0.
+        );
+}
+
+TEST_CASE("A part resting on the top of the box gets no interface", "[Multi][Shells][PrintObject]")
+{
+    // The box ends where the part starts: the layer of the part has a single set of walls, the box has its own
+    // top surface. Its surfaces are the same whether the part has its own perimeter extruder or not.
+    const TestConfig config = walls_between_regions_config();
+    auto box_surfaces       = [&config](const VolumeSettings& part_settings)
+    {
+        Domain::Model model;
+        Print print;
+        process_box_with_part(print, model, config, 3., part_settings, 3., 6.);
+        const PrintObject& object = *print.objects().front();
+        CHECK(slices_with_walls_between_regions(object) == 0);
+        const size_t box_id = part_region_id(object) == 0 ? 1 : 0;
+        // Area of each surface type of the box on each layer, in mm^2 rounded to 0.01 mm^2.
+        std::vector<std::array<long long, stCount>> areas;
+        for (const Layer* layer : object.layers()) {
+            std::array<long long, stCount> layer_areas{};
+            for (const Surface& surface : layer->regions()[box_id]->fill_surfaces())
+                layer_areas[surface.surface_type] +=
+                    std::llround(100. * surface.area() * SCALING_FACTOR * SCALING_FACTOR);
+            areas.push_back(layer_areas);
+        }
+        return areas;
+    };
+    VolumeSettings own_extruder;
+    own_extruder.overrides.set("extruder", 2);
+    VolumeSettings same_extruder;
+    same_extruder.overrides.set("infill_extruder", 2);
+    CHECK(box_surfaces(own_extruder) == box_surfaces(same_extruder));
+}
+
+TEST_CASE("A single material object gets no interface", "[Multi][Shells][PrintObject]")
+{
+    // The interface is only added where one slice of a layer has walls of several layer regions, and only
+    // where they have different perimeter extruders.
+    SECTION("Without modifiers there are no walls between regions")
+    {
+        Print print;
+        Test::init_and_process_print(
+            {Test::TestMesh::cube_with_hole, Test::TestMesh::overhang},
+            print,
+            walls_between_regions_config()
+        );
+        for (const PrintObject* object : print.objects())
+            CHECK(slices_with_walls_between_regions(*object) == 0);
+    }
+    SECTION("A part with another perimeter count has walls but nothing under them")
+    {
+        // The geometry of the reproducer, but the part has the extruder of the box: nothing is added under its
+        // walls.
+        const TestConfig config = walls_between_regions_config();
+        VolumeSettings part_settings;
+        part_settings.overrides.set("perimeters", 3);
+        Domain::Model model;
+        Print print;
+        process_box_with_part(print, model, config, 6., part_settings, 3., 6.);
+
+        const PrintObject& object = *print.objects().front();
+        const size_t part_id      = part_region_id(object);
+        REQUIRE(part_id < object.layers().front()->regions().size());
+        const size_t start = first_layer_of_region(object, part_id);
+        REQUIRE(start >= 4);
+        REQUIRE(start < object.layers().size());
+        CHECK(slices_with_walls_between_regions(object) > 0);
+
+        const Polygons footprint = part_footprint(object, part_id, start);
+        const Polygons under_walls =
+            diff(expand(footprint, scaled<float>(1.)), shrink(footprint, scaled<float>(1.)));
+        for (const size_t layer_idx : {start - 1, start - 2})
+            CHECK(
+                covered_area(
+                    *object.layers()[layer_idx],
+                    under_walls,
+                    {stInternalSolid, stInternalBridge}
+                )
+                == 0.
+            );
+    }
+}
+
+TEST_CASE(
+    "A part with its own perimeter extruder from the bed to the top gets no interface",
+    "[Multi][Shells][PrintObject]"
+)
+{
+    // The walls between the regions start on the first layer, never over sparse infill: between the bottom and
+    // the top shells nothing along the boundary is solid.
+    const TestConfig config = walls_between_regions_config();
+    VolumeSettings part_settings;
+    part_settings.overrides.set("extruder", 2);
+    Domain::Model model;
+    Print print;
+    process_box_with_part(print, model, config, 6., part_settings, 0., 6.);
+
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(object.layers().front()->regions().size() == 2);
+    const size_t middle = object.layers().size() / 2;
+    // The part is the region with the smaller slices.
+    const auto region_area = [&object, middle](const size_t region_id)
+    {
+        return Biz::Algorithms::Polygon::area(
+            to_polygons(object.layers()[middle]->regions()[region_id]->slices().surfaces)
+        );
+    };
+    const size_t part_id = region_area(0) < region_area(1) ? 0 : 1;
+    REQUIRE(first_layer_of_region(object, part_id) == 0);
+    REQUIRE(slices_with_walls_between_regions(object) == object.layers().size());
+
+    const Polygons footprint = part_footprint(object, part_id, middle);
+    const Polygons boundary =
+        diff(expand(footprint, scaled<float>(2.)), shrink(footprint, scaled<float>(2.)));
+    REQUIRE(Biz::Algorithms::Polygon::area(boundary) > 0.);
+    // The layers between the bottom shells and the layers under the top shells (the lowest of those is the
+    // bridge of the top surface).
+    const size_t first = size_t(config.print.items.opt("bottom_solid_layers").get<int>());
+    const size_t last =
+        object.layers().size() - size_t(config.print.items.opt("top_solid_layers").get<int>()) - 1;
+    REQUIRE(first + 10 < last);
+    for (size_t layer_idx = first; layer_idx < last; ++layer_idx) {
+        INFO("layer " << layer_idx);
+        CHECK(
+            covered_area(*object.layers()[layer_idx], boundary, {stInternalSolid, stInternalBridge})
+            == 0.
+        );
+    }
+}
+
+TEST_CASE(
+    "With interface shells the walls between regions get no extra interface",
+    "[Multi][Shells][PrintObject]"
+)
+{
+    // Interface shells already give the part its own bottom and the box its own top, so the walls between them
+    // are supported and nothing more is added: the box around the part stays sparse under them.
+    TestConfig config = walls_between_regions_config();
+    config.print.items.opt("interface_shells").set(true);
+    VolumeSettings part_settings;
+    part_settings.overrides.set("extruder", 2);
+    Domain::Model model;
+    Print print;
+    process_box_with_part(print, model, config, 6., part_settings, 3., 6.);
+
+    const PrintObject& object = *print.objects().front();
+    const size_t part_id      = part_region_id(object);
+    REQUIRE(part_id < object.layers().front()->regions().size());
+    const size_t start = first_layer_of_region(object, part_id);
+    REQUIRE(start >= 4);
+    REQUIRE(start < object.layers().size());
+    REQUIRE(slices_with_walls_between_regions(object) > 0);
+
+    // The box under the outer walls, just outside the part. Without interface shells the interface makes it
+    // solid on the layer under the part and bridge on the layer below.
+    const Polygons footprint  = part_footprint(object, part_id, start);
+    const Polygons outer_ring = diff(expand(footprint, scaled<float>(1.)), footprint);
+    const double ring_area    = Biz::Algorithms::Polygon::area(outer_ring);
+    REQUIRE(ring_area > 0.);
+    CHECK(
+        covered_area(*object.layers()[start - 1], outer_ring, {stInternalSolid, stInternalBridge})
+        < 0.25 * ring_area
+    );
+    CHECK(
+        covered_area(*object.layers()[start - 2], outer_ring, {stInternalBridge}) < 0.25 * ring_area
+    );
+}
+
+TEST_CASE(
+    "A modifier with another perimeter count gets no interface",
+    "[Multi][Shells][PrintObject]"
+)
+{
+    // The modifier starts inside the box and only changes the perimeter count. Its region gets its own walls
+    // along the boundary, but they have the perimeter extruder of the box, so nothing is added under them:
+    // the box has the surfaces it has with a modifier that does not split the walls. Only the two layers under
+    // the modifier are compared, where the interface would be. Not the layers of the modifier (its third
+    // perimeter takes area from its infill), nor those near the bottom and the top of the box (the vertical
+    // shells depend on the perimeter count of every region).
+    const TestConfig config = walls_between_regions_config();
+    // Area of each surface type of all regions on a layer, in mm^2 rounded to 0.01 mm^2.
+    using Areas = std::array<long long, stCount>;
+    auto surfaces =
+        [&config](const VolumeSettings& modifier_settings, const size_t walls_between_regions)
+    {
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(40., 40., 6.));
+        Domain::ModelVolume* modifier = add_volume(
+            object,
+            Biz::Algorithms::TriangleMesh::make_cube(16., 16., 3.),
+            Domain::ModelVolumeType::PARAMETER_MODIFIER
+        );
+        translate(*modifier, 12., 12., 3.);
+        modifier->volume_settings = modifier_settings;
+        object->add_instance();
+        ensure_on_bed(*object);
+        Print print;
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        print.process();
+        const PrintObject& object_out = *print.objects().front();
+        CHECK((slices_with_walls_between_regions(object_out) > 0) == (walls_between_regions > 0));
+        const size_t modifier_id = part_region_id(object_out);
+        REQUIRE(modifier_id < object_out.layers().front()->regions().size());
+        const size_t start = first_layer_of_region(object_out, modifier_id);
+        REQUIRE(start >= 4);
+        REQUIRE(start < object_out.layers().size());
+        std::vector<Areas> areas;
+        for (const size_t layer_idx : {start - 2, start - 1}) {
+            Areas layer_areas{};
+            for (const LayerRegion* layerm : object_out.layers()[layer_idx]->regions())
+                for (const Surface& surface : layerm->fill_surfaces())
+                    layer_areas[surface.surface_type] +=
+                        std::llround(100. * surface.area() * SCALING_FACTOR * SCALING_FACTOR);
+            areas.push_back(layer_areas);
+        }
+        return std::make_pair(start, areas);
+    };
+    VolumeSettings more_perimeters;
+    more_perimeters.overrides.set("perimeters", 3);
+    VolumeSettings same_walls;
+    same_walls.overrides.set("infill_extruder", 2);
+    const auto with_walls    = surfaces(more_perimeters, 1);
+    const auto without_walls = surfaces(same_walls, 0);
+    CHECK(with_walls.first == without_walls.first);
+    CHECK(with_walls.second == without_walls.second);
 }

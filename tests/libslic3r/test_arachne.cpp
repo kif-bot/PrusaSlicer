@@ -1,14 +1,21 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/TestUtils/HwConfigUtils.hpp"
 #include "libslic3r/Arachne/WallToolPaths.hpp"
 #include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Flow.hpp"
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/SVG.hpp"
 #include "libslic3r/SlicingInput.hpp"
 #include "libslic3r/Utils.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
+#include <limits>
+#include <sstream>
 
 using namespace Slic3r;
 using namespace Slic3r::Arachne;
@@ -42,10 +49,12 @@ static void export_perimeters_to_svg(const std::string &path, const Polygons &co
 
 namespace {
 
-PrintRegionConfigView get_region_config_view(const ObjectSettings& object_settings)
+PrintRegionConfigView get_region_config_view(
+    const ObjectSettings& object_settings, const Domain::Preset::HwPrinterConfig& hw_config = Test::create_dummy_hw_config()
+)
 {
     const auto full_config{
-        *prepare_slicing_input(Domain::ConfigPackFDM{}, {}, Test::create_dummy_hw_config())
+        *prepare_slicing_input(Domain::ConfigPackFDM{}, {}, hw_config)
     };
 
     const VolumeSettings volume_settings{};
@@ -999,4 +1008,415 @@ TEST_CASE("Arachne - SPE-2496 - Negative extrusion width", "[Arachne_Negative_Ex
     }
 
     REQUIRE(!has_negative_extrusion_width);
+}
+
+namespace {
+
+Vec2d to_mm(const Point &p) { return p.cast<double>() * SCALING_FACTOR; }
+
+// A circle of the given radius sampled by a regular polygon.
+Polygon regular_polygon(const double radius, const size_t facets)
+{
+    Polygon circle;
+    for (size_t i = 0; i < facets; ++i) {
+        const double angle = 2. * M_PI * double(i) / double(facets);
+        circle.points.emplace_back(scaled<coord_t>(radius * std::cos(angle)), scaled<coord_t>(radius * std::sin(angle)));
+    }
+    return circle;
+}
+
+// A bar 150 mm long and 8 mm high at its ends whose top side is an arc of the given radius sampled every 0.3 mm.
+struct ArcBar
+{
+    static constexpr double length = 150.;
+    static constexpr double height = 8.;
+    double                  radius;
+
+    double sagitta() const { return radius - std::sqrt(radius * radius - length * length / 4.); }
+    // The centre of the arc, in mm.
+    Vec2d center() const { return {0., height + sagitta() - radius}; }
+
+    Polygon polygon() const
+    {
+        Polygon bar{Point(scaled<coord_t>(-length / 2.), 0), Point(scaled<coord_t>(length / 2.), 0)};
+        constexpr size_t steps = 500;
+        for (size_t i = 0; i <= steps; ++i) {
+            const double x = length / 2. - length * double(i) / double(steps);
+            bar.points.emplace_back(scaled<coord_t>(x), scaled<coord_t>(center().y() + std::sqrt(radius * radius - x * x)));
+        }
+        return bar;
+    }
+};
+
+// The largest distance, in mm, of the path from the circle on which the centre of its bead should lie, over the
+// points sampled along the path that the filter accepts. The filter applies to the samples, not to the ends of the
+// segments, so that a chord spanning the whole arc is measured too.
+double max_distance_from_circle(
+    const Points &path, const Vec2d &center, const double radius, const std::function<bool(const Vec2d &)> &accept
+)
+{
+    double max_distance = 0.;
+    for (size_t i = 1; i < path.size(); ++i) {
+        const Vec2d a = to_mm(path[i - 1]);
+        const Vec2d b = to_mm(path[i]);
+        const size_t samples = std::max<size_t>(64, size_t(std::ceil((b - a).norm() / 0.02)));
+        for (size_t j = 0; j <= samples; ++j) {
+            const Vec2d p = a + (b - a) * (double(j) / double(samples));
+            if (accept(p))
+                max_distance = std::max(max_distance, std::abs((p - center).norm() - radius));
+        }
+    }
+    return max_distance;
+}
+
+// The outer wall of the given closed outline, generated with two walls of 0.407 mm spacing and the default
+// configuration. The outline is simplified to the G-code resolution first, as the perimeter generator does
+// before it runs Arachne.
+Arachne::ExtrusionLine outer_wall(const Polygon &outline)
+{
+    const PrintRegionConfigView config = get_region_config_view({});
+    const Polygons polygons = Biz::Algorithms::ExPolygon::simplify_to_polygons(
+        ExPolygon(outline), scaled<double>(config.get<double>("gcode_resolution"))
+    );
+    REQUIRE(polygons.size() == 1);
+    const coord_t          spacing = 407079;
+    Arachne::WallToolPaths wall_tool_paths(polygons, spacing, spacing, 2, 0, 0.2, config, 0);
+    const Arachne::Perimeters &perimeters = wall_tool_paths.generate();
+    REQUIRE(!perimeters.empty());
+    REQUIRE(perimeters.front().size() == 1);
+    REQUIRE(perimeters.front().front().is_closed);
+    return perimeters.front().front();
+}
+
+// The radius of the circle on which the centre of the outer bead of an outline arc of the given radius lies.
+double bead_radius(const double outline_radius, const Arachne::ExtrusionLine &line)
+{
+    return outline_radius - unscaled<double>(line.junctions.front().w) / 2.;
+}
+
+// The arc side of an ArcBar, away from the corners of the bar.
+bool on_arc(const Vec2d &p) { return std::abs(p.x()) < 70. && p.y() > ArcBar::height / 2.; }
+
+} // namespace
+
+// GitHub issue #178 (upstream prusa3d/PrusaSlicer#14064): on a long, gently curved side, removing the nearly
+// colinear vertices of the outline let the chords of the outer wall grow until they were further off the
+// model than Arachne's own simplification limit, meshfix_maximum_deviation.
+TEST_CASE("Arachne - #178 - A large-radius arc stays within the Arachne deviation", "[Arachne][ArachneArcDeviation178]")
+{
+    const ArcBar                 bar{GENERATE(4000., 10000.)};
+    const Arachne::ExtrusionLine wall = outer_wall(bar.polygon());
+    for (const Arachne::ExtrusionJunction &junction : wall)
+        if (on_arc(to_mm(junction.p)))
+            REQUIRE(junction.w == wall.junctions.front().w);
+
+    const double deviation = max_distance_from_circle(to_points(wall), bar.center(), bead_radius(bar.radius, wall), on_arc);
+    CAPTURE(bar.radius, wall.size(), deviation);
+    CHECK(deviation <= unscaled<double>(meshfix_maximum_deviation) + 0.001);
+}
+
+// The bound only keeps vertices that the angle rule alone would remove from a long, gently curved side. A
+// tighter arc and a cylinder do not have such vertices, so their outer walls stay as they were.
+TEST_CASE("Arachne - #178 - A tighter arc and a cylinder keep their walls", "[Arachne][ArachneArcDeviation178]")
+{
+    const ArcBar                 bar{1875.};
+    const Arachne::ExtrusionLine bar_wall      = outer_wall(bar.polygon());
+    const Arachne::ExtrusionLine cylinder_wall = outer_wall(regular_polygon(20., 2048));
+    const double bar_deviation = max_distance_from_circle(to_points(bar_wall), bar.center(), bead_radius(bar.radius, bar_wall), on_arc);
+    const double cylinder_deviation = max_distance_from_circle(
+        to_points(cylinder_wall), Vec2d::Zero(), bead_radius(20., cylinder_wall), [](const Vec2d &) { return true; }
+    );
+    CAPTURE(bar_wall.size(), cylinder_wall.size(), bar_deviation, cylinder_deviation);
+    // The numbers of points before the bound.
+    constexpr size_t bar_points      = 16;
+    constexpr size_t cylinder_points = 129;
+    CHECK(bar_wall.size() == bar_points);
+    CHECK(cylinder_wall.size() == cylinder_points);
+}
+
+namespace {
+
+// A square frame centred at the origin, with a square hole of `hole` mm and walls `wall` mm thick.
+Polygons square_frame(const double hole, const double wall)
+{
+    const coord_t h = scaled<coord_t>(hole / 2.);
+    const coord_t o = scaled<coord_t>(hole / 2. + wall);
+    return {Polygon{Point(-o, -o), Point(o, -o), Point(o, o), Point(-o, o)},
+            Polygon{Point(-h, -h), Point(-h, h), Point(h, h), Point(h, -h)}};
+}
+
+// The area that Arachne lines cover when printed. Every segment is a trapezoid between discs at its junctions, of the
+// extrusion width PerimeterGenerator makes of a junction width: the width plus layer_height * (1 - pi / 4).
+Polygons arachne_coverage(const std::vector<VariableWidthLines> &toolpaths, const double layer_height)
+{
+    const double extra = scaled<double>(layer_height * (1. - 0.25 * M_PI));
+    const auto   disc  = [](const Point &centre, const double r) {
+        constexpr int n = 32;
+        Polygon       out;
+        for (int i = 0; i < n; ++i) {
+            const double a = 2. * M_PI * i / n;
+            out.points.emplace_back(centre + Point(coord_t(std::round(r * std::cos(a))), coord_t(std::round(r * std::sin(a)))));
+        }
+        return out;
+    };
+    Polygons out;
+    for (const VariableWidthLines &lines : toolpaths)
+        for (const ExtrusionLine &line : lines) {
+            const size_t n = line.junctions.size();
+            for (size_t i = 0; i < n; ++i) {
+                const ExtrusionJunction &a  = line.junctions[i];
+                const double             ra = (double(a.w) + extra) / 2.;
+                out.emplace_back(disc(a.p, ra));
+                if (i + 1 == n && !line.is_closed)
+                    break;
+                const ExtrusionJunction &b   = line.junctions[(i + 1) % n];
+                const Vec2d              d   = (b.p - a.p).cast<double>();
+                const double             len = d.norm();
+                if (len < 1.)
+                    continue;
+                const Vec2d  normal(-d.y() / len, d.x() / len);
+                const double rb = (double(b.w) + extra) / 2.;
+                // Counter-clockwise, as the discs.
+                out.emplace_back(Polygon{a.p - (normal * ra).cast<coord_t>(), b.p - (normal * rb).cast<coord_t>(),
+                                         b.p + (normal * rb).cast<coord_t>(), a.p + (normal * ra).cast<coord_t>()});
+            }
+        }
+    return out;
+}
+
+struct Pocket
+{
+    double area; // mm^2
+    Vec2d  centre; // mm
+};
+
+// The pockets that the lines enclose completely: the holes of the covered area, up to 1 mm^2.
+std::vector<Pocket> enclosed_pockets(const Polygons &coverage)
+{
+    std::vector<Pocket> out;
+    for (const ExPolygon &expolygon : union_ex(coverage))
+        for (const Polygon &hole : expolygon.holes) {
+            const double area = std::abs(unscaled(unscaled(Biz::Algorithms::Polygon::area(hole))));
+            if (area > 1.)
+                continue;
+            Vec2d centre = Vec2d::Zero();
+            for (const Point &p : hole.points)
+                centre += unscaled(p);
+            out.push_back({area, centre / double(hole.points.size())});
+        }
+    return out;
+}
+
+struct FrameWalls
+{
+    std::vector<VariableWidthLines> toolpaths;
+    std::vector<Pocket>             pockets;
+    double                          min_feature_size; // mm
+};
+
+// Arachne walls of an outline for the given nozzle: `perimeters` beads 1.125 times the nozzle wide (0.45 mm for 0.4,
+// 0.9 mm for 0.8) at layers half the nozzle high, as PerimeterGenerator::process_arachne() computes them.
+FrameWalls walls_of(const Polygons &outline, const float nozzle, const int perimeters)
+{
+    const float    width = 1.125f * nozzle, layer_height = 0.5f * nozzle;
+    const Flow     flow(width, layer_height, nozzle);
+    const coord_t  spacing = flow.scaled_spacing();
+    const Polygons input   = offset(outline, -float(scaled<double>(width) - double(spacing)) / 2.f);
+
+    const PrintRegionConfigView config = get_region_config_view({}, Test::create_dummy_hw_config(1, nozzle));
+    Arachne::WallToolPaths      wall_tool_paths(input, spacing, spacing, perimeters, 0, layer_height, config, 0);
+    FrameWalls                  out;
+    out.toolpaths = wall_tool_paths.getToolPaths();
+    out.pockets   = enclosed_pockets(arachne_coverage(out.toolpaths, layer_height));
+    // As WallToolPaths reads it: a percentage is of the nozzle diameter.
+    out.min_feature_size = config.get<std::vector<Domain::FloatOrPercentage>>("min_feature_size").front().get_abs_value(nozzle);
+    return out;
+}
+
+// Arachne walls of a square frame with a 20 mm hole, for a 0.8 mm nozzle: `perimeters` beads 0.9 mm wide at 0.4 mm
+// layers (#176 triage case: `--perimeters 4`, all widths 0.9).
+FrameWalls frame_walls(const double wall, const int perimeters) { return walls_of(square_frame(20., wall), 0.8f, perimeters); }
+
+// A cross centred at the origin: two bars `length` mm long and `width` mm wide.
+Polygons cross(const double length, const double width)
+{
+    const coord_t l = scaled<coord_t>(length / 2.);
+    const coord_t w = scaled<coord_t>(width / 2.);
+    return union_(Polygons{Polygon{Point(-l, -w), Point(l, -w), Point(l, w), Point(-l, w)},
+                           Polygon{Point(-w, -l), Point(w, -l), Point(w, l), Point(-w, l)}});
+}
+
+// Distance in mm from `p` to the nearest inner corner of the frame of square_frame(20., wall).
+double distance_to_inner_corner(const Vec2d &p)
+{
+    return Vec2d(std::abs(p.x()) - 10., std::abs(p.y()) - 10.).norm();
+}
+
+// The single beads that generateLocalMaximaSingleBeads() adds: odd lines of 6 junctions on a circle of a radius of
+// an eighth of their width.
+size_t count_dots(const std::vector<VariableWidthLines> &toolpaths)
+{
+    size_t n = 0;
+    for (const VariableWidthLines &lines : toolpaths)
+        for (const ExtrusionLine &line : lines) {
+            if (!line.is_odd || line.junctions.size() != 6)
+                continue;
+            Vec2d centre = Vec2d::Zero();
+            for (const ExtrusionJunction &j : line.junctions)
+                centre += unscaled(j.p);
+            centre /= 6.;
+            bool small = true;
+            for (const ExtrusionJunction &j : line.junctions)
+                small &= (unscaled(j.p) - centre).norm() <= unscaled(j.w) / 8. + 0.001;
+            n += small;
+        }
+    return n;
+}
+
+// The junctions where a line turns back onto itself: the junctions before and after it are at the same place.
+size_t count_retraced_junctions(const std::vector<VariableWidthLines> &toolpaths)
+{
+    size_t n = 0;
+    for (const VariableWidthLines &lines : toolpaths)
+        for (const ExtrusionLine &line : lines) {
+            const size_t size = line.junctions.size();
+            if (size < 3)
+                continue;
+            for (size_t i = 0; i < size; ++i) {
+                if (!line.is_closed && (i == 0 || i + 1 == size))
+                    continue;
+                const Point &prev = line.junctions[(i + size - 1) % size].p;
+                const Point &next = line.junctions[(i + 1) % size].p;
+                n += (prev - next).cast<double>().norm() < scaled<double>(0.001);
+            }
+        }
+    return n;
+}
+
+// The lines whose junctions are all at one place.
+size_t count_degenerate_lines(const std::vector<VariableWidthLines> &toolpaths)
+{
+    size_t n = 0;
+    for (const VariableWidthLines &lines : toolpaths)
+        for (const ExtrusionLine &line : lines)
+            n += std::all_of(line.junctions.begin(), line.junctions.end(), [&line](const ExtrusionJunction &j) {
+                return (j.p - line.junctions.front().p).cast<double>().norm() < scaled<double>(0.001);
+            });
+    return n;
+}
+
+// The narrowest junction within `distance` mm of an inner corner of the frame, in mm; of the odd (single middle
+// bead) lines only if `odd_only`.
+double min_width_near_inner_corners(const std::vector<VariableWidthLines> &toolpaths, const double distance, const bool odd_only = false)
+{
+    double out = std::numeric_limits<double>::max();
+    for (const VariableWidthLines &lines : toolpaths)
+        for (const ExtrusionLine &line : lines) {
+            if (odd_only && !line.is_odd)
+                continue;
+            for (const ExtrusionJunction &j : line.junctions)
+                if (distance_to_inner_corner(unscaled(j.p)) <= distance)
+                    out = std::min(out, unscaled(j.w));
+        }
+    return out;
+}
+
+} // namespace
+
+// GitHub issue #176: in a wall filled with beads, Arachne left a hole on both sides of the corner bisector at every
+// inner corner (0.267 mm^2 in G-code of a 5 mm frame with a 0.8 mm nozzle). The corner is a local maximum of the
+// wall thickness with an odd beading, but only its own node got the middle bead, as a single small bead. On the way
+// up to it the middle bead lay above the nodes and was skipped, leaving the gap between the side beads empty.
+TEST_CASE("Arachne - #176 - No holes at the inner corners of a wall filled with beads", "[Arachne][ArachneInnerCorner176]")
+{
+    // The walls whose inner corners have an odd beading: 5 beads at 3.5 mm, 7 beads at 5 mm.
+    const double     wall  = GENERATE(3.5, 5.);
+    const FrameWalls walls = frame_walls(wall, 4);
+
+    double             largest = 0.;
+    std::ostringstream report;
+    for (const Pocket &pocket : walls.pockets) {
+        const double distance = distance_to_inner_corner(pocket.centre);
+        report << "(" << pocket.centre.x() << ", " << pocket.centre.y() << "): " << pocket.area << " mm2, " << distance << " mm from the corner; ";
+        if (distance <= 3.)
+            largest = std::max(largest, pocket.area);
+    }
+    const size_t      dots           = count_dots(walls.toolpaths);
+    const size_t      pockets        = walls.pockets.size();
+    const std::string pockets_report = report.str();
+    const double      min_width      = min_width_near_inner_corners(walls.toolpaths, 3.5);
+    const size_t      retraced       = count_retraced_junctions(walls.toolpaths);
+    const size_t      degenerate     = count_degenerate_lines(walls.toolpaths);
+    const double      min_odd_width  = min_width_near_inner_corners(walls.toolpaths, 3.5, true);
+    const double      floor          = walls.min_feature_size;
+    CAPTURE(wall, dots, pockets, pockets_report, largest, min_width, retraced, degenerate, min_odd_width, floor);
+    CHECK(largest <= 0.1);
+    // The middle bead reaches the corner, so no single bead is printed on top of it.
+    CHECK(dots == 0);
+    // The middle bead is printed once, not out and back, and leaves no empty lines.
+    CHECK(retraced == 0);
+    CHECK(degenerate == 0);
+    // The thin ends of the middle bead, narrower than the minimum feature size, are left out.
+    REQUIRE(floor > 0.);
+    CHECK(min_odd_width >= floor);
+}
+
+// The frames whose inner corners have an even beading, or whose walls leave room for infill, keep their walls. This
+// pins the counts of lines and points only: it guards against the change reaching corners with an even beading.
+TEST_CASE("Arachne - #176 - Walls with an even beading at the inner corners are unchanged", "[Arachne][ArachneInnerCorner176]")
+{
+    const auto [wall, perimeters, lines, points] = GENERATE(table<double, int, size_t, size_t>({
+        {4.5, 4, 12, 100}, // 6 beads at the corner
+        {5., 2, 4, 53},    // 2 perimeters, the rest is infill
+    }));
+    const FrameWalls walls = frame_walls(wall, perimeters);
+    size_t           n_lines = 0, n_points = 0;
+    for (const VariableWidthLines &ls : walls.toolpaths)
+        for (const ExtrusionLine &line : ls) {
+            ++n_lines;
+            n_points += line.junctions.size();
+        }
+    CAPTURE(wall, perimeters);
+    CHECK(n_lines == lines);
+    CHECK(n_points == points);
+}
+
+// The centre of a disc is a local maximum with an odd beading too, but its neighbours that keep the middle bead do not
+// join into a line through it. The single bead at the centre must stay there: without it, the centre is a hole.
+TEST_CASE("Arachne - #176 - The centre of a disc stays filled", "[Arachne][ArachneInnerCorner176]")
+{
+    const auto [radius, nozzle, perimeters] = GENERATE(table<double, float, int>({
+        {3.1, 0.8f, 5},
+        {3.1, 0.8f, 8},
+        {3.8, 0.8f, 5},
+        {3.8, 0.8f, 8},
+        {4.5, 0.8f, 8},
+        {3.1, 0.4f, 8},
+    }));
+    const FrameWalls walls = walls_of({regular_polygon(radius, 128)}, nozzle, perimeters);
+
+    double largest = 0.;
+    for (const Pocket &pocket : walls.pockets)
+        largest = std::max(largest, pocket.area);
+    const size_t pockets = walls.pockets.size();
+    const size_t dots    = count_dots(walls.toolpaths);
+    CAPTURE(radius, nozzle, perimeters, pockets, largest, dots);
+    CHECK(largest <= 0.1);
+}
+
+// At the centre of a cross the middle bead is kept from the four inner corners up to the same local maximum. It must
+// be generated once there, not once from each side of the skeleton, which printed it out and back.
+TEST_CASE("Arachne - #176 - The middle bead at the centre of a cross is printed once", "[Arachne][ArachneInnerCorner176]")
+{
+    const int        perimeters = GENERATE(2, 3, 5, 8);
+    const FrameWalls walls      = walls_of(cross(16., 1.7), 0.8f, perimeters);
+
+    const size_t retraced   = count_retraced_junctions(walls.toolpaths);
+    const size_t degenerate = count_degenerate_lines(walls.toolpaths);
+    double       largest    = 0.;
+    for (const Pocket &pocket : walls.pockets)
+        largest = std::max(largest, pocket.area);
+    CAPTURE(perimeters, retraced, degenerate, largest);
+    CHECK(retraced == 0);
+    CHECK(degenerate == 0);
 }

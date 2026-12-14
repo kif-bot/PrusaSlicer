@@ -47,6 +47,20 @@ std::string to_display_string(Biz::Slicing::ErrorCode code)
         return _u8L(
             "The Spiral vase option can only be used when printing single material objects."
         );
+    case ErrorCode::SpiralVasePerimeters:
+        return _u8L(
+            "Spiral vase mode can only print a single perimeter, so you need to set "
+            "Perimeters to 1."
+        );
+    case ErrorCode::SpiralVaseFillDensity:
+        return _u8L(
+            "Spiral vase mode can only print hollow objects, so you need to set Fill "
+            "density to 0."
+        );
+    case ErrorCode::SpiralVaseTopSolidLayers:
+        return _u8L("Spiral vase mode is not compatible with top solid layers.");
+    case ErrorCode::SpiralVaseSupportMaterial:
+        return _u8L("Spiral vase mode is not compatible with support material.");
     case ErrorCode::MachineLimitsWithKlipper:
         return _u8L(
             "Machine limits cannot be emitted to G-Code when Klipper firmware flavor is used. "
@@ -494,6 +508,19 @@ std::string to_display_string(Biz::Slicing::Warning warning, const Domain::Proje
     }
 
     case WarningCode::SequentialCollisionCheckFailed:
+        if (const auto* detail = std::get_if<
+                Biz::Slicing::SequentialCheckOutOfRangeWarningPayload>(&warning.payload))
+        {
+            // TRN: Placeholder contains the name of the object.
+            return fmt::format(
+                fmt::runtime(_u8L(
+                    "Sequential printing could not be checked for collisions: {0} with the "
+                    "extruder and gantry, or its position relative to the origin of its mesh, "
+                    "exceeds the coordinate range of the check."
+                )),
+                detail->object_name
+            );
+        }
         return _u8L(
             "Sequential printing could not be checked for collisions of the extruder with the "
             "printed objects. Check that every object fits the bed."
@@ -610,6 +637,18 @@ std::string to_display_string(Biz::Slicing::ProgressInfo info)
     return _u8L("Unknown progress");
 }
 
+std::string sequential_arrange_out_of_range_text(const std::string& object_name)
+{
+    // TRN: Placeholder contains the name of the object.
+    return fmt::format(
+        fmt::runtime(_u8L(
+            "{0} with the extruder and gantry, or its position relative to the origin of its "
+            "mesh, exceeds the coordinate range of the arrange for sequential print."
+        )),
+        object_name
+    );
+}
+
 std::string to_display_string(Biz::SequentialArrangeError error)
 {
     using Biz::SequentialArrangeError;
@@ -628,6 +667,11 @@ std::string to_display_string(Biz::SequentialArrangeError error)
         );
     case SequentialArrangeError::ObjectTooLarge:
         return _u8L("One of the objects is too large to fit the bed.");
+    case SequentialArrangeError::ObjectOutOfRange:
+        return _u8L(
+            "One of the objects with the extruder and gantry, or its position relative to the "
+            "origin of its mesh, exceeds the coordinate range of the arrange for sequential print."
+        );
     case SequentialArrangeError::OutsideBed:
         return _u8L(
             "The arrange for sequential print cannot place the objects inside the shape of this "

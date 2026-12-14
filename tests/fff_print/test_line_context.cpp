@@ -1565,3 +1565,67 @@ TEST_CASE(
     }
     CHECK(checked == 1);
 }
+
+namespace {
+// The custom G-code block at the end of the print, which holds the filament end G-code: from the last
+// role tag before the end G-code of base_config() to it.
+std::string end_of_print_block(const std::string& text)
+{
+    const size_t end = text.find("\n;END_MARK\n");
+    REQUIRE(end != std::string::npos);
+    const size_t start = text.rfind("\n;TYPE:Custom\n", end);
+    REQUIRE(start != std::string::npos);
+    return text.substr(start, end - start + 1);
+}
+} // namespace
+
+TEST_CASE("The filament end G-code ends a tool started by a tool change of the custom G-codes", "[LineContext][Multi]")
+{
+    // The end of the print processes the filament end G-code of the extruders the G-code uses. A tool
+    // change of the custom G-codes starts an extruder that no object is assigned to.
+    Job job{"tool change of the custom G-codes", base_config(2), {TestMesh::cube_20x20x20}};
+    job.config.filament.at(0).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_0"});
+    job.config.filament.at(1).items.opt("end_filament_gcode").set(std::string{"; END_FILAMENT_1"});
+    job.config.print.items.opt("wipe_tower").set(false);
+    job.custom_gcode = Info{
+        Mode::MultiAsSingle, {Item{.print_z = 2.0, .type = Type::ToolChange, .extruder = 2}}
+    };
+    const Exported exported = export_gcode(job);
+    REQUIRE(exported.gcode);
+    const std::string block = end_of_print_block(exported.gcode->str());
+    CHECK(block.find("\n; END_FILAMENT_0\n") != std::string::npos);
+    INFO("The extruder started by the tool change ends its filament.");
+    CHECK(block.find("\n; END_FILAMENT_1\n") != std::string::npos);
+}
+
+TEST_CASE("The filament end G-code ends the extruder of the wipe tower only", "[LineContext][Multi]")
+{
+    // The objects print with the first two extruders, the wipe tower with the third one only.
+    Job job{
+        "wipe tower extruder",
+        base_config(3),
+        {TestMesh::cube_20x20x20, TestMesh::cube_20x20x20}
+    };
+    job.extruders = {1, 2};
+    job.parts     = true;
+    job.config.print.items.opt("wipe_tower").set(true);
+    job.config.print.items.opt("wipe_tower_extruder").set(3);
+    // The wipe tower requires relative extrusions (with a reset at each layer) and supports
+    // printed without a tool change.
+    job.config.printer.items.opt("use_relative_e_distances").set(true);
+    job.config.printer.items.opt("layer_gcode").set(";LAYER_MARK [layer_num]\nG92 E0");
+    job.config.print.items.opt("support_material_extruder").set(0);
+    job.config.print.items.opt("support_material_interface_extruder").set(0);
+    for (int i = 0; i < 3; ++i) {
+        job.config.filament[i]
+            .items.opt("end_filament_gcode")
+            .set("; END_FILAMENT_" + std::to_string(i));
+    }
+    const Exported exported = export_gcode(job);
+    REQUIRE(exported.gcode);
+    const std::string block = end_of_print_block(exported.gcode->str());
+    CHECK(block.find("\n; END_FILAMENT_0\n") != std::string::npos);
+    CHECK(block.find("\n; END_FILAMENT_1\n") != std::string::npos);
+    INFO("The extruder used by the wipe tower only ends its filament.");
+    CHECK(block.find("\n; END_FILAMENT_2\n") != std::string::npos);
+}

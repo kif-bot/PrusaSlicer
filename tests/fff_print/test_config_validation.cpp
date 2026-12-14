@@ -510,7 +510,8 @@ TEST_CASE("A flow error of the slicing is a slicing error", "[ConfigValidation]"
         Domain::ModelWipeTower{},
         std::nullopt,
         {0},
-        Domain::PostProcessPlan{}
+        Domain::PostProcessPlan{},
+        false
     );
 
     NoThumbnailGenerator thumbnail_generator;
