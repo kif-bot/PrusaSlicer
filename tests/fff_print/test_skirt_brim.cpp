@@ -124,21 +124,8 @@ TEST_CASE("Original Slic3r Skirt/Brim tests", "[SkirtBrim]") {
         }
 
 #if 0
-		// This is a real error! One shall print the brim with the external perimeter extruder!
-        WHEN("Perimeter extruder = 2 and support extruders = 3") {
-            THEN("Brim is printed with the extruder used for the perimeters of first object") {
-				config.set_deserialize_strict({
-					{ "skirts", 					0 },
-					{ "brim_width", 				5 },
-					{ "perimeter_extruder", 		2 },
-					{ "support_material_extruder", 	3 },
-					{ "infill_extruder", 			4 }
-				});
-		        std::string gcode = Slic3r::Test::slice({TestMesh::cube_20x20x20}, config);
-                int tool = get_brim_tool(gcode);
-                REQUIRE(tool == config.opt_int("perimeter_extruder") - 1);
-            }
-        }
+        // The brim extruder without a raft is tested in test_multi.cpp, "The brim is printed by the
+        // perimeter extruder of the first object".
         WHEN("Perimeter extruder = 2, support extruders = 3, raft is enabled") {
             THEN("brim is printed with same extruder as skirt") {
 				config.set_deserialize_strict({
