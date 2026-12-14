@@ -39,6 +39,7 @@
 #include <limits>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <unordered_set>
 #include <boost/filesystem/path.hpp>
@@ -1218,11 +1219,17 @@ DONE:;
             return true;
         };
 
-        auto validate_extrusion_width_vector = [](const std::vector<double>& nozzle_diameters,
-                                                  const Domain::ConfigView& config,
-                                                  const char* opt_key,
-                                                  double layer_height,
-                                                  Error& error) -> bool
+        // A width of a feature that is not printed is checked only for a valid flow: nothing is
+        // extruded with it, but the G-code header and the support spots estimate still compute its
+        // flow, and Flow::rounded_rectangle_extrusion_spacing() throws on a spacing that is not
+        // positive.
+        auto validate_extrusion_width_vector =
+            [](const std::vector<double>& nozzle_diameters,
+               const Domain::ConfigView& config,
+               const char* opt_key,
+               double layer_height,
+               bool feature_printed,
+               Error& error) -> bool
         {
             const auto extrusion_width =
                 config.get<std::vector<Domain::FloatOrPercentage>>(opt_key);
@@ -1233,6 +1240,11 @@ DONE:;
 
                 if (width == 0) {
                     // Default "auto-generated" extrusion width is always valid.
+                } else if (!feature_printed) {
+                    if (float(width) - float(layer_height) * float(1. - 0.25 * PI) <= 0.f) {
+                        error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
+                        return false;
+                    }
                 } else if (width <= layer_height) {
                     error = Error{ErrorCode::InsufficientExtrusionWidth, {opt_key}};
                     return false;
@@ -1242,6 +1254,26 @@ DONE:;
                 }
             }
 
+            return true;
+        };
+
+        // A region prints no sparse infill without density (group_fills() skips it) and, outside
+        // of spiral vase, no top solid infill without top solid layers
+        // (LayerRegion::prepare_fill_surfaces() turns its top surfaces into sparse infill). The GUI
+        // disables the width field of a feature not printed, so the user could not fix an error
+        // about a width that is valid for the flow but not for printing.
+        const bool spiral_vase{m_config.get<bool>("spiral_vase")};
+        auto region_prints_width =
+            [spiral_vase](const PrintRegion& region, const std::string_view opt_key)
+        {
+            if (opt_key == "infill_extrusion_width") {
+                return region.extruder_config_value<Domain::Percentage>("fill_density", frInfill)
+                    > Domain::Percentage{0};
+            }
+            if (opt_key == "top_infill_extrusion_width") {
+                return spiral_vase
+                    || region.extruder_config_value<int>("top_solid_layers", frTopSolidInfill) > 0;
+            }
             return true;
         };
 
@@ -1380,6 +1412,7 @@ DONE:;
                     object->config(),
                     "extrusion_width",
                     layer_height,
+                    true,
                     error
                 ))
             {
@@ -1408,6 +1441,7 @@ DONE:;
                             region.config(),
                             opt_key,
                             layer_height,
+                            region_prints_width(region, opt_key),
                             error
                         ))
                     {
@@ -1462,9 +1496,15 @@ double Print::skirt_first_layer_height() const
     return m_config.get<Domain::FloatOrPercentage>("first_layer_height").get_abs_value(layer_height);
 }
 
+unsigned int Print::brim_extruder() const
+{
+    assert(!m_print_regions.empty());
+    return m_print_regions.front()->extruder(frPerimeter) - 1;
+}
+
 Flow Print::brim_flow() const
 {
-    const int extruder_id{static_cast<int>(m_print_regions.front()->extruder(frPerimeter)) - 1};
+    const int extruder_id{static_cast<int>(this->brim_extruder())};
     ASSERT(extruder_id >= 0);
 
     Domain::FloatOrPercentage width = m_config.get<std::vector<Domain::FloatOrPercentage>>("first_layer_extrusion_width").at(extruder_id);
@@ -1476,11 +1516,7 @@ Flow Print::brim_flow() const
     if (width.is_zero())
         width = m_objects.front()->config().get<std::vector<Domain::FloatOrPercentage>>("extrusion_width").at(extruder_id);
 
-    /* We currently use a random region's perimeter extruder.
-       While this works for most cases, we should probably consider all of the perimeter
-       extruders and take the one with, say, the smallest index.
-       The same logic should be applied to the code that selects the extruder during G-code
-       generation as well. */
+    // The G-code generation prints the brim with the same extruder, see brim_extruder().
     return Flow::new_from_config_width(
         frPerimeter,
 		width,

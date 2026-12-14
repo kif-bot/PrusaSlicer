@@ -6,6 +6,8 @@
 #include "Slic3r/Biz/Network/HttpRequestJobs.hpp"
 #include "Slic3r/Biz/Network/MockHttp.hpp"
 #include "Slic3r/Biz/Network/MockHttpFactory.hpp"
+#include "Slic3r/Biz/Network/StalledResolver.hpp"
+#include "Slic3r/Biz/Platform/PlatformServices.hpp"
 #include "Slic3r/TestUtils/DispatchUtils.hpp"
 #include "Slic3r/TestUtils/FinishedJobsCounter.hpp"
 #include "Slic3r/TestUtils/JobManagerScope.hpp"
@@ -302,4 +304,82 @@ TEST_CASE(
     CHECK(response->cancelled);
     CHECK_FALSE(response->completed);
     CHECK(response->error.empty());
+}
+
+// At exit the job manager stops and joins every job (cancel_all_jobs()). A request whose host
+// name does not resolve, e.g. because the DNS server is unreachable, must not hold the exit until
+// the system resolver gives up.
+TEST_CASE(
+    "A request job is stopped at once by cancel_all_jobs() while its host name resolves",
+    "[HttpRequestJobs][HttpStop]"
+)
+{
+    if (!Tests::StalledResolverScope::supported()) {
+        SKIP("The resolver test seam needs Linux with glibc.");
+    }
+    const CurlHttpFactoryScope curl_factory;
+    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+    std::optional<HttpRequestJobs::Response> response;
+    {
+        const Tests::JobManagerScope job_manager_scope{dispatcher};
+        // Stalls longer than the bound below.
+        Tests::StalledResolverScope resolver{5s};
+        HttpRequestJobs requests{"http_request_jobs_resolver_test"};
+        requests.start(
+            Network::IHttp::RequestMethod::Get,
+            fmt::format("http://{}/list", Tests::STALLED_HOST),
+            {},
+            [&](HttpRequestJobs::Response received) { response = std::move(received); }
+        );
+        REQUIRE(resolver.wait_for_stall(10s));
+
+        const auto stopping = std::chrono::steady_clock::now();
+        Platform::PlatformServices::instance().job_manager().cancel_all_jobs();
+        const double seconds =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - stopping).count();
+        CHECK(seconds < 1.0);
+
+        // The stopped request is reported as cancelled, not as a failure.
+        REQUIRE(Tests::dispatch_until(dispatcher, [&]() { return response.has_value(); }));
+        CHECK(response->cancelled);
+        CHECK_FALSE(response->completed);
+        CHECK(response->error.empty());
+    }
+    dispatcher.close();
+}
+
+TEST_CASE(
+    "A request job ends at once when its owner is destroyed while the host name resolves",
+    "[HttpRequestJobs][HttpStop]"
+)
+{
+    if (!Tests::StalledResolverScope::supported()) {
+        SKIP("The resolver test seam needs Linux with glibc.");
+    }
+    const CurlHttpFactoryScope curl_factory;
+    Slic3r::App::Platform::StdMainThreadDispatcher dispatcher;
+    {
+        const Tests::JobManagerScope job_manager_scope{dispatcher};
+        const Tests::FinishedJobsCounter finished_jobs;
+        // Stalls longer than the bound below.
+        Tests::StalledResolverScope resolver{5s};
+        auto requests  = std::make_unique<HttpRequestJobs>("http_request_jobs_resolver_test");
+        bool delivered = false;
+        requests->start(
+            Network::IHttp::RequestMethod::Get,
+            fmt::format("http://{}/list", Tests::STALLED_HOST),
+            {},
+            [&](HttpRequestJobs::Response) { delivered = true; }
+        );
+        REQUIRE(resolver.wait_for_stall(10s));
+
+        const auto stopping = std::chrono::steady_clock::now();
+        requests.reset();
+        REQUIRE(Tests::dispatch_until(dispatcher, [&]() { return finished_jobs.count() == 1; }));
+        const double seconds =
+            std::chrono::duration<double>(std::chrono::steady_clock::now() - stopping).count();
+        CHECK(seconds < 1.0);
+        CHECK_FALSE(delivered);
+    }
+    dispatcher.close();
 }

@@ -9,6 +9,7 @@
 #include "Slic3r/App/Navigator.hpp"
 #include <Slic3r/App/AppServices.hpp>
 #include "Slic3r/App/IDialogManager.hpp"
+#include "Slic3r/App/DeleteUserPreset.hpp"
 #include "Slic3r/App/Yoga/StackLayout.hpp"
 #include "Slic3r/App/Yoga/Separator.hpp"
 #include "Slic3r/App/Yoga/Text.hpp"
@@ -35,7 +36,8 @@ PrintSettingsDialog::PrintSettingsDialog(
     m_dirty_tool_print_categorizer(std::make_shared<DirtyToolPrintCategorizer>()),
     m_tool_print_transformer(std::make_shared<ToolPrintMenuTransformer>()),
     m_extruder_menu_transformer(std::make_shared<ExtruderMenuTransformer>()),
-    m_preset_changed_listener_scope(project_interactor.preset_interactor(), *this)
+    m_preset_changed_listener_scope(project_interactor.preset_interactor(), *this),
+    m_list_selection_changed_scope(project_interactor.preset_interactor().print_presets(), *this)
 {
     set_resizable(true);
     set_pinnable(true);
@@ -244,6 +246,21 @@ PrintSettingsDialog::PrintSettingsDialog(
         m_project_interactor.preset_interactor().save_user_tool_print_presets();
     };
 
+    // TRN Button of the printer, print and material settings dialogs, which deletes the selected user preset.
+    m_delete_button = AbstractSettingsDialog::add_footer_button(m_footer, _u8L("Delete preset"));
+    m_delete_button->callbacks().action = [this]
+    {
+        auto& preset_interactor = m_project_interactor.preset_interactor();
+        delete_user_preset(
+            m_navigator,
+            preset_interactor,
+            Domain::Preset::PresetKind::FdmPrint,
+            0,
+            preset_interactor.print_tool_cbi().observable_list().lock()->is_dirty_print()
+        );
+    };
+    update_delete_button();
+
     if (m_category_page_list_view->list_item_count()) {
         m_category_page_list_view->item_at(0)->set_checked(true);
     }
@@ -293,6 +310,22 @@ void PrintSettingsDialog::update_dirty_state()
                                      ->is_dirty());
 
     m_dirty_tool_print_categorizer->invalidate();
+}
+
+void PrintSettingsDialog::update_delete_button()
+{
+    if (m_delete_button == nullptr) {
+        return;
+    }
+    m_delete_button->set_enabled(m_project_interactor.preset_interactor().can_delete_user_preset(
+        Domain::Preset::PresetKind::FdmPrint,
+        0
+    ));
+}
+
+void PrintSettingsDialog::on_list_selection_changed(Domain::SelectionId new_selection)
+{
+    update_delete_button();
 }
 
 void PrintSettingsDialog::update_extruders_visibility()
@@ -404,6 +437,7 @@ void PrintSettingsDialog::on_preset_value_changed(
 void PrintSettingsDialog::on_preset_bundles_reloaded()
 {
     update_dirty_state();
+    update_delete_button();
     update_extruders_visibility();
     ASSERT(m_tool_print_transformer->size() > 1);
     m_tool_print_transformer->on_updated({0, m_tool_print_transformer->size()-1});

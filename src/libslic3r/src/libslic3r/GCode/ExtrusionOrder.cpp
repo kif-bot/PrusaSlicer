@@ -547,6 +547,23 @@ std::vector<ExtruderExtrusions> get_extrusions(
 ) {
     unsigned toolchange_number{0};
 
+    // The brim goes to the perimeter extruder of the first object (Print::brim_extruder()) if it prints
+    // on this layer, otherwise to the first extruder of the layer, so that no tool change is added.
+    // The tool ordering puts the brim extruder first, unless a soluble extruder goes first.
+    // A sequential print keeps the brim on the first extruder of the layer: its tool ordering does
+    // not put the brim extruder first.
+    std::optional<unsigned int> brim_extruder_id;
+    if (get_brim && !layer_tools.extruders.empty() && !print.brim().empty()) {
+        const unsigned int extruder_id{print.brim_extruder()};
+        const bool is_brim_extruder_printing{
+            std::ranges::find(layer_tools.extruders, extruder_id) != layer_tools.extruders.end()
+        };
+        brim_extruder_id =
+            is_brim_extruder_printing && !print.config().get<bool>("complete_objects") ?
+            extruder_id :
+            layer_tools.extruders.front();
+    }
+
     std::vector<ExtruderExtrusions> extrusions;
     for (const unsigned int extruder_id : layer_tools.extruders)
     {
@@ -582,8 +599,7 @@ std::vector<ExtruderExtrusions> get_extrusions(
             }
         }
 
-        // Extrude brim with the extruder of the 1st region.
-        if (get_brim) {
+        if (extruder_id == brim_extruder_id) {
             for (const ExtrusionEntity *entity : print.brim().entities) {
                 bool reverse{false};
                 bool is_loop{false};
@@ -599,7 +615,6 @@ std::vector<ExtruderExtrusions> get_extrusions(
                 previous_position = get_gcode_point(last_position, {0, 0});
                 extruder_extrusions.brim.push_back({std::move(path), is_loop});
             }
-            get_brim = false;
         }
 
         using GCode::ExtrusionOrder::get_overriden_extrusions;

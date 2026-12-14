@@ -61,6 +61,7 @@
 #include <Slic3r/App/WX/format.hpp>
 #include <Slic3r/App/WX/I18N.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <span>
@@ -251,25 +252,29 @@ int run(const Slic3r::App::InitParams& init_params, AppServices& app_services)
 }
 
 /**
- * @brief The printer preset a new project starts with when there is no last selection: the first
- * favorite printer preset, with the printer configuration it was made a favorite in, when only
- * the favorites are shown. None otherwise.
+ * @brief The printer presets a new project may start with when there is no last selection: the
+ * favorite printer presets, each with the printer configuration it was made a favorite in, when
+ * only the favorites are shown. None otherwise. The first one which still exists is used, see
+ * PresetInteractor::keep_last_selection_for_new_projects().
  */
-static Biz::Preset::FavoritePrinter favorite_printer()
+static std::vector<Biz::Preset::FavoritePrinter> favorite_printers()
 {
     const AppConfig& app_config{AppServices::instance().app_config()};
     const AppSettingsAdvanced& app_settings_advanced{app_config.app_settings_advanced()};
     const AppSettingsAdvanced::PrinterFavoritePresets& printer_favorite_presets{
         app_settings_advanced.printer_favorite_presets
     };
-    if (printer_favorite_presets.empty() || !app_config.get<bool>("printers_only_favorites")) {
+    if (!app_config.get<bool>("printers_only_favorites")) {
         return {};
     }
-    const std::string& id = *printer_favorite_presets.begin();
-    return {
-        .printer_preset_id = id,
-        .hw_config_id      = app_settings_advanced.printer_favorite_config_id(id)
-    };
+    std::vector<Biz::Preset::FavoritePrinter> favorites;
+    for (const std::string& id : printer_favorite_presets) {
+        favorites.push_back(
+            {.printer_preset_id = id,
+             .hw_config_id      = app_settings_advanced.printer_favorite_config_id(id)}
+        );
+    }
+    return favorites;
 }
 
 /**
@@ -714,7 +719,9 @@ void DesktopApp::finish_init()
     preset_interactor.set_dialog_manager(&app_services.dialog_manager());
 
     // The first project gets the stored selection, otherwise the favorite printer.
-    preset_interactor.keep_last_selection_for_new_projects(&favorite_printer);
+    preset_interactor.keep_last_selection_for_new_projects(
+        std::function<std::vector<Biz::Preset::FavoritePrinter>()>{&favorite_printers}
+    );
     preset_interactor.read_preset_selection();
     m_project_interactor->new_project();
 
@@ -1210,6 +1217,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.printer_favorite_config_ids", Biz::_u8L("favorite printers")},
             // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_configs", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
@@ -1217,16 +1226,23 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             {"app_settings_advanced.pinned_dialogs", Biz::_u8L("some or all dialog positions")},
         };
         std::vector<std::string> names;
+        // Several members share a name, e.g. those of the favorite printers: it is listed once.
+        const auto add_name = [&names](std::string name)
+        {
+            if (std::ranges::find(names, name) == names.end()) {
+                names.push_back(std::move(name));
+            }
+        };
         for (const std::string& key : report.unreadable_keys) {
             if (const auto it = advanced_names.find(key); it != advanced_names.end()) {
-                names.push_back(it->second);
+                add_name(it->second);
                 continue;
             }
             const Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
             if (item != nullptr && !item->def().label.empty()) {
-                names.push_back(Biz::_u8(item->def().label));
+                add_name(Biz::_u8(item->def().label));
             } else {
-                names.push_back(key);
+                add_name(key);
             }
         }
         if (!message.empty()) {
