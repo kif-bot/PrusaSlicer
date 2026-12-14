@@ -279,6 +279,16 @@ TEST_CASE("SVG use in a clip path, mask, pattern or marker is not expanded", "[E
     REQUIRE(shapes.size() == 2);
     check_bounds(shapes[0], {60.f, 60.f, 80.f, 80.f});
     check_bounds(shapes[1], {30.f, 0.f, 40.f, 10.f});
+
+    // A use of the container itself draws nothing, as in a browser.
+    const std::string of_container = svg_document(
+        "<defs><" + container + " id=\"c\"><rect width=\"50\" height=\"50\"/></" + container
+        + "></defs>" + path + "<use href=\"#c\"/>"
+    );
+    CHECK_FALSE(Slic3r::Biz::Emboss::expand_uses(of_container).has_value());
+    shapes = shape_bounds(of_container);
+    REQUIRE(shapes.size() == 1);
+    check_bounds(shapes[0], {60.f, 60.f, 80.f, 80.f});
 }
 
 TEST_CASE("SVG without a use that can be expanded is parsed unchanged", "[Emboss][SVG]")

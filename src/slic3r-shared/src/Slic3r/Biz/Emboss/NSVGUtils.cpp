@@ -286,9 +286,10 @@ CopySize copy_size(const pugi::xml_node& element)
 }
 
 /**
- * @brief Whether the element only defines a clip, mask, fill or marker. nanosvg does not support
- * them and draws their shapes as ordinary shapes, so a use in them stays unexpanded and drawn as
- * nothing, as before uses were expanded (e.g. the clip paths written by Adobe Illustrator).
+ * @brief Whether the element only defines a clip path, mask, pattern or marker. nanosvg does not
+ * support them and draws their shapes as ordinary shapes, so a use in them, or of them, stays
+ * unexpanded and drawn as nothing, as before uses were expanded (e.g. the clip paths written by
+ * Adobe Illustrator).
  */
 bool is_unsupported_container(const pugi::xml_node& element)
 {
@@ -420,6 +421,11 @@ private:
             return true;
         }
         const pugi::xml_node referenced = it->second;
+        if (is_unsupported_container(referenced)) {
+            // A browser draws nothing for a use of a clip path, mask, pattern or marker, and
+            // nanosvg would draw its shapes. Left as before, nanosvg ignores the use.
+            return true;
+        }
         if (local_name(referenced) == "svg") {
             // A nested <svg> would set the size of the image again, nanosvg ignores the use.
             ++m_unsupported_count;
