@@ -1,5 +1,6 @@
 #include "libslic3r/GCode/SeamGeometry.hpp"
 
+#include <cassert>
 #include <numeric>
 #include <cmath>
 #include <iterator>
@@ -148,6 +149,9 @@ IslandBoundary::IslandBoundary(const ExPolygon &boundary)
         [](const Polygon &polygon) { return Algorithms::Polygon::get_bounding_box(polygon); }
     );
 
+    if (m_bounding_boxes.size() <= linear_search_limit) {
+        return;
+    }
     m_min_corners.reserve(m_bounding_boxes.size());
     for (const BoundingBox &bounding_box : m_bounding_boxes) {
         m_min_corners.push_back(unscale(bounding_box.min));
@@ -156,8 +160,6 @@ IslandBoundary::IslandBoundary(const ExPolygon &boundary)
 }
 
 std::pair<std::size_t, double> IslandBoundary::pick_closest_bounding_box(const BoundingBox &to) const {
-    // Measuring a few boxes is cheaper than searching the tree.
-    constexpr std::size_t linear_search_limit{16};
     if (m_bounding_boxes.size() <= linear_search_limit) {
         return Geometry::pick_closest_bounding_box(to, m_bounding_boxes);
     }
@@ -194,7 +196,9 @@ Extrusion::Extrusion(
     , bounding_box(std::move(bounding_box))
     , width(width)
     , island(std::move(island))
-    , overhangs(std::move(overhangs)) {}
+    , overhangs(std::move(overhangs)) {
+    assert(this->island != nullptr);
+}
 
 Extrusion::Extrusion(
     Polygon &&polygon,
@@ -324,6 +328,7 @@ BoundedPolygons project_to_geometry(const Geometry::Extrusions &external_perimet
     transform(
         external_perimeters.begin(), external_perimeters.end(), back_inserter(result),
         [&](const Geometry::Extrusion &external_perimeter) {
+            assert(external_perimeter.island != nullptr);
             const IslandBoundary &island{*external_perimeter.island};
             const auto [choosen_index, distance]{
                 island.pick_closest_bounding_box(external_perimeter.bounding_box)};

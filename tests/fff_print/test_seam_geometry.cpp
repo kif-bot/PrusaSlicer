@@ -282,3 +282,51 @@ TEST_CASE("External perimeters of an island share its boundary boxes", "[Seams][
     }
     CHECK(checked_layers == extrusions.size());
 }
+
+TEST_CASE("Island boundary picks the box the linear search picks at the threshold", "[Seams][SeamGeometry]") {
+    using Seams::Geometry::IslandBoundary;
+    std::mt19937 generator{17};
+    std::uniform_real_distribution<double> coordinate{-20.0, 20.0};
+    std::uniform_real_distribution<double> extent{0.0, 5.0};
+
+    // One box less than, equal to and one more than the size from which the tree is used.
+    const std::size_t limit{IslandBoundary::linear_search_limit};
+    for (const std::size_t box_count : {limit - 1, limit, limit + 1, limit + 2}) {
+        ExPolygon boundary;
+        boundary.contour = rectangle(Vec2d{-30.0, -30.0}, Vec2d{60.0, 60.0});
+        for (std::size_t i{0}; boundary.holes.size() + 1 < box_count; ++i) {
+            const Vec2d min{coordinate(generator), coordinate(generator)};
+            switch (i % 4) {
+            // Thin boxes: zero width, zero height, a point.
+            case 0: boundary.holes.push_back(rectangle(min, Vec2d{0.0, extent(generator)})); break;
+            case 1: boundary.holes.push_back(rectangle(min, Vec2d{extent(generator), 0.0})); break;
+            case 2: boundary.holes.push_back(rectangle(min, Vec2d{0.0, 0.0})); break;
+            default: boundary.holes.push_back(rectangle(min, Vec2d{extent(generator), extent(generator)}));
+            }
+        }
+        // A loose bound, away from the random boxes: the box with the nearest minimum corner is
+        // huge, the best box is not.
+        if (box_count > 2) {
+            boundary.holes.back() = rectangle(Vec2d{100.0, 100.0}, Vec2d{25.0, 25.0});
+            boundary.holes.front() = rectangle(Vec2d{100.5, 100.5}, Vec2d{1.0, 1.0});
+        }
+        const IslandBoundary island{boundary};
+        REQUIRE(island.bounding_boxes().size() == box_count);
+
+        std::vector<BoundingBox> queries{bounding_box(Vec2d{100.0, 100.0}, Vec2d{1.5, 1.5})};
+        for (int i{0}; i < 500; ++i) {
+            queries.push_back(bounding_box(Vec2d{coordinate(generator), coordinate(generator)}, Vec2d{extent(generator), extent(generator)}));
+        }
+        for (const BoundingBox &box : island.bounding_boxes()) {
+            queries.push_back(box);
+        }
+        for (const BoundingBox &query : queries) {
+            const auto expected{Seams::Geometry::pick_closest_bounding_box(query, island.bounding_boxes())};
+            CHECK(island.pick_closest_bounding_box(query) == expected);
+        }
+        if (box_count > 2) {
+            // The small box wins although the huge one has the nearer minimum corner.
+            CHECK(island.pick_closest_bounding_box(queries.front()).first == 1);
+        }
+    }
+}
