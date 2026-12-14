@@ -1,0 +1,195 @@
+Filters: "3MF triangle painting which is no complete split tree is loaded unpainted"
+Randomness seeded to: 2684494263
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+3MF triangle painting which is no complete split tree is loaded unpainted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1212
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444F"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444F"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444F"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444F"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1265: FAILED:
+  REQUIRE( issues == 1 )
+with expansion:
+  0 == 1
+with messages:
+  invalid.substr(0, 16) := "4444F"
+  invalid.size() := 5
+
+-------------------------------------------------------------------------------
+3MF triangle painting which is no complete split tree is loaded unpainted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1212
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "444E"
+  invalid.size() := 4
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "444E"
+  invalid.size() := 4
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "444E"
+  invalid.size() := 4
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "444E"
+  invalid.size() := 4
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1265: FAILED:
+  REQUIRE( issues == 1 )
+with expansion:
+  0 == 1
+with messages:
+  invalid.substr(0, 16) := "444E"
+  invalid.size() := 4
+
+-------------------------------------------------------------------------------
+3MF triangle painting which is no complete split tree is loaded unpainted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1212
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "44D"
+  invalid.size() := 3
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "44D"
+  invalid.size() := 3
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "44D"
+  invalid.size() := 3
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "44D"
+  invalid.size() := 3
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1265: FAILED:
+  REQUIRE( issues == 1 )
+with expansion:
+  0 == 1
+with messages:
+  invalid.substr(0, 16) := "44D"
+  invalid.size() := 3
+
+-------------------------------------------------------------------------------
+3MF triangle painting which is no complete split tree is loaded unpainted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1212
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444B"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444B"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1254: FAILED:
+  CHECK( facets.get_triangle_as_string(1).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444B"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1255: FAILED:
+  CHECK( facets.get_triangle_as_string(3).empty() )
+with expansion:
+  false
+with messages:
+  invalid.substr(0, 16) := "4444B"
+  invalid.size() := 5
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1265: FAILED:
+  REQUIRE( issues == 1 )
+with expansion:
+  0 == 1
+with messages:
+  invalid.substr(0, 16) := "4444B"
+  invalid.size() := 5
+
+===============================================================================
+test cases:   1 |   0 passed |  1 failed
+assertions: 314 | 294 passed | 20 failed
+

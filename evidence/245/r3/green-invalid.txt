@@ -1,0 +1,5 @@
+Filters: "3MF triangle painting which is no complete split tree is loaded unpainted"
+Randomness seeded to: 4017888201
+===============================================================================
+All tests passed (322 assertions in 1 test case)
+

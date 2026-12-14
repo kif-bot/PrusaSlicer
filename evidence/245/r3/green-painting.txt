@@ -1,0 +1,5 @@
+Filters: [Painting]
+Randomness seeded to: 2300983685
+===============================================================================
+All tests passed (731 assertions in 10 test cases)
+
