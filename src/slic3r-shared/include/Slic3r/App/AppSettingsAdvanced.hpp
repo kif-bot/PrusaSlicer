@@ -78,6 +78,17 @@ struct AppSettingsAdvanced : public Yoga::IDialogGeometryStore
      */
     void
     use_root_ids_for_material_favorites(const std::map<std::string, std::string>& variant_root_ids);
+    /**
+     * @brief Removes each favorite printer preset with an id in @p ids, in all its printer
+     * configurations: also the printer configurations it is a favorite in and the one it was
+     * made a favorite in last.
+     */
+    void remove_printer_favorite_presets(const std::set<std::string>& ids);
+    /**
+     * @brief Removes each favorite material preset with an id in @p ids: a root id, or the id of
+     * a variant as an earlier version stored it.
+     */
+    void remove_material_favorite_presets(const std::set<std::string>& ids);
     void push_recent_project(const std::string& recent_project);
 
     /**

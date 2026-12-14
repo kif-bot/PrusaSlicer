@@ -327,6 +327,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SidebarStackLayout.cpp
         include/Slic3r/App/CurrentPresetLabel.hpp
         src/Slic3r/App/CurrentPresetLabel.cpp
+        include/Slic3r/App/DeleteUserPreset.hpp
+        src/Slic3r/App/DeleteUserPreset.cpp
         include/Slic3r/App/IConfigNavigable.hpp
         include/Slic3r/App/PrintMetadataSettings.hpp
         src/Slic3r/App/PrintMetadataSettings.cpp
