@@ -30,6 +30,7 @@
 #include "Slic3r/TestUtils/LockAttemptScope.hpp"
 #include "Slic3r/TestUtils/TestData.hpp"
 
+#include "Slic3r/App/AppSettingsAdvanced.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/App/Scene/IGizmo.hpp"
 #include "Slic3r/App/Scene/IGizmoController.hpp"
@@ -2440,4 +2441,45 @@ TEST_CASE(
         REQUIRE(first != xl5_id);
         CHECK(run.presets().selected_preset_ids().hw_config_id == first);
     }
+}
+
+TEST_CASE(
+    "A printer favorite of an older version unstarred in one configuration stays in the others",
+    "[PresetStatePersistence][FavoritePrinterConfig]"
+)
+{
+    DataFolder folder;
+    Run run{folder.paths};
+    const std::string indx_4t = run.config_id_of_template("c1indx-4t");
+    REQUIRE(!indx_4t.empty());
+    // The printer preset of the CORE One INDX, with the 8T selected.
+    const std::string indx_8t = select_config_of_template(run, "c1indx-8t");
+    const std::string indx    = run.presets().selected_preset_ids().printer_id;
+    // The list of the printer presets of the selection has the selected configuration only.
+    for (size_t i = 0; i < run.presets().printer_presets().items().size(); ++i) {
+        REQUIRE(run.presets().printer_presets().items().at(i).hw_printer_config_id == indx_8t);
+    }
+
+    // All printer configurations which have the printer preset, whichever is selected.
+    const std::vector<std::string> config_ids = run.presets().printer_preset_config_ids(indx);
+    CHECK(std::ranges::find(config_ids, indx_4t) != config_ids.end());
+    CHECK(std::ranges::find(config_ids, indx_8t) != config_ids.end());
+    for (const std::string& id : configs_with_printer_preset(run, indx)) {
+        CHECK(std::ranges::find(config_ids, id) != config_ids.end());
+    }
+
+    // A favorite stored without its printer configurations, unstarred in the selected 8T and
+    // then in 4T, as the star of the printer list does it (LogicalPrinterSettingsButton).
+    Slic3r::App::AppSettingsAdvanced settings;
+    settings.printer_favorite_presets = {indx};
+    settings.toggle_printer_favorite_preset(indx, indx_8t, config_ids);
+    CHECK_FALSE(settings.contains_printer_favorite_preset(indx, indx_8t));
+    CHECK(settings.contains_printer_favorite_preset(indx, indx_4t));
+    settings.toggle_printer_favorite_preset(
+        indx,
+        indx_4t,
+        run.presets().printer_preset_config_ids(indx)
+    );
+    CHECK_FALSE(settings.contains_printer_favorite_preset(indx, indx_4t));
+    CHECK(settings.printer_favorite_presets.empty());
 }

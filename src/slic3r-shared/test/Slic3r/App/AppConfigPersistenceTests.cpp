@@ -564,7 +564,8 @@ TEST_CASE(
     {
         std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
         CHECK(app_config->app_settings_advanced().printer_favorite_config_id("printer-a").empty());
-        app_config->app_settings_advanced().toggle_printer_favorite_preset("printer-b", "config-b");
+        app_config->app_settings_advanced()
+            .toggle_printer_favorite_preset("printer-b", "config-b", {});
         REQUIRE(app_config->save());
     }
     const nlohmann::ordered_json saved =
@@ -580,6 +581,54 @@ TEST_CASE(
     const std::unique_ptr<AppConfig> restarted = AppConfig::create_app_config();
     CHECK(restarted->app_settings_advanced().printer_favorite_config_id("printer-a").empty());
     CHECK(restarted->app_settings_advanced().printer_favorite_config_id("printer-b") == "config-b");
+}
+
+TEST_CASE(
+    "Printer favorites are kept per printer configuration across a restart",
+    "[AppConfig][Persistence]"
+)
+{
+    TemporaryDataDir data_dir;
+    nlohmann::ordered_json json;
+    json[settings_name] = {{"show_splash_screen", false}};
+    // Written by a version before the favorites per printer configuration.
+    json["app_settings_advanced"] = {
+        {"printer_favorite_presets", {"COREONE_INDX", "XL"}},
+        {"printer_favorite_config_ids", {{"COREONE_INDX", "c1indx-8t"}}}
+    };
+    write_file(data_dir.settings_file(), json.dump(2));
+    {
+        std::unique_ptr<AppConfig> app_config = AppConfig::create_app_config();
+        AppSettingsAdvanced& advanced         = app_config->app_settings_advanced();
+        CHECK(advanced.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
+        CHECK(advanced.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
+        // No longer a favorite in 4T, as the star of its row is clicked.
+        advanced.toggle_printer_favorite_preset(
+            "COREONE_INDX",
+            "c1indx-4t",
+            {"c1indx-4t", "c1indx-8t"}
+        );
+        REQUIRE(app_config->save());
+    }
+    const nlohmann::ordered_json saved =
+        nlohmann::ordered_json::parse(read_file(data_dir.settings_file()));
+    const nlohmann::ordered_json& advanced = saved["app_settings_advanced"];
+    // An older version still reads both favorites, and the printer configuration of the first.
+    CHECK(advanced["printer_favorite_presets"] == nlohmann::ordered_json({"COREONE_INDX", "XL"}));
+    CHECK(
+        advanced["printer_favorite_config_ids"]
+        == nlohmann::ordered_json{{"COREONE_INDX", "c1indx-8t"}}
+    );
+    CHECK(
+        advanced["printer_favorite_configs"]
+        == nlohmann::ordered_json{{"COREONE_INDX", nlohmann::ordered_json::array({"c1indx-8t"})}}
+    );
+
+    const std::unique_ptr<AppConfig> restarted    = AppConfig::create_app_config();
+    const AppSettingsAdvanced& restarted_advanced = restarted->app_settings_advanced();
+    CHECK_FALSE(restarted_advanced.contains_printer_favorite_preset("COREONE_INDX", "c1indx-4t"));
+    CHECK(restarted_advanced.contains_printer_favorite_preset("COREONE_INDX", "c1indx-8t"));
+    CHECK(restarted_advanced.contains_printer_favorite_preset("XL", "xl-5t"));
 }
 
 TEST_CASE(

@@ -61,6 +61,7 @@
 #include <Slic3r/App/WX/format.hpp>
 #include <Slic3r/App/WX/I18N.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <span>
@@ -270,6 +271,21 @@ static Biz::Preset::FavoritePrinter favorite_printer()
         .printer_preset_id = id,
         .hw_config_id      = app_settings_advanced.printer_favorite_config_id(id)
     };
+}
+
+/**
+ * @brief Stores each favorite material which is the id of a variant of a preset of
+ * @p preset_interactor, as earlier versions stored it (the variant for the nozzle selected then),
+ * by the id of its root, so that it is a favorite with all its variants. Call it after each load
+ * of the presets which can bring presets the previous load did not have.
+ */
+static void
+use_root_ids_for_material_favorites(const Biz::Preset::PresetInteractor& preset_interactor)
+{
+    AppServices::instance()
+        .app_config()
+        .app_settings_advanced()
+        .use_root_ids_for_material_favorites(preset_interactor.material_variant_root_ids());
 }
 
 bool DesktopApp::OnInit()
@@ -535,6 +551,8 @@ bool DesktopApp::OnInit()
         {
             if (m_init_completed) {
                 m_project_interactor->preset_interactor().load_preset_bundle(m_bundle_paths);
+                // A vendor installed now can have favorites an earlier version stored.
+                use_root_ids_for_material_favorites(m_project_interactor->preset_interactor());
                 return;
             }
             // Whether the install cleared the forced state is the check's answer to give, not ours:
@@ -652,6 +670,8 @@ void DesktopApp::finish_init()
 
         return;
     }
+
+    use_root_ids_for_material_favorites(preset_interactor);
 
     m_project_interactor->matdb_interactor().init_client();
 
@@ -1191,6 +1211,8 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.printer_favorite_config_ids", Biz::_u8L("favorite printers")},
             // TRN Settings which could not be read at startup, in a list of setting names.
+            {"app_settings_advanced.printer_favorite_configs", Biz::_u8L("favorite printers")},
+            // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.material_favorite_presets", Biz::_u8L("favorite materials")},
             // TRN Settings which could not be read at startup, in a list of setting names.
             {"app_settings_advanced.recent_projects", Biz::_u8L("recent projects")},
@@ -1198,16 +1220,23 @@ void DesktopApp::report_settings_load(const AppConfig& app_config)
             {"app_settings_advanced.pinned_dialogs", Biz::_u8L("some or all dialog positions")},
         };
         std::vector<std::string> names;
+        // Several members share a name, e.g. those of the favorite printers: it is listed once.
+        const auto add_name = [&names](std::string name)
+        {
+            if (std::ranges::find(names, name) == names.end()) {
+                names.push_back(std::move(name));
+            }
+        };
         for (const std::string& key : report.unreadable_keys) {
             if (const auto it = advanced_names.find(key); it != advanced_names.end()) {
-                names.push_back(it->second);
+                add_name(it->second);
                 continue;
             }
             const Domain::ConfigItem* item = app_config.get_config_box().find(key).item;
             if (item != nullptr && !item->def().label.empty()) {
-                names.push_back(Biz::_u8(item->def().label));
+                add_name(Biz::_u8(item->def().label));
             } else {
-                names.push_back(key);
+                add_name(key);
             }
         }
         if (!message.empty()) {

@@ -178,6 +178,20 @@ std::vector<Polygon> sequential_gantry_nozzle_polygons(
     return polygons;
 }
 
+bool sequential_printer_has_gantry_model(
+    const std::string& printer_model,
+    const std::string& printer_notes
+)
+{
+    // The condition of printer_geometry() for its generic model.
+    return !read_extruder_slices(printer_model, printer_notes).empty();
+}
+
+Domain::coord_t sequential_generic_gantry_height(const double clearance_height)
+{
+    return scaled(std::max(0.1, clearance_height));
+}
+
 namespace {
 
 Sequential::PrinterGeometry printer_geometry(
@@ -208,10 +222,11 @@ Sequential::PrinterGeometry printer_geometry(
 
     std::vector<ExtruderSlice> slices = read_extruder_slices(printer_model, printer_notes);
     if (slices.empty()) {
-        // Generic model: the nozzle, a box of the clearance radius above it, and a gantry
-        // spanning the whole bed in X at the clearance height.
+        // Generic model (no gantry model, see sequential_printer_has_gantry_model()): the nozzle,
+        // a box of the clearance radius above it, and a gantry spanning the whole bed in X at the
+        // clearance height.
         const coord_t r = scaled(std::max(0.1, clearance_radius));
-        const coord_t h = scaled(std::max(0.1, clearance_height));
+        const coord_t h = sequential_generic_gantry_height(clearance_height);
         const coord_t bed_x =
             scaled(Algorithms::BoundingBox::sizes(build_volume.bounding_volume2d()).x());
         slices.push_back(
@@ -249,6 +264,15 @@ Sequential::PrinterGeometry printer_geometry(
         polygons.insert(polygons.end(), slice.polygons.begin(), slice.polygons.end());
     }
     return out;
+}
+
+// Whether a coordinate of a mesh in millimetres, scaled, fits coord_t. 10 um are kept for the
+// rounding of the points that the hull interpolates on the edges in float (a few ULPs).
+bool fits_scaled(const double value)
+{
+    const double limit =
+        double(std::numeric_limits<coord_t>::max()) * Algorithms::Scaling::SCALING_FACTOR - 0.01;
+    return std::abs(value) < limit;
 }
 
 // The offset of an instance in millimetres as a position of the check. An offset whose scaled value
@@ -388,22 +412,30 @@ std::vector<Sequential::ObjectToPrint> sequential_objects_to_print(
             raw_mesh        = model_object->raw_mesh();
             previous_object = model_object;
         }
-        const coord_t height = scaled(
+        const int instance_id = int(instance->id().id);
+        const double height =
             Algorithms::BoundingBox::sizes(
                 Algorithms::ModelObject::instance_bounding_box(*model_object, *instance, true)
             )
-                .z()
-        );
-        Sequential::ObjectToPrint& object = objects.emplace_back(
-            Sequential::ObjectToPrint{int(instance->id().id), true, height, {}}
-        );
+                .z();
+        if (!fits_scaled(height)) {
+            throw Sequential::ObjectOutOfRangeException(instance_id);
+        }
+        Sequential::ObjectToPrint& object =
+            objects.emplace_back(Sequential::ObjectToPrint{instance_id, true, scaled(height), {}});
         // The hull is computed in the instance coordinates without the offset, the bed is at
         // -offset.z() there. A slice above the highest vertex has no outline: no pass over the
-        // mesh for it.
+        // mesh for it. Its points are scaled to coord_t: a vertex out of that range, relative to
+        // the origin of the mesh, would wrap, so the instance is out of the range of the check.
+        // The points on the edges are between the vertices.
         const Domain::Transform3f transform = instance->get_matrix_no_offset().cast<float>();
         float top                           = -std::numeric_limits<float>::infinity();
         for (const Domain::Vec3f& vertex : raw_mesh.its.vertices) {
-            top = std::max(top, (transform * vertex).z());
+            const Domain::Vec3f point = transform * vertex;
+            if (!fits_scaled(point.x()) || !fits_scaled(point.y())) {
+                throw Sequential::ObjectOutOfRangeException(instance_id);
+            }
+            top = std::max(top, point.z());
         }
         // The solver looks the hulls up by the heights of the extruder slices, so the keys
         // must be kept exactly (scaling an unscaled height back may not give the same value).

@@ -217,7 +217,7 @@ enum class WarningCode
     PostProcessor,
     SequentialCollision,
     // The sequential collision check could not be done, e.g. for an object larger than the bed.
-    // With SequentialCheckOutOfRangeWarningPayload when an object was out of the range of the
+    // With SequentialCheckOutOfRangeWarningPayload when a named object was out of the range of the
     // check.
     SequentialCollisionCheckFailed,
     // The layer height, resp. the first layer height, is above the nozzle diameter, but not so

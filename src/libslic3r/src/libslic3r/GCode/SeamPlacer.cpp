@@ -59,7 +59,19 @@ ObjectLayerPerimeters get_perimeters(
         const std::vector<Geometry::BoundedPolygons> projected{
             Geometry::project_to_geometry(extrusions, params.max_distance)
         };
-        Perimeters::LayerPerimeters perimeters{Perimeters::create_perimeters(projected, layer_infos, painting, params.perimeter)};
+        // Rear and random seams do not avoid the neighbourhood of overhangs.
+        Perimeters::PerimeterParams perimeter_params{params.perimeter};
+        const Domain::SeamPosition seam_position{
+            print_object->config().get<Domain::SeamPosition>("seam_position")
+        };
+        if (seam_position != Domain::SeamPosition::spAligned
+            && seam_position != Domain::SeamPosition::spNearest)
+        {
+            perimeter_params.overhang_neighbourhood = 0.0;
+        }
+        Perimeters::LayerPerimeters perimeters{
+            Perimeters::create_perimeters(projected, layer_infos, painting, perimeter_params)
+        };
 
         throw_if_canceled();
         result.emplace(print_object, std::move(perimeters));
@@ -140,6 +152,7 @@ Params Placer::get_params(const Domain::ConfigView &config) {
     params.convex_visibility_modifier = 1.1;
     params.concave_visibility_modifier = 0.9;
     params.perimeter.overhang_threshold = Slic3r::deg2rad(55.0);
+    params.perimeter.overhang_neighbourhood = 2.0;
     params.perimeter.convex_threshold = Slic3r::deg2rad(10.0);
     params.perimeter.concave_threshold = Slic3r::deg2rad(15.0);
 
@@ -504,32 +517,6 @@ boost::variant<Point, Scarf::Scarf> finalize_seam_position(
 
     return scaled(loop_point);
 }
-
-struct NearestCorner {
-    Vec2d prefered_position;
-
-    std::optional<SeamChoice> operator()(
-        const Perimeters::Perimeter &perimeter,
-        const Perimeters::PointType point_type,
-        const Perimeters::PointClassification point_classification
-    ) const {
-        std::optional<SeamChoice> corner_candidate;
-        double min_distance{std::numeric_limits<double>::infinity()};
-        for (std::size_t i{0}; i < perimeter.positions.size(); ++i) {
-            if (perimeter.point_types[i] == point_type &&
-                perimeter.point_classifications[i] == point_classification &&
-                perimeter.angle_types[i] != Perimeters::AngleType::smooth) {
-                const Vec2d &point{perimeter.positions[i]};
-                const double distance{(prefered_position - point).norm()};
-                if (!corner_candidate || distance < min_distance) {
-                    corner_candidate = {i, i, point};
-                    min_distance = distance;
-                }
-            }
-        }
-        return corner_candidate;
-    }
-};
 
 std::pair<SeamChoice, std::size_t> place_seam_near(
     const std::vector<Perimeters::BoundedPerimeter> &layer_perimeters,
