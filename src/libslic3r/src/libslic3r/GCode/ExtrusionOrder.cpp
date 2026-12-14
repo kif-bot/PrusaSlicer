@@ -13,8 +13,11 @@
 #include "libslic3r/Geometry/ArcWelder.hpp"
 #include "libslic3r/LayerRegion.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/Layer.hpp"
+#include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 
 namespace Slic3r::GCode::ExtrusionOrder {
+namespace BB = Slic3r::Biz::Algorithms::BoundingBox;
 
 bool is_overriden(const ExtrusionEntityCollection &eec, const LayerTools &layer_tools, const std::size_t instance_id) {
     return layer_tools.wiping_extrusions().get_extruder_override(&eec, instance_id) > -1;
@@ -221,6 +224,82 @@ std::vector<std::reference_wrapper<const LayerIsland>> get_ordered_islands(
     return islands_to_order;
 }
 
+namespace {
+// Bounding boxes of the perimeter paths that the perimeter generator marked as overhanging
+// (perimeter role with the bridge modifier: the path lies over air). Paths shorter than two
+// widths, the overhanging bits at the corners of sloped walls, are skipped.
+void
+collect_over_air_perimeter_boxes(const ExtrusionEntity& entity, std::vector<BoundingBox>& boxes)
+{
+    const auto add_paths = [&boxes](const ExtrusionPaths& paths)
+    {
+        for (const ExtrusionPath& path : paths)
+            if (path.role().is_perimeter()
+                && path.role().is_bridge()
+                && path.length() >= 2. * scaled<double>(path.width()))
+                boxes.push_back(BB::construct(path.polyline.points));
+    };
+    if (const auto* collection = dynamic_cast<const ExtrusionEntityCollection*>(&entity)) {
+        for (const ExtrusionEntity* child : collection->entities)
+            if (child != nullptr)
+                collect_over_air_perimeter_boxes(*child, boxes);
+    } else if (const auto* loop = dynamic_cast<const ExtrusionLoop*>(&entity)) {
+        add_paths(loop->paths);
+    } else if (const auto* multi_path = dynamic_cast<const ExtrusionMultiPath*>(&entity)) {
+        add_paths(multi_path->paths);
+    } else if (const auto* path = dynamic_cast<const ExtrusionPath*>(&entity)) {
+        add_paths({*path});
+    }
+}
+
+// The bridge infill collections of the island that lie next to its perimeters over air, see
+// extract_island_extrusions().
+std::vector<const ExtrusionEntityCollection*>
+bridges_next_to_perimeters_over_air(const Layer& layer, const LayerIsland& island)
+{
+    std::vector<const ExtrusionEntityCollection*> result;
+    const LayerRegion& perimeter_layerm = *layer.get_region(island.perimeters.region());
+    std::vector<BoundingBox> over_air;
+    for (uint32_t perimeter_id : island.perimeters)
+        if (const ExtrusionEntity* entity = perimeter_layerm.perimeters().entities[perimeter_id])
+            collect_over_air_perimeter_boxes(*entity, over_air);
+    if (over_air.empty())
+        return result;
+
+    // A bridge next to the perimeters over air is within the band of the island's perimeters
+    // from them, with a margin for extra perimeters and for the overlap of the infill.
+    const PrintRegion& region = perimeter_layerm.region();
+    const int perimeters =
+        region.config()
+            .get<std::vector<int>>("perimeters")
+            .at(std::max(0, int(region.extruder(frPerimeter)) - 1));
+    const double reach = double(std::max(perimeters, 1) + 2)
+        * double(perimeter_layerm.flow(frPerimeter).scaled_spacing());
+
+    for (const LayerExtrusionRange& range : island.fills) {
+        const LayerRegion& layerm = *layer.get_region(range.region());
+        for (uint32_t fill_id : range) {
+            const auto* eec =
+                dynamic_cast<const ExtrusionEntityCollection*>(layerm.fills().entities[fill_id]);
+            if (eec == nullptr || eec->empty() || eec->role() != ExtrusionRole::BridgeInfill)
+                continue;
+            Points points;
+            eec->collect_points(points);
+            if (points.empty())
+                continue;
+            const BoundingBox bbox = BB::construct(points);
+            if (std::any_of(
+                    over_air.begin(),
+                    over_air.end(),
+                    [&](const BoundingBox& box) { return BB::distance(bbox, box) <= reach; }
+                ))
+                result.push_back(eec);
+        }
+    }
+    return result;
+}
+} // namespace
+
 std::vector<IslandExtrusions> extract_island_extrusions(
     const LayerSlice &lslice,
     const Print &print,
@@ -245,14 +324,58 @@ std::vector<IslandExtrusions> extract_island_extrusions(
         // accross the whole print uniquely. Translate to a Print specific PrintRegion.
         const PrintRegion &region = print.get_print_region(layerm.region().print_region_id());
 
+        const bool infill_first = print.config().get<bool>("infill_first");
+        // Bridge first (#153): the perimeters over air are printed against the bridge next to them
+        // rather than the bridge against perimeters that float. Such bridges are emitted as an
+        // infill-first part of the same island, ahead of the island's perimeters and other infill.
+        const std::vector<const ExtrusionEntityCollection*> bridges_first = infill_first ?
+            std::vector<const ExtrusionEntityCollection*>{} :
+            bridges_next_to_perimeters_over_air(layer, island);
+        const auto is_bridge_first = [&bridges_first](const ExtrusionEntityCollection& eec)
+        {
+            return std::find(bridges_first.begin(), bridges_first.end(), &eec)
+                != bridges_first.end();
+        };
+        if (!bridges_first.empty()) {
+            const auto should_pick_bridge =
+                [&](const ExtrusionEntityCollection& eec, const PrintRegion& fill_region)
+            { return is_bridge_first(eec) && should_pick_infill(eec, fill_region); };
+            std::vector<InfillRange> bridge_ranges = extract_infill_ranges(
+                print,
+                layer,
+                island,
+                offset,
+                previous_position,
+                should_pick_bridge,
+                smooth_path,
+                extruder_id
+            );
+            if (!bridge_ranges.empty()) {
+                result.push_back(IslandExtrusions{&region});
+                result.back().island        = &island;
+                result.back().infill_first  = true;
+                result.back().infill_ranges = std::move(bridge_ranges);
+            }
+        }
+        const auto should_pick_rest =
+            [&](const ExtrusionEntityCollection& eec, const PrintRegion& fill_region)
+        { return !is_bridge_first(eec) && should_pick_infill(eec, fill_region); };
+
         result.push_back(IslandExtrusions{&region});
         IslandExtrusions &island_extrusions{result.back()};
         island_extrusions.island       = &island;
-        island_extrusions.infill_first = print.config().get<bool>("infill_first");
+        island_extrusions.infill_first = infill_first;
 
-        if (print.config().get<bool>("infill_first")) {
+        if (infill_first) {
             island_extrusions.infill_ranges = extract_infill_ranges(
-                print, layer, island, offset, previous_position, should_pick_infill, smooth_path, extruder_id
+                print,
+                layer,
+                island,
+                offset,
+                previous_position,
+                should_pick_rest,
+                smooth_path,
+                extruder_id
             );
 
             island_extrusions.perimeters = extract_perimeter_extrusions(print, layer, island, should_pick_extrusion, extruder_id, offset, previous_position, smooth_path);
@@ -260,7 +383,14 @@ std::vector<IslandExtrusions> extract_island_extrusions(
             island_extrusions.perimeters = extract_perimeter_extrusions(print, layer, island, should_pick_extrusion, extruder_id, offset, previous_position, smooth_path);
 
             island_extrusions.infill_ranges = extract_infill_ranges(
-                print, layer, island, offset, previous_position, should_pick_infill, smooth_path, extruder_id
+                print,
+                layer,
+                island,
+                offset,
+                previous_position,
+                should_pick_rest,
+                smooth_path,
+                extruder_id
             );
         }
     }
