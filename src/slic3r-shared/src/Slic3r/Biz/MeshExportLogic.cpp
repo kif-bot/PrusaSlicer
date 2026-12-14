@@ -2,6 +2,8 @@
 
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/CGAL/Algorithms/MergeObjectVolumes.hpp"
+#include "Slic3r/Biz/CGAL/Algorithms/MeshBoolean.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Format/OBJ.hpp"
 #include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -14,6 +16,7 @@
 #include "Slic3r/Domain/Project.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
+#include <algorithm>
 #include <optional>
 #include <string>
 
@@ -56,6 +59,8 @@ struct ObjectExportMesh
 {
     TriangleMesh mesh;
     bool used_positive_parts_fallback = false;
+    // Negative volumes were subtracted by booleans.
+    bool merged_by_booleans = false;
 };
 
 /**
@@ -73,11 +78,17 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 
     std::optional<TriangleMesh> merged_mesh = CGAL::Algorithms::merge_object_volumes(model_object);
     if (merged_mesh.has_value()) {
-        result.mesh = std::move(*merged_mesh);
+        result.mesh               = std::move(*merged_mesh);
+        result.merged_by_booleans = std::ranges::any_of(
+            model_object.volumes,
+            [](const ModelVolume* volume)
+            { return volume != nullptr && volume->is_negative_volume(); }
+        );
     }
 
     if (result.mesh.empty()) {
         result.used_positive_parts_fallback = true;
+        result.merged_by_booleans           = false;
         for (const ModelVolume* volume : model_object.volumes) {
             if (volume != nullptr && volume->is_model_part()) {
                 result.mesh.merge(mesh_for_volume_export(*volume));
@@ -182,6 +193,18 @@ bool export_selection(
 
         if (single_instance != nullptr) {
             mesh_to_store.translate(-object->origin_translation.cast<float>());
+        }
+
+        // Rounding the boolean result to float in these coordinates may fold slivers over their
+        // neighbours. The file would then self-intersect, and a boolean on its import would fail.
+        // The repair changes the mesh only then, by at most ROUNDING_FOLD_RETRY_THRESHOLD per edge.
+        if (export_mesh.merged_by_booleans
+            && CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(mesh_to_store))
+        {
+            indexed_triangle_set its = mesh_to_store.its;
+            if (CGAL::Algorithms::MeshBoolean::cgal::repair_rounding_folds(its)) {
+                mesh_to_store = Algorithms::TriangleMesh::construct(its);
+            }
         }
     }
 
