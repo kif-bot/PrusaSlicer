@@ -1,0 +1,27 @@
+Filters: "A volume imported from a 3MF without configuration can be reloaded from disk"
+Randomness seeded to: 3344069807
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A volume imported from a 3MF without configuration can be reloaded from disk
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:269
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:288: FAILED:
+  CHECK( first_volume(instances).source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/896a-3415-f2e9.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:291: FAILED:
+  REQUIRE( scene_interactor.can_reload_selection_from_disk() )
+with expansion:
+  false
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 7 passed | 2 failed
+

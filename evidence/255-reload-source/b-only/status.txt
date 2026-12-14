@@ -1,0 +1,7 @@
+build=0
+test_tag.log exit=0
+test_reload_twice.log exit=0
+test_import_raw_3mf.log exit=0
+test_project_opened.log exit=0
+test_project_import_sourced.log exit=0
+test_project_import_unsourced.log exit=0
