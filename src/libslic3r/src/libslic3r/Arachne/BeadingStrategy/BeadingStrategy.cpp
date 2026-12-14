@@ -7,12 +7,13 @@
 namespace Slic3r::Arachne
 {
 
-BeadingStrategy::BeadingStrategy(coord_t optimal_width, double wall_split_middle_threshold, double wall_add_middle_threshold, coord_t default_transition_length, float transitioning_angle)
+BeadingStrategy::BeadingStrategy(coord_t optimal_width, double wall_split_middle_threshold, double wall_add_middle_threshold, coord_t default_transition_length, float transitioning_angle, coord_t min_feature_size)
     : optimal_width(optimal_width)
     , wall_split_middle_threshold(wall_split_middle_threshold)
     , wall_add_middle_threshold(wall_add_middle_threshold)
     , default_transition_length(default_transition_length)
     , transitioning_angle(transitioning_angle)
+    , min_feature_size(min_feature_size)
 {
     name = "Unknown";
 }
@@ -24,6 +25,7 @@ BeadingStrategy::BeadingStrategy(const BeadingStrategy &other)
     , name(other.name)
     , default_transition_length(other.default_transition_length)
     , transitioning_angle(other.transitioning_angle)
+    , min_feature_size(other.min_feature_size)
 {}
 
 coord_t BeadingStrategy::getTransitioningLength(coord_t lower_bead_count) const

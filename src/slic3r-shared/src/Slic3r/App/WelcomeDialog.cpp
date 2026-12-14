@@ -355,7 +355,7 @@ public:
 private:
     static std::string offer_text()
     {
-        // clang-format off: the TRN comment and the text start on the line of _u8L, for xgettext.
+        // clang-format off
         // TRN Welcome dialog, above the button that imports the presets of PrusaSlicer 2.x.
         return Biz::_u8L("Presets of PrusaSlicer 2.x were found on this computer. "
                          "You can import them now, or later with File > Import.");
@@ -1683,7 +1683,7 @@ void WelcomeDialog::finalize(const std::vector<PrinterToAdd>& printers)
     for (std::size_t i{}; i < printer_configs.size(); ++i) {
         Domain::Preset::HwPrinterConfig& hw_config{printer_configs[i]};
         const std::string& printer_preset_item_id{printer_preset_item_ids[i]};
-        app_settings_advanced.toggle_printer_favorite_preset(printer_preset_item_id, hw_config.id);
+        app_settings_advanced.add_printer_favorite_preset(printer_preset_item_id, hw_config.id);
     }
 
     Biz::PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor{

@@ -3230,8 +3230,8 @@ TEST_CASE_METHOD(
         REQUIRE(user.name == "Favorite printer");
         REQUIRE(user.origin == PresetOrigin::User);
 
-        settings.toggle_printer_favorite_preset(system.id, system.hw_printer_config_id);
-        settings.toggle_printer_favorite_preset(user.id, user.hw_printer_config_id);
+        settings.toggle_printer_favorite_preset(system.id, system.hw_printer_config_id, {});
+        settings.toggle_printer_favorite_preset(user.id, user.hw_printer_config_id, {});
         settings.toggle_material_favorite_preset("a material");
         REQUIRE(settings.contains_printer_favorite_preset(user.id, user.hw_printer_config_id));
 

@@ -456,6 +456,7 @@ private:
     void detect_surfaces_type();
     void process_external_surfaces();
     void discover_vertical_shells();
+    void support_walls_between_regions();
     void bridge_over_infill();
     void clip_fill_surfaces();
     void discover_horizontal_shells();
