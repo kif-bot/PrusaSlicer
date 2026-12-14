@@ -1,0 +1,1 @@
+head4 vs head3: 36 of 36 identical outside the volatile lines

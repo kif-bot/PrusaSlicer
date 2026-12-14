@@ -1,0 +1,223 @@
+Filters: [ArachneStubs177]
+Randomness seeded to: 662850820
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: FAILED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  22 == 0
+with messages:
+  layer_height := 0.100000001f
+  external_perimeters_first := false
+  open line of 0.58428 mm at 98.8702 93.2526 comes before a closed line it
+  touches (inset 0)
+  open line of 0.584281 mm at 99.1298 116.747 comes before a closed line it
+  touches (inset 0)
+  open line of 0.549092 mm at 96.0949  115.98 comes before a closed line it
+  touches (inset 1)
+  open line of 0.273222 mm at 95.7562 113.942 comes before a closed line it
+  touches (inset 1)
+  open line of 0.681538 mm at 125.199 116.344 comes before a closed line it
+  touches (inset 1)
+  open line of 0.24639 mm at 154.244  97.658 comes before a closed line it
+  touches (inset 1)
+  open line of 0.780018 mm at  150.73 94.0587 comes before a closed line it
+  touches (inset 1)
+  open line of 0.706603 mm at 131.283 93.7564 comes before a closed line it
+  touches (inset 0)
+  open line of 0.682134 mm at   124.8 93.6557 comes before a closed line it
+  touches (inset 0)
+  open line of 0.387282 mm at 102.255 96.2534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.706603 mm at 131.717 116.244 comes before a closed line it
+  touches (inset 1)
+  open line of 0.780018 mm at  151.27 115.941 comes before a closed line it
+  touches (inset 1)
+  open line of 0.24639 mm at 154.244 112.458 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 147.755 97.6534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 141.255 97.4534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 134.755 97.2534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 128.255 97.0534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 121.755 96.8534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 115.255 96.6534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 108.755 96.4534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.273222 mm at 95.7562  95.942 comes before a closed line it
+  touches (inset 1)
+  open line of 0.587819 mm at 96.0676  94.007 comes before a closed line it
+  touches (inset 1)
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: FAILED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  16 == 0
+with messages:
+  layer_height := 0.100000001f
+  external_perimeters_first := true
+  open line of 0.58428 mm at 98.8702 93.2526 comes before a closed line it
+  touches (inset 0)
+  open line of 0.584281 mm at 99.1298 116.747 comes before a closed line it
+  touches (inset 0)
+  open line of 0.273222 mm at 95.7562  95.942 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 108.755 96.4534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 115.255 96.6534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 121.755 96.8534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 128.255 97.0534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 134.755 97.2534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 141.255 97.4534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.387282 mm at 147.755 97.6534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.780018 mm at  151.27 115.941 comes before a closed line it
+  touches (inset 2)
+  open line of 0.387282 mm at 102.255 96.2534 comes before a closed line it
+  touches (inset 1)
+  open line of 0.682134 mm at   124.8 93.6557 comes before a closed line it
+  touches (inset 1)
+  open line of 0.706603 mm at 131.283 93.7564 comes before a closed line it
+  touches (inset 1)
+  open line of 0.780018 mm at  150.73 94.0587 comes before a closed line it
+  touches (inset 2)
+  open line of 0.273222 mm at 95.7562 113.942 comes before a closed line it
+  touches (inset 1)
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: FAILED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  8 == 0
+with messages:
+  layer_height := 0.200000003f
+  external_perimeters_first := false
+  open line of 0.584066 mm at 98.8717 93.2525 comes before a closed line it
+  touches (inset 0)
+  open line of 0.584292 mm at 99.1285 116.747 comes before a closed line it
+  touches (inset 0)
+  open line of 0.773585 mm at 96.2938 116.082 comes before a closed line it
+  touches (inset 1)
+  open line of 0.682164 mm at 125.199 116.344 comes before a closed line it
+  touches (inset 1)
+  open line of 0.78007 mm at 151.269 115.941 comes before a closed line it
+  touches (inset 1)
+  open line of 0.78007 mm at 150.731 94.0586 comes before a closed line it
+  touches (inset 1)
+  open line of 0.682164 mm at 124.801 93.6556 comes before a closed line it
+  touches (inset 1)
+  open line of 0.635466 mm at 96.0717      94 comes before a closed line it
+  touches (inset 1)
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: FAILED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  4 == 0
+with messages:
+  layer_height := 0.200000003f
+  external_perimeters_first := true
+  open line of 0.584066 mm at 98.8717 93.2525 comes before a closed line it
+  touches (inset 0)
+  open line of 0.584292 mm at 99.1285 116.747 comes before a closed line it
+  touches (inset 0)
+  open line of 0.78007 mm at 150.731 94.0586 comes before a closed line it
+  touches (inset 2)
+  open line of 0.78007 mm at 151.269 115.941 comes before a closed line it
+  touches (inset 2)
+
+-------------------------------------------------------------------------------
+Arachne - #177 - A short open line comes after the loop it touches
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1534
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1545: PASSED:
+  REQUIRE( ordered.size() == 3 )
+with expansion:
+  3 == 3
+
+tests/libslic3r/test_arachne.cpp:1547: FAILED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  1 == 0
+with messages:
+  external_perimeters_first := false
+  open line of 0.6 mm at -0.3 1.55 comes before a closed line it touches (inset
+  1)
+
+tests/libslic3r/test_arachne.cpp:1552: PASSED:
+  CHECK( (position(1) < position(0)) != external_perimeters_first )
+with expansion:
+  true != false
+with message:
+  external_perimeters_first := false
+
+-------------------------------------------------------------------------------
+Arachne - #177 - A short open line comes after the loop it touches
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1534
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1545: PASSED:
+  REQUIRE( ordered.size() == 3 )
+with expansion:
+  3 == 3
+
+tests/libslic3r/test_arachne.cpp:1547: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with message:
+  external_perimeters_first := true
+
+tests/libslic3r/test_arachne.cpp:1552: PASSED:
+  CHECK( (position(1) < position(0)) != external_perimeters_first )
+with expansion:
+  false != true
+with message:
+  external_perimeters_first := true
+
+===============================================================================
+test cases:  2 | 2 failed
+assertions: 10 | 5 passed | 5 failed
+

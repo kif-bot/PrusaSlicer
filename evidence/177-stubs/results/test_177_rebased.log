@@ -1,0 +1,120 @@
+Filters: [ArachneStubs177]
+Randomness seeded to: 3095522710
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with messages:
+  layer_height := 0.100000001f
+  external_perimeters_first := false
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with messages:
+  layer_height := 0.100000001f
+  external_perimeters_first := true
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with messages:
+  layer_height := 0.200000003f
+  external_perimeters_first := false
+
+-------------------------------------------------------------------------------
+Arachne - #177 - Short open lines of the necks plate come after the walls they
+touch
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1522
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1529: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with messages:
+  layer_height := 0.200000003f
+  external_perimeters_first := true
+
+-------------------------------------------------------------------------------
+Arachne - #177 - A short open line comes after the loop it touches
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1534
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1545: PASSED:
+  REQUIRE( ordered.size() == 3 )
+with expansion:
+  3 == 3
+
+tests/libslic3r/test_arachne.cpp:1547: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with message:
+  external_perimeters_first := false
+
+tests/libslic3r/test_arachne.cpp:1552: PASSED:
+  CHECK( (position(1) < position(0)) != external_perimeters_first )
+with expansion:
+  true != false
+with message:
+  external_perimeters_first := false
+
+-------------------------------------------------------------------------------
+Arachne - #177 - A short open line comes after the loop it touches
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1534
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1545: PASSED:
+  REQUIRE( ordered.size() == 3 )
+with expansion:
+  3 == 3
+
+tests/libslic3r/test_arachne.cpp:1547: PASSED:
+  CHECK( short_open_extrusions_before_touched_closed(ordered) == 0 )
+with expansion:
+  0 == 0
+with message:
+  external_perimeters_first := true
+
+tests/libslic3r/test_arachne.cpp:1552: PASSED:
+  CHECK( (position(1) < position(0)) != external_perimeters_first )
+with expansion:
+  false != true
+with message:
+  external_perimeters_first := true
+
+===============================================================================
+All tests passed (10 assertions in 2 test cases)
+

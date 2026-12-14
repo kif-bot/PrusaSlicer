@@ -1,0 +1,650 @@
+Filters: [ArachneInnerCorner176]
+Randomness seeded to: 4141435985
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #176 - No holes at the inner corners of a wall filled with beads
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1424
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1447: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0144713089285 <= 0.10000000000000001
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1449: PASSED:
+  CHECK( dots == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1451: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1452: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1454: PASSED:
+  REQUIRE( floor > 0. )
+with expansion:
+  0.20000000298023224 > 0.0
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1455: PASSED:
+  CHECK( min_odd_width >= floor )
+with expansion:
+  0.32063399999999997 >= 0.20000000298023224
+with messages:
+  wall := 3.5
+  dots := 0
+  pockets := 16
+  pockets_report := "(-12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the
+  corner; (12.563, 12.563): 0.00468661 mm2, 3.62466 mm from the corner; (11.
+  7572, 11.7572): 0.00280929 mm2, 2.48507 mm from the corner; (-11.7572, 11.
+  7572): 0.00280914 mm2, 2.48507 mm from the corner; (-10.5121, 11.7128): 0.
+  0144713 mm2, 1.78771 mm from the corner; (10.5099, 11.7224): 0.000462904 mm2,
+  1.79627 mm from the corner; (-11.7224, 10.5099): 0.000462957 mm2, 1.79627 mm
+  from the corner; (11.7241, 10.5137): 0.00022039 mm2, 1.799 mm from the
+  corner; (-11.7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (11.
+  7128, -10.5121): 0.0144713 mm2, 1.78771 mm from the corner; (10.5121, -11.
+  7128): 0.0144713 mm2, 1.78771 mm from the corner; (11.7572, -11.7572): 0.
+  00280929 mm2, 2.48507 mm from the corner; (-11.7572, -11.7572): 0.00280914
+  mm2, 2.48507 mm from the corner; (-10.5099, -11.7224): 0.000462957 mm2, 1.
+  79627 mm from the corner; (-12.563, -12.563): 0.00468661 mm2, 3.62466 mm from
+  the corner; (12.563, -12.563): 0.00468661 mm2, 3.62466 mm from the corner; "
+  largest := 0.0144713089285
+  min_width := 0.32063399999999997
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.32063399999999997
+  floor := 0.20000000298023224
+
+-------------------------------------------------------------------------------
+Arachne - #176 - No holes at the inner corners of a wall filled with beads
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1424
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1447: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0443817034115 <= 0.10000000000000001
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1449: PASSED:
+  CHECK( dots == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1451: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1452: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1454: PASSED:
+  REQUIRE( floor > 0. )
+with expansion:
+  0.20000000298023224 > 0.0
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+tests/libslic3r/test_arachne.cpp:1455: PASSED:
+  CHECK( min_odd_width >= floor )
+with expansion:
+  0.40392999999999996 >= 0.20000000298023224
+with messages:
+  wall := 5.0
+  dots := 0
+  pockets := 20
+  pockets_report := "(-14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the
+  corner; (14.063, 14.063): 0.00468661 mm2, 5.74598 mm from the corner; (-13.
+  2489, 13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, 13.
+  2489): 0.00468661 mm2, 4.59458 mm from the corner; (12.4278, 12.4278): 0.
+  00658541 mm2, 3.43349 mm from the corner; (-12.4278, 12.4278): 0.00658541
+  mm2, 3.43349 mm from the corner; (11.0282, 12.3876): 0.0443816 mm2, 2.59962
+  mm from the corner; (-11.1217, 12.3702): 0.0241325 mm2, 2.62225 mm from the
+  corner; (-12.3876, 11.0282): 0.0443816 mm2, 2.59962 mm from the corner; (12.
+  3876, 11.0282): 0.0443817 mm2, 2.59962 mm from the corner; (-12.3702, -11.
+  1217): 0.0241325 mm2, 2.62225 mm from the corner; (12.3702, -11.1217): 0.
+  0241329 mm2, 2.62225 mm from the corner; (-11.0282, -12.3876): 0.0443816 mm2,
+  2.59962 mm from the corner; (11.1217, -12.3702): 0.0241325 mm2, 2.62225 mm
+  from the corner; (-12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the
+  corner; (12.4278, -12.4278): 0.00658541 mm2, 3.43349 mm from the corner; (-
+  13.2489, -13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (13.2489, -
+  13.2489): 0.00468661 mm2, 4.59458 mm from the corner; (-14.063, -14.063): 0.
+  00468661 mm2, 5.74598 mm from the corner; (14.063, -14.063): 0.00468661 mm2,
+  5.74598 mm from the corner; "
+  largest := 0.0443817034115
+  min_width := 0.40392999999999996
+  retraced := 0
+  degenerate := 0
+  min_odd_width := 0.40392999999999996
+  floor := 0.20000000298023224
+
+-------------------------------------------------------------------------------
+Arachne - #176 - Walls with an even beading at the inner corners are unchanged
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1460
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1474: PASSED:
+  CHECK( n_lines == lines )
+with expansion:
+  12 == 12
+with messages:
+  wall := 4.5
+  perimeters := 4
+
+tests/libslic3r/test_arachne.cpp:1475: PASSED:
+  CHECK( n_points == points )
+with expansion:
+  100 == 100
+with messages:
+  wall := 4.5
+  perimeters := 4
+
+-------------------------------------------------------------------------------
+Arachne - #176 - Walls with an even beading at the inner corners are unchanged
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1460
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1474: PASSED:
+  CHECK( n_lines == lines )
+with expansion:
+  4 == 4
+with messages:
+  wall := 5.0
+  perimeters := 2
+
+tests/libslic3r/test_arachne.cpp:1475: PASSED:
+  CHECK( n_points == points )
+with expansion:
+  53 == 53
+with messages:
+  wall := 5.0
+  perimeters := 2
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 3.10000000000000009
+  nozzle := 0.800000012f
+  perimeters := 5
+  pockets := 0
+  largest := 0.0
+  dots := 1
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 3.10000000000000009
+  nozzle := 0.800000012f
+  perimeters := 8
+  pockets := 0
+  largest := 0.0
+  dots := 1
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 3.79999999999999982
+  nozzle := 0.800000012f
+  perimeters := 5
+  pockets := 0
+  largest := 0.0
+  dots := 1
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 3.79999999999999982
+  nozzle := 0.800000012f
+  perimeters := 8
+  pockets := 0
+  largest := 0.0
+  dots := 1
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 4.5
+  nozzle := 0.800000012f
+  perimeters := 8
+  pockets := 0
+  largest := 0.0
+  dots := 0
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The centre of a disc stays filled
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1480
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1498: PASSED:
+  CHECK( largest <= 0.1 )
+with expansion:
+  0.0 <= 0.10000000000000001
+with messages:
+  radius := 3.10000000000000009
+  nozzle := 0.400000006f
+  perimeters := 8
+  pockets := 0
+  largest := 0.0
+  dots := 1
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The middle bead at the centre of a cross is printed once
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1503
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1514: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 2
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+tests/libslic3r/test_arachne.cpp:1515: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 2
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The middle bead at the centre of a cross is printed once
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1503
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1514: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 3
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+tests/libslic3r/test_arachne.cpp:1515: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 3
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The middle bead at the centre of a cross is printed once
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1503
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1514: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 5
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+tests/libslic3r/test_arachne.cpp:1515: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 5
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+-------------------------------------------------------------------------------
+Arachne - #176 - The middle bead at the centre of a cross is printed once
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:1503
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:1514: PASSED:
+  CHECK( retraced == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 8
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+tests/libslic3r/test_arachne.cpp:1515: PASSED:
+  CHECK( degenerate == 0 )
+with expansion:
+  0 == 0
+with messages:
+  perimeters := 8
+  retraced := 0
+  degenerate := 0
+  largest := 0.008497967903
+
+===============================================================================
+All tests passed (30 assertions in 4 test cases)
+

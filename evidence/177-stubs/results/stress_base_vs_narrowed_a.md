@@ -1,0 +1,41 @@
+# Stress run: base vs narrowed (a)
+
+- instances: base 1664, narrowed (a) 1664; missing in narrowed (a): 0, missing in base: 0
+- changed instances: 50 of 1664 (0.4 nozzle: 17, 0.8 nozzle: 33)
+- changed by shape: blob 45, plusS 3, poly8 2
+- nonpos: base 0, narrowed (a) 0
+- degenerate: base 0, narrowed (a) 0
+- out-and-back: base 0 instances (0.000 mm), narrowed (a) 0 instances (0.000 mm)
+- dots: base 167, narrowed (a) 167
+- narrowest junction over changed instances, nozzle 0.4: base 0.101, narrowed (a) 0.101 mm
+- narrowest junction over changed instances, nozzle 0.8: base 0.219, narrowed (a) 0.219 mm
+- largest pocket (more than 0.005 mm2 apart): worse in 15, better in 0
+- pockets in total: worse in 30 (+12.602 mm2), better in 0 (0.000 mm2); all: 175.139 -> 187.745 mm2
+- new pockets where base had none: 2
+  - plusS_t4.50 nozzle 0.8 perimeters 3: largest 0.021 -> 0.784, total 0.204 -> 2.785 mm2, dots 0 -> 0, lines 7 -> 3
+  - plusS_t4.50 nozzle 0.8 perimeters 5: largest 0.021 -> 0.784, total 0.252 -> 2.833 mm2, dots 0 -> 0, lines 8 -> 4
+  - plusS_t4.50 nozzle 0.8 perimeters 8: largest 0.021 -> 0.784, total 0.252 -> 2.833 mm2, dots 0 -> 0, lines 8 -> 4
+  - poly8_t7.00 nozzle 0.8 perimeters 5: largest 0.012 -> 0.346, total 0.059 -> 1.393 mm2, dots 2 -> 2, lines 16 -> 12
+  - poly8_t7.00 nozzle 0.8 perimeters 8: largest 0.012 -> 0.346, total 0.059 -> 1.393 mm2, dots 2 -> 2, lines 16 -> 12
+  - blob19h nozzle 0.8 perimeters 5: largest 0.389 -> 0.480, total 0.971 -> 1.411 mm2, dots 0 -> 0, lines 8 -> 7
+  - blob19h nozzle 0.8 perimeters 8: largest 0.389 -> 0.480, total 0.971 -> 1.411 mm2, dots 0 -> 0, lines 8 -> 7
+  - blob36 nozzle 0.8 perimeters 5: largest 0.034 -> 0.323, total 0.050 -> 0.369 mm2, dots 0 -> 0, lines 5 -> 4
+  - blob36 nozzle 0.8 perimeters 8: largest 0.034 -> 0.323, total 0.050 -> 0.369 mm2, dots 0 -> 0, lines 5 -> 4
+  - blob09h nozzle 0.8 perimeters 2: largest 0.116 -> 0.261, total 0.198 -> 0.437 mm2, dots 0 -> 0, lines 9 -> 6
+  - blob25h nozzle 0.4 perimeters 5: largest 0.053 -> 0.059, total 0.189 -> 0.248 mm2, dots 0 -> 0, lines 11 -> 10
+  - blob25h nozzle 0.4 perimeters 8: largest 0.053 -> 0.059, total 0.189 -> 0.248 mm2, dots 0 -> 0, lines 11 -> 10
+  - blob25h nozzle 0.4 perimeters 2: largest 0.491 -> 0.491, total 0.571 -> 0.630 mm2, dots 0 -> 0, lines 5 -> 4
+  - blob25h nozzle 0.4 perimeters 3: largest 0.053 -> 0.059, total 0.199 -> 0.258 mm2, dots 0 -> 0, lines 10 -> 9
+  - blob05h nozzle 0.8 perimeters 2: largest 0.000 -> 0.009, total 0.000 -> 0.019 mm2, dots 0 -> 0, lines 4 -> 3
+  - blob05h nozzle 0.8 perimeters 3: largest 0.555 -> 0.555, total 0.676 -> 0.694 mm2, dots 0 -> 0, lines 6 -> 5
+  - blob05h nozzle 0.8 perimeters 5: largest 0.555 -> 0.555, total 0.896 -> 0.914 mm2, dots 0 -> 0, lines 9 -> 8
+  - blob05h nozzle 0.8 perimeters 8: largest 0.555 -> 0.555, total 0.896 -> 0.914 mm2, dots 0 -> 0, lines 9 -> 8
+  - blob29h nozzle 0.8 perimeters 3: largest 0.101 -> 0.101, total 0.350 -> 0.362 mm2, dots 0 -> 0, lines 9 -> 8
+  - blob29h nozzle 0.8 perimeters 5: largest 0.101 -> 0.101, total 0.350 -> 0.362 mm2, dots 0 -> 0, lines 9 -> 8
+  - blob29h nozzle 0.8 perimeters 8: largest 0.101 -> 0.101, total 0.350 -> 0.362 mm2, dots 0 -> 0, lines 9 -> 8
+  - blob29h nozzle 0.8 perimeters 2: largest 0.096 -> 0.096, total 0.132 -> 0.144 mm2, dots 0 -> 0, lines 6 -> 5
+  - blob39h nozzle 0.8 perimeters 5: largest 0.369 -> 0.369, total 0.653 -> 0.663 mm2, dots 1 -> 1, lines 12 -> 10
+  - blob39h nozzle 0.8 perimeters 8: largest 0.369 -> 0.369, total 0.653 -> 0.663 mm2, dots 1 -> 1, lines 12 -> 10
+  - blob39h nozzle 0.8 perimeters 2: largest 0.000 -> 0.005, total 0.000 -> 0.010 mm2, dots 0 -> 0, lines 6 -> 4
+- changed instances: length x width 5607.2 -> 5573.0 mm2 (-0.61%) against an input area of 6159.8 mm2; overlap 522.61 -> 447.41 mm2
+- largest flow/area ratio: base 1.0452, narrowed (a) 1.0450

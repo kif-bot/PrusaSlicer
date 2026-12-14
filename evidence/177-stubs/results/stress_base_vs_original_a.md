@@ -1,0 +1,41 @@
+# Stress run: base vs original (a)
+
+- instances: base 1664, original (a) 1664; missing in original (a): 0, missing in base: 0
+- changed instances: 175 of 1664 (0.4 nozzle: 75, 0.8 nozzle: 100)
+- changed by shape: L 10, T 6, Y 4, blob 49, disc 9, frame 10, frame23 10, plus 22, plusS 24, poly3 18, poly5 4, poly6 5, poly8 4
+- nonpos: base 0, original (a) 0
+- degenerate: base 0, original (a) 0
+- out-and-back: base 0 instances (0.000 mm), original (a) 0 instances (0.000 mm)
+- dots: base 167, original (a) 0
+- narrowest junction over changed instances, nozzle 0.4: base 0.101, original (a) 0.101 mm
+- narrowest junction over changed instances, nozzle 0.8: base 0.208, original (a) 0.208 mm
+- largest pocket (more than 0.005 mm2 apart): worse in 132, better in 8
+- pockets in total: worse in 144 (+95.202 mm2), better in 13 (-1.605 mm2); all: 175.139 -> 268.739 mm2
+- new pockets where base had none: 34
+  - poly8_t5.50 nozzle 0.8 perimeters 5: largest 0.055 -> 0.593, total 0.434 -> 3.500 mm2, dots 8 -> 0, lines 14 -> 6
+  - poly8_t5.50 nozzle 0.8 perimeters 8: largest 0.055 -> 0.593, total 0.434 -> 3.500 mm2, dots 8 -> 0, lines 14 -> 6
+  - plusS_t4.50 nozzle 0.8 perimeters 3: largest 0.021 -> 0.784, total 0.204 -> 2.785 mm2, dots 0 -> 0, lines 7 -> 3
+  - plusS_t4.50 nozzle 0.8 perimeters 5: largest 0.021 -> 0.784, total 0.252 -> 2.833 mm2, dots 0 -> 0, lines 8 -> 4
+  - plusS_t4.50 nozzle 0.8 perimeters 8: largest 0.021 -> 0.784, total 0.252 -> 2.833 mm2, dots 0 -> 0, lines 8 -> 4
+  - poly3_t2.00 nozzle 0.8 perimeters 2: largest 0.041 -> 0.936, total 0.280 -> 2.723 mm2, dots 3 -> 0, lines 5 -> 2
+  - poly3_t2.00 nozzle 0.8 perimeters 3: largest 0.041 -> 0.936, total 0.280 -> 2.723 mm2, dots 3 -> 0, lines 5 -> 2
+  - poly3_t2.00 nozzle 0.8 perimeters 5: largest 0.041 -> 0.936, total 0.280 -> 2.723 mm2, dots 3 -> 0, lines 5 -> 2
+  - poly3_t2.00 nozzle 0.8 perimeters 8: largest 0.041 -> 0.936, total 0.280 -> 2.723 mm2, dots 3 -> 0, lines 5 -> 2
+  - poly6_t3.80 nozzle 0.8 perimeters 3: largest 0.039 -> 0.534, total 0.234 -> 2.637 mm2, dots 6 -> 0, lines 10 -> 4
+  - poly6_t3.80 nozzle 0.8 perimeters 5: largest 0.039 -> 0.534, total 0.234 -> 2.637 mm2, dots 6 -> 0, lines 10 -> 4
+  - poly6_t3.80 nozzle 0.8 perimeters 8: largest 0.039 -> 0.534, total 0.234 -> 2.637 mm2, dots 6 -> 0, lines 10 -> 4
+  - poly8_t7.00 nozzle 0.8 perimeters 5: largest 0.012 -> 0.346, total 0.059 -> 2.026 mm2, dots 2 -> 0, lines 16 -> 10
+  - poly8_t7.00 nozzle 0.8 perimeters 8: largest 0.012 -> 0.346, total 0.059 -> 2.026 mm2, dots 2 -> 0, lines 16 -> 10
+  - poly3_t3.10 nozzle 0.8 perimeters 3: largest 0.059 -> 0.710, total 0.504 -> 2.226 mm2, dots 3 -> 0, lines 7 -> 4
+  - poly3_t3.10 nozzle 0.8 perimeters 5: largest 0.059 -> 0.710, total 0.504 -> 2.226 mm2, dots 3 -> 0, lines 7 -> 4
+  - poly3_t3.10 nozzle 0.8 perimeters 8: largest 0.059 -> 0.710, total 0.504 -> 2.226 mm2, dots 3 -> 0, lines 7 -> 4
+  - frame23_t9.00 nozzle 0.8 perimeters 8: largest 0.057 -> 0.542, total 0.548 -> 2.262 mm2, dots 4 -> 0, lines 22 -> 18
+  - frame_t9.00 nozzle 0.8 perimeters 8: largest 0.057 -> 0.542, total 0.548 -> 2.262 mm2, dots 4 -> 0, lines 22 -> 18
+  - poly3_t5.50 nozzle 0.8 perimeters 5: largest 0.049 -> 0.531, total 0.621 -> 2.053 mm2, dots 3 -> 0, lines 12 -> 9
+  - poly3_t5.50 nozzle 0.8 perimeters 8: largest 0.049 -> 0.531, total 0.621 -> 2.053 mm2, dots 3 -> 0, lines 12 -> 9
+  - poly6_t7.00 nozzle 0.8 perimeters 5: largest 0.053 -> 0.697, total 0.189 -> 1.500 mm2, dots 2 -> 0, lines 14 -> 12
+  - poly6_t7.00 nozzle 0.8 perimeters 8: largest 0.053 -> 0.697, total 0.189 -> 1.500 mm2, dots 2 -> 0, lines 14 -> 12
+  - poly3_t1.70 nozzle 0.4 perimeters 3: largest 0.070 -> 0.500, total 0.452 -> 1.488 mm2, dots 3 -> 0, lines 7 -> 4
+  - poly3_t1.70 nozzle 0.4 perimeters 5: largest 0.070 -> 0.500, total 0.452 -> 1.488 mm2, dots 3 -> 0, lines 7 -> 4
+- changed instances: length x width 27253.9 -> 27146.9 mm2 (-0.39%) against an input area of 28257.1 mm2; overlap 2282.81 -> 2144.76 mm2
+- largest flow/area ratio: base 1.0452, original (a) 1.0450

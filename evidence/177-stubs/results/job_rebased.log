@@ -1,0 +1,12 @@
+2bcd1b52c5efe85d0eef05bdb2318a76  src/libslic3r/src/libslic3r/Arachne/SkeletalTrapezoidation.cpp
+026f607fe8609380bf4f3015f1f169b0  src/libslic3r/src/libslic3r/Arachne/WallToolPaths.cpp
+bb92bd5b374364e6ed1c668ffa864244  src/libslic3r/src/libslic3r/Arachne/PerimeterOrder.cpp
+2f4557dee64605afae845f4f96efd60d  tests/libslic3r/test_arachne.cpp
+==> build exit 0
+==> 177 tests exit 0
+==> 176 tests exit 0
+==> ctest exit 0
+==> run30 done
+==> corpus exit 0
+==> head4 vs head3 gcode identical: 1 (36 files)
+==> job177d done

@@ -1,0 +1,6 @@
+c176_bulgebox_arachne: layers ; moves that differ by role: 
+c176_hooks_arachne: layers ; moves that differ by role: 
+c176_lattice_arachne: layers 1 1.2 1.4 1.6 1.8 2; moves that differ by role: Internal infill 398
+c176_necks_arachne: layers 1 1.4 1.8 2; moves that differ by role: Internal infill 918
+c176_tubes_r0_arachne: layers ; moves that differ by role: 
+c176_tubes_r5_arachne: layers ; moves that differ by role: 
