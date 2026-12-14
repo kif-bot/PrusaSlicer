@@ -69,3 +69,11 @@ Columns "m" are round 1 (head `b9bb2cbad0`), columns "f" are round 2.
 ## Layer plots
 `*/g-rings-z1.0.png`, `*/i158-n6-z5.2.png`: the layer below in grey, the layer coloured by print order (dark first), and a
 red ring where a run starts off the layer below. `*.txt`: the runs of the layer in print order.
+
+## Scripts (`scripts/`)
+EbI and the other columns of the tables come from `scripts/e17metrics_s1.py` (G-code parsing in `gcodeparse.py`). It
+needs shapely and numpy, for example run through `uv run --no-project --with shapely --with numpy`:
+- one G-code file: `python3 -B scripts/e17metrics_s1.py scripts OUT.gcode[.gz] OUT.json [--layers z1,z2]`. EbI is
+  `ext_before_inner_mm`; the worst layers are in `worst_ebi_layers`, and `--layers` adds the per-layer figures of the given layers under `details`.
+- a table like `master-vs-fix.txt`: `python3 -B scripts/s1compare.py scripts RESULTS`, where `RESULTS/out-master/<case>/`
+  and `RESULTS/out-fix/<case>/` hold `out.gcode.gz`. Set `A_DIR` and `B_DIR` to compare two other folders.
