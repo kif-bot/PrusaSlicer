@@ -1,0 +1,31 @@
+STAGE read 0.14s
+STAGE transfer 0.35s
+FILE 250-nozzle-block.step: 1 solids
+  SOLID 0 'IKEA Ivar E3D Revo Nozzle block': 368 faces, BRepCheck valid=1 (0.09s)
+  DIAGNOSIS solid 0, wrapper default parameters
+    FAILED FACE 337: cylinder, area 29.4092, u [0.2618, 1.8326] v [2.0000, 25.3333], wires 1, edges 6 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 342: cylinder, area 24.1704, u [4.7124, 6.2832] v [-22.0000, -2.0000], wires 1, edges 5 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 344: cylinder, area 24.1704, u [1.5708, 3.1416] v [-40.7867, -20.7867], wires 1, edges 5 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 355: cylinder, area 29.4092, u [0.2618, 1.8326] v [54.6667, 78.0000], wires 1, edges 6 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): triangulated
+      ShapeFix_Face alone: triangulated
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > ShapeFix self-intersection
+    ShapeFix self-intersection faces   368 failed    4 empty   0 triangles    86378 open_edges   1790 flipped_edges      0 volume 130338.1 time 0.24s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 130338.136762
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > ShapeFix self-intersection
+    ShapeFix self-intersection faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.27s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828

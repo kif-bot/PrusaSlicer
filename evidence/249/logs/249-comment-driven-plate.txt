@@ -1,0 +1,35 @@
+STAGE read 0.02s
+STAGE transfer 0.03s
+FILE 249-comment-driven-plate.step: 1 solids
+  SOLID 0 'C_DrivenPlate_Free_print v3': 167 faces, BRepCheck valid=1 (0.01s)
+  DIAGNOSIS solid 0, wrapper default parameters
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > as today
+    as today                   faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.02s
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.05s
+    > retry failed faces
+    retry failed faces         faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.02s
+    > ShapeFix + retry
+    ShapeFix + retry           faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.05s
+    > no surface deflection ctl
+    no surface deflection ctl  faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.02s
+    > no internal vertices
+    no internal vertices       faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.02s
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   167 failed    0 empty   0 triangles    25152 open_edges      0 flipped_edges      0 volume 40432.4 time 0.04s
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > as today
+    as today                   faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.03s
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.06s
+    > retry failed faces
+    retry failed faces         faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.02s
+    > ShapeFix + retry
+    ShapeFix + retry           faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.06s
+    > no surface deflection ctl
+    no surface deflection ctl  faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.03s
+    > no internal vertices
+    no internal vertices       faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.03s
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   167 failed    0 empty   0 triangles    35812 open_edges      0 flipped_edges      0 volume 40430.0 time 0.04s

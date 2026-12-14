@@ -1,0 +1,11 @@
+STAGE read 0.01s
+STAGE transfer 0.02s
+FILE 249-hinge-v64.step: 1 solids
+  SOLID 0 'Towel Paper Holder v63': 110 faces, BRepCheck valid=1 (0.01s)
+  DIAGNOSIS solid 0, wrapper default parameters
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > ShapeFix+Unify
+    ShapeFix+Unify             faces   110 failed    0 empty   0 triangles     8530 open_edges      0 flipped_edges      0 volume 57696.4 time 0.03s
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > ShapeFix+Unify
+    ShapeFix+Unify             faces   110 failed    0 empty   0 triangles    12322 open_edges      0 flipped_edges      0 volume 57696.1 time 0.03s

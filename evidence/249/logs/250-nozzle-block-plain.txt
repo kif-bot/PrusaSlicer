@@ -1,0 +1,2 @@
+PLAIN READER 250-nozzle-block.step wrapper default (0.005 mm, 1 rad): faces 368 failed 4 open_edges 1790
+PLAIN READER 250-nozzle-block.step GUI medium (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275

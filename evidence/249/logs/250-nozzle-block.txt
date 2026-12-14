@@ -1,0 +1,67 @@
+STAGE read 0.13s
+STAGE transfer 0.34s
+FILE 250-nozzle-block.step: 1 solids
+  SOLID 0 'IKEA Ivar E3D Revo Nozzle block': 368 faces, BRepCheck valid=1 (0.09s)
+  DIAGNOSIS solid 0, wrapper default parameters
+    FAILED FACE 337: cylinder, area 29.4092, u [0.2618, 1.8326] v [2.0000, 25.3333], wires 1, edges 6 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 342: cylinder, area 24.1704, u [4.7124, 6.2832] v [-22.0000, -2.0000], wires 1, edges 5 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 344: cylinder, area 24.1704, u [1.5708, 3.1416] v [-40.7867, -20.7867], wires 1, edges 5 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): no triangulation
+      retry alone (0.01, 0.5 rad, relative 1): no triangulation
+      retry alone (0.1, 0.5 rad, relative 1): no triangulation
+      ShapeFix_Face alone: no triangulation
+    FAILED FACE 355: cylinder, area 29.4092, u [0.2618, 1.8326] v [54.6667, 78.0000], wires 1, edges 6 (degenerated 0), max tolerance 2.44e-01, BRepCheck valid=1, wire checks: small 0 gaps3d 0 gaps2d 0 self-intersection 1 order 0
+      retry alone (0.001, 0.1 rad, relative 0): triangulated
+      ShapeFix_Face alone: triangulated
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > as today
+    as today                   faces   368 failed    4 empty   0 triangles    86378 open_edges   1790 flipped_edges      0 volume 130338.1 time 0.05s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 130338.136762
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   368 failed    4 empty   0 triangles    86378 open_edges   1790 flipped_edges      0 volume 130338.1 time 0.24s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 130338.136762
+    > retry failed faces
+    retry failed faces         faces   368 failed    3 empty   0 triangles    86543 open_edges   1899 flipped_edges      0 volume 130799.8 time 0.07s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 1899, flipped edges 0, volume 130799.830151
+    > ShapeFix + retry
+    ShapeFix + retry           faces   368 failed    3 empty   0 triangles    86543 open_edges   1899 flipped_edges      0 volume 130799.8 time 0.26s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 1899, flipped edges 0, volume 130799.830151
+    > no surface deflection ctl
+    no surface deflection ctl  faces   368 failed    4 empty   0 triangles    71394 open_edges   1790 flipped_edges      0 volume 130333.5 time 0.05s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 130333.485024
+    > no internal vertices
+    no internal vertices       faces   368 failed    4 empty   0 triangles    86378 open_edges   1790 flipped_edges      0 volume 139567.6 time 0.04s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 139567.610231
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   368 failed    4 empty   0 triangles    86378 open_edges   1790 flipped_edges      0 volume 130338.1 time 0.17s  failed types: cylinder:4
+      solid 0: faces 368, failed 4, open edges 1790, flipped edges 0, volume 130338.136762
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > as today
+    as today                   faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.07s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.27s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828
+    > retry failed faces
+    retry failed faces         faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.09s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828
+    > ShapeFix + retry
+    ShapeFix + retry           faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.27s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828
+    > no surface deflection ctl
+    no surface deflection ctl  faces   368 failed    3 empty   0 triangles   118941 open_edges   2275 flipped_edges      0 volume 130735.4 time 0.07s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130735.437711
+    > no internal vertices
+    no internal vertices       faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 139971.1 time 0.07s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 139971.109130
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   368 failed    3 empty   0 triangles   146059 open_edges   2275 flipped_edges      0 volume 130738.3 time 0.20s  failed types: cylinder:3
+      solid 0: faces 368, failed 3, open edges 2275, flipped edges 0, volume 130738.315828

@@ -1,0 +1,125 @@
+== cadquery-ocp 7.6.3 (OCCT 7.6.3)
+250-nozzle-block.step: plain reader (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.78s
+250-nozzle-block.step: plain reader (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.94s
+250-nozzle-block.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 1.00s
+250-nozzle-block.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 1.16s
+250-nozzle-block.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.81s
+250-nozzle-block.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.98s
+249-hinge-v64.step: plain reader (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.12s
+249-hinge-v64.step: plain reader (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.17s
+249-hinge-v64.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.14s
+249-hinge-v64.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.19s
+249-hinge-v64.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.11s
+249-hinge-v64.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.17s
+250-nozzle-block-default.step: plain reader (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.73s
+250-nozzle-block-default.step: plain reader (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.89s
+250-nozzle-block-default.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.91s
+250-nozzle-block-default.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 1.07s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.73s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.85s
+249-comment-driven-plate.step: plain reader (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.21s
+249-comment-driven-plate.step: plain reader (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.29s
+249-comment-driven-plate.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.23s
+249-comment-driven-plate.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.33s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.20s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.29s
+== cadquery-ocp 7.7.2 (OCCT 7.7.2)
+250-nozzle-block.step: plain reader (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.68s
+250-nozzle-block.step: plain reader (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.87s
+250-nozzle-block.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.93s
+250-nozzle-block.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 1.07s
+250-nozzle-block.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.69s
+250-nozzle-block.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.85s
+249-hinge-v64.step: plain reader (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.10s
+249-hinge-v64.step: plain reader (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.14s
+249-hinge-v64.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.12s
+249-hinge-v64.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.16s
+249-hinge-v64.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.09s
+249-hinge-v64.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.14s
+250-nozzle-block-default.step: plain reader (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.62s
+250-nozzle-block-default.step: plain reader (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.78s
+250-nozzle-block-default.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.82s
+250-nozzle-block-default.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.96s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.64s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.78s
+249-comment-driven-plate.step: plain reader (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.18s
+249-comment-driven-plate.step: plain reader (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.26s
+249-comment-driven-plate.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.21s
+249-comment-driven-plate.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.30s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.18s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.27s
+== cadquery-ocp 7.8.1.1 (OCCT 7.8.1.1)
+250-nozzle-block.step: plain reader (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.91s
+250-nozzle-block.step: plain reader (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 1.12s
+250-nozzle-block.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 1.16s
+250-nozzle-block.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 1.32s
+250-nozzle-block.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.93s
+250-nozzle-block.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 1.10s
+249-hinge-v64.step: plain reader (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.13s
+249-hinge-v64.step: plain reader (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.21s
+249-hinge-v64.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.16s
+249-hinge-v64.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.24s
+249-hinge-v64.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.13s
+249-hinge-v64.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.22s
+250-nozzle-block-default.step: plain reader (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.81s
+250-nozzle-block-default.step: plain reader (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.99s
+250-nozzle-block-default.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 1.01s
+250-nozzle-block-default.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 1.16s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.84s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 1.00s
+249-comment-driven-plate.step: plain reader (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.24s
+249-comment-driven-plate.step: plain reader (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.39s
+249-comment-driven-plate.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.28s
+249-comment-driven-plate.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.42s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.25s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.38s
+== cadquery-ocp 7.9.3.1.1 (OCCT 7.9.3.1.1)
+250-nozzle-block.step: plain reader (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.67s
+250-nozzle-block.step: plain reader (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.80s
+250-nozzle-block.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.80s
+250-nozzle-block.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.96s
+250-nozzle-block.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.66s
+250-nozzle-block.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2275 time 0.80s
+249-hinge-v64.step: plain reader (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.09s
+249-hinge-v64.step: plain reader (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.13s
+249-hinge-v64.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.11s
+249-hinge-v64.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.15s
+249-hinge-v64.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.09s
+249-hinge-v64.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.13s
+250-nozzle-block-default.step: plain reader (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.58s
+250-nozzle-block-default.step: plain reader (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.73s
+250-nozzle-block-default.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.73s
+250-nozzle-block-default.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.89s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.58s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.73s
+249-comment-driven-plate.step: plain reader (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.16s
+249-comment-driven-plate.step: plain reader (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.23s
+249-comment-driven-plate.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.20s
+249-comment-driven-plate.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.27s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.16s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.24s
+== cadquery-ocp 8.0.1.1.0 (OCCT 8.0.1.1.0)
+250-nozzle-block.step: plain reader (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.58s
+250-nozzle-block.step: plain reader (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2273 time 0.73s
+250-nozzle-block.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.74s
+250-nozzle-block.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2273 time 0.86s
+250-nozzle-block.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 368 failed 4 open_edges 1790 time 0.57s
+250-nozzle-block.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 368 failed 3 open_edges 2273 time 0.74s
+249-hinge-v64.step: plain reader (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.08s
+249-hinge-v64.step: plain reader (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.12s
+249-hinge-v64.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.11s
+249-hinge-v64.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.14s
+249-hinge-v64.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 110 failed 1 open_edges 127 time 0.08s
+249-hinge-v64.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 110 failed 1 open_edges 164 time 0.12s
+250-nozzle-block-default.step: plain reader (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.51s
+250-nozzle-block-default.step: plain reader (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.67s
+250-nozzle-block-default.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.64s
+250-nozzle-block-default.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.77s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 355 failed 0 open_edges 0 time 0.52s
+250-nozzle-block-default.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 355 failed 0 open_edges 0 time 0.65s
+249-comment-driven-plate.step: plain reader (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.15s
+249-comment-driven-plate.step: plain reader (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.21s
+249-comment-driven-plate.step: ShapeFix_Shape (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.18s
+249-comment-driven-plate.step: ShapeFix_Shape (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.24s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.005 mm, 1.0 rad): faces 167 failed 2 open_edges 314 time 0.15s
+249-comment-driven-plate.step: transform copy (as the wrapper) (0.003 mm, 0.5 rad): faces 167 failed 2 open_edges 404 time 0.22s

@@ -1,0 +1,11 @@
+STAGE read 0.13s
+STAGE transfer 0.29s
+FILE 250-nozzle-block-default.step: 1 solids
+  SOLID 0 'IKEA_Ivar_E3D_Revo_Nozzle_block_Default': 355 faces, BRepCheck valid=1 (0.07s)
+  DIAGNOSIS solid 0, wrapper default parameters
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > ShapeFix+Unify
+    ShapeFix+Unify             faces   302 failed    0 empty   0 triangles    80478 open_edges      0 flipped_edges      0 volume 145633.3 time 0.23s
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > ShapeFix+Unify
+    ShapeFix+Unify             faces   302 failed    0 empty   0 triangles   139382 open_edges      0 flipped_edges      0 volume 145629.4 time 0.26s

@@ -1,0 +1,14 @@
+[249-comment-driven-plate.step]
+size_x = 82.000000
+size_y = 10.000000
+size_z = 83.753754
+min_x = -41.000000
+min_y = -10.000000
+min_z = 0.000000
+max_x = 41.000000
+max_y = 0.000000
+max_z = 83.753754
+number_of_facets = 25152
+manifold = yes
+number_of_parts =  1
+volume = 40431.449219

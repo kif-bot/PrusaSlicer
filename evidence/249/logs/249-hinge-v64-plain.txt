@@ -1,0 +1,2 @@
+PLAIN READER 249-hinge-v64.step wrapper default (0.005 mm, 1 rad): faces 110 failed 0 open_edges 0
+PLAIN READER 249-hinge-v64.step GUI medium (0.003 mm, 0.5 rad): faces 110 failed 0 open_edges 0

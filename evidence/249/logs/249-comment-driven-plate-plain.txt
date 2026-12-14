@@ -1,0 +1,2 @@
+PLAIN READER 249-comment-driven-plate.step wrapper default (0.005 mm, 1 rad): faces 167 failed 0 open_edges 0
+PLAIN READER 249-comment-driven-plate.step GUI medium (0.003 mm, 0.5 rad): faces 167 failed 0 open_edges 0

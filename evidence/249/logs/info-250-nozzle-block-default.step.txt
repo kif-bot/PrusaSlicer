@@ -1,0 +1,14 @@
+[250-nozzle-block-default.step]
+size_x = 85.000000
+size_y = 60.102127
+size_z = 43.877998
+min_x = -42.500000
+min_y = -9.631233
+min_z = 0.000000
+max_x = 42.500000
+max_y = 50.470894
+max_z = 43.877998
+number_of_facets = 80686
+manifold = yes
+number_of_parts =  1
+volume = 145631.546875

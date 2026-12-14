@@ -1,0 +1,35 @@
+STAGE read 0.12s
+STAGE transfer 0.30s
+FILE 250-nozzle-block-default.step: 1 solids
+  SOLID 0 'IKEA_Ivar_E3D_Revo_Nozzle_block_Default': 355 faces, BRepCheck valid=1 (0.07s)
+  DIAGNOSIS solid 0, wrapper default parameters
+  PARAMS wrapper default (0.005 mm, 1 rad)
+    > as today
+    as today                   faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 145633.3 time 0.05s
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 145633.3 time 0.22s
+    > retry failed faces
+    retry failed faces         faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 145633.3 time 0.05s
+    > ShapeFix + retry
+    ShapeFix + retry           faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 145633.3 time 0.21s
+    > no surface deflection ctl
+    no surface deflection ctl  faces   355 failed    0 empty   0 triangles    71502 open_edges      0 flipped_edges      0 volume 145630.5 time 0.05s
+    > no internal vertices
+    no internal vertices       faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 155013.1 time 0.04s
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   355 failed    0 empty   0 triangles    80686 open_edges      0 flipped_edges      0 volume 145633.3 time 0.15s
+  PARAMS GUI medium (0.003 mm, 0.5 rad)
+    > as today
+    as today                   faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 145629.3 time 0.08s
+    > ShapeFix_Shape
+    ShapeFix_Shape             faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 145629.3 time 0.24s
+    > retry failed faces
+    retry failed faces         faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 145629.3 time 0.07s
+    > ShapeFix + retry
+    ShapeFix + retry           faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 145629.3 time 0.23s
+    > no surface deflection ctl
+    no surface deflection ctl  faces   355 failed    0 empty   0 triangles   117886 open_edges      0 flipped_edges      0 volume 145626.4 time 0.07s
+    > no internal vertices
+    no internal vertices       faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 155015.4 time 0.06s
+    > ShapeFix_Face per face
+    ShapeFix_Face per face     faces   355 failed    0 empty   0 triangles   138456 open_edges      0 flipped_edges      0 volume 145629.3 time 0.18s
