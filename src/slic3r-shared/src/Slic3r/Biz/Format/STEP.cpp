@@ -11,7 +11,6 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/dll/runtime_symbol_info.hpp>
-#include <boost/algorithm/string/predicate.hpp>
 
 #include <string>
 #include <functional>
@@ -101,11 +100,13 @@ tl::expected<Domain::Model, std::string> load_step(
     }
 
     ASSERT(! occt_object.volumes.empty());
-    
-    ASSERT(boost::algorithm::iends_with(occt_object.object_name, ".stp")
-        || boost::algorithm::iends_with(occt_object.object_name, ".step"));
-    occt_object.object_name.erase(occt_object.object_name.find("."));
-    ASSERT(! occt_object.object_name.empty());
+
+    // Name the object after the file without its last suffix: "box 10.0 mm.step" gives "box 10.0 mm".
+    // A file name which is only a suffix (".step") has an empty stem, so keep the full file name then.
+    const boost::filesystem::path file_name = boost::filesystem::path(path).filename();
+    std::string object_name                 = file_name.stem().string();
+    if (object_name.empty())
+        object_name = file_name.string();
 
     Domain::Model model;
     Domain::ModelObject* new_object = model.add_object();
@@ -113,7 +114,7 @@ tl::expected<Domain::Model, std::string> load_step(
     if (new_object->volumes.size() == 1 && ! occt_object.volumes.front().volume_name.empty())
         new_object->name = new_object->volumes.front()->name;
     else
-        new_object->name = occt_object.object_name;
+        new_object->name = object_name;
 
     using Biz::Algorithms::TriangleMesh::construct;
     for (size_t i = 0; i < occt_object.volumes.size(); ++i) {
