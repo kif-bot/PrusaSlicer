@@ -1,0 +1,33 @@
+Filters: "Inner brim of an object with several instances"
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Inner brim of an object with several instances
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:360
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:428: FAILED:
+  CHECK( length == Approx(single.innermost_hole_length.front()).epsilon(0.01) )
+with expansion:
+  0.0 == Approx( 110.06629885351850362 )
+
+tests/fff_print/test_skirt_brim.cpp:428: FAILED:
+  CHECK( length == Approx(single.innermost_hole_length.front()).epsilon(0.01) )
+with expansion:
+  0.0 == Approx( 110.06629885351850362 )
+
+tests/fff_print/test_skirt_brim.cpp:429: FAILED:
+  CHECK( twice.length == Approx(2. * single.length).epsilon(0.01) )
+with expansion:
+  1758.45204650278810732
+  ==
+  Approx( 2114.97462352820366505 )
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 5 passed | 3 failed
+

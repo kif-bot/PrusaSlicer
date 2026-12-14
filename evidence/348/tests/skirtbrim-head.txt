@@ -1,0 +1,4 @@
+Filters: [SkirtBrim]
+===============================================================================
+All tests passed (74 assertions in 3 test cases)
+

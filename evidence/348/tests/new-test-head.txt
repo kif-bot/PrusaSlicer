@@ -1,0 +1,4 @@
+Filters: "Inner brim of an object with several instances"
+===============================================================================
+All tests passed (8 assertions in 1 test case)
+
