@@ -1780,3 +1780,176 @@ SCENARIO("Bridge next to perimeters over air is printed before them", "[Bridging
         }
     }
 }
+
+namespace {
+// A run of bridge infill: extrusions printed one after the other with no travel in between.
+struct BridgeRun
+{
+    Vec2d start;
+    Vec2d end;
+};
+
+// The bridge runs of the first layer above z with bridge infill, and whether a point of that layer
+// lies within the given distance of the extrusions of the layer below.
+struct BridgeLayer
+{
+    std::vector<BridgeRun> runs;
+    std::vector<std::pair<Vec2d, Vec2d>> below;
+
+    bool held(const Vec2d& point, double distance) const
+    {
+        for (const auto& [a, b] : below) {
+            const Vec2d ab = b - a;
+            const double t = ab.squaredNorm() > 0. ?
+                std::clamp((point - a).dot(ab) / ab.squaredNorm(), 0., 1.) :
+                0.;
+            if ((a + t * ab - point).norm() <= distance)
+                return true;
+        }
+        return false;
+    }
+};
+
+BridgeLayer bridge_layer_above(const std::string& gcode, double z)
+{
+    // Extrusions by layer, with the role and whether a travel went before them.
+    struct Move
+    {
+        std::string role;
+        Vec2d from, to;
+        bool after_travel;
+    };
+
+    std::map<double, std::vector<Move>> layers;
+    std::string role;
+    bool travel = true;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+                role   = std::string(comment.substr(5));
+                travel = true;
+            } else if (line.cmd_is("G1") && line.dist_XY(self) > 0) {
+                if (line.extruding(self)) {
+                    layers[std::round(self.z() * 1000.) / 1000.].push_back(
+                        {role,
+                         Vec2d(self.x(), self.y()),
+                         Vec2d(line.new_X(self), line.new_Y(self)),
+                         travel}
+                    );
+                    travel = false;
+                } else
+                    travel = true;
+            }
+        }
+    );
+    BridgeLayer out;
+    const std::vector<Move>* below = nullptr;
+    for (const auto& [layer_z, moves] : layers) {
+        if (layer_z > z + EPSILON
+            && std::any_of(
+                moves.begin(),
+                moves.end(),
+                [](const Move& move) { return move.role == "Bridge infill"; }
+            ))
+        {
+            for (const Move& move : moves)
+                if (move.role == "Bridge infill") {
+                    if (move.after_travel || out.runs.empty())
+                        out.runs.push_back({move.from, move.to});
+                    else
+                        out.runs.back().end = move.to;
+                }
+            break;
+        }
+        below = &moves;
+    }
+    if (below != nullptr)
+        for (const Move& move : *below)
+            out.below.emplace_back(move.from, move.to);
+    return out;
+}
+} // namespace
+
+SCENARIO("Bridge infill starts on its held end", "[Bridging][BridgeStartE17]")
+{
+    // A slab sticking out from a post: the bridge lines run from the post into the air. The first
+    // bead of a run has nothing to stick to if it starts in the air, so a run that ends on the
+    // post is to start on it. The width of the slab sets the number of lines and the side the
+    // post is on sets which end of a line is held; together they cover a run starting at either end.
+    // With the bridge angle set along the edge of the post (90 or 180 degrees, one of them is along
+    // it), the lines over air float at both ends and the lines over the post are held: a run that
+    // sweeps from the air to the post starts in the air.
+    // A bridge between two posts is held at both ends and keeps starting on a post.
+    constexpr double held_distance = 1.;
+    for (const auto& [pattern, bridge_angle] :
+         {std::pair{Domain::InfillPattern::ipMonotonicLines, 0.},
+          std::pair{Domain::InfillPattern::ipRectilinear, 0.},
+          std::pair{Domain::InfillPattern::ipMonotonicLines, 90.},
+          std::pair{Domain::InfillPattern::ipMonotonicLines, 180.},
+          std::pair{Domain::InfillPattern::ipRectilinear, 180.}})
+    {
+        Test::TestConfig config;
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("top_fill_pattern").set(pattern);
+        config.print.items.opt("bridge_angle").set(bridge_angle);
+        const std::string pattern_name =
+            std::string(
+                pattern == Domain::InfillPattern::ipRectilinear ? "rectilinear" : "monotonic"
+            )
+            + ", bridge angle "
+            + std::to_string(int(bridge_angle));
+
+        for (const double width : {10., 10.5}) {
+            for (const bool post_first : {true, false}) {
+                const double post_y     = post_first ? 0. : 20.;
+                const BridgeLayer layer = bridge_layer_above(
+                    Test::slice(
+                        {boxes_mesh({
+                            {{0., post_y, 0.}, {width, 10., 8.}},
+                            {{0., 0., 8.}, {width, 30., 2.}},
+                        })},
+                        config
+                    ),
+                    8.
+                );
+                INFO(
+                    pattern_name
+                    << ", slab "
+                    << width
+                    << " mm wide, post "
+                    << (post_first ? "first" : "last")
+                );
+                REQUIRE(!layer.runs.empty());
+                for (const BridgeRun& run : layer.runs) {
+                    INFO("run from " << run.start.transpose() << " to " << run.end.transpose());
+                    CHECK(!(
+                        !layer.held(run.start, held_distance) && layer.held(run.end, held_distance)
+                    ));
+                }
+            }
+        }
+
+        if (bridge_angle != 0.)
+            continue;
+        const BridgeLayer layer = bridge_layer_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {10., 10., 8.}},
+                    {{0., 20., 0.}, {10., 10., 8.}},
+                    {{0., 0., 8.}, {10., 30., 2.}},
+                })},
+                config
+            ),
+            8.
+        );
+        INFO(pattern_name << ", slab between two posts");
+        REQUIRE(!layer.runs.empty());
+        for (const BridgeRun& run : layer.runs) {
+            INFO("run from " << run.start.transpose() << " to " << run.end.transpose());
+            CHECK(layer.held(run.start, held_distance));
+        }
+    }
+}

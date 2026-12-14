@@ -1,6 +1,7 @@
 #include <oneapi/tbb/scalable_allocator.h>
 #include <boost/container/vector.hpp>
 #include <memory>
+#include <optional>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -728,6 +729,73 @@ void Layer::clear_fills()
 			island.fills.clear();
 }
 
+namespace {
+// The area of the layer below that holds a bridge end, grown by a tolerance.
+class BridgeAnchorArea
+{
+public:
+    BridgeAnchorArea(const ExPolygons& lower_slices, const float tolerance) :
+        m_expolygons(expand_ex(Algorithms::ExPolygon::to_polygons(lower_slices), tolerance))
+    {
+        m_bboxes.reserve(m_expolygons.size());
+        for (const ExPolygon& expolygon : m_expolygons)
+            m_bboxes.emplace_back(Algorithms::ExPolygon::get_extents(expolygon));
+    }
+
+    bool holds(const Point& point) const
+    {
+        for (size_t idx = 0; idx < m_expolygons.size(); ++idx)
+            if (m_bboxes[idx].contains(point)
+                && Algorithms::ExPolygon::contains(m_expolygons[idx], point))
+                return true;
+        return false;
+    }
+
+private:
+    ExPolygons m_expolygons;
+    BoundingBoxes m_bboxes;
+};
+
+// The first bead of a bridge has nothing to stick to where it starts over air.
+// Start a bridge on its held end when only the other end floats.
+// A no_sort (monotonic) fill is reversed as a whole, which keeps it monotonic.
+// Otherwise single polylines are reversed; the returned flags mark the polylines
+// whose direction has to be kept by the chaining. An empty result keeps all reversible.
+std::vector<bool> start_bridge_on_held_end(
+    Polylines& polylines,
+    const bool no_sort,
+    const BridgeAnchorArea& anchor_area
+)
+{
+    auto starts_on_air = [&anchor_area](const Polyline& first, const Polyline& last)
+    { return !anchor_area.holds(first.first_point()) && anchor_area.holds(last.last_point()); };
+
+    std::vector<bool> keep_direction;
+    if (polylines.empty() || polylines.front().empty() || polylines.back().empty())
+        return keep_direction;
+
+    if (no_sort) {
+        if (starts_on_air(polylines.front(), polylines.back())) {
+            std::reverse(polylines.begin(), polylines.end());
+            for (Polyline& polyline : polylines)
+                polyline.reverse();
+        }
+        return keep_direction;
+    }
+
+    for (Polyline& polyline : polylines) {
+        const bool reverse = polyline.is_valid() && starts_on_air(polyline, polyline);
+        if (reverse) {
+            if (keep_direction.empty())
+                keep_direction.assign(polylines.size(), false);
+            polyline.reverse();
+            keep_direction[&polyline - polylines.data()] = true;
+        }
+    }
+    return keep_direction;
+}
+} // namespace
+
 void Layer::make_fills(
     const FillAdaptive::Octrees& adaptive_fill_octrees,
     FillLightning::Generator* lightning_generator
@@ -748,6 +816,8 @@ void Layer::make_fills(
 #endif /* SLIC3R_DEBUG_SLICE_PROCESSING */
 
 	size_t first_object_layer_id = this->object()->get_layer(0)->id();
+    // Built on the first bridge of this layer.
+    std::optional<BridgeAnchorArea> bridge_anchor_area;
     for (SurfaceFill &surface_fill : surface_fills) {
         LayerRegion &layerm = *m_regions[surface_fill.region_id];
 
@@ -860,14 +930,50 @@ void Layer::make_fills(
 
                     thick_polylines.clear();
                 } else {
-                    // When prefer_clockwise_movements is true, we have to ensure that extrusion paths will not be reversed during path planning.
-                    extrusion_entities_append_paths(
-                        eec->entities, std::move(polylines),
-						ExtrusionAttributes{
-                            surface_fill.params.extrusion_role,
-							ExtrusionFlow{ flow_mm3_per_mm, float(flow_width), surface_fill.params.flow.height() },
-                            f->is_self_crossing()
-						}, !params.prefer_clockwise_movements);
+                    const ExtrusionAttributes attributes{
+                        surface_fill.params.extrusion_role,
+                        ExtrusionFlow{
+                            flow_mm3_per_mm,
+                            float(flow_width),
+                            surface_fill.params.flow.height()
+                        },
+                        f->is_self_crossing()
+                    };
+                    std::vector<bool> keep_direction;
+                    if (surface_fill.params.extrusion_role == ExtrusionRole::BridgeInfill
+                        && this->lower_layer != nullptr
+                        && !params.prefer_clockwise_movements)
+                    {
+                        if (!bridge_anchor_area)
+                            bridge_anchor_area.emplace(
+                                this->lower_layer->lslices,
+                                float(scale_(0.5 * flow_width))
+                            );
+                        keep_direction =
+                            start_bridge_on_held_end(polylines, eec->no_sort, *bridge_anchor_area);
+                    }
+                    if (keep_direction.empty()) {
+                        // When prefer_clockwise_movements is true, we have to ensure that extrusion paths will not be reversed during path planning.
+                        extrusion_entities_append_paths(
+                            eec->entities,
+                            std::move(polylines),
+                            attributes,
+                            !params.prefer_clockwise_movements
+                        );
+                    } else {
+                        eec->entities.reserve(eec->entities.size() + polylines.size());
+                        for (size_t idx = 0; idx < polylines.size(); ++idx)
+                            if (polylines[idx].is_valid())
+                                eec->entities.emplace_back(
+                                    keep_direction[idx] ?
+                                        new ExtrusionPathOriented(
+                                            std::move(polylines[idx]),
+                                            attributes
+                                        ) :
+                                        new ExtrusionPath(std::move(polylines[idx]), attributes)
+                                );
+                        polylines.clear();
+                    }
                     layerm.m_fills.entities.push_back(eec);
                 }
                 // Print the parts of the fill lying in a merged region with other speeds with the speeds of that region.
