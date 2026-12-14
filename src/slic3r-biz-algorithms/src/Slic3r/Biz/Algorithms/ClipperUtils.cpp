@@ -158,6 +158,11 @@ inline void clip_clipper_polygon_with_subject_bbox_templ(
             // the edge possibly cuts corner of the bounding box.
             (sides_prev & sides_this & sides_next) == 0)
             out.emplace_back(src.back());
+
+    // A polygon that only runs past the box can leave one or two points behind. They enclose no
+    // area and are not a polygon: return nothing instead.
+    if (out.size() < 3)
+        out.clear();
 }
 
 void clip_clipper_polygon_with_subject_bbox(
