@@ -1,0 +1,6 @@
+a-format-bgcode-binary-off: exit 0, a.gcode is binary, expected ascii
+b0-export-project: exit 0, proj.3mf is ascii, expected -
+b1-project-as-is: exit 0, b1.gcode is binary, expected ascii
+b2-project-no-binary: exit 0, b2.gcode is binary, expected ascii
+c-format-gcode-binary-on: exit 0, c.gcode is ascii, expected binary (desktop app default)
+d-297-format-bgcode-binary-off: exit 0, d.gcode is ascii, expected ascii

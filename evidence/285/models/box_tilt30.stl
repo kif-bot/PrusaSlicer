@@ -1,0 +1,86 @@
+solid box
+ facet normal -1 0 0
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex -30.000000 6.160254 18.660254
+   vertex -30.000000 11.160254 10.000000
+  endloop
+ endfacet
+ facet normal -1 0 0
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex -30.000000 -11.160254 8.660254
+   vertex -30.000000 6.160254 18.660254
+  endloop
+ endfacet
+ facet normal 1 0 -0
+  outer loop
+   vertex 30.000000 -6.160254 0.000000
+   vertex 30.000000 6.160254 18.660254
+   vertex 30.000000 -11.160254 8.660254
+  endloop
+ endfacet
+ facet normal 1 0 0
+  outer loop
+   vertex 30.000000 -6.160254 0.000000
+   vertex 30.000000 11.160254 10.000000
+   vertex 30.000000 6.160254 18.660254
+  endloop
+ endfacet
+ facet normal 0 -0.866025 -0.5
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex 30.000000 -11.160254 8.660254
+   vertex -30.000000 -11.160254 8.660254
+  endloop
+ endfacet
+ facet normal 0 -0.866025 -0.5
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex 30.000000 -6.160254 0.000000
+   vertex 30.000000 -11.160254 8.660254
+  endloop
+ endfacet
+ facet normal -0 0.866025 0.5
+  outer loop
+   vertex -30.000000 11.160254 10.000000
+   vertex 30.000000 6.160254 18.660254
+   vertex 30.000000 11.160254 10.000000
+  endloop
+ endfacet
+ facet normal 0 0.866025 0.5
+  outer loop
+   vertex -30.000000 11.160254 10.000000
+   vertex -30.000000 6.160254 18.660254
+   vertex 30.000000 6.160254 18.660254
+  endloop
+ endfacet
+ facet normal 0 0.5 -0.866025
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex 30.000000 11.160254 10.000000
+   vertex 30.000000 -6.160254 0.000000
+  endloop
+ endfacet
+ facet normal 0 0.5 -0.866025
+  outer loop
+   vertex -30.000000 -6.160254 0.000000
+   vertex -30.000000 11.160254 10.000000
+   vertex 30.000000 11.160254 10.000000
+  endloop
+ endfacet
+ facet normal 0 -0.5 0.866025
+  outer loop
+   vertex -30.000000 -11.160254 8.660254
+   vertex 30.000000 6.160254 18.660254
+   vertex -30.000000 6.160254 18.660254
+  endloop
+ endfacet
+ facet normal 0 -0.5 0.866025
+  outer loop
+   vertex -30.000000 -11.160254 8.660254
+   vertex 30.000000 -11.160254 8.660254
+   vertex 30.000000 6.160254 18.660254
+  endloop
+ endfacet
+endsolid box

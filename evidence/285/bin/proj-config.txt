@@ -1,0 +1,2 @@
+"binary_gcode": false
+"output_filename_format": "{input_filename_base

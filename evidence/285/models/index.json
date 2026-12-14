@@ -1,0 +1,19 @@
+{
+ "box": [
+  60.0,
+  20.0,
+  10.0
+ ],
+ "box_flat.stl": {
+  "height": 10.0,
+  "after_x45": 21.213203435596427,
+  "after_y45": 49.49747468305833,
+  "sink_x45_about_centre": 5.606601717798213,
+  "sink_y45_about_centre": 19.748737341529164
+ },
+ "box_tilt30.stl": {
+  "height": 18.660254037844386,
+  "after_lay_flat_on_big_face": 10.0,
+  "after_lay_flat_then_x45": 21.213203435596427
+ }
+}

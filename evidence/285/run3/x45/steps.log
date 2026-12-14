@@ -1,0 +1,10 @@
+object list item [1242.0, 45.0, 224.0, 20.0]
+before {'size': [60.0, 20.0, 10.0], 'place_on_bed_nodes': 0, 'place_on_bed_visible': False}
+ring pixels 414 changed 6621 dominant {'r': 5644, 'g': 222, 'b': 755}
+ring {'cx': 754.9639448568398, 'cy': 478.79215270413573, 'r': 128.08495641302486, 'inliers': 186, 'points': 414, 'largest_gap_deg': 12.7}
+handle {'x': 603.0, 'y': 478.0, 'pixels': 90, 'radius': 151.966009496727, 'angle_deg': -179.7013331311794}
+after release {'size': None, 'place_on_bed_nodes': 0, 'place_on_bed_visible': False}
+after gizmo closed {'size': [60.0, 20.0, 10.0], 'place_on_bed_nodes': 0, 'place_on_bed_visible': False}
+gcode {'layers': 106, 'first_z': 0.2, 'last_z': 21.2}
+saved {'min_z': 0.0, 'max_z': 21.21515486662868}
+{"rotated": true, "saved_min_z": 0.0, "saved_height": 21.21515486662868, "analytic_height": 21.213203435596427, "gcode_last_z": 21.2, "reproduced_cut": false, "saved_off_bed": false}

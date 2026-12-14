@@ -1,0 +1,114 @@
+{
+ "after_gizmo_closed": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": [
+   60.0,
+   22.32,
+   18.66
+  ]
+ },
+ "after_layflat": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": [
+   60.0,
+   22.32,
+   18.66
+  ]
+ },
+ "after_release": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": null
+ },
+ "before": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": [
+   60.0,
+   22.32,
+   18.66
+  ]
+ },
+ "changed_pixels": {
+  "all": 6589,
+  "dominant": {
+   "b": 721,
+   "g": 187,
+   "r": 5681
+  },
+  "ring": 422
+ },
+ "config": ".config/PrusaSlicer3-dev/shared_runtime/PrusaSlicer.json",
+ "dialogs_at_end": {
+  "log": [
+   {
+    "answer": "ok",
+    "expected": true,
+    "kind": "file",
+    "mode": "save",
+    "name": "save_file",
+    "paths": [
+     "export.gcode"
+    ],
+    "title": "Export as"
+   },
+   {
+    "answer": "ok",
+    "expected": true,
+    "kind": "file",
+    "mode": "save",
+    "name": "save_file",
+    "paths": [
+     "saved.3mf"
+    ],
+    "title": "Save project box_tilt30"
+   }
+  ],
+  "pending": []
+ },
+ "dialogs_at_start": {
+  "log": [],
+  "pending": []
+ },
+ "expected_height": 21.213203435596427,
+ "gcode": {
+  "first_z": 0.2,
+  "last_z": 21.2,
+  "layers": 106
+ },
+ "gcode_written": true,
+ "handle": {
+  "angle_deg": 30.107156142771395,
+  "pixels": 91,
+  "radius": 150.68019379134452,
+  "x": 884.8131868131868,
+  "y": 553.978021978022
+ },
+ "model": "box_tilt30.stl",
+ "ring": {
+  "cx": 754.4614423977521,
+  "cy": 478.3940056197315,
+  "inliers": 180,
+  "largest_gap_deg": 12.7,
+  "points": 422,
+  "r": 128.7436630171738
+ },
+ "saved_3mf": {
+  "max_z": 21.244734587222233,
+  "min_z": 2.5180943552527424e-08
+ },
+ "scenario": "layflat_x45",
+ "slice_export_s": 24.3,
+ "verdict": {
+  "analytic_height": 21.213203435596427,
+  "gcode_last_z": 21.2,
+  "reproduced_cut": false,
+  "rotated": true,
+  "saved_height": 21.244734562041288,
+  "saved_min_z": 2.5180943552527424e-08,
+  "saved_off_bed": false
+ },
+ "welcome_popup_open": false
+}
