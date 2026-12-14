@@ -254,7 +254,7 @@ struct ConfiguredOutput
     /**
      * The extension of the name made from the output filename format, before the printer name or
      * the bed number was appended. It decides the format of the exported data, also when
-     * --output names a file.
+     * --output names a file without a G-code extension.
      */
     std::string format_extension;
 };
@@ -287,6 +287,16 @@ struct BedExport
      */
     std::optional<fs::path> requested_path;
     /**
+     * The G-code extension of requested_path, which decides the format of the exported data, as
+     * the name of a file chosen in the desktop app does. Nothing for another extension.
+     */
+    std::optional<std::string> requested_format_extension;
+    /**
+     * --output names a binary G-code, which the printer does not support: requested_path names the
+     * ASCII G-code written instead, as the desktop app proposes.
+     */
+    bool requested_binary_gcode_unsupported{false};
+    /**
      * The output file named by the configuration. It is made once: before slicing, or after
      * slicing when the format uses the slicing statistics.
      */
@@ -304,6 +314,15 @@ struct BedExport
             return configured_output->path;
         }
         return std::nullopt;
+    }
+
+    /**
+     * @brief Returns the extension deciding the format of the exported data, known once the
+     * output file named by the configuration is.
+     */
+    std::string format_extension() const
+    {
+        return requested_format_extension.value_or(configured_output.value().format_extension);
     }
 };
 
@@ -348,6 +367,30 @@ static std::string format_object_names(const Domain::ConstModelInstanceList& ins
         object_names.insert(model_instance->get_object()->name);
     }
     return boost::algorithm::join(object_names, ", ");
+}
+
+/**
+ * @brief Returns the extension of the G-code @p path, which --output names, as the printer of
+ * @p config_container gets it: the ASCII G-code extension instead of the binary G-code one when the
+ * printer does not support binary G-code (binary_gcode), see
+ * ExportNameParser::supported_gcode_extension(). Nothing for a printer without G-code or another
+ * extension, the output filename format decides the format of the data then.
+ */
+static std::optional<std::string>
+requested_gcode_extension(const ConfigContainer& config_container, const fs::path& path)
+{
+    const ConfigPack config_pack{config_container.build_print_config()};
+    const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack);
+    const std::string extension          = path.extension().string();
+    if (config_pack_fdm == nullptr
+        || !(boost::iequals(extension, ".gcode") || boost::iequals(extension, ".bgcode")))
+    {
+        return std::nullopt;
+    }
+    return ExportNameParser::supported_gcode_extension(
+        extension,
+        config_pack_fdm->printer.items.opt("binary_gcode").get<bool>()
+    );
 }
 
 /**
@@ -511,7 +554,16 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
                 + ".";
         }
         if (output_is_file) {
-            const fs::path output_path(misc.output.value());
+            fs::path output_path(misc.output.value());
+            bed_export.requested_format_extension =
+                requested_gcode_extension(*printer->config_container, output_path);
+            if (bed_export.requested_format_extension.has_value()
+                && bed_export.requested_format_extension.value()
+                    != output_path.extension().string())
+            {
+                bed_export.requested_binary_gcode_unsupported = true;
+                output_path.replace_extension(bed_export.requested_format_extension.value());
+            }
             bed_export.requested_path = project_export.several_beds ?
                 ResultExport::with_bed_suffix(
                     output_path,
@@ -801,13 +853,24 @@ static std::optional<std::string> export_selected_bed(
     }
     // A relative path is relative to the working directory, also when it is a bare file name.
     const fs::path export_path = bed_export.export_path().value();
+    if (bed_export.requested_binary_gcode_unsupported) {
+        boost::nowide::cerr
+            << "Warning: "
+            << warnings_printer.prefix
+            << "The printer does not support binary G-code, the G-code is exported as ASCII "
+               "G-code into "
+            << export_path.string()
+            << "."
+            << std::endl;
+    }
     project_interactor.do_result_export(
         project_interactor.selected_bed_slicing_id(),
         fs::absolute(export_path),
         job_name,
-        // The format of the data follows the configuration, not the name given by --output. An
-        // empty extension is a format too (ASCII G-code), not the lack of one.
-        bed_export.configured_output.value().format_extension
+        // The format of the data follows the G-code extension of the name given by --output,
+        // otherwise the configuration. An empty extension is a format too (ASCII G-code), not the
+        // lack of one.
+        bed_export.format_extension()
     );
 
     runtime.wait_until([&export_finished_listener]()
