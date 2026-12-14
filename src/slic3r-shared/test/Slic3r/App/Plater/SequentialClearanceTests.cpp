@@ -888,7 +888,7 @@ TEST_CASE_METHOD(
     using Biz::Algorithms::Scaling::scaled;
     set_clearance(15., 20.);
     const SequentialClearanceShape generic = shape();
-    REQUIRE(generic.nozzle_polygons.empty());
+    REQUIRE(generic.nozzle_boxes.size() == 1);
     REQUIRE(generic.higher_slices.size() == 1);
     CHECK(generic.higher_slices.front().height == scaled(15.));
     CHECK(generic.radius == 20.);

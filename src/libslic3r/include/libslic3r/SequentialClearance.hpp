@@ -62,10 +62,19 @@ struct SequentialGantrySlice
 struct SequentialClearanceShape
 {
     /**
-     * @brief The nozzle-level slice of the gantry model of the printer, relative to the nozzle
-     * (scaled). Empty when the printer has no gantry model.
+     * @brief The nozzle-level slice of the extruder, relative to the nozzle (scaled): of the
+     * gantry model of the printer, or the nozzle of the generic model of the check when the
+     * printer has none.
      */
     std::vector<Domain::Polygon> nozzle_polygons;
+
+    /**
+     * @brief The box slices of the generic model of the check close to the nozzle, which the
+     * outline adds to the zone of the nozzle: the box of the clearance radius at 1 mm. The check
+     * sweeps the bounding box of the part of the object above the height of the slice by the box.
+     * Empty when the printer has a gantry model.
+     */
+    std::vector<SequentialGantrySlice> nozzle_boxes;
 
     /**
      * @brief The plate of the printer as the solver sees it (scaled).
@@ -80,7 +89,9 @@ struct SequentialClearanceShape
     std::vector<SequentialGantrySlice> higher_slices;
 
     /**
-     * @brief `extruder_clearance_radius` in millimetres, used when the printer has no gantry model.
+     * @brief A clearance radius in millimetres, drawn as a round offset of the hull when the
+     * shape has no nozzle polygons. `extruder_clearance_radius` of the printer, informative only
+     * for a printer shape, whose nozzle boxes hold the radius.
      */
     double radius{0.};
 
@@ -100,6 +111,12 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
  * The outline of @p shape around an object is where an object printed after it may not be. The
  * outline of the reversed shape around an object is where an object printed before it may not be.
  * Both are the same for the clearance radius.
+ *
+ * The nozzle boxes become nozzle polygons, turned: the check sweeps the bounding box of the object
+ * printed before by the box, so the hull of the object printed after it, swept by the box, is where
+ * that bounding box may not be. This is exact for an object printed before whose part above the
+ * box is its bounding rectangle at the nozzle level, such as a box; around another shape, the
+ * corners of its bounding box reach further than its hull.
  */
 SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialClearanceShape& shape);
 
@@ -149,10 +166,28 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
  * - Otherwise: the hull grown by the clearance radius (a hull of 1 or 2 points as an open path,
  *   see offset_sequential_outline()). Another object must stay out of it.
  *
+ * The nozzle boxes of @p shape are not part of it: they need the hull of the object above their
+ * height (see the outline of an instance below).
+ *
  * Empty for an empty hull.
  */
 Domain::Polygons
 sequential_clearance_outline(const Domain::Polygon& hull, const SequentialClearanceShape& shape);
+
+/**
+ * @brief The clearance outline around @p instance, relative to its XY offset: the outline of its
+ * hull at the nozzle level (see above) and the zone of each nozzle box of @p shape around its hull
+ * above the height of the box (see sequential_gantry_zone()), as the check builds them. For a
+ * printer without a gantry model, this is the whole zone of the check at the nozzle level: the
+ * bounding box of the object widened by the clearance radius, and the nozzle around the object.
+ *
+ * Empty when the instance has no hull, and when a zone leaves the range of the coordinates (see
+ * the outline of a hull above).
+ */
+Domain::Polygons sequential_clearance_outline(
+    const Domain::ModelInstance& instance,
+    const SequentialClearanceShape& shape
+);
 
 /**
  * @brief The zone of the slice @p slice of the gantry model around an object whose part above the
