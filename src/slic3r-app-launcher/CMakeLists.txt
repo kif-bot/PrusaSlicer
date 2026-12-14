@@ -110,6 +110,7 @@ if (SLIC3R_BUILD_TESTS)
         COMMAND slic3r-app-launcher-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-app-launcher-tests 900)
 
     if (WIN32)
         prusaslicer_copy_dlls(slic3r-app-launcher-tests)

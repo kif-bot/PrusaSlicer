@@ -2051,6 +2051,7 @@ if(SLIC3R_BUILD_TESTS)
             COMMAND slic3r-shared-tests ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-shared-tests 10800)
 
     # The benchmarks of the G-code post-processing, hidden from the test run above. The sizes
     # come from the environment, see test/Slic3r/Biz/Slicing/PostProcessBenchmark.cpp.

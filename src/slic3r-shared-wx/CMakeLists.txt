@@ -214,6 +214,7 @@ if (SLIC3R_BUILD_TESTS AND UNIX AND NOT APPLE)
             COMMAND ${SHARED_WX_TESTS_LAUNCHER} $<TARGET_FILE:slic3r-shared-wx-tests> ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-shared-wx-tests 300)
     # Without a display the tests report that they were skipped (see test/main.cpp).
     set_tests_properties(slic3r-shared-wx-tests PROPERTIES SKIP_RETURN_CODE 4)
 endif ()
