@@ -1,7 +1,8 @@
 # #278 evidence: clipping with a bounding box returns no polygon instead of one or two points
 
-Head `c0d97adce9` (branch `epic/33-278-clip-single-point`, on master `94d66dcfdf`): the tests in
-`541da4f46c`, the fix in `c0d97adce9`. Release build, the same build tree for both states: the job
+Head `fef9d9208d` (branch `epic/33-278-clip-single-point`, on master `94d66dcfdf`): the tests in
+`b1a8c33628`, the fix in `fef9d9208d`. The jobs ran on `c0d97adce9`, which has the same tree (only a
+commit message changed since). Release build, the same build tree for both states: the job
 reverts the fix (`git format-patch` of `c0d97adce9`, applied in reverse), builds and runs, then
 applies it again and does the same.
 
