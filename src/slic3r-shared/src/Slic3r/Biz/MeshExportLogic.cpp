@@ -62,18 +62,39 @@ struct ObjectExportMesh
 {
     TriangleMesh mesh;
     bool used_positive_parts_fallback = false;
-    // Negative volumes were subtracted by booleans.
-    bool merged_by_booleans = false;
     // Names of the volumes whose meshes made the booleans fail.
     std::vector<std::string> rejected_volume_names;
 };
 
 /**
+ * @brief Repair the slivers that rounding a boolean result to float in the coordinates of the file folded over their
+ *        neighbours. The file would otherwise self-intersect, and a boolean on its import would fail.
+ *
+ * The mesh changes only when it self-intersects with a few such folds, by edges and heights of at most
+ * 0.01 mm (0.02 mm when 0.01 mm is not enough) in the coordinates of the file, near the folds. Never throws: the mesh
+ * stays as it was when anything fails.
+ */
+void repair_rounding_folds(TriangleMesh& mesh) noexcept
+{
+    try {
+        indexed_triangle_set its = mesh.its;
+        if (CGAL::Algorithms::MeshBoolean::cgal::repair_rounding_folds(its)) {
+            mesh = Algorithms::TriangleMesh::construct(its);
+        }
+    } catch (...) {
+    }
+}
+
+/**
  * @brief Combined mesh of the whole object, volumes joined by a CSG boolean with a positive parts fallback.
+ *
+ * When negative volumes were subtracted, each instance mesh is repaired by repair_rounding_folds() in the
+ * coordinates of the file, before the instances are merged (overlapping instances intersect each other for real).
  *
  * @param model_object    Object the mesh is assembled from.
  * @param single_instance With nullptr all printable instances are merged into one mesh,
- *                        otherwise the mesh is transformed by the given instance only.
+ *                        otherwise the mesh is transformed by the given instance only and shifted back by
+ *                        the origin translation of the object.
  * @return The mesh together with the flag telling whether the fallback was used.
  */
 ObjectExportMesh
@@ -83,9 +104,10 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 
     std::optional<TriangleMesh> merged_mesh =
         CGAL::Algorithms::merge_object_volumes(model_object, &result.rejected_volume_names);
+    bool merged_by_booleans = false;
     if (merged_mesh.has_value()) {
-        result.mesh               = std::move(*merged_mesh);
-        result.merged_by_booleans = std::ranges::any_of(
+        result.mesh        = std::move(*merged_mesh);
+        merged_by_booleans = std::ranges::any_of(
             model_object.volumes,
             [](const ModelVolume* volume)
             { return volume != nullptr && volume->is_negative_volume(); }
@@ -94,7 +116,7 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 
     if (result.mesh.empty()) {
         result.used_positive_parts_fallback = true;
-        result.merged_by_booleans           = false;
+        merged_by_booleans                  = false;
         for (const ModelVolume* volume : model_object.volumes) {
             if (volume != nullptr && volume->is_model_part()) {
                 result.mesh.merge(mesh_for_volume_export(*volume));
@@ -113,10 +135,17 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 
             TriangleMesh instance_mesh = volumes_mesh;
             instance_mesh.transform(instance->get_matrix(), true);
+            if (merged_by_booleans) {
+                repair_rounding_folds(instance_mesh);
+            }
             result.mesh.merge(instance_mesh);
         }
     } else {
         result.mesh.transform(single_instance->get_matrix(), true);
+        result.mesh.translate(-model_object.origin_translation.cast<float>());
+        if (merged_by_booleans) {
+            repair_rounding_folds(result.mesh);
+        }
     }
 
     return result;
@@ -198,22 +227,6 @@ bool export_selection(
         used_positive_parts_fallback = export_mesh.used_positive_parts_fallback;
         rejected_volume_names        = export_mesh.rejected_volume_names;
         mesh_to_store                = std::move(export_mesh.mesh);
-
-        if (single_instance != nullptr) {
-            mesh_to_store.translate(-object->origin_translation.cast<float>());
-        }
-
-        // Rounding the boolean result to float in these coordinates may fold slivers over their
-        // neighbours. The file would then self-intersect, and a boolean on its import would fail.
-        // The repair changes the mesh only then, by at most ROUNDING_FOLD_RETRY_THRESHOLD per edge.
-        if (export_mesh.merged_by_booleans
-            && CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(mesh_to_store))
-        {
-            indexed_triangle_set its = mesh_to_store.its;
-            if (CGAL::Algorithms::MeshBoolean::cgal::repair_rounding_folds(its)) {
-                mesh_to_store = Algorithms::TriangleMesh::construct(its);
-            }
-        }
     }
 
     if (used_positive_parts_fallback && dialog_provider != nullptr) {

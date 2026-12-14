@@ -6,6 +6,7 @@
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/CGAL/Algorithms/MergeObjectVolumes.hpp"
 #include "Slic3r/Biz/CGAL/Algorithms/MeshBoolean.hpp"
 #include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Biz/IMessageDialogProvider.hpp"
@@ -25,6 +26,8 @@
 #include "Slic3r/TestUtils/TestTempDir.hpp"
 
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -78,6 +81,12 @@ struct WarningRecorder final : Biz::IMessageDialogProvider
     std::vector<std::string> errors;
 };
 
+std::string read_file(const boost::filesystem::path& path)
+{
+    std::ifstream file(path.string(), std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
 struct MeshExportFixture
 {
     MeshExportFixture()
@@ -124,20 +133,51 @@ struct MeshExportFixture
         volume.set_transformation(trafo);
     }
 
-    /// Put the object into the project, select its instance and export it as the menu item does.
-    /// @return The exported file loaded as the import loads it.
-    Domain::TriangleMesh export_object(Domain::ModelObject& object, const std::string& file_name)
+    /// Put the object into the project, select all its instances and export them as the menu item does.
+    /// @return The path of the exported file.
+    boost::filesystem::path
+    export_to_file(Domain::ModelObject& object, const std::string& file_name)
     {
         const Domain::ElementRefs refs = scene_interactor.add_new_objects({&object});
-        REQUIRE(refs.size() == 1);
+        REQUIRE(refs.size() == object.instances.size());
         scene_interactor.set_object_selection({Biz::Scene::SelectionMode::Instance, refs});
 
         const boost::filesystem::path path = temp.path() / file_name;
         REQUIRE(Biz::MeshExportLogic::export_selection(path, scene_interactor, &dialogs));
+        return path;
+    }
 
-        auto loaded = Biz::load_stl(path.string());
+    /// Export as export_to_file().
+    /// @return The exported file loaded as the import loads it.
+    Domain::TriangleMesh export_object(Domain::ModelObject& object, const std::string& file_name)
+    {
+        auto loaded = Biz::load_stl(export_to_file(object, file_name).string());
         REQUIRE(loaded.has_value());
         return std::move(*loaded);
+    }
+
+    /// The file the export wrote before the repair of the rounding folds: the merged volumes, transformed by each
+    /// instance (one instance: shifted back by the origin translation), written as STL.
+    boost::filesystem::path
+    export_without_repair(const Domain::ModelObject& object, const std::string& file_name)
+    {
+        const std::optional<Domain::TriangleMesh> merged =
+            Biz::CGAL::Algorithms::merge_object_volumes(object);
+        REQUIRE(merged.has_value());
+
+        Domain::TriangleMesh mesh;
+        for (const Domain::ModelInstance* instance : object.instances) {
+            Domain::TriangleMesh instance_mesh = *merged;
+            instance_mesh.transform(instance->get_matrix(), true);
+            if (object.instances.size() == 1) {
+                instance_mesh.translate(-object.origin_translation.cast<float>());
+            }
+            mesh.merge(instance_mesh);
+        }
+
+        const boost::filesystem::path path = temp.path() / file_name;
+        REQUIRE(Biz::store_stl(path.string(), mesh, true));
+        return path;
     }
 
     Domain::Workbench workbench;
@@ -198,9 +238,67 @@ TEST_CASE_METHOD(
         CHECK(dialogs.warnings.empty());
         CHECK(Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.));
         // A self-intersecting file could not be merged with the negative volume of the next round.
+        // Export 5 needs the retry with 0.02 mm only because the files drift away from the origin (fork issue #982).
         CHECK_FALSE(Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported));
         volume = Domain::its_volume(imported.its);
     }
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "An export without rounding folds is written as before the repair",
+    "[MeshExportLogic]"
+)
+{
+    // The first round of the chain: a cube and a negative cylinder, no fold in the file.
+    Domain::ModelObject& object = add_imported_object(TM::make_cube(30., 20., 10.), "cube");
+    add_negative_volume(object, TM::its_make_cylinder(3., 12.), offset({-8., 0., -6.}), "hole");
+
+    const boost::filesystem::path expected = export_without_repair(object, "expected.stl");
+    const boost::filesystem::path exported = export_to_file(object, "exported.stl");
+
+    CHECK(dialogs.warnings.empty());
+    CHECK(read_file(exported) == read_file(expected));
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "An export the repair cannot fix is written as before the repair",
+    "[MeshExportLogic]"
+)
+{
+    // 65 m from the origin the float steps are about 4 um: the first round folds into hundreds of
+    // self-intersecting pairs, more than rounding folds near the bed. The repair declines it.
+    Domain::ModelObject& object = add_imported_object(TM::make_cube(30., 20., 10.), "cube");
+    add_negative_volume(object, TM::its_make_cylinder(3., 12.), offset({-8., 0., -6.}), "hole");
+    object.instances.front()->set_offset(Domain::Vec3d(65000., 65000., 10.));
+
+    const boost::filesystem::path expected = export_without_repair(object, "expected.stl");
+    const boost::filesystem::path exported = export_to_file(object, "exported.stl");
+
+    auto written = Biz::load_stl(exported.string());
+    REQUIRE(written.has_value());
+    CHECK(Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(*written));
+    CHECK(dialogs.warnings.empty());
+    CHECK(read_file(exported) == read_file(expected));
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "Two overlapping instances are written as before the repair",
+    "[MeshExportLogic]"
+)
+{
+    // The instances intersect each other: not a rounding fold, the merged file must stay as it was.
+    Domain::ModelObject& object = add_imported_object(TM::make_cube(30., 20., 10.), "cube");
+    add_negative_volume(object, TM::its_make_cylinder(3., 12.), offset({-8., 0., -6.}), "hole");
+    object.add_instance()->set_offset(Domain::Vec3d(110., 105., 10.));
+
+    const boost::filesystem::path expected = export_without_repair(object, "expected.stl");
+    const boost::filesystem::path exported = export_to_file(object, "exported.stl");
+
+    CHECK(dialogs.warnings.empty());
+    CHECK(read_file(exported) == read_file(expected));
 }
 
 TEST_CASE_METHOD(
