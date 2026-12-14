@@ -147,3 +147,67 @@ Before a non-empty G-code it lifts by the travel lift (`get_travel_lift()`) as a
   ramping lift it climbs by the lift a second time. Clearing height 20, lift 1.5: the travel's peak is Z 23 instead of
   21.5 on master and on the head (`excerpts-r1/seq-xl2t-park-ramp-*.txt`). If A1 is chosen, the travel should stay at the
   lifted height instead of adding the lift again.
+
+## Review round 2: A1, the owner's decision (head `1ffa1a767e`)
+
+New commit `1ffa1a767e` GCode: Lift the head before the between objects G-code (on top of `63299bf063`). The owner
+chose A1: a z-hop before a non-empty between objects G-code, and the same G-code as before when it is empty.
+
+- When the G-code is not empty, the head is lifted by the z-hop of the travel (`get_travel_lift()`: the ramp height with
+  ramping lift, the lift height without; 0 outside of the lift limits) as a move of Z only, after the clearing lift.
+- The travel to the next object starts with the forced move back to that height (as before, for a G-code which moves Z
+  without reporting it). It does not lift the head again: it goes at that height and descends at the origin of the next
+  object. This fixes the double lift of the prepared variant (peak Z 23 instead of 21.5): the peak of the transition is
+  the clearing height and the z-hop, as with an empty G-code.
+- Without a z-hop nothing is added; the G-code runs at the clearing height as in `63299bf063`.
+- An empty G-code takes the same path as before: byte-identical output.
+- On master, the G-code ran after the travel, at the clearing height over the origin of the next object (the travel
+  descends there). With A1 it runs over the end of the finished object, at the clearing height plus the z-hop.
+
+Script: `scripts/a1.sh` (build, tests, variants, ctest, corpus, multi-extruder cases); classifier
+`scripts/classify_a1.py`. The variant `nohandle` is A1 without the position update in `placeholder_parser_process()`;
+"63299bf063" is the test binary built with the `GCode.cpp`/`GCode.hpp` of the previous head. Launchers:
+`launchers.md5`. A first job on `140067bbeb` (the same `GCode.cpp`) found a wrong search in the new z-hop 0 test (it
+took the first layer temperature of the start G-code); the test was corrected, and the job's corpus had not run (the
+A1 launcher was not saved), so all results below are from the second job.
+
+### Tests (`results/tests-a1`)
+
+| test | 63299bf063 | nohandle | A1 `1ffa1a767e` |
+|---|---|---|---|
+| #266 test, new section "The G-code runs with the z-hop of the travel above the clearing height" and "The transition gets no higher than with an empty G-code" | **fails**: 12 of 290 assertions, all in the z-hop section (the G-code runs at the clearing height) | | passes (302) |
+| reported position test (ramping lift): the travel starts at (5, 5) at the clearing height + 1.5, no higher, on the line to the origin | **fails**: the travel starts at 20.0 instead of 21.5 | passes | passes (9) |
+| new: "does not repeat the move to the next object which the between objects G-code reports": the G-code parks at the origin of the next object and reports it; no `G1` with X or Y may follow before the travel to the first point | passes | **fails**: 2 of 32, `G1 X40 Y10 F7800 ; move to origin position for next object` (ramping lift on and off) | passes (30) |
+| new: "without a z-hop runs the between objects G-code at the clearing height" (lift 0, ramping on and off): no move between the temperatures and the G-code | passes | | passes (8) |
+| `[CancelObject]` | | | passes (1107, 12 test cases) |
+| full ctest (Xvfb, software GL) | | | 22/22 passed |
+
+With A1 the travel after a non-empty G-code is a single move (no ramp), so the collinearity of the reported position
+test no longer depends on the position update (it passes for `nohandle`). The new test does: with the report the
+writer knows the head is at the origin and writes no XY move; without it, it writes the move again.
+
+### Corpus (`results/corpus-a1`, `results/excerpts-a1`)
+
+The 27 + 32 cases above with master, `63299bf063` and A1; all 108 runs exit 0, the 18 multi-extruder runs too.
+`classify-a1*.md`: old head vs A1, and for each transition the Z at the first line of the G-code and the peak, for
+master / `63299bf063` / A1.
+
+| | cases | `63299bf063` vs A1 | G-code Z (master / old / A1) | peak |
+|---|---|---|---|---|
+| empty between objects G-code, sequential | 10 + 2 (E30) + 2 multi | **byte-identical** | – | unchanged |
+| non-sequential controls | 4 + 18 (E30) | byte-identical | – | – |
+| `G92 E0` or park, ramping lift (lift 1.5) | 6 + 5 (E30) | transitions only: `G1 Z<top + 1.5>` before the G-code; the ramp after it (6 moves) becomes one XY move at that height and the descent | top / top / top + 1.5 | top + 1.5 everywhere |
+| park or `G92 E0`, no ramping lift (lift 0.2 on the CORE One, 0.3 on the XL) | 6 + 5 (E30) + 2 multi | transitions only: `G1 Z<top + lift>` before the G-code | top / top / top + lift | top + lift everywhere |
+| E30 brim cases (lift 0.6) | 2 | transitions only: `G1 Z<top + 0.6>` before the G-code | top / top / top + 0.6 | top + 0.6 everywhere |
+| MK4 `G92 E0` (lift 0.6) | 1 | transitions only | 20.0 / 20.0 / 20.6 | 20.467 and 20.6 / same / 20.6 and 20.6 |
+| XL 2T `G92 E0` and park, ramping lift | 2 multi | the transition as above, and the `M104.1` preheat estimates (P/Q) move, as in round 1 | 20.0 / 20.0 / 21.5 | 21.5 everywhere |
+
+The peak never exceeds the clearing height plus the z-hop. In one MK4 transition the ramp of master and of the old head
+was cut short by an obstacle (20.467); A1 lifts the full z-hop (0.6) before the G-code, so that transition peaks at
+20.6, the configured lift. `classify-master-a1.md` is the round-1 classifier, master vs A1: the 7 `UNEXPLAINED` cases
+are the ramp cases with a non-empty G-code, whose removed lines are the ramp moves replaced by the flat travel.
+
+Excerpts: `seq-A-park-ramp-disabled-{63299bf063,a1}.txt` (the old head plans the ramp from the end of the finished
+object while the head is at the unreported park position; A1 goes straight from there at Z 13.5) and
+`seq-A-parkz-noramp-firmware-{63299bf063,a1}.txt` (`G1 Z12.2` before the G-code which goes down to Z 1, then the
+forced `G1 Z12.2` before the travel).

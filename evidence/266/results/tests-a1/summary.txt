@@ -1,0 +1,30 @@
+tree is the A1 commit: rc=0
+build a1 rc=0
+launcher master: 
+launcher head-r1: 
+launcher a1v3: 
+t266 a1 rc=0 All tests passed (302 assertions in 1 test case)
+tpos a1 rc=0 All tests passed (9 assertions in 1 test case)
+trep a1 rc=0 All tests passed (30 assertions in 1 test case)
+tz0 a1 rc=0 All tests passed (8 assertions in 1 test case)
+cancel a1 rc=0 All tests passed (1107 assertions in 12 test cases)
+build tests with 63299bf063 GCode rc=0
+t266 base63 rc=42 test cases:   1 |   0 passed |  1 failed
+tpos base63 rc=42 test cases:  1 |  0 passed | 1 failed
+trep base63 rc=0 All tests passed (28 assertions in 1 test case)
+tz0 base63 rc=0 All tests passed (8 assertions in 1 test case)
+build tests nohandle-a1 rc=0
+tpos nohandle rc=0 All tests passed (9 assertions in 1 test case)
+trep nohandle rc=42 test cases:  1 |  0 passed | 1 failed
+build a1 again rc=0
+tree is the A1 commit again: rc=0
+launcher rebuilt identical: 0
+ctest a1 rc=0 100% tests passed, 0 tests failed out of 22
+corpus-a1-m runs rc=0 54, other 0; e30 exit=0 64
+corpus-a1-o runs rc=0 54, other 0; e30 exit=0 64
+classify_a1 rc=0
+classify_a1 e30 rc=0
+classify master vs a1 rc=0
+multi runs rc=0 18, other 0
+classify multi rc=0
+all done

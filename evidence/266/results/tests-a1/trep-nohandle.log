@@ -1,0 +1,41 @@
+Filters: "Sequential print does not repeat the move to the next object which the between objects G-code reports"
+Randomness seeded to: 2653921381
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print does not repeat the move to the next object which the between
+objects G-code reports
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:1118
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:1218: FAILED:
+  CHECK( !(g1 && (code.find(" X") != std::string::npos || code.find(" Y") != std::string::npos)) )
+with expansion:
+  false
+with messages:
+  ramping_lift := false
+  G1 X40 Y10 F7800 ; move to origin position for next object
+
+-------------------------------------------------------------------------------
+Sequential print does not repeat the move to the next object which the between
+objects G-code reports
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:1118
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:1218: FAILED:
+  CHECK( !(g1 && (code.find(" X") != std::string::npos || code.find(" Y") != std::string::npos)) )
+with expansion:
+  false
+with messages:
+  ramping_lift := true
+  G1 X40 Y10 F7800 ; move to origin position for next object
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 32 | 30 passed | 2 failed
+

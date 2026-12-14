@@ -1,0 +1,155 @@
+Filters: "Sequential print runs the between objects G-code before the travel to the next object"
+Randomness seeded to: 2568188128
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 20.59999900000000039
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5130 (0x140a) > 5130 (0x140a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 21.49999899999999897
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5130 (0x140a) > 5130 (0x140a)
+with messages:
+  int(label_style) := 2
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 20.59999900000000039
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5128 (0x1408) > 5128 (0x1408)
+with messages:
+  int(label_style) := 1
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 21.49999899999999897
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5128 (0x1408) > 5128 (0x1408)
+with messages:
+  int(label_style) := 1
+  ramping_lift := true
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 20.59999900000000039
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5121 (0x1401) > 5121 (0x1401)
+with messages:
+  int(label_style) := 0
+  ramping_lift := false
+
+-------------------------------------------------------------------------------
+Sequential print runs the between objects G-code before the travel to the next
+object
+  The G-code runs with the z-hop of the travel above the clearing height
+-------------------------------------------------------------------------------
+tests/fff_print/test_cancel_object.cpp:914
+...............................................................................
+
+tests/fff_print/test_cancel_object.cpp:917: FAILED:
+  CHECK( lines[marker].from.z() >= clearing_z + lift - 1e-6 )
+with expansion:
+  20.0 >= 21.49999899999999897
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+
+tests/fff_print/test_cancel_object.cpp:921: FAILED:
+  REQUIRE( lift_move > last_extrusion )
+with expansion:
+  5121 (0x1401) > 5121 (0x1401)
+with messages:
+  int(label_style) := 0
+  ramping_lift := true
+
+===============================================================================
+test cases:   1 |   0 passed |  1 failed
+assertions: 290 | 278 passed | 12 failed
+

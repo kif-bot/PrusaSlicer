@@ -1,0 +1,5 @@
+Filters: "Sequential print does not repeat the move to the next object which the between objects G-code reports"
+Randomness seeded to: 1679877073
+===============================================================================
+All tests passed (28 assertions in 1 test case)
+

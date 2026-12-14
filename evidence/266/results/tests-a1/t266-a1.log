@@ -1,0 +1,5 @@
+Filters: "Sequential print runs the between objects G-code before the travel to the next object"
+Randomness seeded to: 2939717389
+===============================================================================
+All tests passed (302 assertions in 1 test case)
+
