@@ -299,7 +299,10 @@ void remap_virtual_region_slices_to_physical(
             for (const PrintObjectRegions::PaintedRegion& painted_region :
                  layer_range.painted_regions)
             {
-                if (painted_region.parent == volume_region_id && painted_region.region != nullptr) {
+                if (painted_region.parent == volume_region_id
+                    && painted_region.virtual_extruder_id == *source_virtual
+                    && painted_region.region != nullptr)
+                {
                     assert(
                         painted_region.extruder_id >= 1
                         && painted_region.extruder_id <= num_physical
@@ -414,8 +417,8 @@ void remap_virtual_region_slices_to_physical(
     }
 }
 
-void remap_virtual_extruders_to_physical(
-    std::vector<std::vector<ExPolygons>>& segmentation,
+std::map<unsigned int, std::vector<unsigned int>> resolve_painted_virtual_extruders(
+    const std::vector<std::vector<ExPolygons>>& segmentation,
     const std::vector<double>& print_z_per_layer,
     const unsigned int num_physical_extruders,
     const VirtualExtruders& virtual_extruders
@@ -426,19 +429,29 @@ void remap_virtual_extruders_to_physical(
 
     std::map<unsigned int, std::vector<unsigned int>> sequences_per_virtual_extruder;
     for (const VirtualExtruder& virtual_extruder : virtual_extruders) {
+        if (virtual_extruder.id <= num_physical_extruders) {
+            continue;
+        }
+
+        const size_t slot = virtual_extruder.id - 1;
+        std::vector<bool> layer_mask(num_layers, false);
+        bool painted = false;
+        for (size_t li = 0; li < num_layers; ++li) {
+            if (slot < segmentation[li].size() && !segmentation[li][slot].empty()) {
+                layer_mask[li] = true;
+                painted = true;
+            }
+        }
+
+        if (!painted) {
+            continue;
+        }
+
         const bool is_auto_gradient = virtual_extruder.type() == VirtualExtruder::Type::Gradient
             && virtual_extruder.gradient.has_value()
             && (!virtual_extruder.gradient->z_min.has_value()
                 || !virtual_extruder.gradient->z_max.has_value());
-        if (is_auto_gradient && !print_z_per_layer.empty()) {
-            std::vector<bool> layer_mask(num_layers, false);
-            const size_t slot = virtual_extruder.id - 1;
-            for (size_t li = 0; li < num_layers; ++li) {
-                if (slot < segmentation[li].size() && !segmentation[li][slot].empty()) {
-                    layer_mask[li] = true;
-                }
-            }
-
+        if (is_auto_gradient) {
             const auto ranges = detect_gradient_ranges(print_z_per_layer, layer_mask);
             sequences_per_virtual_extruder[virtual_extruder.id] =
                 resolve_gradient_with_ranges(virtual_extruder, print_z_per_layer, ranges);
@@ -448,37 +461,7 @@ void remap_virtual_extruders_to_physical(
         }
     }
 
-    for (size_t layer_index = 0; layer_index < num_layers; ++layer_index) {
-        std::vector<ExPolygons>& segmentation_for_layer = segmentation[layer_index];
-        for (size_t slot_index = num_physical_extruders; slot_index < segmentation_for_layer.size();
-             ++slot_index)
-        {
-            if (segmentation_for_layer[slot_index].empty()) {
-                continue;
-            }
-
-            const unsigned int extruder_id_1based = static_cast<unsigned int>(slot_index + 1);
-
-            unsigned int physical_extruder_id = extruder_id_1based;
-            const std::map<unsigned int, std::vector<unsigned int>>::const_iterator sequence_it =
-                sequences_per_virtual_extruder.find(extruder_id_1based);
-            if (sequence_it != sequences_per_virtual_extruder.end()) {
-                if (const unsigned int resolved = sequence_it->second[layer_index]; resolved > 0) {
-                    physical_extruder_id = resolved;
-                }
-            }
-
-            if (physical_extruder_id < 1 || physical_extruder_id > num_physical_extruders) {
-                continue;
-            }
-
-            Slic3r::append(
-                segmentation_for_layer[physical_extruder_id - 1],
-                std::move(segmentation_for_layer[slot_index])
-            );
-            segmentation_for_layer[slot_index].clear();
-        }
-    }
+    return sequences_per_virtual_extruder;
 }
 
 } // namespace Slic3r::Feature::VirtualExtruder

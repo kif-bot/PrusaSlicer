@@ -3,6 +3,7 @@
 #include <oneapi/tbb/parallel_for.h>
 #include <algorithm>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 #include <cassert>
@@ -594,13 +595,17 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
     std::vector<std::vector<ExPolygons>> segmentation = multi_material_segmentation_by_painting(print_object, throw_on_cancel);
     assert(segmentation.size() == print_object.layer_count());
 
+    // The physical extruder per layer of each virtual extruder the painting uses.
+    // The area of a virtual extruder goes to the PaintedRegion marked with the virtual extruder,
+    // so that it stays a region of its own on every layer.
+    std::map<unsigned int, std::vector<unsigned int>> virtual_sequences;
     if (!print_object.print()->virtual_extruders().empty()) {
         std::vector<double> print_z_per_layer(segmentation.size());
         for (size_t layer_id = 0; layer_id < segmentation.size(); ++layer_id) {
             print_z_per_layer[layer_id] = print_object.get_layer(int(layer_id))->print_z;
         }
 
-        Feature::VirtualExtruder::remap_virtual_extruders_to_physical(
+        virtual_sequences = Feature::VirtualExtruder::resolve_painted_virtual_extruders(
             segmentation,
             print_z_per_layer,
             print_object.print()->num_physical_extruders(),
@@ -610,7 +615,7 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
 
     tbb::parallel_for(
         tbb::blocked_range<size_t>(0, segmentation.size(), std::max(segmentation.size() / 128, size_t(1))),
-        [&print_object, &segmentation, throw_on_cancel](const tbb::blocked_range<size_t> &range) {
+        [&print_object, &segmentation, &virtual_sequences, throw_on_cancel](const tbb::blocked_range<size_t> &range) {
             const auto  &layer_ranges   = print_object.shared_regions()->layer_ranges;
             double       z              = print_object.get_layer(int(range.begin()))->slice_z;
             auto         it_layer_range = layer_range_first(layer_ranges, z);
@@ -621,13 +626,22 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                 BoundingBox bbox;
             };
 
+            struct ByVirtualExtruder {
+                // 1-based virtual extruder ID.
+                unsigned int virtual_extruder_id;
+                // 1-based physical extruder ID the virtual extruder resolves to on this layer.
+                unsigned int extruder_id;
+                ByExtruder   segmented;
+            };
+
             struct ByRegion {
                 ExPolygons expolygons;
                 bool       needs_merge { false };
             };
 
-            std::vector<ByExtruder> by_extruder;
-            std::vector<ByRegion>   by_region;
+            std::vector<ByExtruder>        by_extruder;
+            std::vector<ByVirtualExtruder> by_virtual_extruder;
+            std::vector<ByRegion>          by_region;
             for (size_t layer_id = range.begin(); layer_id < range.end(); ++layer_id) {
                 throw_on_cancel();
                 Layer &layer = *print_object.get_layer(int(layer_id));
@@ -644,6 +658,19 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                         region.bbox = get_extents(region.expolygons);
                         layer_split = true;
                     }
+                }
+
+                by_virtual_extruder.clear();
+                for (const auto &[virtual_extruder_id, sequence] : virtual_sequences) {
+                    const size_t       slot        = virtual_extruder_id - 1;
+                    const unsigned int extruder_id = sequence[layer_id];
+                    if (slot >= segmentation[layer_id].size() || segmentation[layer_id][slot].empty() || extruder_id < 1 || extruder_id > num_extruders)
+                        continue; // Unresolved, the area stays in the parent region.
+
+                    ByVirtualExtruder &region = by_virtual_extruder.emplace_back(ByVirtualExtruder{virtual_extruder_id, extruder_id, {}});
+                    region.segmented.expolygons = std::move(segmentation[layer_id][slot]);
+                    region.segmented.bbox       = get_extents(region.segmented.expolygons);
+                    layer_split                 = true;
                 }
 
                 if (!layer_split)
@@ -685,7 +712,7 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
 
                         // Find the first target region iterator.
                         auto it_target_region = std::find_if(it_painted_region_begin, layer_range.painted_regions.cend(), [extruder_id](const auto &painted_region) {
-                            return int(painted_region.extruder_id) >= extruder_id;
+                            return int(painted_region.extruder_id) >= extruder_id && painted_region.virtual_extruder_id == 0;
                         });
 
                         assert(it_target_region != layer_range.painted_regions.end());
@@ -714,6 +741,34 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                         }
                     }
 
+                    // Steal the areas of the virtual extruders into the regions marked with the virtual extruder.
+                    for (const ByVirtualExtruder &by_virtual : by_virtual_extruder) {
+                        if (!parent_layer_region_bbox.overlap(by_virtual.segmented.bbox))
+                            continue;
+
+                        auto it_target_region = std::find_if(layer_range.painted_regions.cbegin(), layer_range.painted_regions.cend(), [&layer_range, &parent_print_region, &by_virtual](const auto &painted_region) {
+                            return layer_range.volume_regions[painted_region.parent].region == &parent_print_region
+                                && painted_region.extruder_id == by_virtual.extruder_id
+                                && painted_region.virtual_extruder_id == by_virtual.virtual_extruder_id;
+                        });
+
+                        assert(it_target_region != layer_range.painted_regions.cend());
+                        if (it_target_region == layer_range.painted_regions.cend())
+                            continue;
+
+                        assert(it_target_region->region != &parent_print_region);
+                        ExPolygons stolen = intersection_ex(parent_layer_region.slices().surfaces, by_virtual.segmented.expolygons);
+                        if (!stolen.empty()) {
+                            ByRegion &dst = by_region[it_target_region->region->print_object_region_id()];
+                            if (dst.expolygons.empty()) {
+                                dst.expolygons = std::move(stolen);
+                            } else {
+                                append(dst.expolygons, std::move(stolen));
+                                dst.needs_merge = true;
+                            }
+                        }
+                    }
+
                     if (!self_trimmed) {
                         // Trim slices of this LayerRegion with all the MM regions.
                         Polygons mine = to_polygons(parent_layer_region.slices().surfaces);
@@ -723,6 +778,12 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                                 if (mine.empty())
                                     break;
                             }
+                        }
+                        for (const ByVirtualExtruder &by_virtual : by_virtual_extruder) {
+                            if (mine.empty())
+                                break;
+                            if (parent_layer_region_bbox.overlap(by_virtual.segmented.bbox))
+                                mine = diff(mine, by_virtual.segmented.expolygons);
                         }
 
                         // Filter out unprintable polygons produced by subtraction multi-material painted regions from layerm.region().
