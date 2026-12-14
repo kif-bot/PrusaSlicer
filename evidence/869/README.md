@@ -63,3 +63,54 @@ The `[HttpCurl][HttpStop]` tests use the stop token, which the base does not hav
 1. Add `probe/StopLatencyProbe.cpp` to the `slic3r-shared-tests` sources. On the head, compile it with `PROBE_HAS_STOP_TOKEN` defined. On the base, also add `test/Slic3r/Biz/Network/StalledResolver.{hpp,cpp}` from the head and link `${CMAKE_DL_LIBS}`.
 2. `slic3r-shared-tests "[probe869]"`
 3. `slic3r-shared-tests "[HttpStop]"`
+
+## Round 2 (review round 1)
+
+- Head: `9e3f5287f3`, 2 commits on `80dd3e37fd`:
+  - `HTTP: Wait with curl_multi_wait(), and detach the resolver only after a failed attempt`
+  - `Tests: Redirect, multipart upload and resolver threads of HttpCurl`
+- Base: still fork `master` `a7338c879c`, with the tests, the test seam (now with `loopback-resolver.test`) and the probe added.
+- Files are in `r2/`. `r2/probe/StopLatencyProbe.cpp` is the probe of this round. It also measures the progress callback while the resolver stalls, and the threads and time of 20 sequential requests by host name.
+
+### What changed
+
+- The wait is `curl_multi_wait()` with one socket that never becomes readable. With it, the wait behaves like `curl_multi_poll()`, which needs libcurl 7.66 (macOS 11 has 7.64.1).
+- `CURLMOPT_QUICK_EXIT` and `CURLOPT_QUICK_EXIT` are set only after an attempt that did not succeed. After a success, the cleanup joins the resolver threads, as `curl_easy_perform()` does.
+
+### Stop latency per phase (time to the destruction of the request object)
+
+| Phase | Base, stop via the callbacks | Head, stop via the callbacks | Head, stop via the stop token |
+|---|---|---|---|
+| Resolving (the resolver stalls for 15 s) | 14.996 s | 9.996 s | **0.096 s** |
+| Connecting (full listen queue) | 9.700 s | 9.699 s | **0.097 s** |
+| TLS handshake (the server never answers) | 9.701 s | 9.699 s | **0.003 s** |
+| Waiting for the response (the server never answers) | 0.698 s | 0.699 s | **0.097 s** |
+| Retry back-off (next attempt in 3 s) | 0.995 s | 0.995 s | **0.095 s** |
+
+### Unchanged behaviour: base and head
+
+| Measurement | Base | Head |
+|---|---|---|
+| Progress callback calls per second, waiting for a response | 4.2 | 4.2 |
+| Progress callback calls per second, the resolver stalls (libcurl calls none while it resolves) | 0.0 | 0.0 |
+| 20 sequential requests by host name: time per request | 0.13 ms | 0.12 ms |
+| Threads of the process: before / right after / 3 s later | 3 / 3 / 3 | 3 / 3 / 3 |
+
+The review measured 2 more threads per request on the round-1 head (up to 42 after 20 requests, gone 3 s later). The committed test `Requests to a host name leave no resolver thread behind` pins this. It allows 0.5 s for joined threads to leave the thread list, and threads that earlier tests left may end during the test.
+
+### Exit tests (resolver stalled for 5 s)
+
+| Test | Base | Head |
+|---|---|---|
+| Request job, `cancel_all_jobs()` | 5.000 s, fails | **0.100 s**, passes |
+| Request job, owner destroyed | 5.000 s, fails | **0.101 s**, passes |
+| Download job, `cancel_all_jobs()` | 5.001 s, fails | **0.100 s**, passes |
+
+Files: `r2/before/exit-tests.txt`, `r2/after/stop-tests.txt`.
+
+### Tests on the head
+
+- `r2/after/httpcurl-tests.txt`: `[HttpCurl]`, 15 test cases, pass. The new cases are the redirect, the multipart upload, and the resolver threads.
+- `r2/after/focused-20-alone.txt`: 20 runs of `[HttpCurl],[HttpStop],[HttpRequestJobs],[FileDownloader]` (26 test cases). All 20 pass.
+- `r2/after/focused-20-load.txt`: the same set, 2 runners × 10 runs in parallel, next to 8 busy loops. All 20 pass.
+- `r2/after/ctest.txt`: full `ctest -j4` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`. 22 of 22 suites pass.

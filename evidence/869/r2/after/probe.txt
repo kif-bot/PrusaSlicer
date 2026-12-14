@@ -1,0 +1,13 @@
+PROBE idle progress callback: 4.2 calls per second while waiting 4 s for a response
+PROBE resolving progress callback: 0.0 calls per second while the resolver stalls for 4 s
+PROBE 20 sequential requests by host name: 20 completed, 0.12 ms per request; threads of the process: 3 before, 3 right after, 3 3 s later
+PROBE resolving (resolver stalls 15 s), stop via the callbacks: request ended (object destroyed) 9.996 s after the stop
+PROBE connecting (full listen queue), stop via the callbacks: request ended (object destroyed) 9.699 s after the stop
+PROBE TLS handshake (server never answers), stop via the callbacks: request ended (object destroyed) 9.699 s after the stop
+PROBE waiting for the response (server never answers), stop via the callbacks: request ended (object destroyed) 0.699 s after the stop
+PROBE retry back-off (next attempt in 3 s), stop via the callbacks: request ended (object destroyed) 0.995 s after the stop
+PROBE resolving (resolver stalls 15 s), stop via the stop token: request ended (object destroyed) 0.096 s after the stop
+PROBE connecting (full listen queue), stop via the stop token: request ended (object destroyed) 0.097 s after the stop
+PROBE TLS handshake (server never answers), stop via the stop token: request ended (object destroyed) 0.003 s after the stop
+PROBE waiting for the response (server never answers), stop via the stop token: request ended (object destroyed) 0.097 s after the stop
+PROBE retry back-off (next attempt in 3 s), stop via the stop token: request ended (object destroyed) 0.095 s after the stop
