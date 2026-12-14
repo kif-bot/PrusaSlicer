@@ -334,8 +334,38 @@ bool process_object_with_components(
     return true;
 }
 
+/**
+ * @brief Paints the volume by the multi-material painting written into the triangles of its mesh.
+ */
+void
+set_mm_segmentation(ModelVolume& volume, const std::vector<std::pair<int, std::string>>& painting)
+{
+    Domain::FacetsAnnotation& facets = volume.mm_segmentation_facets;
+    facets.reserve(static_cast<int>(painting.size()));
+    for (const auto& [triangle_idx, data] : painting)
+        facets.set_triangle_from_string(triangle_idx, data);
+    facets.shrink_to_fit();
+
+    // Unpainted triangles keep the default state, as in FacetsAnnotationSerialization::load().
+    if (painting.size() < volume.mesh().facets_count())
+        facets.triangle_splitting_data.used_states[static_cast<size_t>(
+            Domain::TriangleSelector::TriangleStateType::NONE
+        )] = true;
+}
+
 // Return true when processed otherwise false
-bool move_mesh(CT_Object& object_3mf, ST_Unit unit, ModelObject& temp_object, ObjectMap& object_map, const std::string* path)
+/**
+ * @param read_mm_segmentation Paint the volume by the painting written into the triangles,
+ *                             used when the archive has no Metadata/Slic3r_facets_annotation.json.
+ */
+bool move_mesh(
+    CT_Object& object_3mf,
+    ST_Unit unit,
+    ModelObject& temp_object,
+    ObjectMap& object_map,
+    const std::string* path,
+    bool read_mm_segmentation
+)
 {
     // By 3mf core spec CT_Object should contain mesh OR components
     if (object_3mf.mesh.its.empty() && object_3mf.components.empty())
@@ -377,6 +407,9 @@ bool move_mesh(CT_Object& object_3mf, ST_Unit unit, ModelObject& temp_object, Ob
         // copy name of volume
         vol->name = object_3mf.name;
 
+        if (read_mm_segmentation && !object_3mf.mesh.mm_segmentation.empty())
+            set_mm_segmentation(*vol, object_3mf.mesh.mm_segmentation);
+
         PathId path_id{object_3mf.id, path ? *path : std::string()};
         // object id should be unique and not rewrite data in map
         assert(object_map.find(path_id) == object_map.end());
@@ -394,13 +427,17 @@ bool move_mesh(CT_Object& object_3mf, ST_Unit unit, ModelObject& temp_object, Ob
 /// <param name="unit">Unit loaded from 3MF</param>
 /// <param name="temp_model">Temporary storage for object</param>
 /// <param name="object_map">Conversion from object_3mf to Slic3r::ModelObject</param>
+/// <param name="read_mm_segmentation">Paint the volumes by the painting written into the triangles</param>
 /// <param name="path">For root .model it is null otherwise it contains .model path</param>
 /// <returns>Indices of not moved objects - not core 3mf</returns>
-std::vector<size_t> move_objects(/*const*/ CT_Objects& objects_3mf,
-                                 ST_Unit unit,
-                                 Domain::Model& temp_model,
-                                 ObjectMap& object_map,
-                                 const std::string* path = nullptr)
+std::vector<size_t> move_objects(
+    /*const*/ CT_Objects& objects_3mf,
+    ST_Unit unit,
+    Domain::Model& temp_model,
+    ObjectMap& object_map,
+    bool read_mm_segmentation,
+    const std::string* path = nullptr
+)
 {
     // keep meshes (all from one .model file) inside of temp_object's volumes
     ModelObject& temp_object = *temp_model.add_object();
@@ -413,7 +450,7 @@ std::vector<size_t> move_objects(/*const*/ CT_Objects& objects_3mf,
 
     for (CT_Object& object_3mf : objects_3mf) {
         // contain Object mesh?
-        if (move_mesh(object_3mf, unit, temp_object, object_map, path))
+        if (move_mesh(object_3mf, unit, temp_object, object_map, path, read_mm_segmentation))
             continue;
 
         // contain Object componnets?
@@ -563,10 +600,14 @@ bool contain_producution_extension(const format_3MF::Model& model)
 /// <param name="from">Model loaded from 3mf,
 /// NOTE: from is not const because mesh(indexed_triangle_set) is moved out of it! </param>
 /// <param name="to">PrusaSlicer model</param>
+/// <param name="read_mm_segmentation">Paint the volumes by the painting written into the triangles</param>
 /// <returns>Object instances, Index corespond to item in build</returns>
-ModelMap move_model(/*const*/ LoadedModel& from,
-                    Slic3r::Domain::Model& to,
-                    Read3mfIssues& collected_issues)
+ModelMap move_model(
+    /*const*/ LoadedModel& from,
+    Slic3r::Domain::Model& to,
+    Read3mfIssues& collected_issues,
+    bool read_mm_segmentation
+)
 {
     format_3MF::Model& from_root = *from.model;
     // Keep first object as collector for all volumes(3mf object with geometry - without components)
@@ -584,6 +625,7 @@ ModelMap move_model(/*const*/ LoadedModel& from,
                 sub_model.unit,
                 temp_model,
                 object_map,
+                read_mm_segmentation,
                 &path
             );
             if (!not_processed_objects.empty())
@@ -596,7 +638,8 @@ ModelMap move_model(/*const*/ LoadedModel& from,
         from_root.resource.objects,
         from_root.unit,
         temp_model,
-        object_map
+        object_map,
+        read_mm_segmentation
     );
     if (!not_processed_objects.empty())
         collected_issues.add_issue(
@@ -678,7 +721,11 @@ Loaded3MF load_3mf(const std::string& filepath_3mf)
         // return set_result(model, filepath_3mf, std::move(result));
     } else {
         // When not PS 3mf convert model_3mf into model by general rules
-        model_map = move_model(loaded_model, model, collected_issues);
+        // The painting of PrusaSlicer 3.0 is in Metadata/Slic3r_facets_annotation.json, the
+        // triangles of its files carry a copy for PrusaSlicer 2.x only. Other applications
+        // (BambuStudio, OrcaSlicer) write the painting into the triangles only (#245).
+        const bool read_mm_segmentation = !has_facets_annotation_file(archive);
+        model_map = move_model(loaded_model, model, collected_issues, read_mm_segmentation);
 
         // Set the source file path for each loaded model object.
         const std::string fallback_name = boost::filesystem::path(filepath_3mf).stem().string();

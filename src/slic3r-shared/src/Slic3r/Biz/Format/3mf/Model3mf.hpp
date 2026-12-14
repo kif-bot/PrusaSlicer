@@ -2,6 +2,7 @@
 #define slic3r_Format_3mf_Model3mf_hpp_
 
 #include <string>
+#include <utility>
 #include <vector>
 #include <unordered_map>
 #include <optional>
@@ -195,6 +196,12 @@ struct CT_Mesh {
 
     // Mesh Mirror Transforms
     std::optional<CT_MirrorMesh> mirror_mesh; // <mm:mirrormesh>
+
+    // Multi-material painting written into the triangles, by PrusaSlicer 2.x and as a copy by
+    // PrusaSlicer 3.0 (slic3rpe:mmu_segmentation), or by BambuStudio and OrcaSlicer (paint_color).
+    // Index into its.indices and the painting of that triangle, by increasing index, painted
+    // triangles only.
+    std::vector<std::pair<int, std::string>> mm_segmentation;
 };
 
 using ST_Matrix3d = Domain::Transform3d;

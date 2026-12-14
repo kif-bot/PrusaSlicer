@@ -17,6 +17,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
 #include <optional>
@@ -911,3 +912,240 @@ TEST_CASE("A project in a folder which allows no new files is not written in pla
     CHECK(entry_count(folder) == 1);
 }
 #endif
+
+namespace {
+
+constexpr const char* CORE_NAMESPACE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
+constexpr const char* PRODUCTION_NAMESPACE =
+    "http://schemas.microsoft.com/3dmanufacturing/production/2015/06";
+
+/**
+ * @brief A cube of 10 mm whose triangles carry the given attributes, as a 3MF mesh element.
+ *
+ * @param triangle_attributes Extra attributes of the first triangles, e.g. paint_color="4".
+ */
+std::string painted_cube_mesh(const std::vector<std::string>& triangle_attributes)
+{
+    std::string vertices;
+    for (int i = 0; i < 8; ++i) {
+        vertices += fmt::format(
+            "<vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
+            (i & 1) ? 10 : 0,
+            (i & 2) ? 10 : 0,
+            (i & 4) ? 10 : 0
+        );
+    }
+    static constexpr int faces[12][3] = {
+        {0, 2, 3},
+        {0, 3, 1},
+        {4, 5, 7},
+        {4, 7, 6},
+        {0, 1, 5},
+        {0, 5, 4},
+        {2, 6, 7},
+        {2, 7, 3},
+        {0, 4, 6},
+        {0, 6, 2},
+        {1, 3, 7},
+        {1, 7, 5},
+    };
+    std::string triangles;
+    for (size_t i = 0; i < std::size(faces); ++i) {
+        triangles += fmt::format(
+            "<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"{}{}/>",
+            faces[i][0],
+            faces[i][1],
+            faces[i][2],
+            i < triangle_attributes.size() && !triangle_attributes[i].empty() ? " " : "",
+            i < triangle_attributes.size() ? triangle_attributes[i] : std::string{}
+        );
+    }
+    return "<mesh><vertices>"
+        + vertices
+        + "</vertices><triangles>"
+        + triangles
+        + "</triangles></mesh>";
+}
+
+/**
+ * @brief Writes a 3MF as BambuStudio does: no PrusaSlicer metadata, one painted cube.
+ *
+ * @param in_sub_model The cube is in 3D/Objects/object_1.model of the production extension,
+ *                     the root model refers to it by a component.
+ * @param facets_json Optional content of Metadata/Slic3r_facets_annotation.json.
+ */
+void write_bambu_style_3mf(
+    const fs::path& file_path,
+    const std::vector<std::string>& triangle_attributes,
+    bool in_sub_model,
+    const std::string& facets_json = {}
+)
+{
+    const std::string content_types =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+        "<Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/>"
+        "</Types>";
+    const std::string relationships =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        "<Relationship Target=\"/3D/3dmodel.model\" Id=\"rel-1\" "
+        "Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
+    const std::string header = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+    const std::string application =
+        "<metadata name=\"Application\">BambuStudio-02.00.00.00</metadata>";
+    const std::string mesh = painted_cube_mesh(triangle_attributes);
+
+    std::string root_model;
+    std::string sub_model;
+    if (in_sub_model) {
+        root_model = header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" xmlns:p=\"{}\" "
+                "requiredextensions=\"p\">",
+                CORE_NAMESPACE,
+                PRODUCTION_NAMESPACE
+            )
+            + application
+            + "<resources><object id=\"2\" p:UUID=\"00000002-81cb-4c03-9d28-80fed5dfa1dc\" "
+              "type=\"model\"><components><component p:path=\"/3D/Objects/object_1.model\" "
+              "objectid=\"1\" p:UUID=\"00010000-b206-40ff-9872-83e8017abed1\"/></components>"
+              "</object></resources><build p:UUID=\"2c7c17d8-22b5-4d84-8835-1976022ea369\">"
+              "<item objectid=\"2\" p:UUID=\"00000004-b1ec-4553-aec9-835e5b724bb4\"/></build>"
+              "</model>";
+        sub_model = header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" xmlns:p=\"{}\" "
+                "xmlns:slic3rpe=\"http://schemas.slic3r.org/3mf/2017/06\" requiredextensions=\"p\">",
+                CORE_NAMESPACE,
+                PRODUCTION_NAMESPACE
+            )
+            + "<resources><object id=\"1\" p:UUID=\"00010000-81cb-4c03-9d28-80fed5dfa1dc\" "
+              "type=\"model\">"
+            + mesh + "</object></resources><build/></model>";
+    } else {
+        root_model =
+            header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" "
+                "xmlns:slic3rpe=\"http://schemas.slic3r.org/3mf/2017/06\">",
+                CORE_NAMESPACE
+            )
+            + application
+            + "<resources><object id=\"1\" type=\"model\">"
+            + mesh
+            + "</object></resources><build><item objectid=\"1\"/></build></model>";
+    }
+
+    Algorithms::ZipArchive archive =
+        Algorithms::ZipArchive::open(file_path.string(), Algorithms::ZipArchive::Mode::Write);
+    REQUIRE(archive.is_open());
+    REQUIRE(archive.add_entry("[Content_Types].xml", content_types.data(), content_types.size()));
+    REQUIRE(archive.add_entry("_rels/.rels", relationships.data(), relationships.size()));
+    REQUIRE(archive.add_entry("3D/3dmodel.model", root_model.data(), root_model.size()));
+    if (in_sub_model) {
+        REQUIRE(archive.add_entry("3D/Objects/object_1.model", sub_model.data(), sub_model.size()));
+    }
+    if (!facets_json.empty()) {
+        REQUIRE(archive.add_entry(
+            "Metadata/Slic3r_facets_annotation.json",
+            facets_json.data(),
+            facets_json.size()
+        ));
+    }
+    REQUIRE(archive.close());
+}
+
+const ModelVolume& single_volume(const Loaded3MF& loaded)
+{
+    REQUIRE(loaded.model.objects.size() == 1);
+    REQUIRE(loaded.model.objects.front()->volumes.size() == 1);
+    return *loaded.model.objects.front()->volumes.front();
+}
+
+} // namespace
+
+// Fork issue #245: the painting of BambuStudio and OrcaSlicer is only in the triangles, under
+// PrusaSlicer's 2.x attribute or under their own name. 2.9 read both, 3.0 dropped it.
+TEST_CASE("3MF without PrusaSlicer metadata keeps the painting of its triangles", "[3mf][Painting]")
+{
+    const std::string attribute =
+        GENERATE(std::string{"paint_color"}, std::string{"slic3rpe:mmu_segmentation"});
+    const bool in_sub_model = GENERATE(false, true);
+    CAPTURE(attribute, in_sub_model);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "bambu_painted.3mf";
+    // "4" is tool 1 and "8" is tool 2 on the whole triangle.
+    write_bambu_style_3mf(file_path, {attribute + "=\"4\"", attribute + "=\"8\""}, in_sub_model);
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    CHECK(loaded->config_containers_data.empty());
+    const ModelVolume& volume = single_volume(*loaded);
+    REQUIRE(volume.mesh().facets_count() == 12);
+
+    const FacetsAnnotation& facets = volume.mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0) == "4");
+    CHECK(facets.get_triangle_as_string(1) == "8");
+    for (int triangle = 2; triangle < 12; ++triangle) {
+        CAPTURE(triangle);
+        CHECK(facets.get_triangle_as_string(triangle).empty());
+    }
+    const std::vector<bool>& used_states = facets.get_data().used_states;
+    REQUIRE(used_states.size() > static_cast<size_t>(TriangleStateType::Extruder2));
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::NONE)]);
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::Extruder1)]);
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::Extruder2)]);
+    CHECK(volume.is_mm_painted());
+}
+
+TEST_CASE(
+    "3MF triangle painting prefers PrusaSlicer's attribute and skips a malformed one",
+    "[3mf][Painting]"
+)
+{
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "bambu_both.3mf";
+    write_bambu_style_3mf(
+        file_path,
+        {"slic3rpe:mmu_segmentation=\"8\" paint_color=\"4\"", "paint_color=\"not hex\""},
+        false
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    const FacetsAnnotation& facets = single_volume(*loaded).mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0) == "8");
+    CHECK(facets.get_triangle_as_string(1).empty());
+}
+
+// The triangles of a PrusaSlicer 3.0 file carry a copy of the painting for 2.x, its painting is
+// Metadata/Slic3r_facets_annotation.json.
+TEST_CASE(
+    "3MF with PrusaSlicer's painting file ignores the painting of its triangles",
+    "[3mf][Painting]"
+)
+{
+    const std::string attribute =
+        GENERATE(std::string{"paint_color"}, std::string{"slic3rpe:mmu_segmentation"});
+    CAPTURE(attribute);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "with_facets_json.3mf";
+    write_bambu_style_3mf(
+        file_path,
+        {attribute + "=\"4\"", attribute + "=\"8\""},
+        false,
+        R"([{"id":1,"mmSegmentationFacets":[{"triangle":2,"dividing":"8"}],"mmSegmentationFacetsVersion":1}])"
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    const FacetsAnnotation& facets = single_volume(*loaded).mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0).empty());
+    CHECK(facets.get_triangle_as_string(1).empty());
+    CHECK(facets.get_triangle_as_string(2) == "8");
+    CHECK_FALSE(facets.get_data().used_states[static_cast<size_t>(TriangleStateType::Extruder1)]);
+}

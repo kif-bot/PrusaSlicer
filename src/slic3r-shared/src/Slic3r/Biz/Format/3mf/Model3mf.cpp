@@ -308,11 +308,28 @@ bool parse_id(const XML_Char *id_str, ST_ResourceID& id) {
     return true;
 }
 
+/**
+ * @brief Whether the painting of a triangle is in the format of
+ * FacetsAnnotation::get_triangle_as_string(): hexadecimal digits in upper case.
+ */
+bool is_triangle_painting(const char* value)
+{
+    if (value == nullptr || *value == '\0')
+        return false;
+    for (const char* c = value; *c != '\0'; ++c)
+        if (!((*c >= '0' && *c <= '9') || (*c >= 'A' && *c <= 'F')))
+            return false;
+    return true;
+}
+
 constexpr const char *v123 = "123";
 void process_triangle_atts(LoadedModelFile &model, const XML_Char **atts, int num_atts, Read3mfIssues& collected_issues){
-    std::vector<Domain::Index3>& triangles = model.model->resource.objects.back().mesh.its.indices;
+    CT_Mesh& mesh                          = model.model->resource.objects.back().mesh;
+    std::vector<Domain::Index3>& triangles = mesh.its.indices;
     triangles.emplace_back();
     Domain::Index3 &triangle = triangles.back();
+    const XML_Char* mm_segmentation = nullptr;
+    const XML_Char* paint_color     = nullptr;
     for (int a = 0, i = 0; a < num_atts; a += 2, ++i) {
         const XML_Char *name = atts[a];
         const XML_Char *value = atts[a+1];
@@ -328,14 +345,36 @@ void process_triangle_atts(LoadedModelFile &model, const XML_Char **atts, int nu
             } else if (::strcmp(name, V3_ATTR) == 0) {
                 triangle[2] = parse_int(value);
             } else if (::strcmp(name, Legacy::MM_SEGMENTATION_ATTR) == 0) {
-                // Dual-written for 2.x readers (see store_meshes()). This reader gets the
-                // same data from Metadata/Slic3r_facets_annotation.json, so just ignore it here.
+                // Used only without Metadata/Slic3r_facets_annotation.json, see move_mesh().
+                mm_segmentation = value;
+            } else if (::strcmp(name, Legacy::PAINT_COLOR_ATTR) == 0) {
+                paint_color = value;
             } else {
                 collected_issues.add_issue(Read3mfIssue(Read3mfIssueType::model_triangle_unknown_attr,
                     std::string(name), std::string(value)));
             }
         }
     }
+
+    // PrusaSlicer's own attribute wins unless it is empty, as in 2.9.
+    const XML_Char* painting =
+        mm_segmentation != nullptr && *mm_segmentation != '\0' ? mm_segmentation : paint_color;
+    if (painting == nullptr || *painting == '\0')
+        return;
+    if (!is_triangle_painting(painting)) {
+        // Not deserializable, the triangle is loaded unpainted.
+        collected_issues.add_issue(Read3mfIssue(
+            Read3mfIssueType::model_triangle_unknown_attr,
+            std::string(
+                painting == mm_segmentation ?
+                    Legacy::MM_SEGMENTATION_ATTR :
+                    Legacy::PAINT_COLOR_ATTR
+            ),
+            std::string(painting)
+        ));
+        return;
+    }
+    mesh.mm_segmentation.emplace_back(static_cast<int>(triangles.size() - 1), painting);
 }
 
 /// <summary>
