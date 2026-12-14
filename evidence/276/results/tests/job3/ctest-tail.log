@@ -1,0 +1,40 @@
+CASE 67 [Connect automatic / single tool] unknown vendor
+RESULT 67 reported: Cannot find vendor bundle 'UnknownVendor'
+CASE 68 [Connect / single tool] vendor without the technology
+RESULT 68 reported: The printer "Connect single tool" cannot be selected: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 69 [Connect automatic / single tool] vendor without the technology
+RESULT 69 reported: Cannot find printer definition for model 'COREONEL' and base_model: 'COREONE'
+CASE 70 [Connect / single tool] unreadable tool features of another model
+RESULT 70 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 71 [Connect automatic / single tool] unreadable tool features of another model
+RESULT 71 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 72 [Connect / single tool] unreadable tool features, tool count 257
+RESULT 72 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 73 [Connect automatic / single tool] unreadable tool features, tool count 257
+RESULT 73 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 74 [Connect / single tool] unreadable tool features, tool count 1e300
+RESULT 74 reported: The printer "Connect single tool" cannot be selected: [json.exception.type_error.302] type must be object, but is null
+CASE 75 [Connect automatic / single tool] unreadable tool features, tool count 1e300
+RESULT 75 reported: [json.exception.type_error.302] type must be object, but is null
+CASE 76 [Connect / single tool] unreadable tool features
+RESULT 76 completed: 
+CASE 77 [Connect automatic / single tool] unreadable tool features
+RESULT 77 completed: 
+CASE 78 [Connect / single tool] no model
+RESULT 78 completed: 
+CASE 79 [Connect automatic / single tool] no model
+RESULT 79 completed: 
+===============================================================================
+test cases:    1604 |    1603 passed | 1 failed
+assertions: 2433582 | 2433581 passed | 1 failed
+
+
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  1334.52 sec
+
+95% tests passed, 1 tests failed out of 22
+
+Total Test time (real) = 1334.52 sec
+
+The following tests FAILED:
+	 16 - slic3r-shared-tests (Failed)
+Errors while running CTest

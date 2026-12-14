@@ -1,0 +1,154 @@
+Filters: [VirtualExtruder]
+Randomness seeded to: 69141089
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The area painted with a virtual extruder is a region with walls on every layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1863
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1852: FAILED:
+  CHECK( area != box )
+with expansion:
+  0x0000588bfc9f7320 != 0x0000588bfc9f7320
+with message:
+  layer 0 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1852: FAILED:
+  CHECK( area != box )
+with expansion:
+  0x0000588bfcda7a40 != 0x0000588bfcda7a40
+with message:
+  layer 1 resolves to extruder 2
+
+tests/fff_print/test_multi.cpp:1854: FAILED:
+  CHECK( unsigned(area->region().config().get<int>("perimeter_extruder")) == resolved[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 1 resolves to extruder 2
+
+tests/fff_print/test_multi.cpp:1852: FAILED:
+  CHECK( area != box )
+with expansion:
+  0x0000588bfcd4f740 != 0x0000588bfcd4f740
+with message:
+  layer 17 resolves to extruder 2
+
+tests/fff_print/test_multi.cpp:1854: FAILED:
+  CHECK( unsigned(area->region().config().get<int>("perimeter_extruder")) == resolved[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 17 resolves to extruder 2
+
+tests/fff_print/test_multi.cpp:1852: FAILED:
+  CHECK( area != box )
+with expansion:
+  0x0000588bfcd8ed30 != 0x0000588bfcd8ed30
+with message:
+  layer 18 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1852: FAILED:
+  CHECK( area != box )
+with expansion:
+  0x0000588bfcb35f70 != 0x0000588bfcb35f70
+with message:
+  layer 19 resolves to extruder 2
+
+tests/fff_print/test_multi.cpp:1854: FAILED:
+  CHECK( unsigned(area->region().config().get<int>("perimeter_extruder")) == resolved[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 19 resolves to extruder 2
+
+-------------------------------------------------------------------------------
+The area painted with the extruder of the box is no region of its own
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1914
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcda7d80 == 0x0000588bfca81a40
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfca81480 == 0x0000588bfca91b20
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcb3c8a0 == 0x0000588bfcdb5d50
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcb5b860 == 0x0000588bfcb341e0
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcda6bd0 == 0x0000588bfca99db0
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfca99f40 == 0x0000588bfca9a0d0
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcb31e20 == 0x0000588bfcdb00b0
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfccd6ab0 == 0x0000588bfcdb0270
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfca7d470 == 0x0000588bfca84d00
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcaa2070 == 0x0000588bfcb28c60
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcc040e0 == 0x0000588bfcce6530
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcc0bd40 == 0x0000588bfca91970
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcaa6f80 == 0x0000588bfcb32230
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcc0bb50 == 0x0000588bfcc5f4e0
+
+tests/fff_print/test_multi.cpp:1934: FAILED:
+  CHECK( region_at(*layer, center) == region_at(*layer, Point{bbox.max.x() - scaled(1.), center.y()}) )
+with expansion:
+  0x0000588bfcb306b0 == 0x0000588bfcc99980
+
+===============================================================================
+test cases:   3 |   1 passed |  2 failed
+assertions: 264 | 241 passed | 23 failed
+

@@ -1,0 +1,16 @@
+tree is 10dbc45fb8: rc=0
+patch to 706a071f73 rc=0
+tree is 706a071f73: rc=0
+build fix rc=0
+launcher equals job 2 fix launcher: 0
+[VirtualExtruder] on fix rc=0 All tests passed (216 assertions in 2 test cases)
+[Multi] on fix rc=0 All tests passed (3760 assertions in 32 test cases)
+ctest fix rc=8 95% tests passed, 1 tests failed out of 22
+fix reversed rc=0
+build tests on master rc=0
+[VirtualExtruder] on master rc=42 test cases:   2 |   0 passed |  2 failed
+fix applied again rc=0
+tree is 706a071f73 again: rc=0
+build fix again rc=0
+launcher equals job 2 fix launcher: 0
+all done

@@ -1,0 +1,149 @@
+Filters: [VirtualExtruder]
+Randomness seeded to: 983947033
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The area painted with a virtual extruder is a region with walls on every layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1889
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 2 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 4 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 6 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 8 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 10 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 12 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 14 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 16 resolves to extruder 1
+
+-------------------------------------------------------------------------------
+The modifier of a virtual extruder is a region with walls on every layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1928
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 0 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 2 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 4 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 6 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 8 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 10 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 12 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 14 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 16 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:1879: FAILED:
+  CHECK( !area->perimeters().empty() )
+with expansion:
+  false
+with message:
+  layer 18 resolves to extruder 1
+
+===============================================================================
+test cases:   2 |   0 passed |  2 failed
+assertions: 216 | 198 passed | 18 failed
+

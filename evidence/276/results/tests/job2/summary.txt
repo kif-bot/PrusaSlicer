@@ -1,0 +1,20 @@
+tree is d6c33f3239 (first test commit): rc=0
+patch to fixed tests check rc=0
+patch to fixed tests rc=0
+tree is 585961a432 (master 3eb457e631 + tests): rc=0
+build master+tests rc=0
+[VirtualExtruder] on master rc=42 test cases:   3 |   0 passed |  3 failed
+patch fix check rc=0
+patch fix rc=0
+tree is the fix 10dbc45fb8: rc=0
+build fix rc=0
+[VirtualExtruder] on fix rc=42 test cases:   3 |   1 passed |  2 failed
+[Multi] on fix rc=42 test cases:   33 |   31 passed |  2 failed
+ctest fix rc=8 95% tests passed, 1 tests failed out of 22
+c-master rc=0 27, other 0
+c-fix rc=0 27, other 0
+compare rc=0
+air master rc=1
+air fix rc=1
+perf runs rc=0 80 of 80
+all done
