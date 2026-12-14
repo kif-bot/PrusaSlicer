@@ -4,6 +4,9 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/Preset/PresetEvaluator.hpp"
+#include "Slic3r/Biz/Preset/HwConfigEvaluator.hpp"
+#include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
+#include "Slic3r/Biz/Preset/IO/BundlePaths.hpp"
 #include "Slic3r/Biz/Preset/IO/HwConfigLoader.hpp"
 #include "Slic3r/Biz/Preset/IO/PresetLoader.hpp"
 #include "Slic3r/Biz/Yaml/Yaml.hpp"
@@ -313,52 +316,6 @@ bool has_value_issue(
         { return issue.key == key && issue.message.starts_with(message); }
     );
 }
-} // namespace
-
-TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]")
-{
-    using namespace Slic3r::Domain::Preset;
-    using namespace Slic3r::Biz::Preset;
-
-    // Profiles are updated independently of the application, so a profile may contain a value
-    // which this version does not know, e.g. a value of a newer version of an enum.
-    const auto [loader, replaced] = load_test_profiles(
-        "  arc_fitting: emit_center\n",
-        "  arc_fitting: emit_from_a_newer_profile\n"
-    );
-    REQUIRE(replaced > 0);
-
-    VendorInfo vendor_info;
-    PresetEvaluator eval(loader.presets(), vendor_info);
-
-    take_new_preset_value_issues();
-    const auto printer_presets = eval.evaluate(coreone_hw_config);
-    REQUIRE_FALSE(printer_presets.empty());
-    for (const auto& printer_preset : printer_presets) {
-        REQUIRE_FALSE(printer_preset.prints.empty());
-        for (const auto& print_preset : printer_preset.prints) {
-            const auto& print_values{
-                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
-            };
-            // The value which could not be used is left at its default.
-            CHECK(
-                print_values.find("arc_fitting")
-                    .item->value()
-                    .get<Slic3r::Domain::EnumWrapper>()
-                    .get_string()
-                == "disabled"
-            );
-        }
-    }
-    // The application tells the user about it.
-    CHECK(has_value_issue(
-        take_new_preset_value_issues(),
-        "arc_fitting",
-        "Invalid value 'emit_from_a_newer_profile'"
-    ));
-}
-
-namespace {
 
 /**
  * @brief Collects the log lines of the default logger at the info level while it lives; the other
@@ -406,6 +363,60 @@ private:
 };
 
 } // namespace
+
+TEST_CASE("Preset Evaluator skips an unknown enum value of a profile", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // Profiles are updated independently of the application, so a profile may contain a value
+    // which this version does not know, e.g. a value of a newer version of an enum.
+    const auto [loader, replaced] = load_test_profiles(
+        "  arc_fitting: emit_center\n",
+        "  arc_fitting: emit_from_a_newer_profile\n"
+    );
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+
+    forget_preset_value_issues();
+    LogCapture log;
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            // The value which could not be used is left at its default.
+            CHECK(
+                print_values.find("arc_fitting")
+                    .item->value()
+                    .get<Slic3r::Domain::EnumWrapper>()
+                    .get_string()
+                == "disabled"
+            );
+        }
+    }
+    // The application tells the user about it, without the accepted values, which can be many.
+    const std::vector<PresetValueIssue> issues{take_new_preset_value_issues()};
+    CHECK(has_value_issue(issues, "arc_fitting", "unknown value 'emit_from_a_newer_profile'"));
+    for (const PresetValueIssue& issue : issues) {
+        CHECK(issue.message.find("accepted") == std::string::npos);
+    }
+    // The log has them.
+    const std::string lines{log.text()};
+    INFO(lines);
+    CHECK(
+        lines.find(
+            "Invalid value of item arc_fitting: unknown value 'emit_from_a_newer_profile', "
+            "accepted values are: disabled, emit_center"
+        )
+        != std::string::npos
+    );
+}
 
 TEST_CASE("Preset Evaluator ignores the removed post_process of a profile", "[preset]")
 {
@@ -669,7 +680,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
-    take_new_preset_value_issues();
+    forget_preset_value_issues();
     const auto printer_presets = eval.evaluate(coreone_hw_config);
 
     const Slic3r::Domain::PrintSettings defaults;
@@ -753,7 +764,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
-    take_new_preset_value_issues();
+    forget_preset_value_issues();
     const auto printer_presets = eval.evaluate(coreone_hw_config);
     std::size_t checked{0};
     for (const auto& printer_preset : printer_presets) {
@@ -830,7 +841,7 @@ TEST_CASE(
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
-    take_new_preset_value_issues();
+    forget_preset_value_issues();
     const auto printer_presets = eval.evaluate(sl1s_hw_config);
 
     const Slic3r::Domain::SLAMaterialSettings defaults;
@@ -873,7 +884,8 @@ TEST_CASE("Preset Evaluator reports a value issue once per run", "[preset]")
 
     VendorInfo vendor_info;
     PresetEvaluator eval(loader.presets(), vendor_info);
-    take_new_preset_value_issues();
+    forget_preset_value_issues();
+    LogCapture log;
     eval.evaluate(coreone_hw_config);
     const std::vector<PresetValueIssue> issues{take_new_preset_value_issues()};
     CHECK(has_value_issue(issues, "solid_infill_every_layers", "4.5 is not a whole number"));
@@ -889,4 +901,99 @@ TEST_CASE("Preset Evaluator reports a value issue once per run", "[preset]")
         "solid_infill_every_layers",
         "4.5 is not a whole number"
     ));
+    // The error line too is logged once per preset, not for every evaluation.
+    const std::string lines{log.text()};
+    INFO(lines);
+    const std::string line{
+        "Invalid value of item solid_infill_every_layers: 4.5 is not a whole number"
+    };
+    std::size_t logged{0};
+    std::size_t position{lines.find(line)};
+    while (position != std::string::npos) {
+        ++logged;
+        position = lines.find(line, position + line.size());
+    }
+    CHECK(logged == issues.size());
+
+    // Forgotten issues are reported again.
+    forget_preset_value_issues();
+    eval.evaluate(coreone_hw_config);
+    CHECK(has_value_issue(
+        take_new_preset_value_issues(),
+        "solid_infill_every_layers",
+        "4.5 is not a whole number"
+    ));
+}
+
+TEST_CASE("Preset value issues are described by item, sorted and within a limit", "[preset]")
+{
+    using namespace Slic3r::Biz::Preset;
+
+    const std::vector<PresetValueIssue> issues{
+        {.preset = "Print D", .key = "thin_walls", .message = "0.5 is not a boolean value"},
+        {.preset = "Print C", .key = "perimeters", .message = "2.7 is not a whole number"},
+        {.preset = "Print A", .key = "perimeters", .message = "2.7 is not a whole number"},
+        {.preset = "Print E", .key = "perimeters", .message = "2.7 is not a whole number"},
+        {.preset = "Print B", .key = "perimeters", .message = "2.7 is not a whole number"},
+        {.preset = "Print A", .key = "arc_fitting", .message = "unknown value 'x'"},
+        {.preset = "Print A", .key = "perimeters", .message = "-1.5 is not a whole number"},
+    };
+
+    // One line per item and message, the presets of a value of a common preset share it.
+    const PresetValueIssueLines all = describe_preset_value_issues(issues, 10);
+    CHECK(
+        all.lines
+        == std::vector<std::string>{
+            "arc_fitting: unknown value 'x' (Print A)",
+            "perimeters: -1.5 is not a whole number (Print A)",
+            "perimeters: 2.7 is not a whole number (Print A, Print B, Print C and 1 more)",
+            "thin_walls: 0.5 is not a boolean value (Print D)",
+        }
+    );
+    CHECK(all.omitted == 0);
+
+    // The order of the issues does not matter.
+    std::vector<PresetValueIssue> reversed{issues.rbegin(), issues.rend()};
+    CHECK(describe_preset_value_issues(reversed, 10).lines == all.lines);
+
+    // Over the limit the lines are counted.
+    const PresetValueIssueLines limited = describe_preset_value_issues(issues, 2);
+    CHECK(limited.lines == std::vector<std::string>{all.lines[0], all.lines[1]});
+    CHECK(limited.omitted == 2);
+
+    CHECK(describe_preset_value_issues({}, 10).lines.empty());
+}
+
+TEST_CASE("Preset Evaluator finds no value issue in the profiles of the application", "[preset]")
+{
+    namespace fs = boost::filesystem;
+    using namespace Slic3r::Biz::Preset;
+
+    // Every value of the shipped profiles is used: a value which is not would be shown to every
+    // user at start. The application evaluates a printer configuration of each printer template of
+    // each vendor at the first start.
+    const IO::BundlePaths paths{IO::BundlePaths::make_test_runtime(fs::path{TEST_RESOURCES_DIR})};
+    const Slic3r::Domain::Preset::Bundle bundle{IO::load_bundle(paths)};
+    forget_preset_value_issues();
+    const HwConfigEvaluator config_eval;
+    std::size_t evaluated{0};
+    for (const auto& [vendor_id, vendor_bundle] : bundle.vendor_bundles) {
+        const PresetEvaluator eval(vendor_bundle.presets, vendor_bundle.vendor_data.info);
+        for (const auto& printer_template : vendor_bundle.vendor_data.printer_configs) {
+            const Slic3r::Domain::Preset::HwPrinterConfig hw_config{
+                config_eval.create_printer_config(printer_template, vendor_bundle.vendor_data)
+            };
+            INFO(vendor_id << ": " << hw_config.name);
+            CHECK_NOTHROW(eval.evaluate(hw_config));
+            ++evaluated;
+        }
+    }
+    boost::system::error_code error;
+    fs::remove_all(fs::path{paths.user_bundle_path}.parent_path(), error);
+
+    CHECK(bundle.vendor_bundles.size() >= 2);
+    CHECK(evaluated > 0);
+    for (const PresetValueIssue& issue : take_new_preset_value_issues()) {
+        FAIL_CHECK(issue.preset << ": " << issue.key << ": " << issue.message);
+    }
 }

@@ -1151,29 +1151,23 @@ void DesktopApp::report_preset_value_issues()
         return;
     }
 
-    // A value of a common profile is reported for every preset made from it.
-    constexpr std::size_t max_listed = 10;
-    std::vector<std::string> lines;
-    for (const Biz::Preset::PresetValueIssue& issue : issues) {
-        if (lines.size() == max_listed) {
-            break;
-        }
-        lines.push_back(issue.preset + ": " + issue.key + ": " + issue.message);
-    }
+    constexpr std::size_t max_lines = 10;
+    const Biz::Preset::PresetValueIssueLines described =
+        Biz::Preset::describe_preset_value_issues(issues, max_lines);
     std::string text =
         Biz::_u8L(
-            "Some values of the presets cannot be used, their settings have the "
-            "default values instead:"
+            "Some values of the presets cannot be used. These settings have their built-in "
+            "default, not the value of the parent preset:"
         )
         + "\n"
-        + boost::algorithm::join(lines, "\n");
-    if (issues.size() > max_listed) {
+        + boost::algorithm::join(described.lines, "\n");
+    if (described.omitted > 0) {
         text +=
             "\n"
             + fmt::format(
                 // TRN {0} is a number of further values that cannot be used.
                 fmt::runtime(Biz::_u8L("and {0} more, see the log.")),
-                issues.size() - max_listed
+                described.omitted
             );
     }
 

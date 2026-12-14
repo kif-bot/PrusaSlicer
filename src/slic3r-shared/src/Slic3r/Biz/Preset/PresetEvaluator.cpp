@@ -5,6 +5,7 @@
 #include <fmt/ranges.h>
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/RemovedConfigOptions.hpp"
 #include "Slic3r/Uuid.hpp"
@@ -175,6 +176,12 @@ static_assert(ValueCast<std::vector<double>, std::vector<bool>>::defined);
 
 /**
  * @brief The value issues of all evaluators of this run, for take_new_preset_value_issues().
+ *
+ * Each issue is kept once per run, as a preset is evaluated again for every printer configuration,
+ * after a preset update and for a loaded project. The issues seen are never forgotten (but by
+ * forget_preset_value_issues()): a value which is fixed and broken again in the same run is not
+ * reported again, a restart reports it. An issue is identified by the display name of the preset,
+ * so two presets of the same name with the same bad value of an item are reported as one.
  */
 class ValueIssueRegistry
 {
@@ -185,12 +192,17 @@ public:
         return registry;
     }
 
-    void add(PresetValueIssue issue)
+    /**
+     * @brief Keeps @p issue unless it was seen in this run. Returns whether it is new.
+     */
+    bool add(PresetValueIssue issue)
     {
         std::lock_guard lock{m_mutex};
-        if (m_seen.emplace(issue.preset, issue.key, issue.message).second) {
-            m_new.push_back(std::move(issue));
+        if (!m_seen.emplace(issue.preset, issue.key, issue.message).second) {
+            return false;
         }
+        m_new.push_back(std::move(issue));
+        return true;
     }
 
     std::vector<PresetValueIssue> take_new()
@@ -199,32 +211,43 @@ public:
         return std::exchange(m_new, {});
     }
 
+    void forget()
+    {
+        std::lock_guard lock{m_mutex};
+        m_seen.clear();
+        m_new.clear();
+    }
+
 private:
     std::mutex m_mutex;
-    // Each issue once per run: a preset is evaluated again for every printer configuration.
     std::set<std::tuple<std::string, std::string, std::string>> m_seen;
     std::vector<PresetValueIssue> m_new;
 };
 
 /**
  * @brief Reports a value of the preset @p preset which @p item cannot hold; the item is left
- * unchanged. @p message names the value.
+ * unchanged. @p message names the value, @p details are logged after it. Logged once per run like
+ * the issue, a preset is evaluated for many printer configurations.
  */
 void report_invalid_value(
     std::string_view preset,
     const Domain::ConfigItem& item,
-    const std::string& message
+    const std::string& message,
+    std::string_view details = {}
 )
 {
+    if (!ValueIssueRegistry::instance()
+             .add({.preset = std::string{preset}, .key = item.name(), .message = message}))
+    {
+        return;
+    }
     SPDLOG_ERROR(
-        "[{}]: Invalid value of item {}: {} (preset '{}')",
+        "[{}]: Invalid value of item {}: {}{} (preset '{}')",
         fmt_last_location(),
         item.name(),
         message,
+        details,
         preset
-    );
-    ValueIssueRegistry::instance().add(
-        {.preset = std::string{preset}, .key = item.name(), .message = message}
     );
 }
 
@@ -239,6 +262,18 @@ void report_type_mismatch(
     const std::string& dest_type
 )
 {
+    if (!ValueIssueRegistry::instance().add(
+            {.preset  = std::string{preset},
+             .key     = item.name(),
+             .message = fmt::format(
+                 "the value does not fit the type of the item ({} given, {} expected)",
+                 source_type,
+                 dest_type
+             )}
+        ))
+    {
+        return;
+    }
     SPDLOG_ERROR(
         "[{}]: Type mismatched for item {}: source type: {}  dest type: {} (preset '{}')",
         fmt_last_location(),
@@ -246,15 +281,6 @@ void report_type_mismatch(
         source_type,
         dest_type,
         preset
-    );
-    ValueIssueRegistry::instance().add(
-        {.preset  = std::string{preset},
-         .key     = item.name(),
-         .message = fmt::format(
-             "the value does not fit the type of the item ({} given, {} expected)",
-             source_type,
-             dest_type
-         )}
     );
 }
 
@@ -326,7 +352,13 @@ struct ConfigValueSetterVisitor
         try {
             item.set(v);
         } catch (const Domain::InvalidConfigValue& error) {
-            report_invalid_value(preset, item, error.what());
+            // The accepted values are logged only, they can be many for a notification.
+            report_invalid_value(
+                preset,
+                item,
+                fmt::format("unknown value '{}'", error.value()),
+                fmt::format(", accepted values are: {}", fmt::join(error.accepted_values(), ", "))
+            );
             return false;
         }
         return true;
@@ -576,6 +608,55 @@ void update_printer_preset_from_hw_config(
 std::vector<PresetValueIssue> take_new_preset_value_issues()
 {
     return ValueIssueRegistry::instance().take_new();
+}
+
+PresetValueIssueLines
+describe_preset_value_issues(std::vector<PresetValueIssue> issues, std::size_t max_lines)
+{
+    // Few preset names, the rest is counted.
+    constexpr std::size_t max_presets = 3;
+    std::ranges::sort(
+        issues,
+        {},
+        [](const PresetValueIssue& issue)
+        { return std::tie(issue.key, issue.message, issue.preset); }
+    );
+    PresetValueIssueLines result;
+    for (auto group = issues.begin(); group != issues.end();) {
+        const auto group_end = std::find_if(
+            group,
+            issues.end(),
+            [&group](const PresetValueIssue& issue)
+            { return issue.key != group->key || issue.message != group->message; }
+        );
+        if (result.lines.size() == max_lines) {
+            ++result.omitted;
+        } else {
+            const auto count = static_cast<std::size_t>(std::distance(group, group_end));
+            std::vector<std::string> presets;
+            for (auto it = group; it != group_end && presets.size() < max_presets; ++it) {
+                presets.push_back(it->preset);
+            }
+            std::string named = fmt::format("{}", fmt::join(presets, ", "));
+            if (count > presets.size()) {
+                named = fmt::format(
+                    // TRN Presets with a value that cannot be used: {0} is a list of preset names,
+                    // {1} is the number of further presets.
+                    fmt::runtime(_u8L("{0} and {1} more")),
+                    named,
+                    count - presets.size()
+                );
+            }
+            result.lines.push_back(fmt::format("{}: {} ({})", group->key, group->message, named));
+        }
+        group = group_end;
+    }
+    return result;
+}
+
+void forget_preset_value_issues()
+{
+    ValueIssueRegistry::instance().forget();
 }
 
 bool PresetEvaluator::EvalPresetContext::has_same_values(const EvalPresetContext& rhs) const

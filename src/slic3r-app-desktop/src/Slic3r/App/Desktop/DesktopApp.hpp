@@ -111,7 +111,7 @@ private:
     void report_preset_state_restore(const Biz::Preset::PresetStateRestoreReport& report);
     /**
      * @brief Tells the user which values of the presets the preset evaluation could not use since
-     * the last report, if any: each item has its default instead.
+     * the last report, if any: each item has the built-in default instead.
      */
     void report_preset_value_issues();
     /**
