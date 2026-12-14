@@ -17,7 +17,11 @@
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleSelector.hpp"
 #include "libslic3r/ClipperUtils.hpp"
+#include "libslic3r/Feature/VirtualExtruder/VirtualExtruder.hpp"
 #include "libslic3r/Geometry.hpp"
 #include "libslic3r/Geometry/ConvexHull.hpp"
 #include "libslic3r/Layer.hpp"
@@ -1779,4 +1783,172 @@ TEST_CASE("The brim is printed by the perimeter extruder of the first object", "
         CHECK(tools.brim_first);
         CHECK(tools.tool_changes == 0);
     }
+}
+
+namespace {
+
+// A 50/50 blend of the two physical extruders, as virtual extruder 3 of a printer with two extruders.
+TestConfig virtual_extruder_config()
+{
+    TestConfig config = walls_between_regions_config();
+    config.print.items.opt("mmu_segmented_region_max_width").set(3.);
+    config.virtual_extruders = {Domain::VirtualExtruder{
+        .id         = 3,
+        .color      = std::nullopt,
+        .components = {{1, 0.5}, {2, 0.5}},
+        .gradient   = std::nullopt,
+    }};
+    return config;
+}
+
+// Paints the side facing +X of a box with the extruder.
+void paint_right_side(Domain::ModelVolume& volume, const Domain::TriangleSelector::TriangleStateType state)
+{
+    const indexed_triangle_set& its = volume.mesh().its;
+    Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+    for (size_t facet = 0; facet < its.indices.size(); ++facet) {
+        const Vec3f& a = its.vertices[its.indices[facet][0]];
+        const Vec3f& b = its.vertices[its.indices[facet][1]];
+        const Vec3f& c = its.vertices[its.indices[facet][2]];
+        if ((b - a).cross(c - a).normalized().x() > 0.99f)
+            selector.set_facet(int(facet), state);
+    }
+    volume.mm_segmentation_facets.set_data(selector.serialize());
+}
+
+// The layer region whose slices contain the point, or nullptr.
+const LayerRegion* region_at(const Layer& layer, const Point& point)
+{
+    for (const LayerRegion* layerm : layer.regions())
+        for (const Surface& surface : layerm->slices())
+            if (Biz::Algorithms::ExPolygon::contains(surface.expolygon, point))
+                return layerm;
+    return nullptr;
+}
+
+// The point 1 mm inside the right side of the box and the center of the box on a layer.
+std::pair<Point, Point> right_and_center(const Layer& layer)
+{
+    const BoundingBox bbox = get_extents(layer.lslices);
+    const Point center{Biz::Algorithms::BoundingBox::center(bbox)};
+    return {Point{bbox.max.x() - scaled(1.), center.y()}, center};
+}
+
+// The layers where the area at the right side of the box is a region of its own.
+std::vector<size_t> layers_with_own_right_area(const PrintObject& object)
+{
+    std::vector<size_t> out;
+    for (size_t layer_idx = 0; layer_idx < object.layers().size(); ++layer_idx) {
+        const auto [right, center] = right_and_center(*object.layers()[layer_idx]);
+        if (region_at(*object.layers()[layer_idx], right) != region_at(*object.layers()[layer_idx], center))
+            out.push_back(layer_idx);
+    }
+    return out;
+}
+
+// Checks that the area at the right side of the box, 1 mm inside, is a region of its own with walls on the
+// layers (all if empty), which prints with the extruder the virtual extruder 3 resolves to on that layer.
+// Returns the number of checked layers where it prints with extruder 1, the extruder of the box.
+size_t check_virtual_area_on_every_layer(
+    const PrintObject& object,
+    const TestConfig& config,
+    std::vector<size_t> layers = {}
+)
+{
+    if (layers.empty()) {
+        layers.resize(object.layers().size());
+        std::iota(layers.begin(), layers.end(), size_t(0));
+    }
+    std::vector<double> print_z;
+    for (const Layer* layer : object.layers())
+        print_z.push_back(layer->print_z);
+    const std::vector<unsigned int> resolved =
+        Feature::VirtualExtruder::resolve_all_layers(config.virtual_extruders.front(), print_z);
+
+    size_t layers_of_box_extruder = 0;
+    for (const size_t layer_idx : layers) {
+        INFO("layer " << layer_idx << " resolves to extruder " << resolved[layer_idx]);
+        const Layer& layer = *object.layers()[layer_idx];
+        const auto [right, center] = right_and_center(layer);
+        const LayerRegion* box  = region_at(layer, center);
+        const LayerRegion* area = region_at(layer, right);
+        REQUIRE(box != nullptr);
+        REQUIRE(area != nullptr);
+        CHECK(box->region().config().get<int>("perimeter_extruder") == 1);
+        CHECK(area != box);
+        CHECK(!area->perimeters().empty());
+        CHECK(unsigned(area->region().config().get<int>("perimeter_extruder")) == resolved[layer_idx]);
+        if (resolved[layer_idx] == 1)
+            ++layers_of_box_extruder;
+    }
+    return layers_of_box_extruder;
+}
+
+} // namespace
+
+TEST_CASE(
+    "The area painted with a virtual extruder is a region with walls on every layer",
+    "[Multi][VirtualExtruder]"
+)
+{
+    // On the layers where the virtual extruder resolves to the extruder of the box, the painted area stays a region
+    // of its own with its walls, so that the walls of the layers printed with the other extruder stand on walls.
+    // The layers are those where the area painted with extruder 2 is a region of its own (the segmentation gives the
+    // few layers at the bottom and the top of the box the color of the box).
+    const TestConfig config = virtual_extruder_config();
+    const auto slice = [&config](const Domain::TriangleSelector::TriangleStateType state, const auto& check)
+    {
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        Domain::ModelVolume* volume = add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(20., 20., 4.));
+        paint_right_side(*volume, state);
+        object->add_instance();
+        ensure_on_bed(*object);
+        Print print;
+        Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+        print.process();
+        check(*print.objects().front());
+    };
+    std::vector<size_t> painted_layers;
+    size_t layer_count = 0;
+    slice(Domain::TriangleSelector::TriangleStateType::Extruder2, [&](const PrintObject& object) {
+        painted_layers = layers_with_own_right_area(object);
+        layer_count    = object.layers().size();
+    });
+    REQUIRE(painted_layers.size() >= layer_count / 2);
+    slice(Domain::TriangleSelector::TriangleStateType::Extruder3, [&](const PrintObject& object) {
+        REQUIRE(object.layers().size() == layer_count);
+        const size_t layers_of_box_extruder = check_virtual_area_on_every_layer(object, config, painted_layers);
+        CHECK(layers_of_box_extruder > 0);
+        CHECK(layers_of_box_extruder < painted_layers.size());
+    });
+}
+
+TEST_CASE(
+    "The modifier of a virtual extruder is a region with walls on every layer",
+    "[Multi][VirtualExtruder]"
+)
+{
+    const TestConfig config = virtual_extruder_config();
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name                = "object.stl";
+    add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(20., 20., 4.));
+    Domain::ModelVolume* modifier = add_volume(
+        object,
+        Biz::Algorithms::TriangleMesh::make_cube(3., 20., 4.),
+        Domain::ModelVolumeType::PARAMETER_MODIFIER
+    );
+    translate(*modifier, 17., 0., 0.);
+    for (const char* key : {"perimeter_extruder", "infill_extruder", "solid_infill_extruder"})
+        modifier->volume_settings.overrides.set(key, 3);
+    object->add_instance();
+    ensure_on_bed(*object);
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+    const size_t layers_of_box_extruder = check_virtual_area_on_every_layer(*print.objects().front(), config);
+    CHECK(layers_of_box_extruder > 0);
+    CHECK(layers_of_box_extruder < print.objects().front()->layers().size());
 }
