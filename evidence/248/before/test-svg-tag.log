@@ -1,0 +1,104 @@
+Filters: [SVG]
+Randomness seeded to: 2337570014
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SVG use draws the referenced element at its offset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:62
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:74: FAILED:
+  REQUIRE( shapes.size() == 2 )
+with expansion:
+  0 == 2
+with message:
+  href := "href"
+
+-------------------------------------------------------------------------------
+SVG use draws the referenced element at its offset
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:62
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:74: FAILED:
+  REQUIRE( shapes.size() == 2 )
+with expansion:
+  0 == 2
+with message:
+  href := "xlink:href"
+
+-------------------------------------------------------------------------------
+SVG use applies its transform before its x and y
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:79
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:85: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+SVG use passes its presentation attributes to the copy
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:89
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:97: FAILED:
+  REQUIRE( image->shapes != nullptr )
+with expansion:
+  nullptr != nullptr
+
+-------------------------------------------------------------------------------
+SVG use of a group with uses draws all of them
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:102
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:110: FAILED:
+  REQUIRE( shapes.size() == 2 )
+with expansion:
+  0 == 2
+
+-------------------------------------------------------------------------------
+SVG use of a symbol draws its content as a group
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:115
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:122: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+SVG use which refers to itself terminates
+  two definitions using each other
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:138
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:145: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  0 == 1
+
+-------------------------------------------------------------------------------
+SVG file with uses is read with them drawn
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:159
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:171: FAILED:
+  REQUIRE( shapes.size() == 2 )
+with expansion:
+  0 == 2
+
+===============================================================================
+test cases:  8 |  1 passed | 7 failed
+assertions: 28 | 20 passed | 8 failed
+
