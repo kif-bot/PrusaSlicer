@@ -1,0 +1,33 @@
+Filters: [BridgeStartE17]
+Randomness seeded to: 2364552697
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Bridge infill starts on its held end
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1909
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1963: FAILED:
+  CHECK( !( !layer.held(run.start, held_distance) && layer.held(run.end, held_distance) ) )
+with expansion:
+  false
+with messages:
+  monotonic, bridge angle 180, slab 10 mm wide, post first
+  run from  96.212 113.585 to 96.212 93.271
+
+tests/fff_print/test_bridges.cpp:1963: FAILED:
+  CHECK( !( !layer.held(run.start, held_distance) && layer.held(run.end, held_distance) ) )
+with expansion:
+  false
+with messages:
+  monotonic, bridge angle 180, slab 10.5 mm wide, post first
+  run from  95.962 113.583 to 95.962 93.958
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 44 | 42 passed | 2 failed
+

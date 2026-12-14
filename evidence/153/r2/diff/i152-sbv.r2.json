@@ -1,0 +1,11 @@
+{
+ "layers_master": 67,
+ "layers_fix": 67,
+ "changed": [],
+ "identical": 67,
+ "changed_count": 0,
+ "bridge_only_count": 0,
+ "travel_only_count": 0,
+ "non_bridge_changes": [],
+ "all_same_material": true
+}

@@ -1,0 +1,20 @@
+base: 3eb457e631
+master build ok
+master [BridgeFirstE17]: rc=42 test cases:  1 |  0 passed | 1 failed assertions: 42 | 36 passed | 6 failed  
+master [BridgeStartE17]: rc=42 test cases:  1 |  0 passed | 1 failed assertions: 44 | 42 passed | 2 failed  
+slices master: 24 ok, 0 failed
+r1 build ok
+r1 [BridgeFirstE17]: rc=42 test cases:  1 |  0 passed | 1 failed assertions: 42 | 40 passed | 2 failed  
+r1 [BridgeStartE17]: rc=0 =============================================================================== All tests passed (44 assertions in 1 test case)  
+slices r1: 24 ok, 0 failed
+r2 build ok
+r2 [Bridging]: rc=0 =============================================================================== All tests passed (320 assertions in 17 test cases)  
+r2 [BridgeFirstE17]: rc=0 =============================================================================== All tests passed (42 assertions in 1 test case)  
+r2 [BridgeStartE17]: rc=0 =============================================================================== All tests passed (44 assertions in 1 test case)  
+r2 [Fill]: rc=0 =============================================================================== All tests passed (212 assertions in 10 test cases)  
+r2 [Perimeters]: rc=0 =============================================================================== All tests passed (612 assertions in 20 test cases)  
+r2 [Shells]: rc=0 =============================================================================== All tests passed (44265 assertions in 17 test cases)  
+r2 [GCode]: rc=0 =============================================================================== All tests passed (34233 assertions in 18 test cases)  
+slices r2: 24 ok, 0 failed
+r2 ctest rc=0 100% tests passed, 0 tests failed out of 22
+==> Done.

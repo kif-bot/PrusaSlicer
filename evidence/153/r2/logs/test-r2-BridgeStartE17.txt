@@ -1,0 +1,5 @@
+Filters: [BridgeStartE17]
+Randomness seeded to: 3396533559
+===============================================================================
+All tests passed (44 assertions in 1 test case)
+

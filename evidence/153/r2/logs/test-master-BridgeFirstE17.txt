@@ -1,0 +1,59 @@
+Filters: [BridgeFirstE17]
+Randomness seeded to: 1593690939
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Bridge next to perimeters over air is printed before them
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1679
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1709: FAILED:
+  CHECK( bridge < overhang )
+with expansion:
+  85 < 2
+with message:
+  classic, shelf
+
+tests/fff_print/test_bridges.cpp:1759: FAILED:
+  CHECK( lip_bridge < overhang )
+with expansion:
+  164 < 2
+with message:
+  classic, closed box with a lip
+
+tests/fff_print/test_bridges.cpp:1792: FAILED:
+  CHECK( flange_bridge < overhang )
+with expansion:
+  165 < 0
+with message:
+  classic, closed box with a ceiling sticking out all around
+
+tests/fff_print/test_bridges.cpp:1709: FAILED:
+  CHECK( bridge < overhang )
+with expansion:
+  85 < 2
+with message:
+  arachne, shelf
+
+tests/fff_print/test_bridges.cpp:1759: FAILED:
+  CHECK( lip_bridge < overhang )
+with expansion:
+  61 < 2
+with message:
+  arachne, closed box with a lip
+
+tests/fff_print/test_bridges.cpp:1792: FAILED:
+  CHECK( flange_bridge < overhang )
+with expansion:
+  176 < 0
+with message:
+  arachne, closed box with a ceiling sticking out all around
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 42 | 36 passed | 6 failed
+

@@ -1,0 +1,31 @@
+Filters: [BridgeFirstE17]
+Randomness seeded to: 3182778665
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Bridge next to perimeters over air is printed before them
+-------------------------------------------------------------------------------
+tests/fff_print/test_bridges.cpp:1679
+...............................................................................
+
+tests/fff_print/test_bridges.cpp:1793: FAILED:
+  CHECK( first_of(layer, perimeter_roles) < cavity_bridge )
+with expansion:
+  401 (0x191) < 16
+with message:
+  classic, closed box with a ceiling sticking out all around
+
+tests/fff_print/test_bridges.cpp:1793: FAILED:
+  CHECK( first_of(layer, perimeter_roles) < cavity_bridge )
+with expansion:
+  410 (0x19a) < 19
+with message:
+  arachne, closed box with a ceiling sticking out all around
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 42 | 40 passed | 2 failed
+

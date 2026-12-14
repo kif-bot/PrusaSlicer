@@ -1,0 +1,317 @@
+{
+ "layers_master": 190,
+ "layers_fix": 190,
+ "changed": [
+  {
+   "layer": 33,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 34,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 35,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 36,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 37,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 38,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 39,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 40,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 41,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 49,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": false,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 50,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 51,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 52,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 53,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 54,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 115,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 116,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 117,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 133,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 134,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 155,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 169,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  }
+ ],
+ "identical": 168,
+ "changed_count": 22,
+ "bridge_only_count": 0,
+ "travel_only_count": 15,
+ "non_bridge_changes": [
+  {
+   "layer": 34,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 49,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": false,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 51,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 53,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 115,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 116,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 133,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  }
+ ],
+ "all_same_material": false
+}
