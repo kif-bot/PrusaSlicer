@@ -1,0 +1,1 @@
+{"label": "L_split_1.slice", "exit": -11, "timed_out": false, "elapsed_s": 0.62, "peak_rss_mb": 995.6, "rss_source": "rusage", "as_limit_gb": 8.0, "timeout_s": 300.0, "bad_alloc": false}

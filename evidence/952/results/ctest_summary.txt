@@ -1,0 +1,5 @@
+1/2 Test  #2: slic3r-domain-tests ..............   Passed    0.03 sec
+2/2 Test #16: slic3r-shared-tests ..............   Passed  442.72 sec
+100% tests passed, 0 tests failed out of 2
+Total Test time (real) = 442.73 sec
+ctest exit 0

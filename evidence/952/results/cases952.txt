@@ -1,0 +1,16 @@
+L_ok_4|control: valid leaf, state 1 -> loads
+L_trunc_C|ASSERT TriangleSelector.cpp:50 (leaf needs a second nibble)
+L_hex_Z|ASSERT FacetsAnnotation.cpp:113 (not a hex digit)
+L_hex_c|ASSERT FacetsAnnotation.cpp:113 (lowercase)
+L_wide_FFEC|state 17+255=272 is cast to uint8 (16) before the ASSERT at :67 -> expect no abort
+L_split_1|split code with no children: no load ASSERT; probe only
+N_ok_4|control: valid -> loads
+N_trunc_C|ASSERT TriangleSelector.cpp:50
+N_hex_c|ASSERT FacetsAnnotation.cpp:113
+N_order_10|ASSERT FacetsAnnotation.cpp:101 (ids not ascending)
+N_tri_99|triangle id out of range: no ASSERT on load; probe only
+T_ok|control: loads and saves
+T_zero|loads; ASSERT Model3mf.cpp:1450 on --export-3mf
+T_nan|loads; ASSERT Model3mf.cpp:1450 on --export-3mf
+T_flat|zero z scale; ASSERT Model3mf.cpp:1450 on --export-3mf
+E_empty|object with no triangles referenced by an item (CLI side of C1)

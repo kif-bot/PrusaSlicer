@@ -1,0 +1,20 @@
+segv_bt.so(+0x122a)
+libc.so.6(+0x45cb0)
+slic3r-app-launcher Slic3r::Biz::Algorithms::TriangleSelector::perform_split(int, std::array<int, 3ul> const&, Slic3r::Domain::TriangleSelector::TriangleStateType) :?
+slic3r-app-launcher Slic3r::Biz::Algorithms::TriangleSelector::deserialize(Slic3r::Domain::TriangleSelector::TriangleSplittingData const&, bool) :?
+slic3r-app-launcher Slic3r::Biz::Algorithms::FacetsAnnotation::get_all_facets_strict_with_colors(Slic3r::Domain::FacetsAnnotation const&, Slic3r::Domain::ModelVolume const&) :?
+slic3r-app-launcher Slic3r::App::Plater::MMPainting::create_mm_painted_volume_geometry(Slic3r::App::Render::Device&, Slic3r::Domain::ModelVolume const&) :?
+slic3r-app-launcher std::_Function_handler<std::unique_ptr<Slic3r::App::Render::Geometry, std::default_delete<Slic3r::App::Render::Geometry> > (), Slic3r::App::Plater::PlaterScenePresenter::build_volume_node(Slic3r::App::Scene::NodeBuilder&, unsigned long, Slic3r::Domain::ModelInstance const*, Slic3r::Domain::ModelVolume const*, std::optional<Slic3r::Domain::ColorRGBA>)::{lambda()#3}>::_M_invoke(std::_Any_data const&) :?
+slic3r-app-launcher Slic3r::App::Plater::PlaterScenePresenter::build_volume_node(Slic3r::App::Scene::NodeBuilder&, unsigned long, Slic3r::Domain::ModelInstance const*, Slic3r::Domain::ModelVolume const*, std::optional<Slic3r::Domain::ColorRGBA>) [clone .isra.0] :?
+slic3r-app-launcher Slic3r::App::Plater::PlaterScenePresenter::on_instance_added(unsigned long, std::vector<Slic3r::Domain::ElementRef, std::allocator<Slic3r::Domain::ElementRef> > const&) :?
+slic3r-app-launcher void WithListeners<Slic3r::Biz::Scene::ISceneSelectionChangedListener, Slic3r::Biz::Scene::ISceneChangedListener, Slic3r::Biz::Scene::ISceneBedInstanceChangedListener, Slic3r::Biz::ISelectedBedInstancesChangedListener, Slic3r::Biz::IConfigContainerListChangedListener, Slic3r::Biz::ISlicingInputChangedListener>::invoke_listeners<Slic3r::Biz::Scene::ISceneChangedListener>(std::function<void (Slic3r::Biz::Scene::ISceneChangedListener*)>) :?
+slic3r-app-launcher Slic3r::Biz::Scene::SceneInteractor::notify_listener_on_objects(std::vector<Slic3r::Domain::ModelObject*, std::allocator<Slic3r::Domain::ModelObject*> > const&) :?
+slic3r-app-launcher Slic3r::Biz::Scene::SceneInteractor::add_new_objects(std::vector<Slic3r::Domain::ModelObject*, std::allocator<Slic3r::Domain::ModelObject*> > const&) :?
+slic3r-app-launcher Slic3r::App::CLI::load_geometry_project(Slic3r::App::CLI::CLIRuntime&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::optional<Slic3r::Biz::Config::PresetAndConfig> const&) :?
+slic3r-app-launcher Slic3r::App::CLI::process_input_files(Slic3r::App::CLI::CLIRuntime&, std::vector<unsigned long, std::allocator<unsigned long> >&, std::vector<std::vector<Slic3r::App::PrinterProfilePresets, std::allocator<Slic3r::App::PrinterProfilePresets> >, std::allocator<std::vector<Slic3r::App::PrinterProfilePresets, std::allocator<Slic3r::App::PrinterProfilePresets> > > >&, Slic3r::App::InitParams const&, std::optional<Slic3r::Biz::Config::PresetAndConfig> const&) :?
+slic3r-app-launcher Slic3r::App::CLI::load_print_data(Slic3r::App::CLI::CLIRuntime&, std::vector<unsigned long, std::allocator<unsigned long> >&, Slic3r::App::InitParams const&) :?
+slic3r-app-launcher Slic3r::App::CLI::run(Slic3r::App::InitParams&) :?
+slic3r-app-launcher main ??:?
+libc.so.6(+0x2a601)
+libc.so.6(__libc_start_main+0x88)
+slic3r-app-launcher _start ??:?

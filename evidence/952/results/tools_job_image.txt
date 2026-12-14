@@ -1,0 +1,6 @@
+gdb: no
+lldb: no
+valgrind: no
+eu-stack: no
+addr2line: yes
+cc: yes
