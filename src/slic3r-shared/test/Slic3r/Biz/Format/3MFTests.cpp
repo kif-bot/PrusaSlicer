@@ -863,6 +863,27 @@ TEST_CASE("3MF emboss shape is unhealed only when its unhealed flag is true", "[
     );
 }
 
+// Fork issue #244: an unhealed shape written by PrusaSlicer itself stays unhealed after loading.
+TEST_CASE("3MF emboss shape stored as unhealed loads as unhealed", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = false;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_stored_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK_FALSE(volume.emboss_shape->final_shape.is_healed);
+}
+
 // Fork issue #244, the same defect in the source of a volume: "isFromInch": false hid
 // "isFromMeters": true.
 TEST_CASE("3MF volume source reads the meters flag when the inch flag is false", "[3mf]")
@@ -884,7 +905,9 @@ TEST_CASE("3MF volume source reads the meters flag when the inch flag is false",
         std::tuple{Flags{std::nullopt, true}, false, true},
         std::tuple{Flags{true, std::nullopt}, true, false},
         std::tuple{Flags{true, false}, true, false},
-        std::tuple{Flags{false, false}, false, false}
+        std::tuple{Flags{false, false}, false, false},
+        // Not written by PrusaSlicer; inches win, as before.
+        std::tuple{Flags{true, true}, true, false}
     );
     const Flags stored     = std::get<0>(row);
     const bool from_inches = std::get<1>(row);
