@@ -2004,7 +2004,8 @@ template<typename T> void debug_draw(std::string name, const T& a, const T& b, c
 // infill under it, as for the first solid layer under a top surface. This is a thin version of what
 // interface_shells does for the whole boundary, so it is not needed with interface_shells. Regions split
 // only by other perimeter parameters (count, width...) of the same extruder are left as they are, so a
-// single material print is never touched.
+// single material print is never touched. The area of a virtual extruder has its own walls on every layer, see
+// Layer::make_perimeters(), so it is handled as a region of another extruder.
 void PrintObject::support_walls_between_regions()
 {
     if (m_layers.size() < 2
@@ -2023,11 +2024,15 @@ void PrintObject::support_walls_between_regions()
         return density > Domain::Percentage{0} && density < Domain::Percentage{100};
     };
 
+    // The regions that never share their walls: another perimeter extruder, or the area of a virtual extruder,
+    // which keeps its walls also where it prints with the extruder of its neighbor.
     const auto perimeter_extruder = [this](const LayerIsland& island)
     {
-        return this->printing_region(island.perimeters.region())
-            .config()
-            .get<int>("perimeter_extruder");
+        const PrintRegion& region = this->printing_region(island.perimeters.region());
+        return std::make_pair(
+            region.config().get<int>("perimeter_extruder"),
+            region.source_virtual_extruder_id()
+        );
     };
 
     SPDLOG_DEBUG("Supporting walls between regions in parallel - start");
