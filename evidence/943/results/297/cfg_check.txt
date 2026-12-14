@@ -1,0 +1,5 @@
+bed_shape = 0x0,250x0,250x210,0x210
+filament_settings_id = "Generic PLA"
+max_print_height = 210
+print_settings_id = 0.20mm QUALITY @MK3
+printer_settings_id = Original Prusa i3 MK3S & MK3S+

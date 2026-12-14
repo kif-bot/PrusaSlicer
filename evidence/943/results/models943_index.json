@@ -1,0 +1,82 @@
+{
+ "e943_edge_in": {
+  "file": "e943_edge_in.3mf",
+  "note": "plain 3MF, box at X 229.95..249.95 (0.05 mm inside the +X edge)",
+  "size": [
+   20.0,
+   20.0,
+   5.0
+  ],
+  "x_range": [
+   229.95,
+   249.95
+  ]
+ },
+ "e943_edge_out": {
+  "file": "e943_edge_out.3mf",
+  "note": "plain 3MF, box at X 230.05..250.05 (0.05 mm outside the +X edge)",
+  "size": [
+   20.0,
+   20.0,
+   5.0
+  ],
+  "x_range": [
+   230.05,
+   250.05
+  ]
+ },
+ "e943_x249.9": {
+  "file": "e943_x249.9.stl",
+  "note": "X 0.05..249.95 when centred at 125: inside",
+  "size": [
+   249.9,
+   50.0,
+   5.0
+  ]
+ },
+ "e943_x250.1": {
+  "file": "e943_x250.1.stl",
+  "note": "X -0.05..250.05 when centred at 125: 0.05 mm outside on both sides",
+  "size": [
+   250.1,
+   50.0,
+   5.0
+  ]
+ },
+ "e943_y209.9": {
+  "file": "e943_y209.9.stl",
+  "note": "Y 0.05..209.95 when centred at 105: inside",
+  "size": [
+   50.0,
+   209.9,
+   5.0
+  ]
+ },
+ "e943_y210.1": {
+  "file": "e943_y210.1.stl",
+  "note": "Y -0.05..210.05 when centred at 105: 0.05 mm outside on both sides",
+  "size": [
+   50.0,
+   210.1,
+   5.0
+  ]
+ },
+ "e943_z209.9": {
+  "file": "e943_z209.9.stl",
+  "note": "209.9 mm tall: inside the 210 mm print height",
+  "size": [
+   20.0,
+   20.0,
+   209.9
+  ]
+ },
+ "e943_z210.1": {
+  "file": "e943_z210.1.stl",
+  "note": "210.1 mm tall: 0.1 mm above the 210 mm print height",
+  "size": [
+   20.0,
+   20.0,
+   210.1
+  ]
+ }
+}

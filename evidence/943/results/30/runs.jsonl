@@ -1,0 +1,11 @@
+{"label": "e943_x249.9", "exit": 0, "timed_out": false, "elapsed_s": 2.43, "peak_rss_mb": 1038.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_x250.1", "exit": 1, "timed_out": false, "elapsed_s": 1.74, "peak_rss_mb": 957.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_y209.9", "exit": 0, "timed_out": false, "elapsed_s": 1.78, "peak_rss_mb": 999.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_y210.1", "exit": 1, "timed_out": false, "elapsed_s": 1.26, "peak_rss_mb": 956.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_z209.9", "exit": 0, "timed_out": false, "elapsed_s": 2.61, "peak_rss_mb": 1040.2, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_z210.1", "exit": 1, "timed_out": false, "elapsed_s": 1.42, "peak_rss_mb": 955.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_edge_in", "exit": 0, "timed_out": false, "elapsed_s": 1.37, "peak_rss_mb": 994.3, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "e943_edge_out", "exit": 1, "timed_out": false, "elapsed_s": 1.61, "peak_rss_mb": 957.0, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "i284_bin_6", "exit": 0, "timed_out": false, "elapsed_s": 23.32, "peak_rss_mb": 2913.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "i285_tray_rot45", "exit": 0, "timed_out": false, "elapsed_s": 6.83, "peak_rss_mb": 1100.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
+{"label": "i280_hsw_rot30", "exit": 0, "timed_out": false, "elapsed_s": 4.92, "peak_rss_mb": 1082.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 300.0, "bad_alloc": false}
