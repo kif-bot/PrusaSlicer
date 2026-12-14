@@ -2969,6 +2969,11 @@ void PresetInteractor::fill_config_container_with_selected_preset(
         return;
     }
 
+    // A full selection initializes a config container, e.g. of a new project, and starts from
+    // clean presets: unsaved changes which no selection consumed (e.g. after a failed switch of a
+    // physical printer following the unsaved changes dialog) belong to another selection.
+    m_unsaved_changes.clear();
+
     const auto& p = get_or_create_project_context(m_selected_project_id);
     const auto& preset_bundle = m_workbench.preset_bundle();
     const auto& printer = get_printer_preset(printer_hw_config_id, printer_preset_id).first.get();
