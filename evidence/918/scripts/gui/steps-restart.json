@@ -1,0 +1,6 @@
+[
+ {"sleep": 3},
+ {"click_xy": [1360, 120], "wait": 3},
+ {"shot": "7-after-restart"}, {"tree": "7-after-restart"},
+ {"exit": true}
+]

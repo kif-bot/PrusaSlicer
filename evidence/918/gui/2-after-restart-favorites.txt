@@ -1,0 +1,37 @@
+printer_favorite_presets: ["8gQ0vRqlQQ++NPeD9RwmhQ"]
+printer_favorite_config_ids: {"8gQ0vRqlQQ++NPeD9RwmhQ": "9f06d242-dd8d-49d2-850f-6c0767b0864d"}
+printer_favorite_configs: {"8gQ0vRqlQQ++NPeD9RwmhQ": ["9f06d242-dd8d-49d2-850f-6c0767b0864d"]}
+printer configuration: 07243c0c-e9da-4e59-a4d0-b116366a8d9d / Prusa MK2.5S MMU2S 0.4 / template mk2.5smmu2s
+printer configuration: 09dea9d7-85f8-4d37-b7c1-589424e48365 / Prusa XL 0.4 / template xl-1t
+printer configuration: 1a5e39b0-f2fb-4b93-b970-0d49c5707fa9 / Prusa MK3S & MK3S+ MMU3 0.4 / template mk3smmu3
+printer configuration: 2a0c470b-8683-4f7d-87ea-3d569da90522 / Prusa CORE One & One+ MMU3 0.4 / template c1mmu3
+printer configuration: 3d0b73dc-1030-4138-aa8e-90586e7243f1 / Prusa MK2S 0.4 / template mk2s
+printer configuration: 4038216a-e825-4989-bf5b-ff0f3733ed93 / Prusa CORE One L & L+ MMU3 0.4 / template c1lmmu3
+printer configuration: 44cfc259-a268-4b17-b7db-83c3eff522cd / SL1S SPEED / template sl1s
+printer configuration: 48199c4a-8a84-4629-902d-da36c3a3cfa5 / Prusa MK3.5 & MK3.5S 0.4 / template mk3.5
+printer configuration: 490f94dd-a2ca-4cb9-8cef-6cf41894d044 / Prusa MINI & MINI+ 0.4 / template mini
+printer configuration: 5f5608c4-4d0a-42a5-a2a6-c053def5179e / SL1 / template sl1
+printer configuration: 635af255-5d0f-451b-92c5-a7ffd483661d / Prusa MK3S & MK3S+ MMU2S 0.4 / template mk3smmu2s
+printer configuration: 660278c2-7e05-492e-b0db-a1fb2e41ea78 / Prusa XL 5T 0.4, 0.4, 0.4, 0.4, 0.4 / template xl-5t
+printer configuration: 6f4ed8bc-d83f-40ab-8589-de6b5f6bf954 / Prusa MK3.9 MMU3 0.4 / template mk3.9mmu3
+printer configuration: 70e5fb5a-aa7e-4b5a-94ae-1f7513bb3406 / Prusa XL+ 0.4 HF / template xl+1t
+printer configuration: 7ba50acf-a180-43a6-9c7e-f46b2202d67e / Prusa XL 2T 0.4, 0.4 / template xl-2t
+printer configuration: 82cbb38e-aff1-4506-9db6-9402913c262a / Prusa XL+ 2T 0.4 HF, 0.4 HF / template xl+2t
+printer configuration: 89acdf1e-dfb0-49eb-80c7-32c240ef53a8 / Prusa MK3 0.4 / template mk3
+printer configuration: 99546599-408d-478c-98a7-d939421f18c2 / Prusa MK4 0.4 / template mk4
+printer configuration: 9bfda0aa-df47-4f30-8215-67ce655bf8f7 / Prusa MK2.5 0.4 / template mk2.5
+printer configuration: 9d28f4d1-2016-4627-b801-dfef0fe3fc5f / Prusa MK2.5S 0.4 / template mk2.5s
+printer configuration: 9f06d242-dd8d-49d2-850f-6c0767b0864d / Prusa CORE One INDX 8T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF / template c1indx-8t
+printer configuration: a0fb49d1-39a9-4035-aeae-33e5a8a7820c / Prusa MK3.5 & MK3.5S MMU3 0.4 / template mk3.5mmu3
+printer configuration: accaa8ce-5f12-4706-a0db-01da0d6fc38c / Prusa CORE One INDX 4T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF / template c1indx-4t
+printer configuration: acd9f2a1-325f-427e-9eea-84780aa1e155 / Prusa CORE One L & L+ 0.4 HF / template c1l
+printer configuration: b322c5f8-e01a-4f2e-a646-0217409f546f / Prusa MK3.9 0.4 / template mk3.9
+printer configuration: b609d2fb-40cf-4ffd-9a98-0d9476fa01f9 / Prusa MK3.9S MMU3 0.4 / template mk3.9smmu3
+printer configuration: b9f6606b-6bc0-430f-a2d2-8536af76dd4c / Prusa CORE One & One+ 0.4 HF / template c1
+printer configuration: b9faee0a-614a-4d33-9a8b-361651c4d1b5 / Prusa MK3.9S 0.4 HF / template mk3.9s
+printer configuration: c01b47db-5eed-44c3-84fd-7cbb8d60aead / Prusa Signature Oak 0.4 HF / template c1oak
+printer configuration: cb6d4b2a-357e-4898-a09c-aa74f9861dcd / Prusa MK4S MMU3 0.4 / template mk4smmu3
+printer configuration: d1a3426f-4581-46f6-9534-61ec7203412b / Prusa MK4 MMU3 0.4 / template mk4mmu3
+printer configuration: e02d0bc5-b1a4-4841-955e-24a6f089cf37 / Prusa MK3S & MK3S+ 0.4 / template mk3s
+printer configuration: f26c2274-1440-4ea8-9f90-da5042fe2bed / Prusa MK4S 0.4 HF / template mk4s
+printer configuration: f8a1c3fe-3529-4e25-bab5-da18e780a6b2 / Prusa XL+ 5T 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF, 0.4 HF / template xl+5t

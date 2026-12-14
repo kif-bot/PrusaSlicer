@@ -1,0 +1,32 @@
+drive 1 exit=0
+  -> NavigationPrimaryButton_1 ['Get started'] [655.0, 726.0, 200.0, 45.0]
+  -> Text_1695 ['Offline (restricted environments)'] [800.0, 403.0, 270.0, 18.0]
+  -> NavigationPrimaryButton_2 ['Continue'] [655.0, 726.0, 200.0, 45.0]
+  -> ChoosePrinterButton_1 ['Choose a printer'] [677.0, 361.0, 156.0, 35.0]
+  -> Text_11192 ['Prusa CORE One INDX 8T '] [800.0, 450.0, 153.0, 15.0]
+  -> SavePrinterButton_1 ['Save'] [871.0, 648.0, 69.0, 23.0]
+  -> NavigationSecondaryButton_3 ['Add another printer'] [951.0, 727.0, 159.0, 43.0]
+  -> Text_11189 ['Prusa CORE One INDX 4T '] [620.0, 450.0, 153.0, 15.0]
+  -> SavePrinterButton_1 ['Save'] [871.0, 520.0, 69.0, 23.0]
+  -> NavigationPrimaryButton_7 ['Finish'] [655.0, 726.0, 200.0, 45.0]
+  -> PrinterFavoriteStar_2 [1161.0, 288.0, 24.0, 24.0]
+  -> PrinterFavoriteStar_1 [1161.0, 224.0, 24.0, 24.0]
+  -> PrinterFavoriteStar_1 [1161.0, 224.0, 24.0, 24.0]
+  -> PrinterFavoriteStar_1 [1161.0, 224.0, 24.0, 24.0]
+  -> PrinterFavoriteStar_1 [1161.0, 224.0, 24.0, 24.0]
+  attempt failed test server ctrl+Q HTTP Error 503: Service Unavailable
+  exited by test server ctrl+Q
+exit code 0
+== 1-after-clicks
+printer_favorite_presets: ["8gQ0vRqlQQ++NPeD9RwmhQ"]
+printer_favorite_config_ids: {"8gQ0vRqlQQ++NPeD9RwmhQ": "9f06d242-dd8d-49d2-850f-6c0767b0864d"}
+printer_favorite_configs: {"8gQ0vRqlQQ++NPeD9RwmhQ": ["9f06d242-dd8d-49d2-850f-6c0767b0864d"]}
+drive 2 exit=0
+started {'frame': 10, 'ready': True, 'screen': [1600, 1000], 'version': 1, 'window': [1600, 1000]}
+  attempt failed test server ctrl+Q HTTP Error 503: Service Unavailable
+  exited by test server ctrl+Q
+exit code 0
+== 2-after-restart
+printer_favorite_presets: ["8gQ0vRqlQQ++NPeD9RwmhQ"]
+printer_favorite_config_ids: {"8gQ0vRqlQQ++NPeD9RwmhQ": "9f06d242-dd8d-49d2-850f-6c0767b0864d"}
+printer_favorite_configs: {"8gQ0vRqlQQ++NPeD9RwmhQ": ["9f06d242-dd8d-49d2-850f-6c0767b0864d"]}

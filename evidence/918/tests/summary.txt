@@ -1,0 +1,7 @@
+exit=0 : star : [PrinterFavoriteStar]
+exit=0 : favorite-printer-config : [FavoritePrinterConfig]
+exit=0 : delete-user-preset : [DeleteUserPreset]
+exit=0 : appsettingsadvanced : AppSettingsAdvanced*
+exit=0 : preset-interactor : [PresetInteractor]
+exit=0 : persistence : [AppConfig][Persistence]
+ctest exit=0
