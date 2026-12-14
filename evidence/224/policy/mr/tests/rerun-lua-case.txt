@@ -1,0 +1,5 @@
+Filters: "Discovery stops a script at its limits and the scan goes on"
+Randomness seeded to: 716909541
+===============================================================================
+All tests passed (30 assertions in 1 test case)
+

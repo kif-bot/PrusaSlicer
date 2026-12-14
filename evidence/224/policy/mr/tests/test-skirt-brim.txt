@@ -1,0 +1,5 @@
+Filters: [#test_skirt_brim]
+Randomness seeded to: 4229892303
+===============================================================================
+All tests passed (143 assertions in 3 test cases)
+
