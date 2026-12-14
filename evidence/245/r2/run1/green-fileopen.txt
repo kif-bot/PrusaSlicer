@@ -1,0 +1,23 @@
+Filters: [FileOpen]
+Randomness seeded to: 3347660468
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The painting of a 3MF imported onto a bed is told about with the printer of the
+bed
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:960
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:977: FAILED:
+  REQUIRE( multi_tool != nullptr )
+with expansion:
+  nullptr != nullptr
+
+===============================================================================
+test cases:  58 |  57 passed | 1 failed
+assertions: 717 | 716 passed | 1 failed
+

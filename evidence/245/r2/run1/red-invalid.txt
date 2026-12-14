@@ -1,0 +1,54 @@
+Filters: "3MF triangle painting which is no complete split tree is loaded unpainted"
+Randomness seeded to: 3597290295
+Assertion failed at TriangleSelector.cpp:50: Slic3r::Domain::TriangleSelector::TriangleSplittingData::update_used_states(size_t)::<lambda()>:
+    ASSERT(nibble_idx + 3 < data_bitstream.size());
+    Where:
+        nibble_idx + 3        => 11
+        data_bitstream.size() => 8
+
+Stack trace:
+# 1 Slic3r::Domain::TriangleSelector::TriangleSplittingData::update_used_states(unsigned long) [clone .cold]
+      at slic3r-shared-tests:?
+# 2 (anonymous namespace)::move_mesh(Slic3r::format_3MF::CT_Object&, Slic3r::format_3MF::ST_Unit, Slic3r::Domain::ModelObject&, std::unordered_map<Slic3r::PathId, (anonymous namespace)::ObjectCompose, std::hash<Slic3r::PathId>, std::equal_to<Slic3r::PathId>>&, std::string const*)
+      at slic3r-shared-tests:?
+# 3 (anonymous namespace)::move_objects(std::vector<Slic3r::format_3MF::CT_Object>&, Slic3r::format_3MF::ST_Unit, Slic3r::Domain::Model&, std::unordered_map<Slic3r::PathId, (anonymous namespace)::ObjectCompose, std::hash<Slic3r::PathId>, std::equal_to<Slic3r::PathId>>&, std::string const*)
+      at slic3r-shared-tests:?
+# 4 Slic3r::load_3mf(std::string const&)
+      at slic3r-shared-tests:?
+# 5 CATCH2_INTERNAL_TEST_52() [clone .lto_priv.2]
+      at slic3r-shared-tests:?
+# 6 Catch::RunContext::invokeActiveTestCase()
+      at slic3r-shared-tests:?
+# 7 Catch::RunContext::runCurrentTest()
+      at slic3r-shared-tests:?
+# 8 Catch::RunContext::runTest(Catch::TestCaseHandle const&)
+      at slic3r-shared-tests:?
+# 9 Catch::Session::runInternal()
+      at slic3r-shared-tests:?
+#10 Catch::Session::run()
+      at slic3r-shared-tests:?
+#11 main
+      at slic3r-shared-tests:?
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+3MF triangle painting which is no complete split tree is loaded unpainted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1212
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1218: FAILED:
+  {Unknown expression after the reported line}
+due to a fatal error condition:
+  invalid.substr(0, 16) := "C"
+  invalid.size() := 1
+  SIGABRT - Abort (abnormal termination) signal
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 9 passed | 1 failed
+
