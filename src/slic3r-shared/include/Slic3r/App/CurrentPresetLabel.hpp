@@ -5,6 +5,8 @@
 
 #include "Slic3r/App/Yoga/Text.hpp"
 
+#include <functional>
+
 namespace Slic3r::App {
 
 class CurrentPresetLabel :
@@ -21,6 +23,8 @@ public:
 
     size_t current_list() const;
     void set_current_list(size_t current_list);
+    /** @brief Called after the selection of the current list changed and the label shows it. */
+    void set_selection_changed_fn(std::function<void()> fn);
 
 private:
     Biz::Preset::PresetItemCompoundObservableList& m_observable_list;
@@ -32,6 +36,7 @@ private:
         m_observable_list_scope;
     size_t m_current_list = 0;
     bool m_created        = false;
+    std::function<void()> m_selection_changed_fn;
 };
 
 } // namespace Slic3r::App
