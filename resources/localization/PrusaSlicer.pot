@@ -14048,19 +14048,19 @@ msgid "Millimeters (the file is kept as it is)"
 msgstr ""
 
 #. TRN Dialog title. {} is the name of the file being loaded.
-#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:44
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:39
 #, possible-c++-format
 msgid "Units of {}"
 msgstr ""
 
-#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:57
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:61
 msgid ""
 "The part is very small in millimeters. Its file may be defined in another "
 "unit. Select the unit of the file:"
 msgstr ""
 
-#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:78
-msgid "Apply to all remaining files of this loading"
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:82
+msgid "Apply to all remaining small files of this loading"
 msgstr ""
 
 #: src/slic3r-shared-wx/src/Slic3r/App/WX/MsgDialog.cpp:241
