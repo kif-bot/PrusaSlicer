@@ -1,0 +1,181 @@
+DBG251 thr 0.001: in faces 6612 (its 6612) closed 1 si 22
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.159 at 324.0278 316.7478 30.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 3.84e-05 at 324.0304 316.7492 40.0000] 
+DBG251   returned 0, double: faces 6390 closed 1 si 18
+DBG251   float: faces 6390 closed 1 si 1 bounds 0 volume 5341.6139 -> 5341.6139
+DBG251 => thr 0.001 rejected
+DBG251 thr 0.01: in faces 6612 (its 6612) closed 1 si 22
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.159 at 324.0278 316.7478 30.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 3.84e-05 at 324.0304 316.7492 40.0000] 
+DBG251   returned 0, double: faces 3144 closed 1 si 0
+DBG251   float: faces 3144 closed 1 si 0 bounds 1 volume 5341.6139 -> 5341.6139
+DBG251 => thr 0.01 OK
+DBG251 thr 0.02: in faces 6612 (its 6612) closed 1 si 22
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.159 at 324.0278 316.7478 30.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 3.84e-05 at 324.0304 316.7492 40.0000] 
+DBG251   returned 0, double: faces 2972 closed 1 si 0
+DBG251   float: faces 2972 closed 1 si 0 bounds 1 volume 5341.6139 -> 5341.6139
+DBG251 => thr 0.02 OK
+DBG251 thr 0.05: in faces 6612 (its 6612) closed 1 si 22
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.159 at 324.0278 316.7478 30.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 3.84e-05 at 324.0304 316.7492 40.0000] 
+DBG251   returned 0, double: faces 2118 closed 1 si 0
+DBG251   float: faces 2118 closed 1 si 0 bounds 1 volume 5341.6139 -> 5341.6397
+DBG251 => thr 0.05 OK
+DBG251 thr 0.01: in faces 6612 (its 6612) closed 1 si 22
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.0236 at 309.8351 309.0192 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 0.00412 at 324.0303 316.7492 40.0000] 
+DBG251   pair: [area 3.84e-05 at 324.0304 316.7492 40.0000] [area 0.159 at 324.0278 316.7478 30.0000] 
+DBG251   pair: [area 0.00998 at 330.0000 320.0000 40.0000] [area 3.84e-05 at 324.0304 316.7492 40.0000] 
+DBG251   returned 0, double: faces 3144 closed 1 si 0
+DBG251   float: faces 3144 closed 1 si 0 bounds 1 volume 5341.6139 -> 5341.6139
+DBG251 thr 0.001: in faces 7012 (its 7012) closed 1 si 14
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4730 402.1840 40.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4791 402.1832 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.00805 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.0323 at 402.4632 402.1852 40.0000] 
+DBG251   returned 0, double: faces 6878 closed 1 si 0
+DBG251   float: faces 6878 closed 1 si 0 bounds 1 volume 5250.8264 -> 5250.8264
+DBG251 => thr 0.001 OK
+DBG251 thr 0.01: in faces 7012 (its 7012) closed 1 si 14
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4730 402.1840 40.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4791 402.1832 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.00805 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.0323 at 402.4632 402.1852 40.0000] 
+DBG251   returned 0, double: faces 4746 closed 1 si 0
+DBG251   float: faces 4746 closed 1 si 0 bounds 1 volume 5250.8264 -> 5250.8264
+DBG251 => thr 0.01 OK
+DBG251 thr 0.02: in faces 7012 (its 7012) closed 1 si 14
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4730 402.1840 40.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4791 402.1832 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.00805 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.0323 at 402.4632 402.1852 40.0000] 
+DBG251   returned 0, double: faces 4416 closed 1 si 0
+DBG251   float: faces 4416 closed 1 si 0 bounds 1 volume 5250.8264 -> 5250.8265
+DBG251 => thr 0.02 OK
+DBG251 thr 0.05: in faces 7012 (its 7012) closed 1 si 14
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4730 402.1840 40.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4791 402.1832 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.00805 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.0323 at 402.4632 402.1852 40.0000] 
+DBG251   returned 0, double: faces 2722 closed 1 si 0
+DBG251   float: faces 2722 closed 1 si 0 bounds 1 volume 5250.8264 -> 5250.8724
+DBG251 => thr 0.05 OK
+DBG251 thr 0.01: in faces 7012 (its 7012) closed 1 si 14
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0 at 402.4730 402.1840 50.0000] [area 0 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4730 402.1840 40.0000] 
+DBG251   pair: [area 0.00805 at 402.4730 402.1840 50.0000] [area 0.0305 at 402.4791 402.1832 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.00805 at 402.4730 402.1840 50.0000] 
+DBG251   pair: [area 0.00758 at 402.4730 402.1840 50.0000] [area 0.0323 at 402.4632 402.1852 40.0000] 
+DBG251   returned 0, double: faces 4746 closed 1 si 0
+DBG251   float: faces 4746 closed 1 si 0 bounds 1 volume 5250.8264 -> 5250.8264
+DBG251 thr 0.001: in faces 8014 (its 8014) closed 1 si 13
+DBG251   pair: [area 0 at 521.9800 517.0123 60.0000] [area 0 at 521.9800 517.0123 60.0000] 
+DBG251   pair: [area 0 at 521.9783 517.0049 50.0000] [area 0 at 521.9783 517.0049 50.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0786 at 523.5157 516.3404 60.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0814 at 523.5243 516.3499 50.0000] 
+DBG251   pair: [area 5.33e-07 at 523.5353 516.3618 50.0000] [area 0.0796 at 523.5137 516.3383 50.0000] 
+DBG251   pair: [area 0.0543 at 521.9767 516.9976 60.0000] [area 0.0378 at 521.9800 517.0123 60.0000] 
+DBG251   returned 0, double: faces 7966 closed 1 si 3
+DBG251   float: faces 7966 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7362
+DBG251 => thr 0.001 rejected
+DBG251 thr 0.01: in faces 8014 (its 8014) closed 1 si 13
+DBG251   pair: [area 0 at 521.9800 517.0123 60.0000] [area 0 at 521.9800 517.0123 60.0000] 
+DBG251   pair: [area 0 at 521.9783 517.0049 50.0000] [area 0 at 521.9783 517.0049 50.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0786 at 523.5157 516.3404 60.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0814 at 523.5243 516.3499 50.0000] 
+DBG251   pair: [area 5.33e-07 at 523.5353 516.3618 50.0000] [area 0.0796 at 523.5137 516.3383 50.0000] 
+DBG251   pair: [area 0.0543 at 521.9767 516.9976 60.0000] [area 0.0378 at 521.9800 517.0123 60.0000] 
+DBG251   returned 0, double: faces 6250 closed 1 si 3
+DBG251   float: faces 6250 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7361
+DBG251 => thr 0.01 rejected
+DBG251 thr 0.02: in faces 8014 (its 8014) closed 1 si 13
+DBG251   pair: [area 0 at 521.9800 517.0123 60.0000] [area 0 at 521.9800 517.0123 60.0000] 
+DBG251   pair: [area 0 at 521.9783 517.0049 50.0000] [area 0 at 521.9783 517.0049 50.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0786 at 523.5157 516.3404 60.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0814 at 523.5243 516.3499 50.0000] 
+DBG251   pair: [area 5.33e-07 at 523.5353 516.3618 50.0000] [area 0.0796 at 523.5137 516.3383 50.0000] 
+DBG251   pair: [area 0.0543 at 521.9767 516.9976 60.0000] [area 0.0378 at 521.9800 517.0123 60.0000] 
+DBG251   returned 0, double: faces 5812 closed 1 si 0
+DBG251   float: faces 5812 closed 1 si 0 bounds 1 volume 5197.7362 -> 5197.7366
+DBG251 => thr 0.02 OK
+DBG251 thr 0.05: in faces 8014 (its 8014) closed 1 si 13
+DBG251   pair: [area 0 at 521.9800 517.0123 60.0000] [area 0 at 521.9800 517.0123 60.0000] 
+DBG251   pair: [area 0 at 521.9783 517.0049 50.0000] [area 0 at 521.9783 517.0049 50.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0786 at 523.5157 516.3404 60.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0814 at 523.5243 516.3499 50.0000] 
+DBG251   pair: [area 5.33e-07 at 523.5353 516.3618 50.0000] [area 0.0796 at 523.5137 516.3383 50.0000] 
+DBG251   pair: [area 0.0543 at 521.9767 516.9976 60.0000] [area 0.0378 at 521.9800 517.0123 60.0000] 
+DBG251   returned 0, double: faces 3238 closed 1 si 0
+DBG251   float: faces 3238 closed 1 si 0 bounds 1 volume 5197.7362 -> 5197.8012
+DBG251 => thr 0.05 OK
+DBG251 thr 0.01: in faces 8014 (its 8014) closed 1 si 13
+DBG251   pair: [area 0 at 521.9800 517.0123 60.0000] [area 0 at 521.9800 517.0123 60.0000] 
+DBG251   pair: [area 0 at 521.9783 517.0049 50.0000] [area 0 at 521.9783 517.0049 50.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0786 at 523.5157 516.3404 60.0000] 
+DBG251   pair: [area 0.0796 at 523.5137 516.3383 50.0000] [area 0.0814 at 523.5243 516.3499 50.0000] 
+DBG251   pair: [area 5.33e-07 at 523.5353 516.3618 50.0000] [area 0.0796 at 523.5137 516.3383 50.0000] 
+DBG251   pair: [area 0.0543 at 521.9767 516.9976 60.0000] [area 0.0378 at 521.9800 517.0123 60.0000] 
+DBG251   returned 0, double: faces 6250 closed 1 si 3
+DBG251   float: faces 6250 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7361
+DBG251 thr 0.001: in faces 8012 (its 8012) closed 1 si 3
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0786 at 8.5157 6.3404 5.0000] 
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0814 at 8.5243 6.3499 -5.0000] 
+DBG251   pair: [area 5.33e-07 at 8.5353 6.3618 -5.0000] [area 0.0796 at 8.5137 6.3383 -5.0000] 
+DBG251   returned 0, double: faces 7966 closed 1 si 3
+DBG251   float: faces 7966 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7362
+DBG251 => thr 0.001 rejected
+DBG251 thr 0.01: in faces 8012 (its 8012) closed 1 si 3
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0786 at 8.5157 6.3404 5.0000] 
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0814 at 8.5243 6.3499 -5.0000] 
+DBG251   pair: [area 5.33e-07 at 8.5353 6.3618 -5.0000] [area 0.0796 at 8.5137 6.3383 -5.0000] 
+DBG251   returned 0, double: faces 6252 closed 1 si 3
+DBG251   float: faces 6252 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7361
+DBG251 => thr 0.01 rejected
+DBG251 thr 0.02: in faces 8012 (its 8012) closed 1 si 3
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0786 at 8.5157 6.3404 5.0000] 
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0814 at 8.5243 6.3499 -5.0000] 
+DBG251   pair: [area 5.33e-07 at 8.5353 6.3618 -5.0000] [area 0.0796 at 8.5137 6.3383 -5.0000] 
+DBG251   returned 0, double: faces 5812 closed 1 si 0
+DBG251   float: faces 5812 closed 1 si 0 bounds 1 volume 5197.7362 -> 5197.7365
+DBG251 => thr 0.02 OK
+DBG251 thr 0.05: in faces 8012 (its 8012) closed 1 si 3
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0786 at 8.5157 6.3404 5.0000] 
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0814 at 8.5243 6.3499 -5.0000] 
+DBG251   pair: [area 5.33e-07 at 8.5353 6.3618 -5.0000] [area 0.0796 at 8.5137 6.3383 -5.0000] 
+DBG251   returned 0, double: faces 3236 closed 1 si 0
+DBG251   float: faces 3236 closed 1 si 0 bounds 1 volume 5197.7362 -> 5197.8017
+DBG251 => thr 0.05 OK
+DBG251 thr 0.01: in faces 8012 (its 8012) closed 1 si 3
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0786 at 8.5157 6.3404 5.0000] 
+DBG251   pair: [area 0.0796 at 8.5137 6.3383 -5.0000] [area 0.0814 at 8.5243 6.3499 -5.0000] 
+DBG251   pair: [area 5.33e-07 at 8.5353 6.3618 -5.0000] [area 0.0796 at 8.5137 6.3383 -5.0000] 
+DBG251   returned 0, double: faces 6252 closed 1 si 3
+DBG251   float: faces 6252 closed 1 si 1 bounds 0 volume 5197.7362 -> 5197.7361

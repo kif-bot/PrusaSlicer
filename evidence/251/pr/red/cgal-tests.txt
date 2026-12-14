@@ -1,0 +1,22 @@
+Filters: [MergeObjectVolumes],[MeshBoolean]
+Randomness seeded to: 3572836054
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-cgal-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A negative volume added after an export and import round trip is subtracted
+-------------------------------------------------------------------------------
+src/slic3r-biz-cgal-algorithms/test/Slic3r/Biz/CGAL/Algorithms/MergeObjectVolumesRoundTripTests.cpp:10
+...............................................................................
+
+src/slic3r-biz-cgal-algorithms/test/Slic3r/Biz/CGAL/Algorithms/MergeObjectVolumesRoundTripTests.cpp:34: FAILED:
+  REQUIRE( merged.has_value() )
+with expansion:
+  false
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 14 | 13 passed | 1 failed
+

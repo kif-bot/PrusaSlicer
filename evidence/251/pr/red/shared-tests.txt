@@ -1,0 +1,103 @@
+Filters: [MeshExportLogic]
+Randomness seeded to: 3632874306
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Negative volumes added in rounds of STL export and import are all subtracted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:159
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:201: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 3
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:198: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:199: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.61328125f
+  ==
+  Approx( 5250.8132812499998181 )
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:201: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:198: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:199: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.612304688f
+  ==
+  Approx( 5288.5132812499996362 )
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:201: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:198: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 6
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:199: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.61328125f == Approx( 5303.6123046875 )
+with message:
+  export 6
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:201: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 6
+
+-------------------------------------------------------------------------------
+The fallback warning names the part that cannot be merged
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:206
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:223: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring("pierced part") )
+with expansion:
+  "Unable to perform boolean operation on model meshes. Only positive parts
+  will be exported." contains: "pierced part"
+
+===============================================================================
+test cases:  2 |  0 passed |  2 failed
+assertions: 42 | 31 passed | 11 failed
+
