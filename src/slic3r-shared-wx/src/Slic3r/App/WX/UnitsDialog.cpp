@@ -33,15 +33,19 @@ wxString unit_label(Unit unit)
     return _L("Millimeters (the file is kept as it is)");
 }
 
+wxString title(const std::string& filename)
+{
+    // TRN Dialog title. {} is the name of the file being loaded.
+    return wxString::FromUTF8(fmt::format(fmt::runtime(Biz::_u8L("Units of {}")), filename));
+}
+
 } // namespace
 
-UnitsDialog::UnitsDialog(const std::string& filename, Unit guess)
-    // TRN Dialog title. {} is the name of the file being loaded.
-    :
+UnitsDialog::UnitsDialog(const std::string& filename, Unit guess) :
     wxDialog(
         wxTheApp->GetTopWindow(),
         wxID_ANY,
-        wxString::FromUTF8(fmt::format(fmt::runtime(Biz::_u8L("Units of {}")), filename)),
+        title(filename),
         wxDefaultPosition,
         wxDefaultSize,
         wxDEFAULT_DIALOG_STYLE
@@ -75,7 +79,7 @@ UnitsDialog::UnitsDialog(const std::string& filename, Unit guess)
     }
 
     m_apply_to_all =
-        new wxCheckBox(this, wxID_ANY, _L("Apply to all remaining files of this loading"));
+        new wxCheckBox(this, wxID_ANY, _L("Apply to all remaining small files of this loading"));
     main_sizer->Add(m_apply_to_all, 0, wxALL, em);
 
     main_sizer->Add(new StaticLine(this), 0, wxEXPAND | wxLEFT | wxRIGHT, em);
@@ -84,6 +88,13 @@ UnitsDialog::UnitsDialog(const std::string& filename, Unit guess)
     SetSizer(main_sizer);
     main_sizer->SetSizeHints(this);
     CenterOnParent();
+
+    // Keyboard users start on the pre-selected unit.
+    for (std::size_t i = 0; i < UNITS.size(); ++i) {
+        if (UNITS[i] == guess) {
+            m_unit_buttons[i]->SetFocus();
+        }
+    }
 }
 
 Unit UnitsDialog::get_unit() const

@@ -52,6 +52,8 @@ std::string make_tetrahedron_stl_bytes(const std::string& leg)
 struct UnitsAnswerProvider : IMessageDialogProvider
 {
     std::optional<UnitsDialogResult> answer;
+    // Answers given in this order before answer.
+    std::vector<std::optional<UnitsDialogResult>> answers;
     std::vector<std::pair<std::string, Unit>> questions;
 
     void show_yesno_dialog(const std::string&, const std::string&, const YesNoCallback&) override {}
@@ -90,6 +92,11 @@ struct UnitsAnswerProvider : IMessageDialogProvider
     show_units_dialog(const std::string& filename, Unit guess) override
     {
         questions.emplace_back(filename, guess);
+        if (!answers.empty()) {
+            const std::optional<UnitsDialogResult> next = answers.front();
+            answers.erase(answers.begin());
+            return next;
+        }
         return answer;
     }
 };
@@ -220,14 +227,14 @@ TEST_CASE_METHOD(
 
 TEST_CASE_METHOD(
     UnitsChoiceFixture,
-    "Apply to all uses the unit for the remaining small files",
+    "Apply to all uses the unit for the remaining small files with the same guess",
     "[FileOpen][LengthUnit]"
 )
 {
     const std::vector<fs::path> files{
         stl_file("first.stl", "1"),
         stl_file("large.stl", "10"),
-        stl_file("second.stl", "0.05"),
+        stl_file("second.stl", "0.5"),
     };
     const bool apply_to_all = GENERATE(true, false);
     dialog_provider.answer  = UnitsDialogResult{Unit::Inch, apply_to_all};
@@ -240,5 +247,35 @@ TEST_CASE_METHOD(
     CHECK(largest_extent(data[0]) == Catch::Approx(25.4));
     CHECK(largest_extent(data[1]) == Catch::Approx(10.));
     CHECK_FALSE(data[1].is_converted_from_inches);
-    CHECK(largest_extent(data[2]) == Catch::Approx(0.05 * 25.4));
+    CHECK(largest_extent(data[2]) == Catch::Approx(0.5 * 25.4));
+}
+
+TEST_CASE_METHOD(
+    UnitsChoiceFixture,
+    "Apply to all does not use the unit for a file with another guess",
+    "[FileOpen][LengthUnit]"
+)
+{
+    // Guessed in inches, then in meters, then in inches again.
+    const std::vector<fs::path> files{
+        stl_file("inches.stl", "1"),
+        stl_file("meters.stl", "0.05"),
+        stl_file("inches_again.stl", "0.5"),
+    };
+    // Inches for all the files guessed in inches. The file guessed in meters is asked and kept
+    // in millimeters (Cancel).
+    dialog_provider.answers = {UnitsDialogResult{Unit::Inch, true}, std::nullopt};
+
+    const std::vector<FileLoadingLogic::ImportedFileData> data{read(files)};
+
+    REQUIRE(data.size() == 3);
+    REQUIRE(dialog_provider.questions.size() == 2);
+    CHECK(dialog_provider.questions[0].second == Unit::Inch);
+    CHECK(dialog_provider.questions[1].first == "meters.stl");
+    CHECK(dialog_provider.questions[1].second == Unit::Meter);
+    CHECK(largest_extent(data[0]) == Catch::Approx(25.4));
+    // Not scaled by the inch answer.
+    CHECK(largest_extent(data[1]) == Catch::Approx(0.05));
+    CHECK_FALSE(data[1].is_converted_from_inches);
+    CHECK(largest_extent(data[2]) == Catch::Approx(0.5 * 25.4));
 }

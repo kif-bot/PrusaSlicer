@@ -22,12 +22,7 @@ namespace ModelProcessing
 {
     void    convert_to_multipart_object(Domain::Model& model, unsigned int max_extruders);
 
-    // only_small_volumes: only the objects whose unit is guessed as inches or meters
-    // (Biz::Algorithms::LengthUnit::guess(), as when a file is loaded).
-    void    convert_from_imperial_units(Domain::Model& model, bool only_small_volumes);
     void    convert_from_imperial_units(Domain::ModelVolume* volume);
-
-    void    convert_from_meters(Domain::Model& model, bool only_small_volumes);
     void    convert_from_meters(Domain::ModelVolume* volume);
 
     void    convert_units(Domain::Model& model_to, Domain::ModelObject* object_from, ConversionType conv_type, std::vector<int> volume_idxs);
