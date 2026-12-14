@@ -426,7 +426,12 @@ void PrintObject::prepare_infill()
         } // for each layer
     } // for each region
 #endif /* SLIC3R_DEBUG_SLICE_PROCESSING */
-    
+
+    // Give the walls that separate regions with their own perimeters a solid base. It only inserts
+    // internal solid infill, bridge_over_infill() below bridges the lowest layer of it.
+    this->support_walls_between_regions();
+    m_print->throw_if_canceled();
+
     // the following step needs to be done before combination because it may need
     // to remove only half of the combined infill
     this->bridge_over_infill();
@@ -1989,6 +1994,164 @@ template<typename T> void debug_draw(std::string name, const T& a, const T& b, c
     svg.Close();
 }
 #endif
+
+// Regions printed with different perimeter extruders cannot share their perimeters, so each gets its own
+// walls along their common boundary, see Layer::make_perimeters(). Where such a boundary starts inside the
+// object, nothing below it is a top or a bottom surface, because detect_surfaces_type() compares each
+// region with all regions merged: the walls on both sides of the boundary start over sparse infill and are
+// printed over air. Turn the sparse infill of the two layers below these walls into solid infill.
+// bridge_over_infill() then bridges the lower layer over the sparse infill and densifies the adaptive
+// infill under it, as for the first solid layer under a top surface. This is a thin version of what
+// interface_shells does for the whole boundary, so it is not needed with interface_shells. Regions split
+// only by other perimeter parameters (count, width...) of the same extruder are left as they are, so a
+// single material print is never touched.
+void PrintObject::support_walls_between_regions()
+{
+    if (m_layers.size() < 2
+        || this->num_printing_regions() < 2
+        || m_config.get<bool>("interface_shells")
+        || this->print()->config().get<bool>("spiral_vase"))
+        return;
+
+    // Solid infill is only added to sparse infill. Under 0 % infill nothing would anchor a bridge,
+    // 100 % infill is solid already.
+    const auto has_sparse_infill = [](const LayerRegion& layerm)
+    {
+        const Domain::Percentage density =
+            layerm.region()
+                .extruder_config_value<Domain::Percentage>("fill_density", FlowRole::frInfill);
+        return density > Domain::Percentage{0} && density < Domain::Percentage{100};
+    };
+
+    const auto perimeter_extruder = [this](const LayerIsland& island)
+    {
+        return this->printing_region(island.perimeters.region())
+            .config()
+            .get<int>("perimeter_extruder");
+    };
+
+    SPDLOG_DEBUG("Supporting walls between regions in parallel - start");
+    // For each layer, the area of the sparse infill of the layer below on which its walls start.
+    std::vector<Polygons> wall_starts(m_layers.size());
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(1, m_layers.size()),
+        [this, &has_sparse_infill, &perimeter_extruder, &wall_starts](
+            const tbb::blocked_range<size_t>& range
+        )
+        {
+            PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+            for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++idx_layer) {
+                m_print->throw_if_canceled();
+                const Layer& layer = *m_layers[idx_layer];
+                Polygons walls;
+                Polygons fill_area;
+                float max_perimeter_width = 0.f;
+                float max_solid_spacing   = 0.f;
+                for (const LayerSlice& lslice : layer.lslices_ex) {
+                    for (const LayerIsland& island : lslice.islands) {
+                        // Boundaries of the islands of this slice printed with another perimeter extruder.
+                        Polygons neighbors;
+                        for (const LayerIsland& other : lslice.islands)
+                            if (perimeter_extruder(other) != perimeter_extruder(island))
+                                append(
+                                    neighbors,
+                                    Algorithms::ExPolygon::to_polygons(other.boundary)
+                                );
+                        if (neighbors.empty())
+                            continue;
+                        if (fill_area.empty()) {
+                            for (const LayerRegion* layerm : layer.regions())
+                                append(fill_area, to_polygons(layerm->fill_surfaces().surfaces));
+                            fill_area = union_(fill_area);
+                        }
+                        const LayerRegion& layerm =
+                            *layer.get_region(int(island.perimeters.region()));
+                        const Flow external_flow = layerm.flow(frExternalPerimeter);
+                        const Flow flow          = layerm.flow(frPerimeter);
+                        const int perimeters     = layerm.region().extruder_config_value<int>(
+                            "perimeters",
+                            FlowRole::frPerimeter
+                        );
+                        // The walls of this island are its boundary minus its infill. Only those along the
+                        // neighbors are wanted, not those along the outline of the object. The thickness
+                        // only selects the walls near the neighbors; extra perimeters or wider Arachne walls
+                        // may reach further, then less is selected, never more.
+                        const float wall_thickness = float(external_flow.scaled_width())
+                            + float(std::max(perimeters, 1)) * float(flow.scaled_spacing());
+                        append(
+                            walls,
+                            intersection(
+                                diff(
+                                    Algorithms::ExPolygon::to_polygons(island.boundary),
+                                    fill_area
+                                ),
+                                expand(neighbors, wall_thickness)
+                            )
+                        );
+                        max_perimeter_width =
+                            std::max(max_perimeter_width, float(flow.scaled_width()));
+                        max_solid_spacing = std::max(
+                            max_solid_spacing,
+                            float(layerm.flow(frSolidInfill).scaled_spacing())
+                        );
+                    }
+                }
+                if (walls.empty())
+                    continue;
+                Polygons sparse;
+                for (const LayerRegion* layerm : m_layers[idx_layer - 1]->regions())
+                    if (has_sparse_infill(*layerm))
+                        layerm->fill_surfaces().filter_by_type(stInternal, &sparse);
+                if (sparse.empty())
+                    continue;
+                // A wall that moves by less than one extrusion width from the wall below is supported by it,
+                // as an ordinary overhang is. This keeps vertical and steep boundaries between regions as they are.
+                Polygons starts = opening(intersection(walls, sparse), 0.5f * max_perimeter_width);
+                if (starts.empty())
+                    continue;
+                wall_starts[idx_layer] = intersection(expand(starts, max_solid_spacing), sparse);
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+
+    tbb::parallel_for(
+        tbb::blocked_range<size_t>(0, m_layers.size() - 1),
+        [this, &has_sparse_infill, &wall_starts](const tbb::blocked_range<size_t>& range)
+        {
+            PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+            for (size_t idx_layer = range.begin(); idx_layer < range.end(); ++idx_layer) {
+                m_print->throw_if_canceled();
+                // One layer of solid infill right under the walls and one under it, which will be bridged.
+                Polygons solid = wall_starts[idx_layer + 1];
+                if (idx_layer + 2 < m_layers.size())
+                    append(solid, wall_starts[idx_layer + 2]);
+                if (solid.empty())
+                    continue;
+                for (LayerRegion* layerm : m_layers[idx_layer]->regions()) {
+                    if (!has_sparse_infill(*layerm))
+                        continue;
+                    const Polygons internal =
+                        to_polygons(layerm->m_fill_surfaces.filter_by_type(stInternal));
+                    ExPolygons new_solid = intersection_ex(internal, solid);
+                    if (new_solid.empty())
+                        continue;
+                    ExPolygons new_internal = diff_ex(internal, solid);
+                    append(
+                        new_solid,
+                        to_expolygons(layerm->m_fill_surfaces.filter_by_type(stInternalSolid))
+                    );
+                    new_solid = union_safety_offset_ex(new_solid);
+                    layerm->m_fill_surfaces.remove_types({stInternal, stInternalSolid});
+                    layerm->m_fill_surfaces.append(std::move(new_internal), stInternal);
+                    layerm->m_fill_surfaces.append(std::move(new_solid), stInternalSolid);
+                }
+            }
+        }
+    );
+    m_print->throw_if_canceled();
+    SPDLOG_DEBUG("Supporting walls between regions in parallel - end");
+}
 
 // This method applies bridge flow to the first internal solid layer above sparse infill.
 void PrintObject::bridge_over_infill()
