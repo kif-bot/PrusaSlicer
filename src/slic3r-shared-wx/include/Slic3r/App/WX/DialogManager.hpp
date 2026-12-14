@@ -121,6 +121,10 @@ public:
         double angle_precision,
         bool multiple
     ) override;
+    std::optional<Biz::UnitsDialogResult> show_units_dialog(
+        const std::string& filename,
+        Biz::Algorithms::LengthUnit::Unit guess
+    ) override;
 
     void open_in_browser(const std::string& link, int flag) override;
 

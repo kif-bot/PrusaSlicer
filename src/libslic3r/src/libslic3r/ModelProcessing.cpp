@@ -1,5 +1,6 @@
 #include "libslic3r/ModelProcessing.hpp"
 
+#include "Slic3r/Biz/Algorithms/LengthUnit.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
 #include "Slic3r/Biz/Algorithms/SlaPoints.hpp"
@@ -76,11 +77,18 @@ void convert_to_multipart_object(Domain::Model& model, unsigned int max_extruder
     model.add_object(*object);
 }
 
+// Whether the unit of the object is guessed as the unit, as when its file is loaded.
+static bool looks_small(const Domain::ModelObject& object, Algorithms::LengthUnit::Unit unit)
+{
+    return Algorithms::LengthUnit::guess(Algorithms::ModelObject::raw_mesh_bounding_box(object))
+        == unit;
+}
+
 void convert_from_imperial_units(Domain::Model& model, bool only_small_volumes)
 {
     static constexpr const float in_to_mm = 25.4f;
     for (Domain::ModelObject* obj : model.objects)
-        if (!only_small_volumes || get_object_mesh_stats(obj).volume < volume_threshold_inches) {
+        if (!only_small_volumes || looks_small(*obj, Algorithms::LengthUnit::Unit::Inch)) {
             obj->scale_mesh_after_creation(in_to_mm);
             for (Domain::ModelVolume* v : obj->volumes) {
                 assert(!v->source.is_converted_from_meters);
@@ -101,7 +109,7 @@ void convert_from_meters(Domain::Model& model, bool only_small_volumes)
 {
     static constexpr const double m_to_mm = 1000;
     for (Domain::ModelObject* obj : model.objects)
-        if (!only_small_volumes || get_object_mesh_stats(obj).volume < volume_threshold_meters) {
+        if (!only_small_volumes || looks_small(*obj, Algorithms::LengthUnit::Unit::Meter)) {
             obj->scale_mesh_after_creation(m_to_mm);
             for (Domain::ModelVolume* v : obj->volumes) {
                 assert(!v->source.is_converted_from_inches);

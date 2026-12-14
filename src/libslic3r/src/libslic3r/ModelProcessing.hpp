@@ -20,11 +20,10 @@ enum class ConversionType : int {
 
 namespace ModelProcessing
 {
-    static constexpr const double volume_threshold_inches = 9.0;    // 9 = 3*3*3;
-    static constexpr const double volume_threshold_meters = 0.001;  // 0.001 = 0.1*0.1*0.1
-
     void    convert_to_multipart_object(Domain::Model& model, unsigned int max_extruders);
 
+    // only_small_volumes: only the objects whose unit is guessed as inches or meters
+    // (Biz::Algorithms::LengthUnit::guess(), as when a file is loaded).
     void    convert_from_imperial_units(Domain::Model& model, bool only_small_volumes);
     void    convert_from_imperial_units(Domain::ModelVolume* volume);
 

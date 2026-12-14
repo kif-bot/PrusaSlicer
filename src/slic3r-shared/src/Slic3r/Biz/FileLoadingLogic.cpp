@@ -8,6 +8,7 @@
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+#include "Slic3r/Biz/Algorithms/LengthUnit.hpp"
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/Algorithms/ModelVolume.hpp"
@@ -42,8 +43,6 @@ using Slic3r::Biz::Algorithms::ModelObject::add_volume;
 
 namespace Slic3r::Biz::FileLoadingLogic {
 
-static constexpr const double volume_threshold_inches = 9.0; // 9 = 3*3*3;
-static constexpr const double volume_threshold_meters = 0.001; // 0.001 = 0.1*0.1*0.1
 static constexpr const double zero_volume             = 0.0000001;
 
 struct FileLoadError
@@ -56,16 +55,6 @@ struct FileLoadError
 };
 
 using namespace Domain;
-
-static bool looks_like_imperial_units(const TriangleMeshStats& stats)
-{
-    return stats.volume < volume_threshold_inches;
-}
-
-static bool looks_like_saved_in_meters(const TriangleMeshStats& stats)
-{
-    return stats.volume < volume_threshold_meters;
-}
 
 static bool has_zero_volume(const TriangleMeshStats& stats)
 {
@@ -280,80 +269,44 @@ struct StepLoadingMultiple
     bool dismiss = false;
 };
 
+/**
+ * @brief Converts the mesh of a file without units (STL, OBJ) to millimeters when it looks too
+ * small for them (#246): the user chooses the unit, the guess is preselected.
+ *
+ * @param unit_for_remaining The unit chosen for all the remaining small files, empty when the
+ *                           user is asked. Without it nobody is asked and the mesh is kept.
+ */
 static void process_mesh(
     ImportedFileData& file_data,
-    Answer* answer_convert_from_meters,
-    Answer* answer_convert_from_imperial_units,
+    std::optional<Algorithms::LengthUnit::Unit>* unit_for_remaining,
     IMessageDialogProvider* dialog_provider
 )
 {
-    TriangleMesh& mesh             = file_data.mesh.value();
-    const std::string& input_file  = file_data.file_name;
-    const TriangleMeshStats& stats = mesh.stats();
+    using Algorithms::LengthUnit::Unit;
+    TriangleMesh& mesh = file_data.mesh.value();
+    const Unit guess   = Algorithms::LengthUnit::guess(mesh);
+    if (guess == Unit::Millimeter || unit_for_remaining == nullptr)
+        return;
 
-    if (looks_like_saved_in_meters(stats)) {
-        Answer answer = answer_convert_from_meters ? *answer_convert_from_meters : Answer::Default;
-        if (answer_convert_from_meters && *answer_convert_from_meters == Answer::Default) {
-            if (dialog_provider) {
-                dialog_provider->show_rich_yesno_dialog(
-                    _u8L("The object is too small"),
-                    fmt::vformat(
-                        // TRN {} is the name of the loaded file
-                        _u8L(
-                            "The dimensions of the object from file {} seem to be defined in meters.\n"
-                            "The internal unit of PrusaSlicer is a millimeter. Do you want to recalculate the dimensions of the object?"
-                        ),
-                        fmt::make_format_args(input_file)
-                    ) + "\n",
-
-                    _u8L("Apply to all the remaining small objects being loaded."),
-                    [&](bool dlg_answer) { answer = dlg_answer ? Answer::Yes : Answer::No; },
-                    [&](bool checked)
-                    {
-                        if (checked)
-                            *answer_convert_from_meters = answer;
-                    }
-                );
-            }
-        }
-
-        if (answer == Answer::Yes) {
-            convert_from_meters(mesh);
-            file_data.is_converted_from_meters = true;
-        }
-    } else if (looks_like_imperial_units(stats)) {
-        Answer answer = answer_convert_from_imperial_units ? *answer_convert_from_imperial_units :
-                                                             Answer::Default;
-        if (answer_convert_from_imperial_units
-            && *answer_convert_from_imperial_units == Answer::Default)
+    Unit unit = Unit::Millimeter;
+    if (unit_for_remaining->has_value()) {
+        unit = **unit_for_remaining;
+    } else if (dialog_provider) {
+        if (const std::optional<UnitsDialogResult> result =
+                dialog_provider->show_units_dialog(file_data.file_name, guess))
         {
-            if (dialog_provider) {
-                dialog_provider->show_rich_yesno_dialog(
-                    _u8L("The object is too small"),
-                    fmt::vformat(
-                        // TRN {} is the name of the loaded file
-                        _u8L(
-                            "The dimensions of the object from file {} seem to be defined in inches.\n"
-                            "The internal unit of PrusaSlicer is a millimeter. Do you want to recalculate the dimensions of the object?"
-                        ),
-                        fmt::make_format_args(input_file)
-                    ) + "\n",
-
-                    _u8L("Apply to all the remaining small objects being loaded."),
-                    [&](bool dlg_answer) { answer = dlg_answer ? Answer::Yes : Answer::No; },
-                    [&](bool checked)
-                    {
-                        if (checked)
-                            *answer_convert_from_imperial_units = answer;
-                    }
-                );
-            }
+            unit = result->unit;
+            if (result->apply_to_all)
+                *unit_for_remaining = unit;
         }
+    }
 
-        if (answer == Answer::Yes) {
-            convert_from_imperial_units(mesh);
-            file_data.is_converted_from_inches = true;
-        }
+    if (unit == Unit::Meter) {
+        convert_from_meters(mesh);
+        file_data.is_converted_from_meters = true;
+    } else if (unit == Unit::Inch) {
+        convert_from_imperial_units(mesh);
+        file_data.is_converted_from_inches = true;
     }
 }
 
@@ -990,9 +943,8 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
     int tool_count,
     IMessageDialogProvider* dialog_provider,
     StepImportSettings* step_settings,
-    Answer* answer_convert_from_meters         = nullptr,
-    Answer* answer_convert_from_imperial_units = nullptr,
-    StepLoadingMultiple* step_loading_multiple = nullptr
+    std::optional<Algorithms::LengthUnit::Unit>* unit_for_remaining = nullptr,
+    StepLoadingMultiple* step_loading_multiple                      = nullptr
 )
 {
     auto data = read_data_from_file(
@@ -1020,12 +972,7 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
                 )
             ));
         }
-        process_mesh(
-            data.value(),
-            answer_convert_from_meters,
-            answer_convert_from_imperial_units,
-            dialog_provider
-        );
+        process_mesh(data.value(), unit_for_remaining, dialog_provider);
     } else {
         return tl::make_unexpected(FileLoadError::error(_u8L("There is no data for either the mesh or the model.")));
     }
@@ -1070,8 +1017,7 @@ std::vector<ImportedFileData> read_files_for_import(
     bool as_new_objects
 )
 {
-    Answer answer_convert_from_meters         = Answer::Default;
-    Answer answer_convert_from_imperial_units = Answer::Default;
+    std::optional<Algorithms::LengthUnit::Unit> unit_for_remaining;
     Answer answer_convert_to_multipart_object = Answer::Default;
     StepLoadingMultiple step_loading_multiple;
 
@@ -1112,8 +1058,7 @@ std::vector<ImportedFileData> read_files_for_import(
             tool_count,
             dialog_provider,
             step_settings,
-            &answer_convert_from_meters,
-            &answer_convert_from_imperial_units,
+            &unit_for_remaining,
             input_file_paths.size() > 1 ? &step_loading_multiple : nullptr
         );
 

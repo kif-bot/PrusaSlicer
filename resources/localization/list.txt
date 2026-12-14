@@ -228,6 +228,7 @@ src/slic3r-shared-wx/src/Slic3r/App/WX/DiffNamespace.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/ExtraRenderers.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/I18N.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/LoadStepDialog.cpp
+src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/MsgDialog.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/RammingChart.cpp
 src/slic3r-shared-wx/src/Slic3r/App/WX/RammingDialog.cpp

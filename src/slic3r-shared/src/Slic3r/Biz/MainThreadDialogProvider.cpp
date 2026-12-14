@@ -229,4 +229,15 @@ std::optional<StepLoadDialogResult> MainThreadDialogProvider::show_load_step_dia
     return result ? *result : std::nullopt;
 }
 
+std::optional<UnitsDialogResult> MainThreadDialogProvider::
+    show_units_dialog(const std::string& filename, Algorithms::LengthUnit::Unit guess)
+{
+    const std::optional<std::optional<UnitsDialogResult>> result{call_and_wait<
+        std::optional<UnitsDialogResult>>(
+        [filename, guess](IMessageDialogProvider& provider)
+        { return provider.show_units_dialog(filename, guess); }
+    )};
+    return result ? *result : std::nullopt;
+}
+
 } // namespace Slic3r::Biz

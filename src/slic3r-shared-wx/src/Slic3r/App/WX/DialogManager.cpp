@@ -9,6 +9,7 @@
 #include "Slic3r/App/WX/WipingDialog.hpp"
 #include "Slic3r/App/WX/WidgetsConfig.hpp"
 #include "Slic3r/App/WX/LoadStepDialog.hpp"
+#include "Slic3r/App/WX/UnitsDialog.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include <Slic3r/App/WX/I18N.hpp>
 #include "Slic3r/Domain/Preset/Types.hpp"
@@ -515,6 +516,16 @@ std::optional<Biz::StepLoadDialogResult> DialogManager::show_load_step_dialog(
         return result;
     }
     return std::nullopt;
+}
+
+std::optional<Biz::UnitsDialogResult> DialogManager::
+    show_units_dialog(const std::string& filename, Biz::Algorithms::LengthUnit::Unit guess)
+{
+    UnitsDialog dlg(filename, guess);
+    if (dlg.ShowModal() != wxID_OK) {
+        return std::nullopt;
+    }
+    return Biz::UnitsDialogResult{dlg.get_unit(), dlg.is_apply_to_all()};
 }
 
 void DialogManager::open_in_browser(const std::string& link, int flag)
