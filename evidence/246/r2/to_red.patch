@@ -1,0 +1,144 @@
+diff --git a/src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp b/src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp
+index b0a865e5b1..c21787b5f2 100644
+--- a/src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp
++++ b/src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp
+@@ -35,7 +35,6 @@
+ #include "Slic3r/Biz/Config/ConfigLegacy.hpp"
+ 
+ #include <algorithm>
+-#include <map>
+ #include <optional>
+ #include <set>
+ #include <fmt/format.h>
+@@ -64,13 +63,16 @@ static bool has_zero_volume(const TriangleMeshStats& stats)
+         >= 0.f; // temporary check for the non-legacy project files, where volume is incorrect
+ }
+ 
+-// The units chosen with "apply to all" during one loading, by the guessed unit.
+-using UnitsForRemaining = std::map<Algorithms::LengthUnit::Unit, Algorithms::LengthUnit::Unit>;
++static void convert_from_imperial_units(TriangleMesh& mesh)
++{
++    Vec3f versor = 25.4f * Vec3f::Ones();
++    mesh.scale(versor);
++}
+ 
+-// Scales a mesh read in the unit to millimeters.
+-static void scale_to_millimeters(TriangleMesh& mesh, Algorithms::LengthUnit::Unit unit)
++static void convert_from_meters(TriangleMesh& mesh)
+ {
+-    mesh.scale(float(Algorithms::LengthUnit::millimeters_per_unit(unit)) * Vec3f::Ones());
++    Vec3f versor = 1000.f * Vec3f::Ones();
++    mesh.scale(versor);
+ }
+ 
+ // ToDo may be it's not a better place for this function
+@@ -271,43 +273,41 @@ struct StepLoadingMultiple
+  * @brief Converts the mesh of a file without units (STL, OBJ) to millimeters when it looks too
+  * small for them (#246): the user chooses the unit, the guess is preselected.
+  *
+- * @param units_for_remaining The units chosen with "apply to all" for the remaining small files,
+- *                            by the guess of the file they were chosen for: a file with another
+- *                            guess is asked again, as in 2.9.7. Without it nobody is asked and
+- *                            the mesh is kept.
++ * @param unit_for_remaining The unit chosen for all the remaining small files, empty when the
++ *                           user is asked. Without it nobody is asked and the mesh is kept.
+  */
+ static void process_mesh(
+     ImportedFileData& file_data,
+-    UnitsForRemaining* units_for_remaining,
++    std::optional<Algorithms::LengthUnit::Unit>* unit_for_remaining,
+     IMessageDialogProvider* dialog_provider
+ )
+ {
+     using Algorithms::LengthUnit::Unit;
+     TriangleMesh& mesh = file_data.mesh.value();
+     const Unit guess   = Algorithms::LengthUnit::guess(mesh);
+-    if (guess == Unit::Millimeter || units_for_remaining == nullptr)
++    if (guess == Unit::Millimeter || unit_for_remaining == nullptr)
+         return;
+ 
+     Unit unit = Unit::Millimeter;
+-    if (const auto remembered = units_for_remaining->find(guess);
+-        remembered != units_for_remaining->end())
+-    {
+-        unit = remembered->second;
++    if (unit_for_remaining->has_value()) {
++        unit = **unit_for_remaining;
+     } else if (dialog_provider) {
+         if (const std::optional<UnitsDialogResult> result =
+                 dialog_provider->show_units_dialog(file_data.file_name, guess))
+         {
+             unit = result->unit;
+             if (result->apply_to_all)
+-                (*units_for_remaining)[guess] = unit;
++                *unit_for_remaining = unit;
+         }
+     }
+ 
+-    if (unit == Unit::Millimeter)
+-        return;
+-    scale_to_millimeters(mesh, unit);
+-    file_data.is_converted_from_meters = unit == Unit::Meter;
+-    file_data.is_converted_from_inches = unit == Unit::Inch;
++    if (unit == Unit::Meter) {
++        convert_from_meters(mesh);
++        file_data.is_converted_from_meters = true;
++    } else if (unit == Unit::Inch) {
++        convert_from_imperial_units(mesh);
++        file_data.is_converted_from_inches = true;
++    }
+ }
+ 
+ static void remove_objects_with_zero_volume(
+@@ -943,8 +943,8 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
+     int tool_count,
+     IMessageDialogProvider* dialog_provider,
+     StepImportSettings* step_settings,
+-    UnitsForRemaining* units_for_remaining     = nullptr,
+-    StepLoadingMultiple* step_loading_multiple = nullptr
++    std::optional<Algorithms::LengthUnit::Unit>* unit_for_remaining = nullptr,
++    StepLoadingMultiple* step_loading_multiple                      = nullptr
+ )
+ {
+     auto data = read_data_from_file(
+@@ -972,7 +972,7 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
+                 )
+             ));
+         }
+-        process_mesh(data.value(), units_for_remaining, dialog_provider);
++        process_mesh(data.value(), unit_for_remaining, dialog_provider);
+     } else {
+         return tl::make_unexpected(FileLoadError::error(_u8L("There is no data for either the mesh or the model.")));
+     }
+@@ -1017,7 +1017,7 @@ std::vector<ImportedFileData> read_files_for_import(
+     bool as_new_objects
+ )
+ {
+-    UnitsForRemaining units_for_remaining;
++    std::optional<Algorithms::LengthUnit::Unit> unit_for_remaining;
+     Answer answer_convert_to_multipart_object = Answer::Default;
+     StepLoadingMultiple step_loading_multiple;
+ 
+@@ -1058,7 +1058,7 @@ std::vector<ImportedFileData> read_files_for_import(
+             tool_count,
+             dialog_provider,
+             step_settings,
+-            &units_for_remaining,
++            &unit_for_remaining,
+             input_file_paths.size() > 1 ? &step_loading_multiple : nullptr
+         );
+ 
+@@ -1663,11 +1663,10 @@ read_model_from_file(const std::string& input_file, IMessageDialogProvider* dial
+ 
+ void apply_unit_conversion_from_source(TriangleMesh& mesh, const ModelVolume::Source& source)
+ {
+-    using Algorithms::LengthUnit::Unit;
+     if (source.is_converted_from_meters) {
+-        scale_to_millimeters(mesh, Unit::Meter);
++        convert_from_meters(mesh);
+     } else if (source.is_converted_from_inches) {
+-        scale_to_millimeters(mesh, Unit::Inch);
++        convert_from_imperial_units(mesh);
+     }
+ }
+ 

@@ -1,0 +1,22 @@
+Filters: "Apply to all does not use the unit for a file with another guess"
+Randomness seeded to: 240380902
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Apply to all does not use the unit for a file with another guess
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:253
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:272: FAILED:
+  REQUIRE( dialog_provider.questions.size() == 2 )
+with expansion:
+  1 == 2
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+
