@@ -1,0 +1,147 @@
+{
+ "after_gizmo_closed": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": [
+   60.0,
+   20.0,
+   10.0
+  ]
+ },
+ "after_release": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": null
+ },
+ "after_rotation_status": {
+  "auto_reslice_toggle": [],
+  "marker": [],
+  "slice_button": [
+   "Slice Slice"
+  ],
+  "t": 1797248248.53
+ },
+ "auto_reslice_trace": [
+  {
+   "auto_reslice_toggle": [],
+   "marker": [
+    "SLICING"
+   ],
+   "slice_button": [],
+   "t": 1797248250.91
+  },
+  {
+   "auto_reslice_toggle": [],
+   "marker": [
+    "SLICED"
+   ],
+   "slice_button": [],
+   "t": 1797248252.1
+  }
+ ],
+ "auto_resliced": true,
+ "back_in_prepare": {
+  "auto_reslice_toggle": [],
+  "marker": [
+   "SLICED"
+  ],
+  "slice_button": [
+   "Slice Slice"
+  ],
+  "t": 1797248217.5
+ },
+ "before": {
+  "place_on_bed_nodes": 0,
+  "place_on_bed_visible": false,
+  "size": [
+   60.0,
+   20.0,
+   10.0
+  ]
+ },
+ "changed_pixels": {
+  "ring": 414
+ },
+ "config": ".config/PrusaSlicer3-dev/shared_runtime/PrusaSlicer.json",
+ "dialogs_at_end": {
+  "log": [
+   {
+    "answer": "ok",
+    "expected": true,
+    "kind": "file",
+    "mode": "save",
+    "name": "save_file",
+    "paths": [
+     "export.gcode"
+    ],
+    "title": "Export as"
+   },
+   {
+    "answer": "ok",
+    "expected": true,
+    "kind": "file",
+    "mode": "save",
+    "name": "save_file",
+    "paths": [
+     "saved.3mf"
+    ],
+    "title": "Save project box_flat"
+   }
+  ],
+  "pending": []
+ },
+ "dialogs_at_start": {
+  "log": [],
+  "pending": []
+ },
+ "expected_height": 21.213203435596427,
+ "gcode": {
+  "first_z": 0.2,
+  "last_z": 21.2,
+  "layers": 106
+ },
+ "gcode_written": true,
+ "handle": {
+  "angle_deg": -179.7013331311794,
+  "pixels": 90,
+  "radius": 151.966009496727,
+  "x": 603.0,
+  "y": 478.0
+ },
+ "model": "box_flat.stl",
+ "preslice_button": true,
+ "preslice_trace": [
+  {
+   "auto_reslice_toggle": [],
+   "marker": [
+    "SLICED"
+   ],
+   "slice_button": [],
+   "t": 1797248213.8
+  }
+ ],
+ "ring": {
+  "cx": 754.9639448568398,
+  "cy": 478.79215270413573,
+  "inliers": 186,
+  "largest_gap_deg": 12.7,
+  "points": 414,
+  "r": 128.08495641302486
+ },
+ "saved_3mf": {
+  "max_z": 21.21515486662868,
+  "min_z": 0.0
+ },
+ "scenario": "presliced_x45",
+ "slice_export_s": 10.3,
+ "verdict": {
+  "analytic_height": 21.213203435596427,
+  "gcode_last_z": 21.2,
+  "reproduced_cut": false,
+  "rotated": true,
+  "saved_height": 21.21515486662868,
+  "saved_min_z": 0.0,
+  "saved_off_bed": false
+ },
+ "welcome_popup_open": false
+}

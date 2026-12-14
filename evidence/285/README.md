@@ -10,7 +10,7 @@ Candidates written down before the run:
   release, in `RotationGizmo::on_mouse`.
 - **(b)** The object is not dropped to the bed after a lay-flat.
 
-**Result: neither reproduces on master.** After every gizmo rotation, three things agree to within one layer:
+**Result: neither reproduces on master, also when the bed was sliced before the rotation (run 4).** After every gizmo rotation, three things agree to within one layer:
 
 - the slice of the desktop app (the exported G-code);
 - the saved project;
@@ -57,6 +57,30 @@ The object is on the bed after the lay-flat and after the rotation.
 - Elapsed per scenario: 75, 91, 84 and 86 s. Each GUI run was bounded by `timeout 900` and the 20 GB job limit.
 - `dialog_x45` does not count. The typed text did not reach the field: `steps.log` shows `0.00` before Enter, so the object was not rotated. That path was not exercised.
 
+## Run 4: rotate an already sliced bed (`run4/<scenario>/`)
+
+Both scenarios use `box_flat.stl` with auto-reslice on (the default):
+
+1. Slice first (Slice button) and wait for the bed badge to read `SLICED` (`00_presliced.png`).
+2. Go back to Prepare and rotate 45° with the gizmo handle, as in run 3.
+3. Go to Preview without pressing Slice, and record the bed badge once a second (`auto_reslice_trace`).
+
+| scenario | badge after the rotation | auto-reslice | saved min z | saved height | app G-code: layers, last z | CLI reslice of the saved project |
+|---|---|---|---|---|---|---|
+| `presliced_x45` | hidden (bed modified) | `SLICING`, then `SLICED` within 1.2 s | 0.0 | 21.215 | 106, 21.2 | 106, 21.2 |
+| `presliced_y45` | hidden (bed modified) | `SLICING`, then `SLICED` within 1.0 s | 0.0 | 49.355 | 246, 49.2 | 246, 49.2 |
+| `midslice_x45` | hidden (bed modified) | `SLICING`, then `SLICED` within 1.0 s | 0.0 | 21.215 | 106, 21.2 | 106, 21.2 |
+
+- The rotation marks the sliced bed modified, and auto-reslice in Preview slices the rotated object.
+- `07_sliced.png` shows the whole rotated box: 106 layers, top 21.20 mm.
+- `midslice_x45` was meant to press the handle while the first slice is still running:
+  1. find the handle;
+  2. press Slice, which starts the slice and switches to Preview;
+  3. go straight back to Prepare and drag.
+
+  **The timing did not hit.** The 60 × 20 × 10 mm box slices in about 1 s, and the badge already read `SLICED` when the drag started, 1.24 s after Slice (`midslice_trace`). That scenario is therefore one more rotation of a sliced bed. A rotation during a running slice is not covered.
+- Auto-slicing runs only while Preview is shown (`PreviewRenderModule`: `enable_auto_slicing` on activation, `disable_auto_slicing` on deactivation). Prepare has no control that starts a slice without switching to Preview.
+
 ## Driver runs before this one
 
 - **Run 1:** the ring centre was fitted from the mean of the coloured pixels, which the handle skews. The drag missed the ring.
@@ -70,7 +94,7 @@ No verdict of runs 1 and 2 is used.
 
 ## Not covered
 
-- A rotation while the bed already has a slice (auto-reslice of a sliced bed). Here the first slice comes after the rotation.
+- A rotation while a slice is still running: the generated box slices faster than the driver can get back to Prepare (run 4).
 - The reporter's own geometry: only generated models are used.
 - Other platforms and GPU drivers: Linux with software GL only.
 

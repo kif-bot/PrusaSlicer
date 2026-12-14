@@ -8,6 +8,15 @@ Scenarios (index.json of the models gives the expected heights):
   y45         box_flat.stl, the same about Y (front view).
   layflat_x45 box_tilt30.stl, lay flat on the largest face first, then as x45.
   dialog_x45  box_flat.stl, rotate 45 degrees about X in the rotation panel of the gizmo.
+  presliced_x45, presliced_y45
+              box_flat.stl, slice first (Slice button, wait for SLICED), back to Prepare, rotate
+              45 degrees with the gizmo, then back to Preview WITHOUT pressing Slice: auto-reslice
+              (on by default) has to reslice the modified bed.
+  midslice_x45
+              box_flat.stl, find the gizmo handle first, then press Slice and go straight back to
+              Prepare and drag while the bed is still slicing (the status badge of the bed is
+              recorded before and after the drag to show whether the timing hit), then Preview
+              without pressing Slice.
 
 The app runs headless (Xvfb, openbox, software GL, a throwaway HOME) with the in-app test server.
 A first start writes the app configuration; it is then marked initialized, so that the second
@@ -169,6 +178,75 @@ def find_text(t, text):
         if node_text(n) is not None and node_text(n).strip() == text and n.get("visible", True) and n.get("rect"):
             return n
     return None
+
+
+def subtree_texts(n):
+    out = []
+    stack = [n]
+    while stack:
+        m = stack.pop()
+        if m.get("visible", True) and node_text(m):
+            out.append(node_text(m))
+        stack.extend(m.get("children", []))
+    return out
+
+
+def bed_status(t=None):
+    """Text of the slicing status badge of the bed (SLICED, SLICING, UPDATING, SLICE, ...) and
+    the label of the Slice button, with a time stamp."""
+    t = t or call("GET", "/tree")
+    marker = [" ".join(subtree_texts(n)) for n in walk(t) if n["id"].startswith("SlicingStateMarker") and n.get("visible", True)]
+    button = [" ".join(subtree_texts(n)) for n in walk(t) if n["id"].startswith("SliceButton") and n.get("visible", True)]
+    auto = [(m.get("props") or {}).get("checked") for n in walk(t) if n["id"].startswith("SidebarAutoReslice")
+            for m in walk({"roots": [n]}) if m["id"].startswith("ToggleButton")]
+    return {"t": round(time.time(), 2), "marker": marker, "slice_button": button, "auto_reslice_toggle": auto}
+
+
+def switch_mode(name):
+    """Prepare or Preview: the text button in Preview, the first or second mode switch in Prepare."""
+    t = call("GET", "/tree")
+    n = find_text(t, name)
+    if n is None:
+        sw = sorted((m for m in walk(t) if m["id"].startswith("ToolBarSwitchButton") and m.get("visible", True) and m.get("rect")),
+                    key=lambda m: m["rect"][0])
+        n = sw[0 if name == "Prepare" else 1] if len(sw) >= 2 else None
+    if n is None:
+        raise RuntimeError("mode switch not found: " + name)
+    click(*centre(n))
+
+
+def wait_status(want, timeout):
+    """Poll the bed status until the badge reads want; returns the trace."""
+    trace = []
+    end = time.time() + timeout
+    while time.time() < end:
+        st = bed_status(); trace.append(st)
+        if any(want == m for m in st["marker"]):
+            break
+        time.sleep(1)
+    return trace
+
+
+def find_handle(s0, s1, axis, res):
+    pred = (lambda r, g, b: r > 120 and r > g + 60 and r > b + 60) if axis == "x" else (lambda r, g, b: g > 120 and g > r + 60 and g > b + 40)
+    pts = changed_pixels(s0, s1, pred)
+    log("ring pixels", len(pts))
+    res["changed_pixels"] = {"ring": len(pts)}
+    if len(pts) < 30:
+        raise RuntimeError("rotation ring not found")
+    cx, cy, r, quality = fit_ring(pts)
+    res["ring"] = {"cx": cx, "cy": cy, "r": r, **quality}
+    log("ring", res["ring"])
+    # Only the handle (cube and cones) is pickable, not the ring line (RotationGizmo.cpp,
+    # build_rotate_node: only the handle nodes have an AABB). Hover the handle so that the
+    # gizmo sets its axis (on_transient_mouse), press on it and drag 45 degrees about the
+    # ring centre; the angle is taken about the centre, so the radius does not matter.
+    blob = largest_blob(pts)
+    hx = sum(p[0] for p in blob) / len(blob); hy = sum(p[1] for p in blob) / len(blob)
+    hr = math.hypot(hx - cx, hy - cy); ha = math.degrees(math.atan2(hy - cy, hx - cx))
+    res["handle"] = {"x": hx, "y": hy, "pixels": len(blob), "radius": hr, "angle_deg": ha}
+    log("handle", res["handle"])
+    return cx, cy, hr, ha
 
 
 def centre(n):
@@ -342,7 +420,7 @@ def main():
     LOG = open(os.path.join(out, "steps.log"), "w")
     index = json.load(open(os.path.join(models, "index.json")))
     model = "box_tilt30.stl" if scen.startswith("layflat") else "box_flat.stl"
-    axis = "y" if scen == "y45" else "x"
+    axis = "y" if scen.endswith("y45") else "x"
     expected = index[model]["after_lay_flat_then_x45"] if scen.startswith("layflat") else index[model][f"after_{axis}45"]
     res = {"scenario": scen, "model": model, "expected_height": expected}
     home = os.path.join(out, "home")
@@ -363,6 +441,20 @@ def main():
             click(*centre(item)); time.sleep(1.5)
         res["before"] = ui_state(call("GET", "/tree"))
         log("before", res["before"])
+
+        if scen.startswith("presliced"):
+            sb = next((n for n in walk(call("GET", "/tree")) if n["id"].startswith("SliceButton") and n.get("visible", True)), None)
+            res["preslice_button"] = sb is not None
+            if sb:
+                click(*centre(sb))
+            res["preslice_trace"] = wait_status("SLICED", 120)
+            log("preslice", res["preslice_trace"][-1])
+            shot(out, "00_presliced")
+            switch_mode("Prepare"); time.sleep(2)
+            res["back_in_prepare"] = bed_status()
+            log("back in prepare", res["back_in_prepare"])
+            if item:
+                click(*centre(item)); time.sleep(1.5)
 
         if scen.startswith("layflat"):
             key("0"); time.sleep(1.5)
@@ -406,31 +498,29 @@ def main():
                 res["rotation_dialog_after_typing"] = [node_text(n) for n in walk(call("GET", "/tree")) if n["id"] == inside[0]["id"]]
             else:
                 log("rotation dialog fields not found")
+        elif scen.startswith("midslice"):
+            cx, cy, hr, ha = find_handle(s0, s1, axis, res)
+            key("Escape"); time.sleep(1.5)
+            sb = next((n for n in walk(call("GET", "/tree")) if n["id"].startswith("SliceButton") and n.get("visible", True)), None)
+            if sb is None:
+                raise RuntimeError("Slice button not found")
+            trace = [bed_status()]
+            click(*centre(sb)); t_slice = time.time()
+            switch_mode("Prepare")
+            key("6" if axis == "x" else "3")
+            t = call("GET", "/tree")
+            if not any(n["id"].startswith("RotationDialog") and n.get("visible", True) for n in walk(t)):
+                key("r")
+            trace.append(bed_status())
+            res["drag_start_after_slice_s"] = round(time.time() - t_slice, 2)
+            drag_arc(cx, cy, hr, ha, ha + 45)
+            trace.append(bed_status())
+            res["midslice_trace"] = trace
+            res["slicing_at_drag_start"] = any(m in ("SLICING", "UPDATING") for m in trace[1]["marker"]) or any("Cancel" in b for b in trace[1]["slice_button"])
+            log("midslice", trace, "drag start", res["drag_start_after_slice_s"], "s after Slice")
+            time.sleep(2)
         else:
-            pred = (lambda r, g, b: r > 120 and r > g + 60 and r > b + 60) if axis == "x" else (lambda r, g, b: g > 120 and g > r + 60 and g > b + 40)
-            pts = changed_pixels(s0, s1, pred)
-            allp = changed_pixels(s0, s1, lambda r, g, b: True)
-            dom = {"r": 0, "g": 0, "b": 0}
-            w, h, bpp, rows = s1
-            for x, y in allp:
-                k = x * bpp; px = rows[y][k:k + 3]
-                dom["rgb"[max(range(3), key=lambda i: px[i])]] += 1
-            log("ring pixels", len(pts), "changed", len(allp), "dominant", dom)
-            res["changed_pixels"] = {"ring": len(pts), "all": len(allp), "dominant": dom}
-            if len(pts) < 30:
-                raise RuntimeError("rotation ring not found")
-            cx, cy, r, quality = fit_ring(pts)
-            res["ring"] = {"cx": cx, "cy": cy, "r": r, **quality}
-            log("ring", res["ring"])
-            # Only the handle (cube and cones) is pickable, not the ring line (RotationGizmo.cpp,
-            # build_rotate_node: only the handle nodes have an AABB). Hover the handle so that the
-            # gizmo sets its axis (on_transient_mouse), press on it and drag 45 degrees about the
-            # ring centre; the angle is taken about the centre, so the radius does not matter.
-            blob = largest_blob(pts)
-            hx = sum(p[0] for p in blob) / len(blob); hy = sum(p[1] for p in blob) / len(blob)
-            hr = math.hypot(hx - cx, hy - cy); ha = math.degrees(math.atan2(hy - cy, hx - cx))
-            res["handle"] = {"x": hx, "y": hy, "pixels": len(blob), "radius": hr, "angle_deg": ha}
-            log("handle", res["handle"])
+            cx, cy, hr, ha = find_handle(s0, s1, axis, res)
             drag_arc(cx, cy, hr, ha, ha + 45)
             time.sleep(2)
         shot(out, "06_after_release")
@@ -443,12 +533,22 @@ def main():
         log("after gizmo closed", res["after_gizmo_closed"])
 
         # Slice and export.
-        t = call("GET", "/tree")
-        sb = next((n for n in walk(t) if n["id"].startswith("SliceButton") and n.get("visible", True)), None)
-        if sb:
-            click(*centre(sb))
+        res["after_rotation_status"] = bed_status()
+        log("after rotation", res["after_rotation_status"])
         t0 = time.time()
-        time.sleep(20)
+        if scen.startswith(("presliced", "midslice")):
+            # Auto-reslice: go to Preview and do not press Slice.
+            switch_mode("Preview")
+            res["auto_reslice_trace"] = wait_status("SLICED", 120)
+            res["auto_resliced"] = any(m == "SLICED" for m in res["auto_reslice_trace"][-1]["marker"])
+            log("auto-reslice", res["auto_resliced"], res["auto_reslice_trace"][:3], res["auto_reslice_trace"][-1])
+            time.sleep(3)
+        else:
+            t = call("GET", "/tree")
+            sb = next((n for n in walk(t) if n["id"].startswith("SliceButton") and n.get("visible", True)), None)
+            if sb:
+                click(*centre(sb))
+            time.sleep(20)
         shot(out, "07_sliced")
         gpath = os.path.join(out, "export.gcode")
         call("POST", "/dialogs/answers", {"answers": [{"kind": "file", "paths": [gpath]}]})
