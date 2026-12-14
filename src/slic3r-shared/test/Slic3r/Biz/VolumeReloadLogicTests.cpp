@@ -5,9 +5,14 @@
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
+#include "Slic3r/Biz/FileLoadingLogic.hpp"
+#include "Slic3r/Biz/FileOpen/ArchiveTestUtils.hpp"
+#include "Slic3r/Biz/Format/3mf.hpp"
+#include "Slic3r/Biz/Preset/IO/BundleLoader.hpp"
 #include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Biz/ProjectInteractor.hpp"
 #include "Slic3r/Biz/Scene/SceneInteractor.hpp"
+#include "Slic3r/Biz/Scene/Selection.hpp"
 #include "Slic3r/Biz/VolumeReloadLogic.hpp"
 #include "Slic3r/Directories.hpp"
 #include "Slic3r/TestUtils/AppInstanceMessageHandlerScope.hpp"
@@ -16,12 +21,18 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include <boost/filesystem/operations.hpp>
+#include <fmt/format.h>
+
+#include <stdexcept>
+#include <string>
 
 using Slic3r::App::Plater::ThumbnailImageGenerator;
 using Slic3r::App::Platform::StdMainThreadDispatcher;
 using Slic3r::Biz::ProjectInteractor;
 using Slic3r::Biz::Preset::IO::BundlePaths;
+using Slic3r::Biz::Scene::ObjectSelection;
 using Slic3r::Biz::Scene::SceneInteractor;
+using Slic3r::Biz::Scene::SelectionMode;
 using Slic3r::Biz::VolumeReloadLogic::ReloadFromDiskResult;
 using Slic3r::Domain::ElementRefs;
 using Slic3r::Domain::ModelObject;
@@ -54,6 +65,94 @@ struct VolumeReloadLogicFixture
     ~VolumeReloadLogicFixture()
     {
         fs::remove(source_file_path);
+        fs::remove(source_3mf_path);
+    }
+
+    /**
+     * @brief Writes a 3MF without any PrusaSlicer data, as CAD programs write it: one object
+     * named "Body1" which is a cube with the given side at the origin.
+     */
+    void write_geometry_only_3mf(double side) const
+    {
+        std::string vertices;
+        for (int i = 0; i < 8; ++i) {
+            vertices += fmt::format(
+                "<vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
+                (i & 1) ? side : 0.,
+                (i & 2) ? side : 0.,
+                (i & 4) ? side : 0.
+            );
+        }
+        static constexpr int faces[12][3] = {
+            {0, 2, 3},
+            {0, 3, 1},
+            {4, 5, 7},
+            {4, 7, 6},
+            {0, 1, 5},
+            {0, 5, 4},
+            {2, 6, 7},
+            {2, 7, 3},
+            {0, 4, 6},
+            {0, 6, 2},
+            {1, 3, 7},
+            {1, 7, 5},
+        };
+        std::string triangles;
+        for (const auto& face : faces) {
+            triangles +=
+                fmt::format("<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"/>", face[0], face[1], face[2]);
+        }
+        const std::string model =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\" "
+            "unit=\"millimeter\" xml:lang=\"en-US\"><resources>"
+            "<object id=\"1\" name=\"Body1\" type=\"model\"><mesh><vertices>"
+            + vertices
+            + "</vertices><triangles>"
+            + triangles
+            + "</triangles></mesh></object></resources><build><item objectid=\"1\"/></build></model>";
+        const std::string content_types =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+            "<Default Extension=\"rels\" "
+            "ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            "<Default Extension=\"model\" "
+            "ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/>"
+            "</Types>";
+        const std::string rels =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            "<Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" "
+            "Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
+        fs::remove(source_3mf_path);
+        Slic3r::Biz::FileOpen::Tests::write_zip(
+            source_3mf_path,
+            {{"[Content_Types].xml", content_types},
+             {"_rels/.rels", rels},
+             {"3D/3dmodel.model", model}}
+        );
+    }
+
+    void select(const ElementRefs& instances)
+    {
+        scene_interactor.set_object_selection(ObjectSelection{SelectionMode::Instance, instances});
+    }
+
+    ReloadFromDiskResult reload()
+    {
+        return reload_selection(
+            [](const fs::path&) -> std::optional<fs::path> { return std::nullopt; },
+            scene_interactor,
+            nullptr
+        );
+    }
+
+    const ModelVolume& first_volume(const ElementRefs& instances) const
+    {
+        const ModelObject* object =
+            project_interactor.selected_project().find_object_by_id(instances.front().object_id);
+        REQUIRE(object != nullptr);
+        return *object->volumes.front();
     }
 
     Workbench workbench;
@@ -67,6 +166,7 @@ struct VolumeReloadLogicFixture
     Tests::ScopedThreadDispatcher thread_dispatcher{dispatcher};
 
     fs::path source_file_path{fs::temp_directory_path() / fs::unique_path("%%%%-%%%%-%%%%.stl")};
+    fs::path source_3mf_path{fs::temp_directory_path() / fs::unique_path("%%%%-%%%%-%%%%.3mf")};
 };
 
 TEST_CASE_METHOD(
@@ -131,4 +231,137 @@ TEST_CASE_METHOD(
     CHECK(
         reloaded_volume.source.is_converted_from_inches == volume_source.is_converted_from_inches
     );
+}
+
+// prusa3d/PrusaSlicer#16261: reload from disk worked only once, the reloaded volume lost its source
+// file when the file was a 3MF.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "A volume reloaded from a 3MF can be reloaded again",
+    "[VolumeReloadLogic]"
+)
+{
+    write_geometry_only_3mf(10.);
+    // A volume of a project whose source is a 3MF.
+    const ModelVolume::Source
+        volume_source{.input_file = source_3mf_path.string(), .object_idx = 0, .volume_idx = 0};
+    const ElementRefs instances =
+        scene_interactor.new_object_from_mesh(make_cube(10., 10., 10.), "Body1", volume_source);
+    REQUIRE(instances.size() == 1);
+
+    select(instances);
+    const ReloadFromDiskResult first_result = reload();
+    REQUIRE(first_result.failed_volume_names.empty());
+    REQUIRE(first_result.changed_volume_count == 1);
+    CHECK(first_volume(instances).source.input_file == source_3mf_path.string());
+
+    select(instances);
+    REQUIRE(scene_interactor.can_reload_selection_from_disk());
+
+    write_geometry_only_3mf(20.);
+    const ReloadFromDiskResult second_result = reload();
+    REQUIRE(second_result.failed_volume_names.empty());
+    REQUIRE(second_result.changed_volume_count == 1);
+    CHECK(sizes(first_volume(instances).mesh().bounding_box()).x() == Catch::Approx(20.));
+}
+
+// A 3MF without PrusaSlicer data names no source for its volumes, they come from the 3MF itself.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "A volume imported from a 3MF without configuration can be reloaded from disk",
+    "[VolumeReloadLogic]"
+)
+{
+    write_geometry_only_3mf(10.);
+    std::vector<Slic3r::Biz::FileLoadingLogic::ImportedFileData> data{
+        Slic3r::Biz::FileLoadingLogic::read_files_for_import({source_3mf_path}, 1, nullptr, nullptr)
+    };
+    REQUIRE(data.size() == 1);
+    const ElementRefs instances =
+        Slic3r::Biz::FileLoadingLogic::add_imported_files_to_scene(
+            std::move(data),
+            scene_interactor,
+            Slic3r::Domain::Vec2d::Zero()
+        )
+            .instances;
+    REQUIRE(instances.size() == 1);
+    CHECK(first_volume(instances).source.input_file == source_3mf_path.string());
+
+    select(instances);
+    REQUIRE(scene_interactor.can_reload_selection_from_disk());
+
+    write_geometry_only_3mf(20.);
+    const ReloadFromDiskResult result = reload();
+    REQUIRE(result.failed_volume_names.empty());
+    REQUIRE(result.changed_volume_count == 1);
+    CHECK(sizes(first_volume(instances).mesh().bounding_box()).x() == Catch::Approx(20.));
+}
+
+// Only the volumes which name no source get one: the sources a PrusaSlicer project stores are kept,
+// and opening a project does not fill any source.
+TEST_CASE_METHOD(
+    VolumeReloadLogicFixture,
+    "The volume sources stored in a project 3MF are kept",
+    "[VolumeReloadLogic]"
+)
+{
+    const ModelVolume::Source
+        stored_source{.input_file = source_file_path.string(), .object_idx = 2, .volume_idx = 1};
+    scene_interactor.new_object_from_mesh(make_cube(10., 10., 10.), "Sourced", stored_source);
+    scene_interactor.new_object_from_mesh(make_cube(10., 10., 10.), "Unsourced");
+    Slic3r::store_3mf(source_3mf_path.string(), project_interactor.selected_project());
+
+    const auto find_volume =
+        [](const Slic3r::Domain::Model& model, const std::string& name) -> const ModelVolume&
+    {
+        for (const ModelObject* object : model.objects) {
+            if (object->name == name) {
+                REQUIRE(object->volumes.size() == 1);
+                return *object->volumes.front();
+            }
+        }
+        FAIL("No object " << name);
+        throw std::logic_error("unreachable");
+    };
+    const auto check_stored_source = [&](const ModelVolume::Source& source)
+    {
+        CHECK(source.input_file == stored_source.input_file);
+        CHECK(source.object_idx == stored_source.object_idx);
+        CHECK(source.volume_idx == stored_source.volume_idx);
+    };
+
+    SECTION("opened as a project")
+    {
+        const Slic3r::Domain::Preset::Bundle bundle = Slic3r::Biz::Preset::IO::load_bundle(
+            BundlePaths::make_test_runtime(Tests::get_datadir())
+        );
+        const Slic3r::Domain::Project project =
+            Slic3r::Biz::FileLoadingLogic::load_file_as_project(source_3mf_path, bundle, nullptr);
+
+        check_stored_source(find_volume(project.model(), "Sourced").source);
+        const ModelVolume::Source& unsourced = find_volume(project.model(), "Unsourced").source;
+        CHECK(unsourced.input_file.empty());
+        CHECK(unsourced.object_idx == -1);
+        CHECK(unsourced.volume_idx == -1);
+    }
+
+    std::vector<Slic3r::Biz::FileLoadingLogic::ImportedFileData> data{
+        Slic3r::Biz::FileLoadingLogic::read_files_for_import({source_3mf_path}, 1, nullptr, nullptr)
+    };
+    REQUIRE(data.size() == 1);
+    REQUIRE(data.front().model.has_value());
+    const Slic3r::Domain::Model& imported = *data.front().model;
+
+    SECTION("imported as geometry, a volume with a stored source keeps it")
+    {
+        check_stored_source(find_volume(imported, "Sourced").source);
+    }
+
+    SECTION("imported as geometry, a volume without a stored source comes from the project")
+    {
+        const ModelVolume::Source& unsourced = find_volume(imported, "Unsourced").source;
+        CHECK(unsourced.input_file == source_3mf_path.string());
+        CHECK(unsourced.object_idx >= 0);
+        CHECK(unsourced.volume_idx == 0);
+    }
 }

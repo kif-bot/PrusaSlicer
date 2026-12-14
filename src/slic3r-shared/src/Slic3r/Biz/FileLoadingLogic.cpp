@@ -903,7 +903,24 @@ static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
                 );
             }
 
-            ret.model                 = loaded_3mf.model;
+            ret.model = loaded_3mf.model;
+            // A volume which does not name its own source (any 3MF but a PrusaSlicer project of
+            // volumes loaded from other files) comes from this 3MF, so it can be reloaded from it.
+            for (int object_idx = 0; object_idx < int(ret.model->objects.size()); ++object_idx) {
+                ModelObject* object = ret.model->objects[object_idx];
+                for (int volume_idx = 0; volume_idx < int(object->volumes.size()); ++volume_idx) {
+                    ModelVolume::Source& source = object->volumes[volume_idx]->source;
+                    if (source.input_file.empty()) {
+                        source.input_file = path_str;
+                    }
+                    if (source.object_idx == -1) {
+                        source.object_idx = object_idx;
+                    }
+                    if (source.volume_idx == -1) {
+                        source.volume_idx = volume_idx;
+                    }
+                }
+            }
             ret.geometry_only_3mf     = true;
             ret.without_configuration = loaded_3mf.config_containers_data.empty();
             return ret;
