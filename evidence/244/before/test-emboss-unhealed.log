@@ -1,0 +1,37 @@
+Filters: "3MF emboss shape is unhealed only when its unhealed flag is true"
+Randomness seeded to: 3464242661
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+3MF emboss shape is unhealed only when its unhealed flag is true
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:825
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:860: FAILED:
+  CHECK( volume.emboss_shape->final_shape.is_healed == (unhealed != "true") )
+with expansion:
+  false == true
+with message:
+  unhealed: false
+
+-------------------------------------------------------------------------------
+3MF emboss shape is unhealed only when its unhealed flag is true
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:825
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:860: FAILED:
+  CHECK( volume.emboss_shape->final_shape.is_healed == (unhealed != "true") )
+with expansion:
+  false == true
+with message:
+  unhealed: absent
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 63 | 61 passed | 2 failed
+

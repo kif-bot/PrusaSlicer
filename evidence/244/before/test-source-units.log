@@ -1,0 +1,24 @@
+Filters: "3MF volume source reads the meters flag when the inch flag is false"
+Randomness seeded to: 798177012
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+3MF volume source reads the meters flag when the inch flag is false
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:868
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:918: FAILED:
+  CHECK( volume.source.is_converted_from_meters == from_meters )
+with expansion:
+  false == true
+with message:
+  isFromInch false, isFromMeters true
+
+===============================================================================
+test cases:   1 |  0 passed | 1 failed
+assertions: 100 | 99 passed | 1 failed
+
