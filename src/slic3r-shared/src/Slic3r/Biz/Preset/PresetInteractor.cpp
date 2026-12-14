@@ -973,6 +973,38 @@ PresetInteractor::printer_preset_config_ids(const std::string& printer_preset_id
     return ids;
 }
 
+std::optional<FavoritePrinter>
+PresetInteractor::printer_favorite_of(const Domain::Preset::HwPrinterConfig& printer) const
+{
+    if (!m_workbench.has_preset_bundle()) {
+        return std::nullopt;
+    }
+    const Domain::Preset::Bundle& bundle = m_workbench.preset_bundle();
+    // A printer configuration of the bundle is the one the first start wizard stars, also when
+    // another configuration of the bundle has the same hardware.
+    std::string hw_config_id = printer.id;
+    if (!bundle.printer_configs.contains(hw_config_id)) {
+        const std::optional<std::string> found = find_external_printer_config(printer);
+        if (!found) {
+            return std::nullopt;
+        }
+        hw_config_id = *found;
+    }
+    const auto presets = bundle.evaluated_presets.find(hw_config_id);
+    if (presets == bundle.evaluated_presets.end()) {
+        return std::nullopt;
+    }
+    const auto system = std::ranges::find_if(
+        presets->second,
+        [](const Domain::Preset::EvaluatedPrinterPreset& epp)
+        { return epp.preset.origin == Domain::Preset::PresetOrigin::System; }
+    );
+    if (system == presets->second.end()) {
+        return std::nullopt;
+    }
+    return FavoritePrinter{.printer_preset_id = system->preset.id, .hw_config_id = hw_config_id};
+}
+
 std::optional<std::pair<std::string, std::string>> PresetInteractor::favorite_printer_preset() const
 {
     if (!m_favorite_printer) {
