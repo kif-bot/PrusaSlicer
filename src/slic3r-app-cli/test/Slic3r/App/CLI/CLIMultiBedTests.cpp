@@ -752,6 +752,30 @@ bool is_binary_gcode(const fs::path& path)
     return stream && magic == "GCDE";
 }
 
+/**
+ * @brief Returns the printer option binary_gcode ("Supports binary G-code") given on the command
+ * line, as --binary-gcode or --no-binary-gcode.
+ */
+App::ConfigOptionValue make_binary_gcode_option(const bool supported)
+{
+    App::ConfigOptionValue result;
+    result.option  = supported ? "--binary-gcode" : "--no-binary-gcode";
+    result.key     = "binary_gcode";
+    result.convert = std::make_shared<const App::ConfigOptionConversion>(
+        [supported](const Domain::PrinterTechnology, const std::vector<std::string>&, bool)
+            -> tl::expected<std::optional<Domain::ConfigItem>, std::string>
+        {
+            const Domain::ConfigPackFDM config_pack;
+            const Domain::ConfigItem* item = config_pack.printer.items.find("binary_gcode");
+            REQUIRE(item != nullptr);
+            Domain::ConfigItem result{*item};
+            result.set(supported);
+            return result;
+        }
+    );
+    return result;
+}
+
 } // namespace
 
 TEST_CASE("CLI writes --output given as a bare file name", "[cli][timeout]")
@@ -798,15 +822,18 @@ TEST_CASE(
     CHECK_FALSE(fs::exists(output_dir / "retired"));
 }
 
-TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli][timeout]")
+TEST_CASE("CLI encodes the G-code by the name of the output", "[cli][timeout]")
 {
     const ScopedTempDir temp_dir;
     const fs::path output_dir = temp_dir.path() / "out";
     fs::create_directories(output_dir);
 
+    // A printer supporting binary G-code: the extension of the output decides the format, the one
+    // of --output when it is a G-code extension, as the file name chosen in the desktop app does.
     App::InitParams slice_params     = make_params(resolved_profile_sets().front());
     slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
     slice_params.action.export_gcode = true;
+    slice_params.config_options.push_back(make_binary_gcode_option(true));
 
     SECTION("A binary G-code is binary under a name without extension")
     {
@@ -817,23 +844,63 @@ TEST_CASE("CLI encodes the G-code by the configuration, not by --output", "[cli]
         CHECK(is_binary_gcode(output_dir / "job"));
     }
 
-    SECTION("An ASCII G-code is ASCII under a binary G-code extension")
+    SECTION("The name format with a binary G-code extension gives a binary G-code")
+    {
+        slice_params.config_options.push_back(make_output_filename_format("job.bgcode"));
+        slice_params.misc.output = output_dir.string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.bgcode"});
+        CHECK(is_binary_gcode(output_dir / "job.bgcode"));
+    }
+
+    SECTION("--output with a binary G-code extension gives a binary G-code")
     {
         slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
         slice_params.misc.output = (output_dir / "job.bgcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.bgcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "job.bgcode"));
+        CHECK(is_binary_gcode(output_dir / "job.bgcode"));
     }
 
-    SECTION("A G-code named without extension is ASCII under a binary G-code extension")
+    SECTION("--output with a binary G-code extension wins over a name format without extension")
     {
         slice_params.config_options.push_back(make_output_filename_format("job"));
         slice_params.misc.output = (output_dir / "result.bgcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.bgcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "result.bgcode"));
+        CHECK(is_binary_gcode(output_dir / "result.bgcode"));
     }
+
+    SECTION("--output with an ASCII G-code extension gives an ASCII G-code")
+    {
+        slice_params.config_options.push_back(make_output_filename_format("job.bgcode"));
+        slice_params.misc.output = (output_dir / "result.gcode").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.gcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "result.gcode"));
+    }
+}
+
+// Owner decision pending on #965 (Q1): with binary G-code support, a name format with the ASCII
+// G-code extension gives ASCII G-code (the 3.0 rule), not binary G-code under .bgcode (2.9.7).
+TEST_CASE(
+    "CLI writes an ASCII G-code by a name format with the ASCII G-code extension",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+    slice_params.config_options.push_back(make_binary_gcode_option(true));
+    slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
+    slice_params.misc.output = output_dir.string();
+    REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+    REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+    CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
 }
 
 namespace {
@@ -894,6 +961,174 @@ Project load_project(const fs::path& project_path)
 }
 
 } // namespace
+
+namespace {
+
+/**
+ * @brief Writes a 3MF project of a cube for a printer with the given binary G-code support and the
+ * output filename format @p output_filename_format, and returns its path.
+ */
+fs::path write_cube_project(
+    const fs::path& directory,
+    const bool binary_gcode_supported,
+    const std::string& output_filename_format
+)
+{
+    const fs::path project_path = directory / "cube_project.3mf";
+
+    App::InitParams export_params   = make_params(resolved_profile_sets().front());
+    export_params.input.input_files = {write_cube_stl(directory, "cube.stl", 20.).string()};
+    export_params.config_options.push_back(make_binary_gcode_option(binary_gcode_supported));
+    export_params.config_options.push_back(make_output_filename_format(output_filename_format));
+    export_params.action.export_3mf = true;
+    export_params.misc.output       = project_path.string();
+    REQUIRE(App::CLI::run(export_params) == EXIT_SUCCESS);
+
+    // The project keeps both settings.
+    const Project project = load_project(project_path);
+    const Domain::ConfigPack config_pack =
+        project.config_containers().front()->build_print_config();
+    const Domain::ConfigPackFDM& fdm_config_pack = std::get<Domain::ConfigPackFDM>(config_pack);
+    REQUIRE(
+        fdm_config_pack.printer.items.opt("binary_gcode").get<bool>() == binary_gcode_supported
+    );
+    REQUIRE(
+        fdm_config_pack.print.items.opt("output_filename_format").get<std::string>()
+        == output_filename_format
+    );
+    return project_path;
+}
+
+} // namespace
+
+TEST_CASE(
+    "CLI writes an ASCII G-code for a printer without binary G-code support",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    App::InitParams slice_params     = make_params(resolved_profile_sets().front());
+    slice_params.input.input_files   = {write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()};
+    slice_params.action.export_gcode = true;
+
+    SECTION("--no-binary-gcode wins over the binary G-code extension of the name format")
+    {
+        slice_params.config_options.push_back(make_binary_gcode_option(false));
+        slice_params.config_options.push_back(make_output_filename_format("job.bgcode"));
+
+        SECTION("Under the name given by --output")
+        {
+            slice_params.misc.output = (output_dir / "a.gcode").string();
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"a.gcode"});
+            CHECK_FALSE(is_binary_gcode(output_dir / "a.gcode"));
+        }
+
+        SECTION("Under the name made from the name format, with the ASCII G-code extension")
+        {
+            slice_params.misc.output = output_dir.string();
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+            CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+        }
+
+        SECTION("Under a name without extension given by --output")
+        {
+            slice_params.misc.output = (output_dir / "job").string();
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job"});
+            CHECK_FALSE(is_binary_gcode(output_dir / "job"));
+        }
+    }
+
+    SECTION("A project of a printer without binary G-code support")
+    {
+        const fs::path project_path    = write_cube_project(temp_dir.path(), false, "job.bgcode");
+        App::InitParams project_params = make_project_slice_params(project_path, output_dir);
+
+        SECTION("Sliced as it is")
+        {
+            REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
+        }
+
+        SECTION("Sliced with --no-binary-gcode")
+        {
+            project_params.config_options.push_back(make_binary_gcode_option(false));
+            REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
+        }
+
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+    }
+
+    SECTION("A project of a printer with binary G-code support sliced with --no-binary-gcode")
+    {
+        const fs::path project_path    = write_cube_project(temp_dir.path(), true, "job.bgcode");
+        App::InitParams project_params = make_project_slice_params(project_path, output_dir);
+        project_params.config_options.push_back(make_binary_gcode_option(false));
+        REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+    }
+
+    SECTION("--output with the ASCII G-code extension")
+    {
+        slice_params.config_options.push_back(make_binary_gcode_option(false));
+        slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
+        slice_params.misc.output = (output_dir / "result.gcode").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.gcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "result.gcode"));
+    }
+}
+
+// Owner decision pending on #965 (Q2): --output naming a binary G-code for a printer without
+// binary G-code support writes the ASCII G-code under the ASCII G-code extension, as the desktop
+// app proposes, instead of an ASCII G-code under .bgcode (2.9.7).
+TEST_CASE(
+    "CLI writes --output with a binary G-code extension as an ASCII G-code for a printer without "
+    "binary G-code support",
+    "[cli][timeout]"
+)
+{
+    const ScopedTempDir temp_dir;
+    const fs::path output_dir = temp_dir.path() / "out";
+    fs::create_directories(output_dir);
+
+    SECTION("One bed")
+    {
+        App::InitParams slice_params   = make_params(resolved_profile_sets().front());
+        slice_params.input.input_files = {
+            write_cube_stl(temp_dir.path(), "cube.stl", 20.).string()
+        };
+        slice_params.action.export_gcode = true;
+        slice_params.config_options.push_back(make_binary_gcode_option(false));
+        slice_params.config_options.push_back(make_output_filename_format("job.gcode"));
+        slice_params.misc.output = (output_dir / "result.BGCODE").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.gcode"});
+        CHECK_FALSE(is_binary_gcode(output_dir / "result.gcode"));
+    }
+
+    SECTION("Several beds get the bed number")
+    {
+        const fs::path project_path =
+            write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+        App::InitParams slice_params =
+            make_project_slice_params(project_path, output_dir / "print.bgcode");
+        slice_params.config_options.push_back(make_binary_gcode_option(false));
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(
+            list_file_names(output_dir)
+            == std::vector<std::string>{"print_bed1.gcode", "print_bed2.gcode"}
+        );
+        CHECK_FALSE(is_binary_gcode(output_dir / "print_bed1.gcode"));
+        CHECK_FALSE(is_binary_gcode(output_dir / "print_bed2.gcode"));
+    }
+}
 
 TEST_CASE("CLI ignores objects that are not printable", "[cli][timeout]")
 {
