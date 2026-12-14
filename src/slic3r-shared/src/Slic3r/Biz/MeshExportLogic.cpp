@@ -15,10 +15,13 @@
 #include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
+#include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <fmt/format.h>
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <vector>
 
 using Slic3r::Biz::Scene::ObjectSelection;
 using Slic3r::Biz::Scene::SceneInteractor;
@@ -61,6 +64,8 @@ struct ObjectExportMesh
     bool used_positive_parts_fallback = false;
     // Negative volumes were subtracted by booleans.
     bool merged_by_booleans = false;
+    // Names of the volumes whose meshes made the booleans fail.
+    std::vector<std::string> rejected_volume_names;
 };
 
 /**
@@ -76,7 +81,8 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 {
     ObjectExportMesh result;
 
-    std::optional<TriangleMesh> merged_mesh = CGAL::Algorithms::merge_object_volumes(model_object);
+    std::optional<TriangleMesh> merged_mesh =
+        CGAL::Algorithms::merge_object_volumes(model_object, &result.rejected_volume_names);
     if (merged_mesh.has_value()) {
         result.mesh               = std::move(*merged_mesh);
         result.merged_by_booleans = std::ranges::any_of(
@@ -170,6 +176,7 @@ bool export_selection(
     }
 
     bool used_positive_parts_fallback = false;
+    std::vector<std::string> rejected_volume_names;
 
     TriangleMesh mesh_to_store;
     if (selection.mode == SelectionMode::Volume) {
@@ -189,6 +196,7 @@ bool export_selection(
 
         ObjectExportMesh export_mesh = mesh_for_object_export(*object, single_instance);
         used_positive_parts_fallback = export_mesh.used_positive_parts_fallback;
+        rejected_volume_names        = export_mesh.rejected_volume_names;
         mesh_to_store                = std::move(export_mesh.mesh);
 
         if (single_instance != nullptr) {
@@ -209,13 +217,20 @@ bool export_selection(
     }
 
     if (used_positive_parts_fallback && dialog_provider != nullptr) {
-        dialog_provider->show_warning_dialog(
-            _u8L(
-                "Unable to perform boolean operation on model meshes. "
-                "Only positive parts will be exported."
-            ),
-            _u8L("Export as STL/OBJ")
+        std::string text = _u8L(
+            "Unable to perform boolean operation on model meshes. "
+            "Only positive parts will be exported."
         );
+        if (!rejected_volume_names.empty()) {
+            // TRN {} is the list of the names of the parts of the exported object, separated by commas.
+            const std::string format = _u8L(
+                "Unable to perform boolean operation on model meshes, because the mesh of these "
+                "parts is not closed or intersects itself: {}. Only positive parts will be exported."
+            );
+            const std::string names = boost::algorithm::join(rejected_volume_names, ", ");
+            text                    = fmt::vformat(format, fmt::make_format_args(names));
+        }
+        dialog_provider->show_warning_dialog(text, _u8L("Export as STL/OBJ"));
     }
 
     if (!store_mesh_by_extension(output_path, mesh_to_store)) {

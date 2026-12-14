@@ -1,5 +1,6 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "Slic3r/App/Plater/ThumbnailImageGenerator.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
@@ -200,4 +201,28 @@ TEST_CASE_METHOD(
         CHECK_FALSE(Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported));
         volume = Domain::its_volume(imported.its);
     }
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "The fallback warning names the part that cannot be merged",
+    "[MeshExportLogic]"
+)
+{
+    // The corner (10, 10, 10) of the cube pushed through the bottom face: a real self-intersection.
+    indexed_triangle_set pierced = TM::its_make_cube(10., 10., 10.);
+    std::ranges::max_element(pierced.vertices, {}, [](const Domain::Vec3f& v) { return v.sum(); })
+        ->z() = -5.f;
+
+    Domain::ModelObject& object = add_imported_object(TM::construct(pierced), "pierced part");
+    add_negative_volume(object, TM::its_make_cylinder(1., 20.), offset({0., 0., -10.}), "hole");
+
+    export_object(object, "pierced.stl");
+
+    REQUIRE(dialogs.warnings.size() == 1);
+    CHECK_THAT(dialogs.warnings.front(), Catch::Matchers::ContainsSubstring("pierced part"));
+    CHECK_THAT(
+        dialogs.warnings.front(),
+        Catch::Matchers::ContainsSubstring("Only positive parts will be exported")
+    );
 }

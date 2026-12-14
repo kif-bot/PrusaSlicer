@@ -8470,8 +8470,8 @@ msgstr ""
 
 #: src/slic3r-shared/src/Slic3r/App/MenuBuilder.cpp:183
 #: src/slic3r-shared/src/Slic3r/App/MenuCommandRegistrar.cpp:1369
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:194
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:202
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:233
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:240
 msgid "Export as STL/OBJ"
 msgstr ""
 
@@ -13385,17 +13385,25 @@ msgstr ""
 msgid "fuzzy skin"
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:137
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:154
 msgid "Untitled"
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:191
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:221
 msgid ""
 "Unable to perform boolean operation on model meshes. Only positive parts "
 "will be exported."
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:201
+#. TRN {} is the list of the names of the parts of the exported object, separated by commas.
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:227
+msgid ""
+"Unable to perform boolean operation on model meshes, because the mesh of "
+"these parts is not closed or intersects itself: {}. Only positive parts will "
+"be exported."
+msgstr ""
+
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:239
 msgid "Unable to save the file"
 msgstr ""
 
