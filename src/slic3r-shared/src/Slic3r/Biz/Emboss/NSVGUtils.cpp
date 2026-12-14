@@ -6,6 +6,13 @@
 #include <sstream>
 #include <cassert>
 #include <cstring>
+#include <optional>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+#include <fmt/format.h>
+#include <pugixml.hpp>
 
 #include "Slic3r/Biz/Algorithms/Polyline.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -13,6 +20,7 @@
 #include "Slic3r/Biz/Algorithms/ExPolygonsWithId.hpp"
 #include "Slic3r/Biz/Algorithms/HealPolygon.hpp"
 #include "Slic3r/Domain/EmbossShape.hpp"
+#include "Slic3r/Log.hpp"
 #include "Slic3r/Utils.hpp"
 
 using namespace Slic3r;
@@ -112,10 +120,277 @@ void bounds(const NSVGimage& image, Domain::Vec2f& min, Domain::Vec2f& max)
         }
 }
 
+namespace {
+
+// nanosvg skips the content of <defs> (except gradients) and has no <use>, so the glyphs of
+// Cairo or PDF-to-SVG text, defined in <defs> and drawn by <use>, were lost (#248). Each <use>
+// is replaced by a <g> with a copy of the element it references before nanosvg parses the
+// document.
+
+// Nested <use> deeper than this are left unexpanded.
+constexpr int MAX_USE_DEPTH = 32;
+// Elements copied in total; above it the document is parsed as it is, without any expansion,
+// so a document whose uses multiply each other cannot exhaust the memory.
+constexpr std::size_t MAX_COPIED_ELEMENTS = 200'000;
+
+/**
+ * @return Name of the element without a namespace prefix ("svg:use" -> "use").
+ */
+std::string_view local_name(const pugi::xml_node& node)
+{
+    const std::string_view name{node.name()};
+    const std::size_t colon = name.rfind(':');
+    return colon == std::string_view::npos ? name : name.substr(colon + 1);
+}
+
+/**
+ * @return The id referenced by href (SVG 2) or xlink:href (SVG 1.1), empty when it is not a
+ *         reference into the document.
+ */
+std::string referenced_id(const pugi::xml_node& use)
+{
+    pugi::xml_attribute href = use.attribute("href");
+    if (!href)
+        href = use.attribute("xlink:href");
+    const std::string_view value{href.value()};
+    if (value.size() < 2 || value.front() != '#')
+        return {};
+    return std::string{value.substr(1)};
+}
+
+/**
+ * @brief Calls visit(element) for the elements below root in document order, without recursion
+ * (the nesting of a document is not limited). The children of an element are visited when visit
+ * returns true.
+ */
+template <class Visit>
+void for_each_element_below(const pugi::xml_node& root, Visit&& visit)
+{
+    pugi::xml_node node = root.first_child();
+    while (node) {
+        const bool descend = node.type() == pugi::node_element && visit(node);
+        if (descend && node.first_child()) {
+            node = node.first_child();
+            continue;
+        }
+        while (node != root && !node.next_sibling())
+            node = node.parent();
+        if (node == root)
+            break;
+        node = node.next_sibling();
+    }
+}
+
+std::size_t count_elements(const pugi::xml_node& element)
+{
+    std::size_t count = 1;
+    for_each_element_below(
+        element,
+        [&count](const pugi::xml_node&)
+        {
+            ++count;
+            return true;
+        }
+    );
+    return count;
+}
+
+/**
+ * @return The uses below root, in document order.
+ */
+std::vector<pugi::xml_node> uses_below(const pugi::xml_node& root)
+{
+    std::vector<pugi::xml_node> uses;
+    for_each_element_below(
+        root,
+        [&uses](const pugi::xml_node& element)
+        {
+            if (local_name(element) != "use")
+                return true;
+            uses.push_back(element);
+            return false;
+        }
+    );
+    return uses;
+}
+
+/**
+ * @brief Whether the element with the id is the use itself or contains it, so expanding the use
+ * would copy it into itself (also through copies made by an outer use, which keep the ids).
+ */
+bool is_cyclic(const pugi::xml_node& use, const std::string& id)
+{
+    for (pugi::xml_node node = use; node; node = node.parent())
+        if (node.type() == pugi::node_element && id == node.attribute("id").value())
+            return true;
+    return false;
+}
+
+class UseExpander
+{
+public:
+    explicit UseExpander(const pugi::xml_document& document)
+    {
+        for_each_element_below(
+            document,
+            [this](const pugi::xml_node& element)
+            {
+                if (const char* id = element.attribute("id").value(); *id != '\0')
+                    m_elements.emplace(id, element); // the first one wins, as in browsers
+                return true;
+            }
+        );
+    }
+
+    /**
+     * @return False when the expansion was stopped, the document is then partly expanded.
+     */
+    bool expand(const pugi::xml_node& root)
+    {
+        for (const pugi::xml_node& use : uses_below(root))
+            if (!expand_use(use, 0))
+                return false;
+        return true;
+    }
+
+    std::size_t unknown_count() const
+    {
+        return m_unknown_count;
+    }
+
+    std::size_t skipped_count() const
+    {
+        return m_skipped_count;
+    }
+
+private:
+    bool expand_use(pugi::xml_node use, int depth)
+    {
+        const std::string id = referenced_id(use);
+        const auto it        = m_elements.find(id);
+        if (id.empty() || it == m_elements.end()) {
+            // As before, nanosvg ignores the use.
+            ++m_unknown_count;
+            return true;
+        }
+        if (depth >= MAX_USE_DEPTH || is_cyclic(use, id)) {
+            ++m_skipped_count;
+            return true;
+        }
+        const pugi::xml_node referenced = it->second;
+        m_copied_elements += count_elements(referenced);
+        if (m_copied_elements > MAX_COPIED_ELEMENTS)
+            return false;
+
+        // The group carries the presentation attributes of the use, the copy inherits them.
+        pugi::xml_node group = use.parent().insert_child_before("g", use);
+        std::string transform;
+        float x = 0.f, y = 0.f;
+        for (const pugi::xml_attribute& attribute : use.attributes()) {
+            const std::string_view name{attribute.name()};
+            if (name == "x")
+                x = attribute.as_float();
+            else if (name == "y")
+                y = attribute.as_float();
+            else if (name == "transform")
+                transform = attribute.value();
+            else if (name != "href" && name != "xlink:href" && name != "width" && name != "height")
+                group.append_attribute(attribute.name()) = attribute.value();
+        }
+        // The use's own transform is applied before the translation by x and y.
+        if (x != 0.f || y != 0.f)
+            transform += (transform.empty() ? "" : " ") + fmt::format("translate({},{})", x, y);
+        if (!transform.empty())
+            group.append_attribute("transform") = transform.c_str();
+        // A later use of this use gets the expanded group.
+        if (const auto use_it = m_elements.find(group.attribute("id").value());
+            use_it != m_elements.end() && use_it->second == use)
+            use_it->second = group;
+
+        pugi::xml_node copy = group.append_copy(referenced);
+        if (local_name(copy) == "symbol") {
+            // A symbol is drawn as a group, its viewBox is not applied.
+            copy.set_name("g");
+            for (const char* name : {"viewBox", "preserveAspectRatio", "x", "y", "width", "height"})
+                copy.remove_attribute(name);
+        }
+        use.parent().remove_child(use);
+
+        std::vector<pugi::xml_node> nested_uses;
+        if (local_name(copy) == "use")
+            nested_uses.push_back(copy);
+        else
+            nested_uses = uses_below(copy);
+        for (const pugi::xml_node& nested_use : nested_uses)
+            if (!expand_use(nested_use, depth + 1))
+                return false;
+        return true;
+    }
+
+    std::unordered_map<std::string, pugi::xml_node> m_elements;
+    std::size_t m_copied_elements{0};
+    std::size_t m_unknown_count{0};
+    std::size_t m_skipped_count{0};
+};
+
+/**
+ * @return The document with each <use> replaced by a copy of the referenced element, empty when
+ *         it has no use or can not be expanded (it is then parsed as it is).
+ */
+std::optional<std::string> expand_uses(const std::string& file_data)
+{
+    if (file_data.find("<use") == std::string::npos && file_data.find(":use") == std::string::npos)
+        return std::nullopt;
+
+    pugi::xml_document document;
+    const pugi::xml_parse_result parsed = document.load_buffer(
+        file_data.data(),
+        file_data.size(),
+        pugi::parse_default | pugi::parse_declaration | pugi::parse_doctype
+    );
+    if (!parsed) {
+        SPDLOG_WARN(
+            "SVG <use> are not expanded, the document can not be read: {}",
+            parsed.description()
+        );
+        return std::nullopt;
+    }
+    UseExpander expander{document};
+    const bool expanded = expander.expand(document);
+    if (expander.unknown_count() > 0)
+        SPDLOG_WARN(
+            "SVG: {} <use> refer to an unknown element and are ignored",
+            expander.unknown_count()
+        );
+    if (expander.skipped_count() > 0)
+        SPDLOG_WARN(
+            "SVG: {} <use> refer to an element containing them or are nested deeper than {}, they are ignored",
+            expander.skipped_count(),
+            MAX_USE_DEPTH
+        );
+    if (!expanded) {
+        SPDLOG_WARN(
+            "SVG: <use> would copy more than {} elements, the document is read without expanding them",
+            MAX_COPIED_ELEMENTS
+        );
+        return std::nullopt;
+    }
+
+    std::ostringstream stream;
+    document.save(stream, "", pugi::format_raw, pugi::encoding_utf8);
+    return stream.str();
+}
+
+} // namespace
+
 NSVGimage_ptr nsvgParseFromFile(const std::string& filename, const char* units, float dpi)
 {
-    NSVGimage* image = ::nsvgParseFromFile(filename.c_str(), units, dpi);
-    return {image, &nsvgDelete};
+    boost::nowide::ifstream file{filename, std::ios::binary};
+    if (!file.is_open())
+        return {nullptr, &nsvgDelete};
+    std::stringstream data;
+    data << file.rdbuf();
+    return nsvgParse(data.str(), units, dpi);
 }
 
 std::unique_ptr<std::string> read_from_disk(const std::string& path)
@@ -132,11 +407,13 @@ std::unique_ptr<std::string> read_from_disk(const std::string& path)
 
 NSVGimage_ptr nsvgParse(const std::string& file_data, const char* units, float dpi)
 {
+    const std::optional<std::string> expanded = expand_uses(file_data);
+    const std::string& data                   = expanded ? *expanded : file_data;
     // NOTE: nsvg parser consume data from input(char *)
-    size_t size = file_data.size();
+    size_t size = data.size();
     // file data could be big, so it is allocated on heap
     std::unique_ptr<char[]> data_copy(new char[size + 1]);
-    memcpy(data_copy.get(), file_data.c_str(), size);
+    memcpy(data_copy.get(), data.c_str(), size);
     data_copy[size]  = '\0'; // data for nsvg must be null terminated
     NSVGimage* image = ::nsvgParse(data_copy.get(), units, dpi);
     return {image, &nsvgDelete};
