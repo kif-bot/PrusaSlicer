@@ -819,6 +819,49 @@ TEST_CASE("3MF with malformed volume or layer range settings is loaded with an i
     }
 }
 
+// Fork issue #244: the emboss shape of a project written by another application or by hand may
+// store "unhealed": false; only true marks the shape as unhealed.
+TEST_CASE("3MF emboss shape is unhealed only when its unhealed flag is true", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = true;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    // Not written by PrusaSlicer for a healed shape: "absent".
+    const std::string unhealed =
+        GENERATE(std::string{"false"}, std::string{"true"}, std::string{"absent"});
+    INFO("unhealed: " << unhealed);
+    edit_project_json(
+        file_path,
+        [&unhealed](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& shape_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("shape");
+            if (unhealed == "absent") {
+                shape_json.erase("unhealed");
+            } else {
+                shape_json["unhealed"] = unhealed == "true";
+            }
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK(volume.emboss_shape->final_shape.is_healed == (unhealed != "true"));
+    CHECK_FALSE(
+        loaded->issues_map.has_issue(Read3mfIssueType::project_emboss_shape_is_unhealed_issue)
+    );
+}
+
 #ifndef _WIN32
 TEST_CASE("3MF store reports a failure to write the model into the archive", "[3mf]")
 {

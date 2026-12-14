@@ -540,12 +540,17 @@ void load(const json &es_json, EmbossShape &es, Read3mfIssues& collected_issues)
         es.svg_file = std::move(svg);
 
     from_json(es_json, SHAPE_SCALE, es.scale, collected_issues, RT::project_emboss_shape_scale_issue, true);
-    
-    if(bool is_unhealed = false;
-        from_json(es_json, UNHEALED, is_unhealed, collected_issues, RT::project_emboss_shape_is_unhealed_issue)) {
-        assert(is_unhealed);
-        es.final_shape.is_healed = false;
-    }
+
+    // The flag is written only when it is true, other applications may write false as well.
+    bool is_unhealed = false;
+    from_json(
+        es_json,
+        UNHEALED,
+        is_unhealed,
+        collected_issues,
+        RT::project_emboss_shape_is_unhealed_issue
+    );
+    es.final_shape.is_healed = !is_unhealed;
 
     EmbossProjection &p = es.projection;
     from_json(es_json, DEPTH, p.depth, collected_issues, RT::project_emboss_shape_depth_issue, true);
