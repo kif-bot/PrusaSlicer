@@ -1,0 +1,91 @@
+Filters: "SVG use in a clip path*"
+Randomness seeded to: 1181099279
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SVG use in a clip path, mask, pattern or marker is not expanded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:255
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:288: FAILED:
+  CHECK_FALSE( Slic3r::Biz::Emboss::expand_uses(of_container).has_value() )
+with expansion:
+  !true
+with message:
+  container := "clipPath"
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:290: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  2 == 1
+with message:
+  container := "clipPath"
+
+-------------------------------------------------------------------------------
+SVG use in a clip path, mask, pattern or marker is not expanded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:255
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:288: FAILED:
+  CHECK_FALSE( Slic3r::Biz::Emboss::expand_uses(of_container).has_value() )
+with expansion:
+  !true
+with message:
+  container := "mask"
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:290: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  2 == 1
+with message:
+  container := "mask"
+
+-------------------------------------------------------------------------------
+SVG use in a clip path, mask, pattern or marker is not expanded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:255
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:288: FAILED:
+  CHECK_FALSE( Slic3r::Biz::Emboss::expand_uses(of_container).has_value() )
+with expansion:
+  !true
+with message:
+  container := "pattern"
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:290: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  2 == 1
+with message:
+  container := "pattern"
+
+-------------------------------------------------------------------------------
+SVG use in a clip path, mask, pattern or marker is not expanded
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:255
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:288: FAILED:
+  CHECK_FALSE( Slic3r::Biz::Emboss::expand_uses(of_container).has_value() )
+with expansion:
+  !true
+with message:
+  container := "marker"
+
+src/slic3r-shared/test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp:290: FAILED:
+  REQUIRE( shapes.size() == 1 )
+with expansion:
+  2 == 1
+with message:
+  container := "marker"
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 84 | 76 passed | 8 failed
+
