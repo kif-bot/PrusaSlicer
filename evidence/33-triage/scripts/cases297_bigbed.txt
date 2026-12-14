@@ -1,0 +1,6 @@
+# 2.9.7 reruns of cases it rejected as outside the MK3S bed: same settings, bed enlarged
+i280_hsw_rot30|i280_hsw_rot30.stl|N08|300|24|HSW --bed-shape 0x0,400x0,400x400,0x400 --center 200,200
+i284_bin_6|i284_bin_6.stl|MK3S|900|24|--bed-shape 0x0,400x0,400x400,0x400 --center 200,200
+i284_bin_12|i284_bin_12.stl|MK3S|900|24|--bed-shape 0x0,400x0,400x400,0x400 --center 200,200
+i284_bin_24|i284_bin_24.stl|MK3S|900|24|--bed-shape 0x0,400x0,400x400,0x400 --center 200,200
+i285_tray_rot45|i285_tray_rot45.3mf|MK3S|300|24|--bed-shape 0x0,400x0,400x400,0x400 --center 200,200

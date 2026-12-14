@@ -1,0 +1,102 @@
+{
+ "i280_w300_p0": {
+  "file": "i280_w300_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.0 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w300_p1": {
+  "file": "i280_w300_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.0 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w320_p0": {
+  "file": "i280_w320_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.2 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w320_p1": {
+  "file": "i280_w320_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.2 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w330_p0": {
+  "file": "i280_w330_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.3 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w330_p1": {
+  "file": "i280_w330_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.3 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w340_p0": {
+  "file": "i280_w340_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.4 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w340_p1": {
+  "file": "i280_w340_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.4 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w345_p0": {
+  "file": "i280_w345_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.45 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w345_p1": {
+  "file": "i280_w345_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.45 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w350_p0": {
+  "file": "i280_w350_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.5 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w350_p1": {
+  "file": "i280_w350_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.5 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w355_p0": {
+  "file": "i280_w355_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.55 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w355_p1": {
+  "file": "i280_w355_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.55 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w360_p0": {
+  "file": "i280_w360_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.6 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w360_p1": {
+  "file": "i280_w360_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.6 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w365_p0": {
+  "file": "i280_w365_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.65 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w365_p1": {
+  "file": "i280_w365_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.65 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ },
+ "i280_w370_p0": {
+  "file": "i280_w370_p0.stl",
+  "note": "#280: 3x2 panel, wall 3.7 mm, shift (0.0, 0.0) mm",
+  "triangles": 392
+ },
+ "i280_w370_p1": {
+  "file": "i280_w370_p1.stl",
+  "note": "#280: 3x2 panel, wall 3.7 mm, shift (0.137, 0.211) mm",
+  "triangles": 392
+ }
+}

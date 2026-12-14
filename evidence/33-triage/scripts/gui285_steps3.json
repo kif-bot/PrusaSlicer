@@ -1,0 +1,15 @@
+[
+ {"sleep": 8}, {"click_any": ["Get started"]}, {"sleep": 2},
+ {"click_any": ["Offline (restricted environments)"]}, {"sleep": 1},
+ {"click_any": ["Continue", "Finish", "Done", "Get started", "Start", "Close"], "times": 4}, {"sleep": 2}, {"shot": "after_wizard"},
+ {"click_text": "i285_tray.stl"}, {"sleep": 1},
+ {"click_text": "More settings"}, {"sleep": 2}, {"shot": "more_settings"},
+ {"mouse": {"action": "move", "x": 760, "y": 500}},
+ {"key": {"action": "down", "key": "r"}}, {"key": {"action": "up", "key": "r"}}, {"sleep": 2}, {"shot": "rotate_gizmo"},
+ {"drag": [760, 300, 960, 500, 20]}, {"sleep": 3}, {"shot": "after_drag_a"},
+ {"drag": [560, 500, 760, 700, 20]}, {"sleep": 3}, {"shot": "after_drag_b"},
+ {"key": {"action": "down", "key": "Escape"}}, {"key": {"action": "up", "key": "Escape"}}, {"sleep": 1},
+ {"click_text": "Slice"}, {"sleep": 25}, {"shot": "sliced"},
+ {"click_any": ["Back to 3D", "3D view", "Prepare"]}, {"sleep": 2},
+ {"key": {"action": "down", "key": "f"}}, {"key": {"action": "up", "key": "f"}}, {"sleep": 2}, {"shot": "place_on_face"}
+]

@@ -1,0 +1,38 @@
+# name | model file | profile set | timeout s | address-space safety net GB (the job cgroup cap of 20 GB is the real limit) | extra CLI options
+# Profile sets: MK3S = MK3S 0.4, 0.20mm QUALITY, Generic PLA; N08 = the same printer with a 0.8 nozzle;
+# MMU = a multi-extruder Prusa printer (first that loads, see run30.sh). Arc fitting is always disabled.
+# #279: reporter-like infill (5 % gyroid, infill every 2 layers) on dense touching grids
+i279_posts_32|i279_posts_32.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_posts_64|i279_posts_64.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_posts_96|i279_posts_96.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_posts_96_rot|i279_posts_96_rot0.1.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_logpile_32|i279_logpile_32.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_logpile_64|i279_logpile_64.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+i279_logpile_96|i279_logpile_96.stl|MK3S|600|24|--fill-density 5% --fill-pattern gyroid --infill-every-layers 2 --perimeters 2
+# #280: honeycomb panel with the reporter's kind of settings (0.8 nozzle, 0.3 mm layers, 2 perimeters)
+i280_hsw|i280_hsw.stl|N08|300|24|HSW
+i280_hsw_shift0|i280_hsw_shift0.stl|N08|300|24|HSW
+i280_hsw_shift1|i280_hsw_shift1.stl|N08|300|24|HSW
+i280_hsw_shift2|i280_hsw_shift2.stl|N08|300|24|HSW
+i280_hsw_shift3|i280_hsw_shift3.stl|N08|300|24|HSW
+i280_hsw_rot90|i280_hsw_rot90.stl|N08|300|24|HSW
+i280_hsw_rot180|i280_hsw_rot180.stl|N08|300|24|HSW
+i280_hsw_rot30|i280_hsw_rot30.stl|N08|300|24|HSW
+i280_hsw_overlap|i280_hsw_overlap.stl|N08|300|24|HSW
+i280_hsw_classic|i280_hsw.stl|N08|300|24|HSW --perimeter-generator classic
+# #281: coarse pins in fine holes (crescent gaps up to 0.19 mm)
+i281_inlay_1ext|i281_inlay_1ext.3mf|MK3S|300|24|
+i281_inlay_2ext|i281_inlay_2ext.3mf|MMU|300|24|
+# #282: T-junctions, with and without zero-area triangles
+i282_tjunction|i282_tjunction.stl|MK3S|300|24|
+i282_tjunction_degenerate|i282_tjunction_degenerate.stl|MK3S|300|24|
+# #283: skyline of touching boxes / 1 um apart / with 40 facets removed
+i283_skyline_touching|i283_skyline_touching.stl|MK3S|300|24|
+i283_skyline_gap|i283_skyline_gap.stl|MK3S|300|24|
+i283_skyline_open|i283_skyline_open.stl|MK3S|300|24|
+# #284: 5x5 bins with 12/24/48 narrow slots per cell
+i284_bin_6|i284_bin_6.stl|MK3S|900|24|
+i284_bin_12|i284_bin_12.stl|MK3S|900|24|
+i284_bin_24|i284_bin_24.stl|MK3S|900|24|
+# #285: rotation stored in the volume matrix; the print must keep the full height
+i285_tray_rot45|i285_tray_rot45.3mf|MK3S|300|24|

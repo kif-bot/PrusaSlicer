@@ -1,0 +1,143 @@
+{
+ "i279_logpile_32": {
+  "file": "i279_logpile_32.stl",
+  "note": "#279: manifold log pile of 32 bars per level, 8 levels",
+  "triangles": 85642
+ },
+ "i279_logpile_64": {
+  "file": "i279_logpile_64.stl",
+  "note": "#279: manifold log pile of 64 bars per level, 8 levels",
+  "triangles": 343306
+ },
+ "i279_logpile_96": {
+  "file": "i279_logpile_96.stl",
+  "note": "#279: manifold log pile of 96 bars per level, 8 levels",
+  "triangles": 773014
+ },
+ "i279_posts_32": {
+  "file": "i279_posts_32.stl",
+  "note": "#279: 32x31 posts under a slotted plate, touching boxes, axis-aligned",
+  "triangles": 12348
+ },
+ "i279_posts_64": {
+  "file": "i279_posts_64.stl",
+  "note": "#279: 64x63 posts under a slotted plate, touching boxes, axis-aligned",
+  "triangles": 49212
+ },
+ "i279_posts_96": {
+  "file": "i279_posts_96.stl",
+  "note": "#279: 96x95 posts under a slotted plate, touching boxes, axis-aligned",
+  "triangles": 110652
+ },
+ "i279_posts_96_rot0.1": {
+  "file": "i279_posts_96_rot0.1.stl",
+  "note": "#279: as posts_96, rotated 0.1 deg (reporter workaround)",
+  "triangles": 110652
+ },
+ "i280_hsw": {
+  "file": "i280_hsw.stl",
+  "note": "#280: honeycomb panel, profile 2.9/3.6/1.8 mm walls",
+  "triangles": 1284
+ },
+ "i280_hsw_overlap": {
+  "file": "i280_hsw_overlap.stl",
+  "note": "#280: panel as two overlapping halves in one mesh",
+  "triangles": 1578
+ },
+ "i280_hsw_rot180": {
+  "file": "i280_hsw_rot180.stl",
+  "note": "#280: panel rotated 180 deg",
+  "triangles": 1284
+ },
+ "i280_hsw_rot30": {
+  "file": "i280_hsw_rot30.stl",
+  "note": "#280: panel rotated 30 deg",
+  "triangles": 1284
+ },
+ "i280_hsw_rot90": {
+  "file": "i280_hsw_rot90.stl",
+  "note": "#280: panel rotated 90 deg",
+  "triangles": 1284
+ },
+ "i280_hsw_shift0": {
+  "file": "i280_hsw_shift0.stl",
+  "note": "#280: panel shifted by (0.137, 0.0) mm",
+  "triangles": 1284
+ },
+ "i280_hsw_shift1": {
+  "file": "i280_hsw_shift1.stl",
+  "note": "#280: panel shifted by (0.0, 0.211) mm",
+  "triangles": 1284
+ },
+ "i280_hsw_shift2": {
+  "file": "i280_hsw_shift2.stl",
+  "note": "#280: panel shifted by (0.5, 0.5) mm",
+  "triangles": 1284
+ },
+ "i280_hsw_shift3": {
+  "file": "i280_hsw_shift3.stl",
+  "note": "#280: panel shifted by (1.3, -0.7) mm",
+  "triangles": 1284
+ },
+ "i281_inlay_1ext": {
+  "file": "i281_inlay_1ext.3mf",
+  "note": "#281: as above, one extruder",
+  "triangles": 14076
+ },
+ "i281_inlay_2ext": {
+  "file": "i281_inlay_2ext.3mf",
+  "note": "#281: disc with 24 coarse pins in fine holes, two extruders",
+  "triangles": 14076
+ },
+ "i282_tjunction": {
+  "file": "i282_tjunction.stl",
+  "note": "#282: block with steps, T-junctions along the top face",
+  "triangles": 494
+ },
+ "i282_tjunction_degenerate": {
+  "file": "i282_tjunction_degenerate.stl",
+  "note": "#282: as above, T-junctions closed by zero-area triangles",
+  "triangles": 652
+ },
+ "i283_skyline_gap": {
+  "file": "i283_skyline_gap.stl",
+  "note": "#283: skyline columns 1 um apart",
+  "triangles": 2088
+ },
+ "i283_skyline_open": {
+  "file": "i283_skyline_open.stl",
+  "note": "#283: touching columns with 40 facets removed (open edges)",
+  "triangles": 2048
+ },
+ "i283_skyline_touching": {
+  "file": "i283_skyline_touching.stl",
+  "note": "#283: skyline columns as touching closed boxes",
+  "triangles": 2088
+ },
+ "i284_bin_12": {
+  "file": "i284_bin_12.stl",
+  "note": "#284: 5x5 bin, 24 slots per cell",
+  "triangles": 9612
+ },
+ "i284_bin_24": {
+  "file": "i284_bin_24.stl",
+  "note": "#284: 5x5 bin, 48 slots per cell",
+  "triangles": 19212
+ },
+ "i284_bin_6": {
+  "file": "i284_bin_6.stl",
+  "note": "#284: 5x5 bin, 12 slots per cell",
+  "triangles": 4812
+ },
+ "i285_tray": {
+  "file": "i285_tray.stl",
+  "note": "#285: the tray lying flat (GUI attempt input)",
+  "triangles": 28
+ },
+ "i285_tray_rot45": {
+  "expected_height": 98.99494936611664,
+  "file": "i285_tray_rot45.3mf",
+  "note": "#285: 240x110x30 tray, rotated 45 deg about X in the volume matrix",
+  "triangles": 28
+ }
+}

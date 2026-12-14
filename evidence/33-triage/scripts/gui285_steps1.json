@@ -1,0 +1,7 @@
+[
+ {"sleep": 8}, {"shot": "start"},
+ {"click_text": "Get started"}, {"sleep": 5}, {"shot": "after_welcome"},
+ {"mouse": {"action": "move", "x": 800, "y": 500}}, {"mouse": {"action": "down", "x": 800, "y": 500}}, {"mouse": {"action": "up", "x": 800, "y": 500}},
+ {"sleep": 2}, {"shot": "clicked_centre"},
+ {"key": {"action": "down", "key": "r"}}, {"key": {"action": "up", "key": "r"}}, {"sleep": 2}, {"shot": "rotate_gizmo"}
+]

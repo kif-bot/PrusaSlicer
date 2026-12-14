@@ -1,0 +1,3 @@
+reporter polygon (22 points): result has 1 point(s): [(-1955359, 11486297)]
+random sweep n=200000: results with 0 points 164741, 1 point 1222, 2 points 8, >=3 points 34029
+inside/outside differs from the unclipped polygon at a sample point: 0; degenerate results with no sample point inside the polygon: 1230

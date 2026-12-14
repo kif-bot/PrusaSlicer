@@ -1,0 +1,11 @@
+[
+ {"sleep": 8}, {"click_text": "Get started"}, {"sleep": 3}, {"shot": "canvas"},
+ {"click_text": "i285_tray.stl"}, {"sleep": 1},
+ {"click_text": "More settings"}, {"sleep": 2}, {"shot": "more_settings"},
+ {"mouse": {"action": "move", "x": 760, "y": 500}},
+ {"key": {"action": "down", "key": "r"}}, {"key": {"action": "up", "key": "r"}}, {"sleep": 2}, {"shot": "rotate_gizmo"},
+ {"key": {"action": "down", "key": "Escape"}}, {"key": {"action": "up", "key": "Escape"}}, {"sleep": 1},
+ {"key": {"action": "down", "key": "f"}}, {"key": {"action": "up", "key": "f"}}, {"sleep": 2}, {"shot": "place_on_face"},
+ {"key": {"action": "down", "key": "Escape"}}, {"key": {"action": "up", "key": "Escape"}}, {"sleep": 1},
+ {"click_text": "Slice"}, {"sleep": 20}, {"shot": "sliced_flat"}
+]
