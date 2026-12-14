@@ -1,0 +1,5 @@
+Filters: [#GeometryOnly3mfPlacementTests],[#ConfigLegacyTests],[#SceneInteractorTests]
+Randomness seeded to: 3633265492
+===============================================================================
+All tests passed (973 assertions in 54 test cases)
+

@@ -1,0 +1,349 @@
+Filters: [Painting]
+Randomness seeded to: 1452547976
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The painting of a 3MF without configuration is kept and more tools than the
+printer are told once
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:871
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:897: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := false
+  as_geometry := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:898: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == high_painting )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := false
+  as_geometry := false
+
+-------------------------------------------------------------------------------
+The painting of a 3MF without configuration is kept and more tools than the
+printer are told once
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:871
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:897: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := false
+  as_geometry := true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:898: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == high_painting )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := false
+  as_geometry := true
+
+-------------------------------------------------------------------------------
+The painting of a 3MF without configuration is kept and more tools than the
+printer are told once
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:871
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:897: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := true
+  as_geometry := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:898: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == high_painting )
+with expansion:
+  "" == "CC"
+with messages:
+  above_printer := true
+  as_geometry := false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:915: FAILED:
+  REQUIRE( painting_infos == 1 )
+with expansion:
+  0 == 1
+with messages:
+  above_printer := true
+  as_geometry := false
+  dialogs.infos := { "The 3MF file does not contain PrusaSlicer configuration.
+  Only geometry was loaded." }
+
+-------------------------------------------------------------------------------
+The painting of a 3MF without configuration is kept and more tools than the
+printer are told once
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:871
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:897: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  above_printer := true
+  as_geometry := true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:898: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == high_painting )
+with expansion:
+  "" == "CC"
+with messages:
+  above_printer := true
+  as_geometry := true
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/GeometryOnly3mfPlacementTests.cpp:915: FAILED:
+  REQUIRE( painting_infos == 1 )
+with expansion:
+  0 == 1
+with messages:
+  above_printer := true
+  as_geometry := true
+  dialogs.infos := {  }
+
+-------------------------------------------------------------------------------
+3MF without PrusaSlicer metadata keeps the painting of its triangles
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1071
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1090: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1091: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == "8" )
+with expansion:
+  "" == "8"
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1098: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::NONE)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1099: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder1)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1100: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder2)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1101: FAILED:
+  CHECK( volume.is_mm_painted() )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := false
+
+-------------------------------------------------------------------------------
+3MF without PrusaSlicer metadata keeps the painting of its triangles
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1071
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1090: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1091: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == "8" )
+with expansion:
+  "" == "8"
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1098: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::NONE)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1099: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder1)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1100: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder2)] )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1101: FAILED:
+  CHECK( volume.is_mm_painted() )
+with expansion:
+  false
+with messages:
+  attribute := "paint_color"
+  in_sub_model := true
+
+-------------------------------------------------------------------------------
+3MF without PrusaSlicer metadata keeps the painting of its triangles
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1071
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1090: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1091: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == "8" )
+with expansion:
+  "" == "8"
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1098: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::NONE)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1099: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder1)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1100: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder2)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1101: FAILED:
+  CHECK( volume.is_mm_painted() )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := false
+
+-------------------------------------------------------------------------------
+3MF without PrusaSlicer metadata keeps the painting of its triangles
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1071
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1090: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "4" )
+with expansion:
+  "" == "4"
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1091: FAILED:
+  CHECK( facets.get_triangle_as_string(1) == "8" )
+with expansion:
+  "" == "8"
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1098: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::NONE)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1099: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder1)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1100: FAILED:
+  CHECK( used_states[static_cast<size_t>(TriangleStateType::Extruder2)] )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1101: FAILED:
+  CHECK( volume.is_mm_painted() )
+with expansion:
+  false
+with messages:
+  attribute := "slic3rpe:mmu_segmentation"
+  in_sub_model := true
+
+-------------------------------------------------------------------------------
+3MF triangle painting prefers PrusaSlicer's attribute and skips a malformed one
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1104
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp:1120: FAILED:
+  CHECK( facets.get_triangle_as_string(0) == "8" )
+with expansion:
+  "" == "8"
+
+===============================================================================
+test cases:   4 |   1 passed |  3 failed
+assertions: 202 | 167 passed | 35 failed
+
