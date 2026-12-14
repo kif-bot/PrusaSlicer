@@ -1,0 +1,51 @@
+Filters: [LengthUnit]
+Randomness seeded to: 1899336850
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-biz-algorithms-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The unit of a mesh is guessed from its largest extent
+  a 2 mm cube is in millimeters
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:16
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:18: FAILED:
+  CHECK( LengthUnit::guess(make_cube(2., 2., 2.)) == Unit::Millimeter )
+with expansion:
+  1 == 0
+
+-------------------------------------------------------------------------------
+The unit of a mesh is guessed from its largest extent
+  a thin part is not guessed from its small volume
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:20
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:23: FAILED:
+  CHECK( LengthUnit::guess(make_cube(30., 30., 0.005)) == Unit::Millimeter )
+with expansion:
+  1 == 0
+
+-------------------------------------------------------------------------------
+The unit guess of a mesh changes at the documented extents
+-------------------------------------------------------------------------------
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:62
+...............................................................................
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:67: FAILED:
+  CHECK( LengthUnit::guess(make_cube(LengthUnit::MAX_EXTENT_METERS, 0.01, 0.01)) == Unit::Inch )
+with expansion:
+  2 == 1
+
+src/slic3r-biz-algorithms/test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp:69: FAILED:
+  CHECK( LengthUnit::guess(make_cube(LengthUnit::MAX_EXTENT_INCHES, 0.1, 0.1)) == Unit::Millimeter )
+with expansion:
+  1 == 0
+
+===============================================================================
+test cases:  4 |  2 passed | 2 failed
+assertions: 21 | 17 passed | 4 failed
+

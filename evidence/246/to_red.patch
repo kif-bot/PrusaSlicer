@@ -1,0 +1,17 @@
+--- a/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/LengthUnit.cpp
++++ b/src/slic3r-biz-algorithms/src/Slic3r/Biz/Algorithms/LengthUnit.cpp
+@@ -21,7 +21,13 @@
+ 
+ Unit guess(const Domain::TriangleMesh& mesh)
+ {
+-    return guess(mesh.bounding_box());
++    // Red: the heuristic of the base, by the volume (0.1^3 and 3^3).
++    const double volume = mesh.stats().volume;
++    if (volume < 0.001)
++        return Unit::Meter;
++    if (volume < 9.)
++        return Unit::Inch;
++    return Unit::Millimeter;
+ }
+ 
+ double millimeters_per_unit(Unit unit)

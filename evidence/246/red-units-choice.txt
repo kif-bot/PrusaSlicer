@@ -1,0 +1,32 @@
+Filters: [LengthUnit]
+Randomness seeded to: 3396851600
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A part guessed in millimeters is loaded without asking
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:203
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:216: FAILED:
+  CHECK( dialog_provider.questions.empty() )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:217: FAILED:
+  CHECK( largest_extent(data.front()) == Catch::Approx(2.) )
+with expansion:
+  50.79999923706054688 == Approx( 2.0 )
+
+src/slic3r-shared/test/Slic3r/Biz/FileOpen/UnitsChoiceTests.cpp:218: FAILED:
+  CHECK_FALSE( data.front().is_converted_from_inches )
+with expansion:
+  !true
+
+===============================================================================
+test cases:  5 |  4 passed | 1 failed
+assertions: 51 | 48 passed | 3 failed
+
