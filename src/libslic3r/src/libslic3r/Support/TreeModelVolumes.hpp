@@ -42,32 +42,6 @@ static constexpr const double  SUPPORT_TREE_EXPONENTIAL_FACTOR = 1.5;
 static constexpr const coord_t SUPPORT_TREE_EXPONENTIAL_THRESHOLD = scaled<coord_t>(1. * SUPPORT_TREE_EXPONENTIAL_FACTOR);
 static constexpr const coord_t SUPPORT_TREE_COLLISION_RESOLUTION = scaled<coord_t>(0.5);
 static constexpr const bool    SUPPORT_TREE_AVOID_SUPPORT_BLOCKER = true;
-// Other objects closer than this to an object (between their XY bounding boxes) are obstacles for its tree supports.
-static constexpr const coord_t SUPPORT_TREE_OBSTACLE_MARGIN = scaled<coord_t>(10.);
-
-// An instance placed near an object: another object, or another instance of the same object.
-struct SupportTreeObstacle
-{
-    const PrintObject* object;
-    // Shift of the obstacle's object coordinates to the coordinates of the supported object.
-    Point offset;
-};
-
-// The obstacles of the tree supports of an object: the instances whose XY bounding box lies within
-// SUPPORT_TREE_OBSTACLE_MARGIN of the object. The supports are generated once per object and printed under all its
-// instances, so an obstacle counts only if it is next to every instance of the object at the same offset. Otherwise a
-// branch avoiding it or resting on it would end in the air under the instances without it.
-// Empty for sequential printing, where the objects are kept apart.
-std::vector<SupportTreeObstacle> support_tree_obstacles(const PrintObject& print_object);
-
-// Slices of the obstacles overlapping the layer [bottom_z, print_z] in height, in the coordinates of the supported
-// object, clipped to the reach of its supports.
-Polygons support_tree_obstacle_outlines(
-    const PrintObject& print_object,
-    const std::vector<SupportTreeObstacle>& obstacles,
-    double bottom_z,
-    double print_z
-);
 
 class TreeModelVolumes
 {
