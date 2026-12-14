@@ -1,0 +1,87 @@
+Filters: [SequentialClearance]
+Randomness seeded to: 961579583
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance outline of a printer without a gantry model is the zone of
+the check
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1070
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1096: FAILED:
+  CHECK( std::abs(area_mm2(outline) - 60. * 60.) < 36. )
+with expansion:
+  351.4805909339261234 < 36.0
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1100: FAILED:
+  CHECK( contains(outline, corner) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1100: FAILED:
+  CHECK( contains(outline, corner) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Sequential clearance outline of a printer without a gantry model is the zone of
+the check
+  A moves: C is printed after it, its zone is the same for a box
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1105
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1115: FAILED:
+  CHECK( std::abs(area_mm2(outline_c) - 60. * 60.) < 36. )
+with expansion:
+  351.4805909339261234 < 36.0
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1116: FAILED:
+  CHECK( contains(outline_c, moved(hull_extents(*c).max, 19.5, 19.5)) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Sequential clearance outline of a printer without a gantry model is the zone of
+the check
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1070
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1096: FAILED:
+  CHECK( std::abs(area_mm2(outline) - 60. * 60.) < 36. )
+with expansion:
+  351.4805909339261234 < 36.0
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1100: FAILED:
+  CHECK( contains(outline, corner) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1100: FAILED:
+  CHECK( contains(outline, corner) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+Sequential clearance outline of a printer without a gantry model is the zone of
+the check
+  A change of extruder_clearance_radius computes the outline again
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1119
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/App/Plater/SequentialClearanceTests.cpp:1124: FAILED:
+  CHECK( std::abs(area_mm2(wider) - 80. * 80.) < 64. )
+with expansion:
+  784.62442765624837193 < 64.0
+
+===============================================================================
+test cases:  15 |  14 passed | 1 failed
+assertions: 616 | 607 passed | 9 failed
+
+shared rc=42

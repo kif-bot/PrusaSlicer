@@ -1,0 +1,18 @@
+Filters: "LoadingProgressDialog cancel stops the loading jobs"
+Randomness seeded to: 627715200
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+alone rc=0
+Filters: "LoadingProgressDialog cancel stops the loading jobs"
+Randomness seeded to: 3411227820
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+alone rc=0
+Filters: "LoadingProgressDialog cancel stops the loading jobs"
+Randomness seeded to: 1415466943
+===============================================================================
+All tests passed (6 assertions in 1 test case)
+
+alone rc=0

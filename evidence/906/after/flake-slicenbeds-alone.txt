@@ -1,0 +1,18 @@
+Filters: "Slice N beds"
+Randomness seeded to: 3184084334
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+alone rc=0
+Filters: "Slice N beds"
+Randomness seeded to: 924289018
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+alone rc=0
+Filters: "Slice N beds"
+Randomness seeded to: 4234001294
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+
+alone rc=0

@@ -1,0 +1,5 @@
+make_project exit code: 0
+File exported to e906/out/after-corner/seq-corner.3mf
+slice exit code: 3
+Warning: Extruder will crash into 1.stl while printing 3.stl.
+Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).

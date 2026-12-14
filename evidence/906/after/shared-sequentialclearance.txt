@@ -1,0 +1,6 @@
+Filters: [SequentialClearance]
+Randomness seeded to: 1228184642
+===============================================================================
+All tests passed (620 assertions in 15 test cases)
+
+shared rc=0

@@ -1,0 +1,223 @@
+Filters: [SequentialPrint]
+Randomness seeded to: 653006344
+0.877 s: Sequential print follows the model object order
+0.002 s: CORE One
+0.002 s: Sequential clearance shape lists the higher slices of the gantry model
+0.001 s: MK4S
+0.001 s: Sequential clearance shape lists the higher slices of the gantry model
+0.003 s: A printer without a gantry model has the generic box at the clearance height
+0.003 s: Sequential clearance shape lists the higher slices of the gantry model
+0.025 s: The generic box is there for any extruder_clearance_height
+0.025 s: Sequential clearance shape lists the higher slices of the gantry model
+0.022 s: The shape and the check agree on which printers have a gantry model
+0.022 s: Sequential clearance shape lists the higher slices of the gantry model
+0.001 s: The generic box follows extruder_clearance_height, also at the box of 1 mm
+0.001 s: Sequential clearance shape lists the higher slices of the gantry model
+0.001 s: The reversed shape keeps them
+0.001 s: Sequential clearance shape lists the higher slices of the gantry model
+0.000 s: Sequential clearance hull at a height is the hull of the check at that slice
+0.000 s: A rotated frustum
+0.000 s: Sequential clearance hulls from one pass are the hulls at each height
+0.000 s: A tilted frustum, partly sunk below the bed
+0.000 s: Sequential clearance hulls from one pass are the hulls at each height
+0.037 s: A scaled sphere
+0.037 s: Sequential clearance hulls from one pass are the hulls at each height
+0.000 s: No heights
+0.000 s: Sequential clearance hulls from one pass are the hulls at each height
+0.000 s: Heights in any order
+0.000 s: Sequential clearance hulls from one pass are the hulls at each height
+0.000 s: An empty hull, an object lower than the slice, has no zone
+0.002 s: Sequential gantry zone of a box slice sweeps the bounding boxes
+0.002 s: A hull that does not fit the plate has no zone, the check rejects it
+0.004 s: Sequential gantry zone of a box slice sweeps the bounding boxes
+5.757 s: Sequential gantry zones of the CORE One agree with the collision check
+6.014 s: Sequential gantry zones of the MK4S agree with the collision check
+0.005 s: An object lower than the clearance height has no zone and traps nothing
+0.645 s: Sequential gantry zone of a printer without a gantry model agrees with the collision check
+0.011 s: Sequential gantry zones: a short object printed first adds nothing
+0.028 s: Sequential check keeps a clearance for a tip or an edge exactly at a slice height
+0.002 s: A profile derived from 2.x is matched by its printer notes
+0.041 s: Sequential printer geometry is chosen by printer model
+0.002 s: The printer model decides over the printer notes
+0.041 s: Sequential printer geometry is chosen by printer model
+0.002 s: An unknown printer uses the clearance radius and height
+0.040 s: Sequential printer geometry is chosen by printer model
+[2026-12-14 06:49:36.328] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+0.002 s: Missing gantry data falls back to the clearance radius and height
+0.034 s: Sequential printer geometry is chosen by printer model
+0.076 s: Every bundled FFF printer model has its gantry geometry or uses the clearance model
+0.002 s: Short objects far apart
+0.003 s: Sequential collision check
+0.002 s: Short objects closer than the clearance radius
+0.003 s: Sequential collision check
+0.005 s: A tall object printed first is hit by the gantry
+0.008 s: Sequential collision check
+0.002 s: The same objects printed in the other order
+0.003 s: Sequential collision check
+0.002 s: A tall object out of the gantry's reach
+0.003 s: Sequential collision check
+0.001 s: A single object
+0.004 s: Sequential collision check
+0.002 s: A long object on a bed deeper than wide
+0.003 s: Sequential collision check
+0.002 s: An object almost as wide as the bed
+0.004 s: Sequential collision check
+0.004 s: A clearance height in tenths of a millimetre
+0.005 s: Sequential collision check
+0.001 s: An unprintable instance is not printed
+0.002 s: Sequential collision check
+0.002 s: Far apart
+0.002 s: Sequential collision check of instances of one object
+0.002 s: Too close
+0.004 s: Sequential collision check of instances of one object
+0.004 s: Empty model
+0.004 s: Sequential collision check with degenerate input
+0.003 s: Zero clearance radius and height
+0.003 s: Sequential collision check with degenerate input
+0.003 s: Negative clearance radius and height
+0.003 s: Sequential collision check with degenerate input
+0.002 s: Circular bed
+0.002 s: Sequential collision check with degenerate input
+0.002 s: Object larger than the bed
+0.002 s: Sequential collision check with degenerate input
+0.002 s: Very flat object
+0.002 s: Sequential collision check with degenerate input
+0.265 s: Sequential print
+0.265 s: Print reports a sequential collision as a warning
+0.293 s: Sequential print without collision
+0.293 s: Print reports a sequential collision as a warning
+[2026-12-14 06:49:37.864] [error] [Print.cpp:1713] The sequential collision check failed: OBJECT TOO LARGE
+0.843 s: A check that cannot be done
+0.843 s: Print reports a sequential collision as a warning
+[2026-12-14 06:49:38.746] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-14 06:49:40.565] [error] [Print.cpp:1694] The sequential collision check failed: OBJECT OUT OF RANGE
+2.706 s: A check that cannot be done for the range of the coordinates
+2.706 s: Print reports a sequential collision as a warning
+0.242 s: Not a sequential print
+0.242 s: Print reports a sequential collision as a warning
+0.000 s: An unprintable instance is not printed, so it has no number
+0.000 s: Sequential print order numbers are per bed, in the G-code order
+0.000 s: A bed without instances has no numbers
+0.000 s: Sequential print order numbers are per bed, in the G-code order
+0.005 s: A printer with a gantry model uses its nozzle slice
+0.005 s: Sequential clearance shape: gantry model or clearance radius
+0.001 s: Several polygons of the nozzle slice are all kept
+0.001 s: Sequential clearance shape: gantry model or clearance radius
+0.004 s: A printer with a gantry model has no nozzle boxes
+0.004 s: Sequential clearance shape: gantry model or clearance radius
+0.001 s: A printer without a gantry model uses the lower slices of the generic model
+0.001 s: Sequential clearance shape: gantry model or clearance radius
+0.000 s: The reversed shape sweeps the hull by the box of the clearance radius
+0.000 s: Sequential clearance shape: gantry model or clearance radius
+[2026-12-14 06:49:40.826] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-14 06:49:40.826] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-14 06:49:40.826] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+0.000 s: Missing gantry data falls back to the generic model
+0.000 s: Sequential clearance shape: gantry model or clearance radius
+0.000 s: Moving the instance in XY does not change the hull
+0.000 s: Sequential clearance hull is in bed orientation, relative to the offset
+0.000 s: A rotation about Z turns the hull
+0.000 s: Sequential clearance hull is in bed orientation, relative to the offset
+0.000 s: A sunk instance has the hull of its part above the bed
+0.000 s: Sequential clearance hull is in bed orientation, relative to the offset
+0.000 s: Sequential clearance outline grows the hull by the clearance radius
+0.000 s: A point
+0.000 s: Sequential clearance outline grows a tip or an edge by the clearance radius
+0.000 s: A segment
+0.000 s: Sequential clearance outline grows a tip or an edge by the clearance radius
+0.000 s: Sequential outline keeps the points that have no hull
+0.000 s: At the height of the top
+0.000 s: Sequential outline above a height keeps a tip and an edge
+0.000 s: Above the top
+0.000 s: Sequential outline above a height keeps a tip and an edge
+0.000 s: Below the top: the hull
+0.000 s: Sequential outline above a height keeps a tip and an edge
+0.000 s: Round
+0.000 s: Sequential outline is grown also when it has no hull
+0.000 s: Square, containing the round one
+0.000 s: Sequential outline is grown also when it has no hull
+0.000 s: A polygon as offset() grows it
+0.000 s: Sequential outline is grown also when it has no hull
+0.000 s: Nothing to grow
+0.000 s: Sequential outline is grown also when it has no hull
+0.000 s: The reversed shape turns the zone
+0.002 s: Sequential clearance outline of a gantry printer is the zone of its nozzle slice
+0.002 s: The check sweeps the bounding rectangle of a triangle, so does the outline
+0.004 s: Sequential clearance outline of a gantry printer agrees with the collision check
+1.351 s: Later objects: a triangle (decimated to its rectangle)
+1.353 s: Sequential clearance outline of a gantry printer agrees with the collision check
+1.465 s: Later objects: an asymmetric pentagon
+1.467 s: Sequential clearance outline of a gantry printer agrees with the collision check
+1.350 s: Earlier objects: the reversed outline of a triangle
+1.352 s: Sequential clearance outline of a gantry printer agrees with the collision check
+1.413 s: Earlier objects: the reversed outline of an asymmetric pentagon
+1.414 s: Sequential clearance outline of a gantry printer agrees with the collision check
+0.129 s: Probes at the corners of the bounding box conflict, as the outline shows
+0.129 s: Sequential clearance outline of a printer without a gantry model agrees with the collision check
+8.441 s: Later objects along rays: a square and a cylinder
+8.442 s: Sequential clearance outline of a printer without a gantry model agrees with the collision check
+8.894 s: Earlier objects along rays: the reversed outline of a square and a cylinder
+8.894 s: Sequential clearance outline of a printer without a gantry model agrees with the collision check
+0.005 s: An object lower than the box of 1 mm has the zone of the nozzle only
+0.005 s: Sequential clearance outline of a printer without a gantry model agrees with the collision check
+0.001 s: The outline contains the hull
+0.003 s: Sequential clearance of a hull with a vertex just off a kept diagonal edge
+0.003 s: The check ends
+0.004 s: Sequential clearance of a hull with a vertex just off a kept diagonal edge
+0.046 s: The arrange ends
+0.047 s: Sequential clearance of a hull with a vertex just off a kept diagonal edge
+0.001 s: The outline contains the plate and stays close to it
+0.003 s: Sequential clearance of a bed-sized plate with a vertex just off a kept diagonal edge
+0.003 s: The check ends
+0.004 s: Sequential clearance of a bed-sized plate with a vertex just off a kept diagonal edge
+0.014 s: The arrange ends
+0.015 s: Sequential clearance of a bed-sized plate with a vertex just off a kept diagonal edge
+0.027 s: The check gives the verdicts of the translated square
+0.028 s: Sequential clearance, check and arrange of an object far from its origin
+0.010 s: The arrange places it on the bed without a collision
+0.012 s: Sequential clearance, check and arrange of an object far from its origin
+0.000 s: The plater draws no outline
+0.002 s: Sequential clearance, check and arrange of an object far from its origin
+0.002 s: On a printer without a gantry model the plater draws the zone of the check
+0.003 s: Sequential clearance, check and arrange of an object far from its origin
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1163
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1201: warning:
+  first free step right 530, left 651, up 370, down 729
+
+4.832 s: Sequential check of an object close to the range keeps its verdicts
+0.002 s: The check fails for the range, naming the object
+0.003 s: Sequential check and arrange of an object whose zone leaves the range of Clipper
+0.001 s: The arrange fails for the range, giving the instance
+0.002 s: Sequential check and arrange of an object whose zone leaves the range of Clipper
+0.274 s: With rotations, the object that no rotation fits is reported
+0.274 s: Sequential check and arrange of an object whose zone leaves the range of Clipper
+0.002 s: An offset beyond coord_t is reported for its object
+0.004 s: Sequential check and arrange of an object whose zone leaves the range of Clipper
+0.002 s: An object larger than the bed is still reported as too large
+0.004 s: Sequential check and arrange of an object whose zone leaves the range of Clipper
+0.002 s: A mesh beyond coord_t is reported by name and not wrapped
+0.005 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+0.002 s: An instance taller than coord_t is reported by name
+0.004 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+0.009 s: A footprint 1.6 m from its origin is not rotated out of coord_t
+0.012 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+0.022 s: An object far from its origin is rotated so that its position fits coord_t
+0.023 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+0.009 s: The spacing grows an outline far from its origin within the range
+0.010 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+0.065 s: At the limit of the range of the zones the check accepts what the arrange returns
+0.066 s: Sequential check and arrange of a mesh far from its origin, near the end of coord_t
+===============================================================================
+All tests passed (14640 assertions in 33 test cases)
+
+fff rc=0
