@@ -1,0 +1,55 @@
+### slic3r-app-launcher --info 'box 10.0 mm.step'
+[box 10.0 mm.step]
+size_x = 87.998749
+size_y = 31.000000
+size_z = 87.997505
+min_x = -43.999374
+min_y = 0.000000
+min_z = 0.000000
+max_x = 43.999374
+max_y = 31.000000
+max_z = 87.997505
+number_of_facets = 7758
+manifold = yes
+number_of_parts =  1
+volume = 78174.242188
+### exit=0
+### slic3r-app-launcher --info 'part.v2.stp'
+[part.v2.stp]
+size_x = 87.998749
+size_y = 31.000000
+size_z = 87.997505
+min_x = -43.999374
+min_y = 0.000000
+min_z = 0.000000
+max_x = 43.999374
+max_y = 31.000000
+max_z = 87.997505
+number_of_facets = 7758
+manifold = yes
+number_of_parts =  1
+volume = 78174.242188
+### exit=0
+### slic3r-app-launcher --info '.hidden.step'
+[2026-12-14 07:39:15.262] [error] [Assert.cpp:36] Assertion failed at STEP.cpp:108: tl::expected<Slic3r::Domain::Model, std::string> Slic3r::Biz::load_step(const std::string&, std::optional<std::pair<double, double>>):
+    ASSERT(! occt_object.object_name.empty());
+
+Stack trace:
+# 1 Slic3r::Biz::FileLoadingLogic::read_data_from_file(boost::filesystem::path const&, Slic3r::Biz::IMessageDialogProvider*, Slic3r::Biz::FileLoadingLogic::StepImportSettings*, Slic3r::Biz::FileLoadingLogic::StepLoadingMultiple*) [clone .cold]
+      at slic3r-app-launcher:?
+# 2 Slic3r::Biz::FileLoadingLogic::read_and_process_file(boost::filesystem::path const&, int, Slic3r::Biz::IMessageDialogProvider*, Slic3r::Biz::FileLoadingLogic::StepImportSettings*, Slic3r::Biz::FileLoadingLogic::Answer*, Slic3r::Biz::FileLoadingLogic::Answer*, Slic3r::Biz::FileLoadingLogic::StepLoadingMultiple*) [clone .isra.0]
+      at slic3r-app-launcher:?
+# 3 Slic3r::Biz::FileLoadingLogic::read_model_from_file(std::string const&, Slic3r::Biz::IMessageDialogProvider*) [clone .isra.0]
+      at slic3r-app-launcher:?
+# 4 Slic3r::App::CLI::load_geometry_project(Slic3r::App::CLI::CLIRuntime&, std::string const&, std::optional<Slic3r::Biz::Config::PresetAndConfig> const&)
+      at slic3r-app-launcher:?
+# 5 Slic3r::App::CLI::process_input_files(Slic3r::App::CLI::CLIRuntime&, std::vector<unsigned long>&, std::vector<std::vector<Slic3r::App::PrinterProfilePresets>>&, Slic3r::App::InitParams const&, std::optional<Slic3r::Biz::Config::PresetAndConfig> const&)
+      at slic3r-app-launcher:?
+# 6 Slic3r::App::CLI::load_print_data(Slic3r::App::CLI::CLIRuntime&, std::vector<unsigned long>&, Slic3r::App::InitParams const&)
+      at slic3r-app-launcher:?
+# 7 Slic3r::App::CLI::run(Slic3r::App::InitParams&)
+      at slic3r-app-launcher:?
+# 8 main
+      at slic3r-app-launcher:?
+
+### exit=134
