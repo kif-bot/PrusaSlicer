@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -242,20 +243,22 @@ TEST_CASE("Preset Eval feature propagation", "[preset]")
 
 namespace {
 /**
- * @brief Loads the test profiles like a vendor bundle would be loaded, with every occurrence of
- * @p value replaced by @p replacement and without the files for which @p skip returns true.
+ * @brief Loads the test profiles of @p bundle like a vendor bundle would be loaded, with every
+ * occurrence of @p value replaced by @p replacement and without the files for which @p skip
+ * returns true.
  * @return The loader and the number of replaced occurrences.
  */
 std::pair<Slic3r::Biz::Preset::IO::PresetLoader, std::size_t> load_test_profiles(
     const std::string& value,
     const std::string& replacement,
-    const std::function<bool(const std::string& file_name)>& skip = {}
+    const std::function<bool(const std::string& file_name)>& skip = {},
+    const std::string& bundle = "presets/prusa-research-fff/PrusaResearch"
 )
 {
     namespace fs = boost::filesystem;
 
     Slic3r::Biz::Preset::IO::PresetLoader loader;
-    const fs::path dir{Tests::get_datadir() / "presets/prusa-research-fff/PrusaResearch"};
+    const fs::path dir{Tests::get_datadir() / bundle};
     std::size_t replaced{0};
     for (const fs::directory_entry& entry : fs::directory_iterator{dir}) {
         const fs::path& path{entry.path()};
@@ -564,4 +567,255 @@ TEST_CASE("Preset Evaluator keeps a fractional layer time of a filament", "[pres
         }
     }
     CHECK(checked > 0);
+}
+
+namespace {
+
+/**
+ * @brief A value of a profile which the item of its key cannot hold and the error it causes.
+ */
+struct InvalidNumberCase
+{
+    std::string value;
+    std::string replacement;
+    std::string key;
+    std::string message;
+};
+
+std::string invalid_number_message(const InvalidNumberCase& c)
+{
+    return "Invalid value of item " + c.key + ": " + c.message;
+}
+
+} // namespace
+
+TEST_CASE(
+    "Preset Evaluator rejects a number which an int or bool item of a print cannot hold",
+    "[preset]"
+)
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A number of a profile is read as a floating point number. It was cast to an int or bool
+    // item, which dropped the fraction (2.7 to 2), took any number but 0 as true (0.5) and was
+    // undefined behaviour out of the range of int (1e12). Such a value is an error which names
+    // the item and the value; the item keeps its default and the other values are used.
+    const InvalidNumberCase c = GENERATE(
+        values<InvalidNumberCase>({
+            {"  solid_infill_every_layers: 0\n",
+             "  solid_infill_every_layers: 2.7\n",
+             "solid_infill_every_layers",
+             "2.7 is not a whole number"},
+            {"  standby_temperature_delta: '-110'\n",
+             "  standby_temperature_delta: -0.5\n",
+             "standby_temperature_delta",
+             "-0.5 is not a whole number"},
+            {"  solid_infill_every_layers: 0\n",
+             "  solid_infill_every_layers: 1e12\n",
+             "solid_infill_every_layers",
+             "1000000000000 is out of the range of a whole number, -2147483648 to 2147483647"},
+            {"  solid_infill_every_layers: 0\n",
+             "  solid_infill_every_layers: -3e9\n",
+             "solid_infill_every_layers",
+             "-3000000000 is out of the range of a whole number, -2147483648 to 2147483647"},
+            {"  solid_infill_every_layers: 0\n",
+             "  solid_infill_every_layers: nan\n",
+             "solid_infill_every_layers",
+             "nan is not a whole number"},
+            {"  solid_infill_every_layers: 0\n",
+             "  solid_infill_every_layers: inf\n",
+             "solid_infill_every_layers",
+             "inf is not a whole number"},
+            {"  thin_walls: 0\n",
+             "  thin_walls: 0.5\n",
+             "thin_walls",
+             "0.5 is not a boolean value, use true or false"},
+            {"  thin_walls: 0\n",
+             "  thin_walls: 2\n",
+             "thin_walls",
+             "2 is not a boolean value, use true or false"},
+        })
+    );
+    INFO(c.replacement);
+
+    LogCapture log;
+    const auto [loader, replaced] = load_test_profiles(c.value, c.replacement);
+    REQUIRE(replaced == 1);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+
+    const Slic3r::Domain::PrintSettings defaults;
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            CHECK(print_values.find(c.key).item->value() == defaults.find(c.key).item->value());
+            // The other values of the preset are used.
+            CHECK(
+                print_values.find("arc_fitting")
+                    .item->value()
+                    .get<Slic3r::Domain::EnumWrapper>()
+                    .get_string()
+                == "emit_center"
+            );
+        }
+    }
+    const std::string lines{log.text()};
+    INFO(lines);
+    CHECK(lines.find(invalid_number_message(c)) != std::string::npos);
+}
+
+TEST_CASE("Preset Evaluator reads a whole number of an int or bool item of a print", "[preset]")
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // A whole number written as a floating point number is exact, 1 and 0 are a bool value.
+    LogCapture log;
+    const auto [loader, replaced] = load_test_profiles(
+        "  solid_infill_every_layers: 0\n",
+        "  solid_infill_every_layers: '3.0'\n"
+    );
+    REQUIRE(replaced == 1);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    REQUIRE_FALSE(printer_presets.empty());
+    for (const auto& printer_preset : printer_presets) {
+        REQUIRE_FALSE(printer_preset.prints.empty());
+        for (const auto& print_preset : printer_preset.prints) {
+            const auto& print_values{
+                std::get<Slic3r::Domain::PrintSettings>(print_preset.preset.values)
+            };
+            CHECK(print_values.find("solid_infill_every_layers").item->get<int>() == 3);
+            CHECK(print_values.find("standby_temperature_delta").item->get<int>() == -110);
+            CHECK_FALSE(print_values.find("thin_walls").item->get<bool>());
+        }
+    }
+    const std::string lines{log.text()};
+    INFO(lines);
+    for (const std::string key :
+         {"solid_infill_every_layers", "standby_temperature_delta", "thin_walls"})
+    {
+        CHECK(lines.find("Invalid value of item " + key) == std::string::npos);
+    }
+}
+
+TEST_CASE(
+    "Preset Evaluator rejects a fractional number of an optional int item of a material",
+    "[preset]"
+)
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // 150.5 was truncated to 150. The item keeps its default, no idle temperature. The quotes
+    // change nothing, a quoted number is read as a number too.
+    LogCapture log;
+    const auto [loader, replaced] =
+        load_test_profiles("idle_temperature: '150'\n", "idle_temperature: '150.5'\n");
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(coreone_hw_config);
+    std::size_t checked{0};
+    for (const auto& printer_preset : printer_presets) {
+        for (const auto& print_preset : printer_preset.prints) {
+            for (const auto& tool_materials : print_preset.materials) {
+                for (const auto& material : tool_materials) {
+                    INFO(material.preset.id);
+                    const auto& values{
+                        std::get<Slic3r::Domain::FilamentSettings>(material.preset.values)
+                    };
+                    CHECK(
+                        values.find("idle_temperature").item->get<std::optional<int>>()
+                        != std::optional<int>{150}
+                    );
+                    ++checked;
+                }
+            }
+        }
+    }
+    CHECK(checked > 0);
+    const std::string lines{log.text()};
+    INFO(lines);
+    CHECK(
+        lines.find("Invalid value of item idle_temperature: 150.5 is not a whole number")
+        != std::string::npos
+    );
+}
+
+TEST_CASE(
+    "Preset Evaluator rejects a number which a vector of an SLA material cannot hold",
+    "[preset]"
+)
+{
+    using namespace Slic3r::Domain::Preset;
+    using namespace Slic3r::Biz::Preset;
+
+    // The vector variants used the same cast: [2.0, 2.5] became [2, 2], [0.0, 0.5] became
+    // [false, true]. The whole value is rejected, the item keeps its default.
+    const InvalidNumberCase c = GENERATE(
+        values<InvalidNumberCase>({
+            {"tilt_down_cycles: [1.0, 1.0]\n",
+             "tilt_down_cycles: [2.0, 2.5]\n",
+             "tilt_down_cycles",
+             "2.5 is not a whole number (value 2 of 2)"},
+            {"use_tilt: [1.0, 1.0]\n",
+             "use_tilt: [0.0, 0.5]\n",
+             "use_tilt",
+             "0.5 is not a boolean value, use true or false (value 2 of 2)"},
+        })
+    );
+    INFO(c.replacement);
+
+    const HwPrinterConfig sl1s_hw_config{
+        .technology = Slic3r::Domain::PrinterTechnology::SLA,
+        .model      = {.model = "SL1S", .base_model = "SL1S"},
+        .tool_count = 1,
+        .features   = {},
+        .tools      = {{}}
+    };
+
+    LogCapture log;
+    const auto [loader, replaced] = load_test_profiles(
+        c.value,
+        c.replacement,
+        {},
+        "presets/prusa-research-sla/PrusaResearchSLA"
+    );
+    REQUIRE(replaced > 0);
+
+    VendorInfo vendor_info;
+    PresetEvaluator eval(loader.presets(), vendor_info);
+    const auto printer_presets = eval.evaluate(sl1s_hw_config);
+
+    const Slic3r::Domain::SLAMaterialSettings defaults;
+    std::size_t checked{0};
+    for (const auto& printer_preset : printer_presets) {
+        for (const auto& print_preset : printer_preset.prints) {
+            for (const auto& tool_materials : print_preset.materials) {
+                for (const auto& material : tool_materials) {
+                    INFO(material.preset.id);
+                    const auto& values{
+                        std::get<Slic3r::Domain::SLAMaterialSettings>(material.preset.values)
+                    };
+                    CHECK(values.find(c.key).item->value() == defaults.find(c.key).item->value());
+                    ++checked;
+                }
+            }
+        }
+    }
+    CHECK(checked > 0);
+    const std::string lines{log.text()};
+    INFO(lines);
+    CHECK(lines.find(invalid_number_message(c)) != std::string::npos);
 }

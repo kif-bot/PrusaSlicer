@@ -12,6 +12,8 @@
 #include "Slic3r/Log.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <ranges>
 
 
@@ -37,17 +39,77 @@ struct ValueCast
     static constexpr bool defined = false;
 };
 
-#define VALUE_CAST_DEF_STATIC(FromType, ToType)                                         \
-template <>                                                                             \
-struct ValueCast<FromType, ToType>                                                      \
-{                                                                                       \
-    static constexpr bool defined = true;                                               \
-    static constexpr ToType cast(const FromType& v) { return static_cast<ToType>(v); }  \
+/**
+ * @brief A number of a preset document which the type of its item cannot hold exactly.
+ */
+class InvalidNumber : public Slic3r::Exception
+{
+    using Slic3r::Exception::Exception;
 };
 
-VALUE_CAST_DEF_STATIC(double, bool);
-VALUE_CAST_DEF_STATIC(double, int);
-VALUE_CAST_DEF_STATIC(double, std::optional<int>);
+/**
+ * @brief Converts a number of a preset document to the integral type of an item, without
+ * dropping a fraction or overflowing: an int takes a whole number in its range, a bool takes
+ * 0 or 1.
+ * @throw InvalidNumber naming @p value if @p ToType cannot hold it.
+ */
+template <typename ToType>
+ToType exact_integral_value(double value)
+{
+    if constexpr (std::is_same_v<ToType, bool>) {
+        if (value != 0. && value != 1.) {
+            throw InvalidNumber{fmt::format("{} is not a boolean value, use true or false", value)};
+        }
+        return value == 1.;
+    } else {
+        static_assert(std::is_same_v<ToType, int>);
+        if (!std::isfinite(value) || value != std::trunc(value)) {
+            throw InvalidNumber{fmt::format("{} is not a whole number", value)};
+        }
+        // Both limits convert to double exactly.
+        constexpr int min{std::numeric_limits<int>::min()};
+        constexpr int max{std::numeric_limits<int>::max()};
+        if (value < min || value > max) {
+            throw InvalidNumber{
+                fmt::format("{} is out of the range of a whole number, {} to {}", value, min, max)
+            };
+        }
+        return static_cast<int>(value);
+    }
+}
+
+template <>
+struct ValueCast<double, bool>
+{
+    static constexpr bool defined = true;
+
+    static bool cast(double v)
+    {
+        return exact_integral_value<bool>(v);
+    }
+};
+
+template <>
+struct ValueCast<double, int>
+{
+    static constexpr bool defined = true;
+
+    static int cast(double v)
+    {
+        return exact_integral_value<int>(v);
+    }
+};
+
+template <>
+struct ValueCast<double, std::optional<int>>
+{
+    static constexpr bool defined = true;
+
+    static std::optional<int> cast(double v)
+    {
+        return exact_integral_value<int>(v);
+    }
+};
 
 template <>
 struct ValueCast<double, Domain::Percentage>
@@ -88,19 +150,38 @@ struct ValueCast<std::vector<FromScalarT>, std::vector<ToScalarT>>
 {
     static constexpr bool defined = true;
 
-    static constexpr std::vector<ToScalarT> cast(const std::vector<FromScalarT>& v)
+    static std::vector<ToScalarT> cast(const std::vector<FromScalarT>& v)
     {
         std::vector<ToScalarT> dest;
         dest.reserve(v.size());
-        for (const auto& vi : v)
-            dest.push_back(ValueCast<FromScalarT, ToScalarT>::cast(vi));
+        for (std::size_t i = 0; i < v.size(); ++i) {
+            try {
+                dest.push_back(ValueCast<FromScalarT, ToScalarT>::cast(v[i]));
+            } catch (const InvalidNumber& error) {
+                throw InvalidNumber{
+                    fmt::format("{} (value {} of {})", error.what(), i + 1, v.size())
+                };
+            }
+        }
         return dest;
     }
 };
 
 static_assert(ValueCast<std::vector<double>, std::vector<bool>>::defined);
 
-#undef VALUE_CAST_DEF_STATIC
+/**
+ * @brief Reports a number of a preset document which @p item cannot hold; the item is left
+ * unchanged.
+ */
+void log_invalid_number(const Domain::ConfigItem& item, const InvalidNumber& error)
+{
+    SPDLOG_ERROR(
+        "[{}]: Invalid value of item {}: {}",
+        fmt_last_location(),
+        item.name(),
+        error.what()
+    );
+}
 
 template <typename FromType>
 struct CastingGetterVisitor
@@ -112,7 +193,12 @@ struct CastingGetterVisitor
         requires ValueCast<FromType, ToType>::defined
     bool operator()(const ToType&)
     {
-        item.set(ValueCast<FromType, ToType>::cast(value));
+        try {
+            item.set(ValueCast<FromType, ToType>::cast(value));
+        } catch (const InvalidNumber& error) {
+            log_invalid_number(item, error);
+            return false;
+        }
         return true;
     }
 
@@ -294,25 +380,31 @@ struct ConfigValueSetterVisitor
 
 
         if constexpr (Domain::is_std_vector_v<ValueType>) {
-            const bool set = item.visit(
-                [&v, &item=this->item]<typename T>(const T&) -> bool
-                {
-                    if constexpr (Domain::is_std_vector_v<T>)  {
-                        if constexpr (ValueCast<ValueType, T>::defined) {
-                            item.set(ValueCast<ValueType, T>::cast(v));
-                            return true;
-                        }
+            bool set{false};
+            try {
+                set = item.visit(
+                    [&v, &item = this->item]<typename T>(const T&) -> bool
+                    {
+                        if constexpr (Domain::is_std_vector_v<T>) {
+                            if constexpr (ValueCast<ValueType, T>::defined) {
+                                item.set(ValueCast<ValueType, T>::cast(v));
+                                return true;
+                            }
 
-                        // if the vector is empty, it can be in incompatible type
-                        // as the loader is unable to figure out what type the vector is
-                        if (v.empty()) {
-                            item.set(T{});
-                            return true;
+                            // if the vector is empty, it can be in incompatible type
+                            // as the loader is unable to figure out what type the vector is
+                            if (v.empty()) {
+                                item.set(T{});
+                                return true;
+                            }
                         }
+                        return false;
                     }
-                    return false;
-                }
-            );
+                );
+            } catch (const InvalidNumber& error) {
+                log_invalid_number(item, error);
+                return false;
+            }
             if (set)
                 return true;
         }
