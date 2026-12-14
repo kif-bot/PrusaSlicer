@@ -215,6 +215,7 @@ void AppSettingsAdvanced::remove_printer_favorite_presets(const std::set<std::st
 {
     for (const std::string& id : ids) {
         printer_favorite_presets.erase(id);
+        printer_favorite_configs.erase(id);
         printer_favorite_config_ids.erase(id);
     }
 }

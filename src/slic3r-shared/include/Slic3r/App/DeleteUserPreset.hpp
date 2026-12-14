@@ -16,7 +16,7 @@ struct AppSettingsAdvanced;
 
 /**
  * @brief Removes the favorites of the deleted preset @p deleted from @p settings: a printer
- * preset with the printer configuration it was made a favorite in, a material preset by its root
+ * preset in all the printer configurations it is a favorite in, a material preset by its root
  * id and by the ids of its variants (as earlier versions stored them). A copy of the preset that
  * another project keeps has the same ids, so it is no longer a favorite either.
  */

@@ -3230,10 +3230,16 @@ TEST_CASE_METHOD(
         REQUIRE(user.name == "Favorite printer");
         REQUIRE(user.origin == PresetOrigin::User);
 
-        settings.toggle_printer_favorite_preset(system.id, system.hw_printer_config_id, {});
-        settings.toggle_printer_favorite_preset(user.id, user.hw_printer_config_id, {});
+        // Favorites per printer configuration (#227), and one of a version before them.
+        settings.add_printer_favorite_preset(system.id, system.hw_printer_config_id);
+        settings.add_printer_favorite_preset(user.id, user.hw_printer_config_id);
+        settings.toggle_printer_favorite_preset("an older favorite", "", {});
         settings.toggle_material_favorite_preset("a material");
         REQUIRE(settings.contains_printer_favorite_preset(user.id, user.hw_printer_config_id));
+        REQUIRE(
+            settings.printer_favorite_configs.at(user.id)
+            == std::set<std::string>{user.hw_printer_config_id}
+        );
 
         const auto deleted = preset_interactor.delete_user_preset(PresetKind::FdmPrinter, 0);
         REQUIRE(deleted.has_value());
@@ -3242,10 +3248,18 @@ TEST_CASE_METHOD(
         Slic3r::App::remove_favorites_of_deleted_preset(settings, *deleted);
         CHECK(
             settings.printer_favorite_presets
-            == Slic3r::App::AppSettingsAdvanced::PrinterFavoritePresets{system.id}
+            == Slic3r::App::AppSettingsAdvanced::
+                PrinterFavoritePresets{system.id, "an older favorite"}
         );
         CHECK_FALSE(settings.printer_favorite_config_ids.contains(user.id));
         CHECK(settings.printer_favorite_config_id(system.id) == system.hw_printer_config_id);
+        CHECK(
+            settings.printer_favorite_configs
+            == Slic3r::App::AppSettingsAdvanced::
+                PrinterFavoriteConfigs{{system.id, {system.hw_printer_config_id}}}
+        );
+        CHECK_FALSE(settings.contains_printer_favorite_preset(user.id, ""));
+        CHECK(settings.contains_printer_favorite_preset("an older favorite", "any configuration"));
         CHECK(
             settings.material_favorite_presets
             == Slic3r::App::AppSettingsAdvanced::MaterialFavoritePresets{"a material"}
