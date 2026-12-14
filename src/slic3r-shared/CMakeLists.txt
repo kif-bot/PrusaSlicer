@@ -327,6 +327,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/SidebarStackLayout.cpp
         include/Slic3r/App/CurrentPresetLabel.hpp
         src/Slic3r/App/CurrentPresetLabel.cpp
+        include/Slic3r/App/DeleteUserPreset.hpp
+        src/Slic3r/App/DeleteUserPreset.cpp
         include/Slic3r/App/IConfigNavigable.hpp
         include/Slic3r/App/PrintMetadataSettings.hpp
         src/Slic3r/App/PrintMetadataSettings.cpp
@@ -2011,6 +2013,9 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/Network/HttpRequestJobsTests.cpp
         test/Slic3r/Biz/Network/ServerTrustTests.cpp
         test/Slic3r/Biz/Network/UrlTests.cpp
+        test/Slic3r/Biz/Network/HttpCurlStopTests.cpp
+        test/Slic3r/Biz/Network/StalledResolver.cpp
+        test/Slic3r/Biz/Network/StalledResolver.hpp
         test/Slic3r/Biz/ConnectLocal/ConnectLocalDiscoveryTests.cpp
 
         test/Slic3r/App/CustomGCodeMigrationTests.cpp
@@ -2019,6 +2024,8 @@ if(SLIC3R_BUILD_TESTS)
     target_include_directories(slic3r-shared-tests PRIVATE test src)
 
     target_link_libraries(slic3r-shared-tests PRIVATE slic3r-shared slic3r-test-utils Catch2::Catch2)
+    # dlsym() of the resolver test seam (StalledResolver.cpp)
+    target_link_libraries(slic3r-shared-tests PRIVATE ${CMAKE_DL_LIBS})
 
     if (SLIC3R_ENABLE_FORMAT_STEP)
         add_dependencies(slic3r-shared-tests OCCTWrapper)

@@ -11,6 +11,7 @@
 #include <set>
 #include <sstream>
 #include <string_view>
+#include <vector>
 
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
@@ -21,6 +22,7 @@
 #include "libslic3r/Geometry/ConvexHull.hpp"
 #include "libslic3r/Layer.hpp"
 #include "libslic3r/Print.hpp"
+#include "libslic3r/GCode/WipeTower.hpp"
 #include "libslic3r/libslic3r.h"
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
 #include "Slic3r/Domain/Preset/HwConfig.hpp"
@@ -920,6 +922,129 @@ TEST_CASE(
 }
 
 namespace {
+// The purging volume of the printer and the purge multiplier of the filament in tool @p j give
+// the default volume to purge when changing to tool @p j.
+constexpr double wipe_matrix_test_purging{70.};
+double wipe_matrix_test_multiplier(size_t j) { return 100. + 10. * j; }
+double wipe_matrix_test_default(size_t j)
+{
+    return wipe_matrix_test_purging * wipe_matrix_test_multiplier(j) / 100.;
+}
+double wipe_matrix_test_minimal_purge(size_t j) { return 5. + j; }
+
+// A matrix of @p size tools with a distinct value for each pair: 0 on the diagonal, 100 + 10 i + j
+// elsewhere. @p extra values follow, which are not a part of any square.
+std::vector<double> wipe_matrix_test_matrix(size_t size, size_t extra = 0)
+{
+    std::vector<double> matrix;
+    for (size_t i = 0; i < size; ++i)
+        for (size_t j = 0; j < size; ++j)
+            matrix.push_back(i == j ? 0. : 100. + 10. * i + j);
+    matrix.insert(matrix.end(), extra, 1000.);
+    return matrix;
+}
+
+TestConfig wipe_matrix_test_config(
+    const size_t tools, const std::vector<double>& matrix, const bool semm, const bool custom_matrix
+)
+{
+    TestConfig config{int(tools)};
+    config.printer.items.opt("single_extruder_multi_material").set(semm);
+    config.printer.items.opt("multimaterial_purging").set(wipe_matrix_test_purging);
+    for (size_t j = 0; j < tools; ++j) {
+        config.filament.at(j).items.opt("filament_purge_multiplier").set(Percentage{wipe_matrix_test_multiplier(j)});
+        config.filament.at(j).items.opt("filament_minimal_purge_on_wipe_tower").set(wipe_matrix_test_minimal_purge(j));
+    }
+    config.project.items.opt("wiping_volumes_matrix").set(matrix);
+    config.project.items.opt("wiping_volumes_use_custom_matrix").set(custom_matrix);
+    return config;
+}
+
+// The volumes expected for @p tools tools from a matrix of @p matrix_size tools: the matrix values
+// inside of it for SEMM with a custom matrix, the defaults of the desktop app outside of it (and for
+// SEMM without a custom matrix), nothing without SEMM; at least the minimal purge.
+std::vector<std::vector<float>> wipe_matrix_test_expected(
+    const size_t tools, const size_t matrix_size, const bool semm, const bool custom_matrix
+)
+{
+    const std::vector<double> matrix{wipe_matrix_test_matrix(matrix_size)};
+    std::vector<std::vector<float>> expected(tools, std::vector<float>(tools));
+    for (size_t i = 0; i < tools; ++i) {
+        for (size_t j = 0; j < tools; ++j) {
+            double volume{0.};
+            if (semm) {
+                if (custom_matrix && i < matrix_size && j < matrix_size)
+                    volume = matrix[i * matrix_size + j];
+                else if (i != j)
+                    volume = wipe_matrix_test_default(j);
+            }
+            expected[i][j] = float(std::max(volume, wipe_matrix_test_minimal_purge(j)));
+        }
+    }
+    return expected;
+}
+
+void check_wipe_volumes(
+    const std::vector<std::vector<float>>& volumes, const std::vector<std::vector<float>>& expected
+)
+{
+    REQUIRE(volumes.size() == expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        REQUIRE(volumes[i].size() == expected[i].size());
+        for (size_t j = 0; j < expected[i].size(); ++j) {
+            INFO("from tool " << i << " to tool " << j);
+            CHECK(volumes[i][j] == Approx(expected[i][j]));
+        }
+    }
+}
+} // namespace
+
+// The command line does not resize the matrix to the tool count as the desktop app does: an 8 tool
+// printer gets the 5 tool matrix of the defaults. Before, its rows were read with the stride of the
+// tool count, past the end of the matrix (which AddressSanitizer reports as a heap buffer overflow).
+TEST_CASE("The wipe volumes are read only within the size of the wiping volumes matrix", "[Multi][WipeTower]")
+{
+    const size_t tools{8};
+    SECTION("A smaller matrix")
+    {
+        const auto [semm, custom_matrix] = GENERATE(
+            std::make_pair(true, true), std::make_pair(true, false), std::make_pair(false, true),
+            std::make_pair(false, false)
+        );
+        INFO("SEMM " << semm << ", custom matrix " << custom_matrix);
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(5), semm, custom_matrix)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 5, semm, custom_matrix)
+        );
+    }
+    SECTION("A larger matrix")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(9), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 9, true, true)
+        );
+    }
+    SECTION("A matrix which is not a square counts as its largest square")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(5, 3), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, 5, true, true)
+        );
+    }
+    SECTION("A matrix of the tool count is used as it is")
+    {
+        const TestConfig config{wipe_matrix_test_config(tools, wipe_matrix_test_matrix(tools), true, true)};
+        check_wipe_volumes(
+            WipeTower::extract_wipe_volumes(config.get_view()),
+            wipe_matrix_test_expected(tools, tools, true, true)
+        );
+    }
+}
+
+namespace {
 
 // A 40 x 40 mm box of the given height with a 16 x 16 mm part at its center, from part_bottom to the top of
 // the box. The part is a later model volume, so it replaces the box where they overlap.
@@ -1328,4 +1453,330 @@ TEST_CASE(
     const auto without_walls = surfaces(same_walls, 0);
     CHECK(with_walls.first == without_walls.first);
     CHECK(with_walls.second == without_walls.second);
+}
+
+namespace {
+
+// An inverted L: a 10 x 10 x 20 mm column under a 30 x 10 x 4 mm arm, which needs support from the bed.
+Domain::TriangleMesh inverted_l()
+{
+    using Biz::Algorithms::TriangleMesh::make_cube;
+    Domain::TriangleMesh mesh{make_cube(10., 10., 20.)};
+    Domain::TriangleMesh arm{make_cube(30., 10., 4.)};
+    arm.translate(Vec3f{0.f, 0.f, 18.f});
+    mesh.merge(arm);
+    return mesh;
+}
+
+// Two 20 mm cubes, the first one printed by @p first_extruder, the second one by @p second_extruder.
+std::string
+slice_two_cubes(const TestConfig& config, const int first_extruder, const int second_extruder)
+{
+    Domain::Model model;
+    for (int object_index = 0; object_index < 2; ++object_index) {
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        Domain::ModelVolume* volume = add_volume(object, Test::mesh(Test::TestMesh::cube_20x20x20));
+        translate(*volume, object_index * 40., 0., 0.);
+        VolumeSettings volume_settings;
+        volume_settings.overrides
+            .set("extruder", object_index == 0 ? first_extruder : second_extruder);
+        volume->volume_settings = volume_settings;
+        object->add_instance();
+        ensure_on_bed(*object);
+    }
+    return slice_model(model, config);
+}
+
+struct FirstLayerTools
+{
+    // The tools that extrude the skirt or brim and the tools that extrude anything on the first layer.
+    std::set<int> brim;
+    std::set<int> printing;
+    // The tools of the first layer in the order they start to extrude, the wipe tower excluded.
+    std::vector<int> order;
+    // Whether the first extrusion of the first layer, the wipe tower excluded, is the skirt or brim.
+    bool brim_first{false};
+    // The number of tool changes after the initial tool selection, on the first layer.
+    int tool_changes{0};
+};
+
+FirstLayerTools collect_first_layer_tools(const std::string& gcode)
+{
+    FirstLayerTools result;
+    int layer{-1};
+    int tool{-1};
+    bool is_brim{false};
+    bool is_wipe_tower{false};
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            const std::string_view comment{line.comment()};
+            if (comment.starts_with("LAYER_CHANGE")) {
+                ++layer;
+            } else if (comment.starts_with("TYPE:")) {
+                is_brim       = comment.starts_with("TYPE:Skirt/Brim");
+                is_wipe_tower = comment.starts_with("TYPE:Wipe tower");
+            }
+            if (layer > 0) {
+                return;
+            }
+            if (boost::starts_with(line.cmd(), "T")) {
+                const int new_tool{atoi(line.cmd().data() + 1)};
+                if (layer == 0 && tool != -1 && new_tool != tool) {
+                    ++result.tool_changes;
+                }
+                tool = new_tool;
+            } else if (
+                // An extrusion that moves, not the deretraction after a tool change.
+                layer == 0 && line.dist_E(self) > 0 &&
+                ((line.cmd_is("G1") && line.dist_XY(self) > 0) || line.cmd_is("G2") || line.cmd_is("G3"))
+            ) {
+                result.printing.insert(tool);
+                if (is_brim) {
+                    result.brim.insert(tool);
+                }
+                if (!is_wipe_tower) {
+                    if (result.order.empty()) {
+                        result.brim_first = is_brim;
+                    }
+                    if (std::ranges::find(result.order, tool) == result.order.end()) {
+                        result.order.push_back(tool);
+                    }
+                }
+            }
+        }
+    );
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("The brim is printed by the perimeter extruder of the first object", "[Multi][SkirtBrim]")
+{
+    TestConfig config{2};
+    config.print.items.opt("wipe_tower").set(false);
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("brim_type").set(Domain::BrimType::OuterOnly);
+    config.print.items.opt("brim_width").set(5.0);
+
+    const std::set<int> both_tools{0, 1};
+
+    // The same print without the brim, for the tool changes of the first layer.
+    const auto without_brim = [](TestConfig no_brim_config, const auto& slice)
+    {
+        no_brim_config.print.items.opt("brim_width").set(0.0);
+        return collect_first_layer_tools(slice(no_brim_config));
+    };
+
+    SECTION("Support printed by the other extruder touches the bed")
+    {
+        const int model_tool{GENERATE(0, 1)};
+        INFO("model tool " << model_tool);
+        const int support_tool{1 - model_tool};
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extruder").set(support_tool + 1);
+        config.print.items.opt("support_material_interface_extruder").set(support_tool + 1);
+        config.print.items.opt("perimeter_extruder").set(model_tool + 1);
+        config.print.items.opt("infill_extruder").set(model_tool + 1);
+        config.print.items.opt("solid_infill_extruder").set(model_tool + 1);
+        const auto slice = [](const TestConfig& slice_config)
+        { return Slic3r::Test::slice({inverted_l()}, slice_config); };
+
+        const FirstLayerTools tools{collect_first_layer_tools(slice(config))};
+        REQUIRE(tools.printing == both_tools);
+        CHECK(tools.brim == std::set<int>{model_tool});
+        // The first layer starts with the brim.
+        CHECK(tools.order == std::vector<int>{model_tool, support_tool});
+        CHECK(tools.brim_first);
+        // Only the order changes: no tool change is added on the first layer.
+        const FirstLayerTools no_brim{without_brim(config, slice)};
+        CHECK(no_brim.printing == both_tools);
+        CHECK(tools.tool_changes == no_brim.tool_changes);
+    }
+    SECTION("Support printed by the current extruder")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extruder").set(0);
+        config.print.items.opt("support_material_interface_extruder").set(0);
+        config.print.items.opt("perimeter_extruder").set(2);
+        config.print.items.opt("infill_extruder").set(2);
+        config.print.items.opt("solid_infill_extruder").set(2);
+
+        const FirstLayerTools tools{
+            collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
+        };
+        CHECK(tools.printing == std::set<int>{1});
+        CHECK(tools.brim == std::set<int>{1});
+        CHECK(tools.tool_changes == 0);
+    }
+    SECTION("An object with a raft has no brim: the brim setting does not reorder the first layer")
+    {
+        // The first object has a raft printed by tool 0 and its perimeters on tool 1. The second object,
+        // on tool 1 without a brim of its own, puts tool 1 on the first layer next to the raft. No object
+        // has a brim, so the first layer keeps the ascending order, although the perimeter extruder of
+        // the first object prints there.
+        Domain::Model model;
+        for (int object_index = 0; object_index < 2; ++object_index) {
+            Domain::ModelObject* object = model.add_object();
+            object->name                = "object.stl";
+            Domain::ModelVolume* volume =
+                add_volume(object, Test::mesh(Test::TestMesh::cube_20x20x20));
+            translate(*volume, object_index * 40., 0., 0.);
+            VolumeSettings volume_settings;
+            volume_settings.overrides.set("extruder", 2);
+            volume->volume_settings = volume_settings;
+            if (object_index == 0) {
+                object->object_settings.overrides.set("raft_layers", 2);
+                object->object_settings.overrides.set("support_material_extruder", 1);
+                object->object_settings.overrides.set("support_material_interface_extruder", 1);
+            } else {
+                object->object_settings.overrides.set("brim_width", 0.0);
+            }
+            object->add_instance();
+            ensure_on_bed(*object);
+        }
+
+        const FirstLayerTools tools{collect_first_layer_tools(slice_model(model, config))};
+        REQUIRE(tools.printing == both_tools);
+        CHECK(tools.brim.empty());
+        CHECK(tools.order == std::vector<int>{0, 1});
+    }
+    SECTION("The perimeter extruder of the first object does not print on the first layer")
+    {
+        // The first part of the object, which gives the brim extruder, sits on top of the second part,
+        // which alone prints the first layer: the brim goes to its extruder, no tool change is added.
+        Domain::Model model;
+        Domain::ModelObject* object = model.add_object();
+        object->name                = "object.stl";
+        for (int part = 0; part < 2; ++part) {
+            Domain::ModelVolume* volume =
+                add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(20., 20., 10.));
+            translate(*volume, 0., 0., part == 0 ? 10. : 0.);
+            VolumeSettings volume_settings;
+            volume_settings.overrides.set("extruder", part == 0 ? 2 : 1);
+            volume->volume_settings = volume_settings;
+        }
+        object->add_instance();
+        ensure_on_bed(*object);
+
+        const FirstLayerTools tools{collect_first_layer_tools(slice_model(model, config))};
+        CHECK(tools.printing == std::set<int>{0});
+        CHECK(tools.brim == std::set<int>{0});
+        CHECK(tools.tool_changes == 0);
+    }
+    SECTION("With objects of different extruders, the first object decides")
+    {
+        const int first_tool{GENERATE(0, 1)};
+        INFO("first object tool " << first_tool);
+        const int second_tool{1 - first_tool};
+        const auto slice = [first_tool, second_tool](const TestConfig& slice_config)
+        { return slice_two_cubes(slice_config, first_tool + 1, second_tool + 1); };
+
+        const FirstLayerTools tools{collect_first_layer_tools(slice(config))};
+        REQUIRE(tools.printing == both_tools);
+        // One brim around both objects, printed by one extruder.
+        CHECK(tools.brim == std::set<int>{first_tool});
+        CHECK(tools.order == std::vector<int>{first_tool, second_tool});
+        CHECK(tools.brim_first);
+        CHECK(tools.tool_changes == without_brim(config, slice).tool_changes);
+    }
+    SECTION("With a wipe tower, a soluble support extruder still starts the first layer")
+    {
+        // The wipe tower requires relative extrusions with a reset at each layer.
+        config.printer.items.opt("use_relative_e_distances").set(true);
+        config.printer.items.opt("layer_gcode").set(std::string{"G92 E0"});
+        config.print.items.opt("wipe_tower").set(true);
+        config.filament[0].items.opt("filament_soluble").set(true);
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        // A soluble interface: no gap under the object, which requires synchronized support layers with
+        // a wipe tower.
+        config.print.items.opt("support_material_contact_distance").set(0.0);
+        config.print.items.opt("support_material_synchronize_layers").set(true);
+        config.print.items.opt("support_material_extruder").set(1);
+        config.print.items.opt("support_material_interface_extruder").set(1);
+        config.print.items.opt("perimeter_extruder").set(2);
+        config.print.items.opt("infill_extruder").set(2);
+        config.print.items.opt("solid_infill_extruder").set(2);
+        const auto slice = [](const TestConfig& slice_config)
+        { return Slic3r::Test::slice({inverted_l()}, slice_config); };
+
+        const FirstLayerTools tools{collect_first_layer_tools(slice(config))};
+        REQUIRE(tools.printing == both_tools);
+        CHECK(tools.order == std::vector<int>{0, 1});
+        CHECK(tools.brim == std::set<int>{1});
+        CHECK(tools.tool_changes == without_brim(config, slice).tool_changes);
+    }
+    SECTION("Without a brim setting the first layer keeps its order")
+    {
+        const int variant{GENERATE(0, 1)};
+        INFO("variant " << variant);
+        if (variant == 0) {
+            config.print.items.opt("brim_width").set(0.0);
+        } else {
+            config.print.items.opt("brim_type").set(Domain::BrimType::NoBrim);
+        }
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extruder").set(1);
+        config.print.items.opt("support_material_interface_extruder").set(1);
+        config.print.items.opt("perimeter_extruder").set(2);
+        config.print.items.opt("infill_extruder").set(2);
+        config.print.items.opt("solid_infill_extruder").set(2);
+
+        const FirstLayerTools tools{
+            collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
+        };
+        CHECK(tools.printing == both_tools);
+        CHECK(tools.brim.empty());
+        // The ascending order of the extruders, as without the brim rule.
+        CHECK(tools.order == std::vector<int>{0, 1});
+    }
+    SECTION("A sequential print keeps the brim on the first extruder of the first layer")
+    {
+        // The sequential tool ordering is built per object and starts the first layer with the last
+        // tool of the object, and the brim goes to that tool, as before the brim rule (follow-up #941).
+        // Perimeters and infill on different tools put both tools on every layer, so which tool is the
+        // last one depends on the number of layers. Of the two assignments, at least one starts the
+        // first layer with the infill tool, so the brim tool is not the perimeter extruder there.
+        config.print.items.opt("complete_objects").set(true);
+        bool is_perimeter_tool_not_first{false};
+        for (const int perimeter_tool : {0, 1}) {
+            INFO("perimeter tool " << perimeter_tool);
+            config.print.items.opt("perimeter_extruder").set(perimeter_tool + 1);
+            config.print.items.opt("infill_extruder").set(2 - perimeter_tool);
+            config.print.items.opt("solid_infill_extruder").set(2 - perimeter_tool);
+
+            const FirstLayerTools tools{
+                collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, config))
+            };
+            REQUIRE(tools.printing == both_tools);
+            REQUIRE(!tools.order.empty());
+            CHECK(tools.brim == std::set<int>{tools.order.front()});
+            CHECK(tools.brim_first);
+            is_perimeter_tool_not_first =
+                is_perimeter_tool_not_first || tools.order.front() != perimeter_tool;
+        }
+        // Otherwise the section could not tell the sequential case from the brim rule.
+        REQUIRE(is_perimeter_tool_not_first);
+    }
+    SECTION("A single extruder printer prints the brim with its extruder")
+    {
+        TestConfig single{1};
+        single.print.items.opt("skirts").set(0);
+        single.print.items.opt("brim_type").set(Domain::BrimType::OuterOnly);
+        single.print.items.opt("brim_width").set(5.0);
+        single.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+
+        const FirstLayerTools tools{
+            collect_first_layer_tools(Slic3r::Test::slice({inverted_l()}, single))
+        };
+        // The G-code of a single extruder printer selects no tool, so all extrusions have the same
+        // unknown tool.
+        CHECK(tools.printing.size() == 1);
+        CHECK(tools.brim == tools.printing);
+        CHECK(tools.brim_first);
+        CHECK(tools.tool_changes == 0);
+    }
 }

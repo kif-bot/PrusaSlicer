@@ -83,6 +83,7 @@ void HttpRequestJobs::start(
                         }
                     }
                 );
+                http->stop_token(stop_token);
                 if (configure) {
                     configure(*http);
                 }

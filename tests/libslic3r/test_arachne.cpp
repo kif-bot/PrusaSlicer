@@ -2,6 +2,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/TestUtils/HwConfigUtils.hpp"
+#include "libslic3r/Arachne/PerimeterOrder.hpp"
 #include "libslic3r/Arachne/WallToolPaths.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Flow.hpp"
@@ -1321,6 +1322,99 @@ double min_width_near_inner_corners(const std::vector<VariableWidthLines> &toolp
     return out;
 }
 
+// The necks plate of the E19 corpus: a 60 x 24 mm plate with two rows of nine holes 5 mm in diameter (180 facets),
+// placed as the CLI places it, centred at (125, 105). The i-th holes come 0.5 + 0.2 i mm close to the long edges,
+// and neighbouring holes leave necks about 1.5 mm wide between them.
+ExPolygons necks_plate()
+{
+    const Vec2d   origin{95., 93.};
+    const auto    at = [&origin](const double x, const double y) { return Point(scaled<coord_t>(origin.x() + x), scaled<coord_t>(origin.y() + y)); };
+    const Polygon plate{at(0., 0.), at(60., 0.), at(60., 24.), at(0., 24.)};
+    Polygons      holes;
+    for (int i = 0; i < 9; ++i) {
+        const double x    = 4. + 6.5 * i;
+        const double neck = 0.5 + 0.2 * i;
+        for (const double y : {2.5 + neck, 24. - 2.5 - neck}) {
+            Polygon hole;
+            for (size_t k = 0; k < 180; ++k) {
+                const double angle = 2. * M_PI * double(k) / 180.;
+                hole.points.emplace_back(at(x + 2.5 * std::cos(angle), y + 2.5 * std::sin(angle)));
+            }
+            holes.emplace_back(std::move(hole));
+        }
+    }
+    return diff_ex(Polygons{plate}, holes);
+}
+
+// The Arachne walls of the necks plate as PerimeterGenerator::process_arachne() computes them: three perimeters
+// 0.45 mm wide for a 0.4 mm nozzle, from the outline simplified to the G-code resolution and offset to the spacing.
+Arachne::Perimeters necks_plate_walls(const float layer_height)
+{
+    const PrintRegionConfigView config = get_region_config_view({});
+    const Flow                  flow(0.45f, layer_height, 0.4f);
+    const coord_t               spacing = flow.scaled_spacing();
+    Polygons                    simplified;
+    for (const ExPolygon &expolygon : necks_plate())
+        append(simplified, Biz::Algorithms::ExPolygon::simplify_to_polygons(expolygon, scaled<double>(config.get<double>("gcode_resolution"))));
+    const Polygons input = offset(simplified, -float(flow.scaled_width() - spacing) / 2.f);
+
+    Arachne::WallToolPaths wall_tool_paths(input, spacing, spacing, 3, 0, layer_height, config, 0);
+    return wall_tool_paths.getToolPaths();
+}
+
+double length_mm(const Arachne::ExtrusionLine &line) { return unscaled<double>(line.getLength()); }
+
+// Whether the beads of two extrusions touch: a point sampled along one lies within half the sum of their widths,
+// plus the Arachne simplification deviation, of a segment of the other.
+bool beads_touch(const Arachne::ExtrusionLine &a, const Arachne::ExtrusionLine &b)
+{
+    const double tolerance = unscaled<double>(meshfix_maximum_deviation);
+    for (size_t i = 1; i < a.size(); ++i) {
+        const Vec2d  a0 = to_mm(a.junctions[i - 1].p), a1 = to_mm(a.junctions[i].p);
+        const double aw = unscaled<double>(std::max(a.junctions[i - 1].w, a.junctions[i].w));
+        const size_t samples = std::max<size_t>(1, size_t(std::ceil((a1 - a0).norm() / 0.01)));
+        for (size_t k = 0; k <= samples; ++k) {
+            const Vec2d p = a0 + (a1 - a0) * (double(k) / double(samples));
+            for (size_t j = 1; j < b.size(); ++j) {
+                const Vec2d  b0 = to_mm(b.junctions[j - 1].p), b1 = to_mm(b.junctions[j].p);
+                const double bw = unscaled<double>(std::max(b.junctions[j - 1].w, b.junctions[j].w));
+                const double t  = (b1 - b0).squaredNorm() > 0. ? std::clamp((p - b0).dot(b1 - b0) / (b1 - b0).squaredNorm(), 0., 1.) : 0.;
+                if ((b0 + t * (b1 - b0) - p).norm() <= (aw + bw) / 2. + tolerance)
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
+// The open extrusions shorter than 1 mm that are ordered before a closed extrusion they touch.
+size_t short_open_extrusions_before_touched_closed(const Arachne::PerimeterOrder::PerimeterExtrusions &ordered)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < ordered.size(); ++i) {
+        const Arachne::ExtrusionLine &line = ordered[i].extrusion;
+        if (line.is_closed || length_mm(line) >= 1.)
+            continue;
+        for (size_t j = i + 1; j < ordered.size(); ++j)
+            if (ordered[j].extrusion.is_closed && beads_touch(line, ordered[j].extrusion)) {
+                UNSCOPED_INFO("open line of " << length_mm(line) << " mm at " << to_mm(line.junctions.front().p).transpose()
+                                              << " comes before a closed line it touches (inset " << ordered[j].extrusion.inset_idx << ")");
+                ++count;
+                break;
+            }
+    }
+    return count;
+}
+
+// A closed square extrusion, clockwise as Arachne makes contours, with the given half size in mm.
+Arachne::ExtrusionLine square_loop(const double half_size, const size_t inset_idx)
+{
+    Arachne::ExtrusionLine loop(inset_idx, false, true);
+    for (const Vec2d &corner : {Vec2d(-1., -1.), Vec2d(-1., 1.), Vec2d(1., 1.), Vec2d(1., -1.), Vec2d(-1., -1.)})
+        loop.junctions.emplace_back(Point(scaled<coord_t>(half_size * corner.x()), scaled<coord_t>(half_size * corner.y())), scaled<coord_t>(0.45), coord_t(inset_idx));
+    return loop;
+}
+
 } // namespace
 
 // GitHub issue #176: in a wall filled with beads, Arachne left a hole on both sides of the corner bisector at every
@@ -1419,4 +1513,41 @@ TEST_CASE("Arachne - #176 - The middle bead at the centre of a cross is printed 
     CAPTURE(perimeters, retraced, degenerate, largest);
     CHECK(retraced == 0);
     CHECK(degenerate == 0);
+}
+
+// GitHub issue #177 (upstream prusa3d/PrusaSlicer#13214): in a neck about three beads wide, the inner walls of the
+// two holes merge into one bead, and Arachne left the middle of that bead as a separate open line about 0.2-0.35 mm
+// long. It was printed first, as a lone dot, and the walls were then laid against and over it, leaving a blob. Each such
+// short open line must come after the closed walls it touches.
+TEST_CASE("Arachne - #177 - Short open lines of the necks plate come after the walls they touch", "[Arachne][ArachneStubs177]")
+{
+    const float layer_height             = GENERATE(0.1f, 0.2f);
+    const bool  external_perimeters_first = GENERATE(false, true);
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+        Arachne::PerimeterOrder::ordered_perimeter_extrusions(necks_plate_walls(layer_height), external_perimeters_first);
+    CAPTURE(layer_height, external_perimeters_first);
+    CHECK(short_open_extrusions_before_touched_closed(ordered) == 0);
+}
+
+// The ordering on its own, independent of the toolpaths: a 0.6 mm open line inside two loops, touching the inner
+// one. Ordered inner walls first, it was printed before both loops.
+TEST_CASE("Arachne - #177 - A short open line comes after the loop it touches", "[Arachne][ArachneStubs177]")
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+
+    Arachne::ExtrusionLine stub(2, true, false);
+    stub.junctions.emplace_back(Point(scaled<coord_t>(-0.3), scaled<coord_t>(1.55)), scaled<coord_t>(0.45), 2);
+    stub.junctions.emplace_back(Point(scaled<coord_t>(0.3), scaled<coord_t>(1.55)), scaled<coord_t>(0.45), 2);
+    const Arachne::Perimeters perimeters{{square_loop(2.45, 0)}, {square_loop(2., 1)}, {stub}};
+
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+        Arachne::PerimeterOrder::ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+    REQUIRE(ordered.size() == 3);
+    CAPTURE(external_perimeters_first);
+    CHECK(short_open_extrusions_before_touched_closed(ordered) == 0);
+    // The loops keep their order: the inner one first unless the external perimeters go first.
+    const auto position = [&ordered](const size_t inset_idx) {
+        return std::find_if(ordered.begin(), ordered.end(), [inset_idx](const auto &e) { return e.extrusion.inset_idx == inset_idx; }) - ordered.begin();
+    };
+    CHECK((position(1) < position(0)) != external_perimeters_first);
 }
