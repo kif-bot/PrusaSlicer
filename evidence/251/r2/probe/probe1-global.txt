@@ -1,0 +1,126 @@
+PROBE251 input: faces 327680, pairs 14, global 1
+PROBE251 threshold 0.010: faces 327680 -> 327680, pairs left 14
+PROBE251 input: faces 327680, pairs 14, global 1
+PROBE251 threshold 0.010: faces 327680 -> 327680, pairs left 14
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.001: faces 6612 -> 6390, pairs left 18
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.010: faces 6612 -> 3144, pairs left 0
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.020: faces 6612 -> 2972, pairs left 0
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.050: faces 6612 -> 2118, pairs left 0
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.010: faces 6612 -> 3144, pairs left 0
+PROBE251 input: faces 6612, pairs 22, global 1
+PROBE251 threshold 0.010: faces 6612 -> 3144, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.001: faces 7012 -> 6878, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.010: faces 7012 -> 4746, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.020: faces 7012 -> 4416, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.050: faces 7012 -> 2722, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.010: faces 7012 -> 4746, pairs left 0
+PROBE251 input: faces 7012, pairs 14, global 1
+PROBE251 threshold 0.010: faces 7012 -> 4746, pairs left 0
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.001: faces 8014 -> 7966, pairs left 3
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.010: faces 8014 -> 6250, pairs left 3
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.020: faces 8014 -> 5812, pairs left 0
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.050: faces 8014 -> 3238, pairs left 0
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.010: faces 8014 -> 6250, pairs left 3
+PROBE251 threshold 0.020: faces 8014 -> 5812, pairs left 0
+PROBE251 input: faces 8014, pairs 13, global 1
+PROBE251 threshold 0.010: faces 8014 -> 6250, pairs left 3
+PROBE251 threshold 0.020: faces 8014 -> 5812, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.001: faces 8764 -> 8740, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.010: faces 8764 -> 7262, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.020: faces 8764 -> 6538, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.050: faces 8764 -> 3598, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.010: faces 8764 -> 7262, pairs left 0
+PROBE251 input: faces 8764, pairs 20, global 1
+PROBE251 threshold 0.010: faces 8764 -> 7262, pairs left 0
+PROBE251 input: faces 2896, pairs 14, global 1
+PROBE251 threshold 0.001: faces 2896 -> 2896, pairs left 0
+PROBE251 input: faces 2896, pairs 14, global 1
+PROBE251 threshold 0.010: faces 2896 -> 1456, pairs left 0
+PROBE251 input: faces 2896, pairs 14, global 1
+PROBE251 threshold 0.020: faces 2896 -> 1456, pairs left 0
+PROBE251 input: faces 2896, pairs 14, global 1
+PROBE251 threshold 0.050: faces 2896 -> 1280, pairs left 0
+PROBE251 input: faces 2896, pairs 14, global 1
+PROBE251 threshold 0.010: faces 2896 -> 1456, pairs left 0
+Filters: [.bench251] [.bench251]
+Randomness seeded to: 2700850455
+BENCH251 spike: faces 327680 self-intersects 1 | does_self_intersect 0.128 s | merge_object_volumes 0.874 s, merged 0
+BENCH251 spike: repair_rounding_folds 0.750 s, repaired 0
+BENCH251 cap: faces 327680 self-intersects 1 | does_self_intersect 0.080 s | merge_object_volumes 0.173 s, merged 0
+BENCH251 cap: repair_rounding_folds 0.084 s, repaired 0
+BENCH251 overlap: refs 2 | two instances 1.018 s, 658720 faces, warnings 0 | one instance 0.749 s
+SWEEP251 export 1 (x 115 mm): faces 2896 self-intersects 0
+SWEEP251 export 1 written: self-intersects 0, warnings 0
+SWEEP251 export 2 (x 215 mm): faces 3144 self-intersects 0
+SWEEP251 export 2 written: self-intersects 0, warnings 0
+SWEEP251 export 3 (x 315 mm): faces 6612 self-intersects 1
+SWEEP251 export 3 (x 315 mm):   0.001 mm: rejected, faces 6612, volume change +0.0000 mm3
+SWEEP251 export 3 (x 315 mm):   0.010 mm: accepted, faces 3144, volume change -0.0249 mm3
+SWEEP251 export 3 (x 315 mm):   0.020 mm: accepted, faces 2972, volume change -0.0205 mm3
+SWEEP251 export 3 (x 315 mm):   0.050 mm: accepted, faces 2118, volume change +0.0039 mm3
+SWEEP251 export 3 (x 315 mm):   two-step: accepted, faces 3144, volume change -0.0249 mm3, 0.561 s
+SWEEP251 export 3 written: self-intersects 0, warnings 0
+SWEEP251 export 4 (x 415 mm): faces 7012 self-intersects 1
+SWEEP251 export 4 (x 415 mm):   0.001 mm: accepted, faces 6878, volume change -0.0039 mm3
+SWEEP251 export 4 (x 415 mm):   0.010 mm: accepted, faces 4746, volume change +0.0161 mm3
+SWEEP251 export 4 (x 415 mm):   0.020 mm: accepted, faces 4416, volume change +0.0210 mm3
+SWEEP251 export 4 (x 415 mm):   0.050 mm: accepted, faces 2722, volume change +0.0483 mm3
+SWEEP251 export 4 (x 415 mm):   two-step: accepted, faces 4746, volume change +0.0161 mm3, 0.484 s
+SWEEP251 export 4 written: self-intersects 0, warnings 0
+SWEEP251 export 5 (x 515 mm): faces 8014 self-intersects 1
+SWEEP251 export 5 (x 515 mm):   0.001 mm: rejected, faces 8014, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.010 mm: rejected, faces 8014, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.020 mm: accepted, faces 5812, volume change +0.0161 mm3
+SWEEP251 export 5 (x 515 mm):   0.050 mm: accepted, faces 3238, volume change +0.0649 mm3
+SWEEP251 export 5 (x 515 mm):   two-step: accepted, faces 5812, volume change +0.0161 mm3, 0.868 s
+SWEEP251 export 5 written: self-intersects 0, warnings 0
+SWEEP251 export 6 (x 615 mm): faces 8764 self-intersects 1
+SWEEP251 export 6 (x 615 mm):   0.001 mm: accepted, faces 8740, volume change +0.0000 mm3
+SWEEP251 export 6 (x 615 mm):   0.010 mm: accepted, faces 7262, volume change +0.0020 mm3
+SWEEP251 export 6 (x 615 mm):   0.020 mm: accepted, faces 6538, volume change -0.0010 mm3
+SWEEP251 export 6 (x 615 mm):   0.050 mm: accepted, faces 3598, volume change +0.0898 mm3
+SWEEP251 export 6 (x 615 mm):   two-step: accepted, faces 7262, volume change +0.0020 mm3, 0.712 s
+SWEEP251 export 6 written: self-intersects 0, warnings 0
+SWEEP251 far 1000: faces 2896 self-intersects 0
+SWEEP251 far 4000: faces 2896 self-intersects 0
+SWEEP251 far 16000: faces 2896 self-intersects 1
+SWEEP251 far 16000:   0.001 mm: accepted, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 16000:   0.010 mm: accepted, faces 1456, volume change +0.0234 mm3
+SWEEP251 far 16000:   0.020 mm: accepted, faces 1456, volume change +0.0244 mm3
+SWEEP251 far 16000:   0.050 mm: accepted, faces 1280, volume change +0.0166 mm3
+SWEEP251 far 16000:   two-step: accepted, faces 1456, volume change +0.0234 mm3, 0.121 s
+SWEEP251 far 65000: faces 2896 self-intersects 1
+SWEEP251 far 65000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.013 s
+SWEEP251 far 260000: faces 2896 self-intersects 1
+SWEEP251 far 260000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.000 s
+===============================================================================
+All tests passed (15 assertions in 4 test cases)
+

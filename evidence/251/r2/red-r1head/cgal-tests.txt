@@ -1,0 +1,11 @@
+Filters: [MergeObjectVolumes],[MeshBoolean]
+Randomness seeded to: 2704711290
+0.640 s: Repairing the rounding folds keeps the volume
+0.000 s: A mesh that really intersects itself is not changed by the repair
+0.036 s: The merge reports the volume whose mesh intersects itself
+0.826 s: A negative volume added after an export and import round trip is subtracted
+0.000 s: CGAL mesh of a closed mesh with unreferenced vertices bounds a volume
+0.000 s: CGAL difference of meshes with unreferenced vertices
+===============================================================================
+All tests passed (28 assertions in 6 test cases)
+

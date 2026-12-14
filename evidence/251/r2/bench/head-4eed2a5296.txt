@@ -1,0 +1,97 @@
+Filters: [.bench251] [.bench251]
+Randomness seeded to: 4173437560
+BENCH251 spike: faces 327680 self-intersects 1 | does_self_intersect 0.132 s | merge_object_volumes 0.478 s, merged 0
+BENCH251 spike: repair_rounding_folds 0.351 s, repaired 0
+BENCH251 cap: faces 327680 self-intersects 1 | does_self_intersect 0.083 s | merge_object_volumes 0.178 s, merged 0
+BENCH251 cap: repair_rounding_folds 0.088 s, repaired 0
+2.495 s: bench251 merge of a large self-intersecting part
+BENCH251 overlap, hole through the sphere: two instances 1.583 s, 657108 faces | one instance 1.055 s, 328554 faces, file self-intersects 0 | warnings 0
+BENCH251 overlap, no folds: two instances 1.017 s, 655360 faces | one instance 0.805 s, 327680 faces, file self-intersects 0 | warnings 0
+7.146 s: bench251 export of two overlapping instances
+SWEEP251 export 1 (x 115 mm): faces 2896 self-intersects 0
+SWEEP251 export 1 written: self-intersects 0, warnings 0
+SWEEP251 export 2 (x 215 mm): faces 3144 self-intersects 0
+SWEEP251 export 2 written: self-intersects 0, warnings 0
+SWEEP251 export 3 (x 315 mm): faces 6612 self-intersects 1
+SWEEP251 export 3 (x 315 mm):   0.001 mm: rejected, faces 6612, volume change +0.0000 mm3
+SWEEP251 export 3 (x 315 mm):   0.010 mm: accepted, faces 4970, volume change -0.0029 mm3
+SWEEP251 export 3 (x 315 mm):   0.020 mm: accepted, faces 4688, volume change -0.0098 mm3
+SWEEP251 export 3 (x 315 mm):   0.050 mm: accepted, faces 3144, volume change +0.0054 mm3
+SWEEP251 export 3 (x 315 mm):   two-step: accepted, faces 4970, volume change -0.0029 mm3, 0.333 s
+SWEEP251 export 3 written: self-intersects 0, warnings 0
+SWEEP251 export 4 (x 415 mm): faces 9894 self-intersects 1
+SWEEP251 export 4 (x 415 mm):   0.001 mm: accepted, faces 9658, volume change -0.0015 mm3
+SWEEP251 export 4 (x 415 mm):   0.010 mm: accepted, faces 8168, volume change +0.0034 mm3
+SWEEP251 export 4 (x 415 mm):   0.020 mm: accepted, faces 7962, volume change -0.0029 mm3
+SWEEP251 export 4 (x 415 mm):   0.050 mm: accepted, faces 5982, volume change +0.0068 mm3
+SWEEP251 export 4 (x 415 mm):   two-step: accepted, faces 8168, volume change +0.0034 mm3, 0.536 s
+SWEEP251 export 4 written: self-intersects 0, warnings 0
+SWEEP251 export 5 (x 515 mm): faces 11436 self-intersects 1
+SWEEP251 export 5 (x 515 mm):   0.001 mm: rejected, faces 11436, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.010 mm: rejected, faces 11436, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.020 mm: accepted, faces 10512, volume change -0.0068 mm3
+SWEEP251 export 5 (x 515 mm):   0.050 mm: accepted, faces 9214, volume change +0.0195 mm3
+SWEEP251 export 5 (x 515 mm):   two-step: accepted, faces 10512, volume change -0.0068 mm3, 1.006 s
+SWEEP251 export 5 written: self-intersects 0, warnings 0
+SWEEP251 export 6 (x 615 mm): faces 13536 self-intersects 1
+SWEEP251 export 6 (x 615 mm):   0.001 mm: rejected, faces 13536, volume change +0.0000 mm3
+SWEEP251 export 6 (x 615 mm):   0.010 mm: rejected, faces 13536, volume change +0.0000 mm3
+SWEEP251 export 6 (x 615 mm):   0.020 mm: accepted, faces 11016, volume change +0.0137 mm3
+SWEEP251 export 6 (x 615 mm):   0.050 mm: accepted, faces 8490, volume change +0.0488 mm3
+SWEEP251 export 6 (x 615 mm):   two-step: accepted, faces 11016, volume change +0.0137 mm3, 1.211 s
+SWEEP251 export 6 written: self-intersects 0, warnings 0
+19.425 s: bench251 threshold sweep on the export rounds
+SWEEP251 far 1000: faces 2896 self-intersects 0
+SWEEP251 far 4000: faces 2896 self-intersects 0
+SWEEP251 far 16000: faces 2896 self-intersects 1
+SWEEP251 far 16000:   0.001 mm: accepted, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 16000:   0.010 mm: accepted, faces 2416, volume change -0.0010 mm3
+SWEEP251 far 16000:   0.020 mm: accepted, faces 2416, volume change -0.0010 mm3
+SWEEP251 far 16000:   0.050 mm: accepted, faces 2334, volume change +0.0000 mm3
+SWEEP251 far 16000:   two-step: accepted, faces 2416, volume change -0.0010 mm3, 0.082 s
+SWEEP251 far 24000: faces 2896 self-intersects 1
+SWEEP251 far 24000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 24000:   0.010 mm: accepted, faces 1904, volume change +0.0435 mm3
+SWEEP251 far 24000:   0.020 mm: accepted, faces 1904, volume change +0.0425 mm3
+SWEEP251 far 24000:   0.050 mm: accepted, faces 1770, volume change +0.0371 mm3
+SWEEP251 far 24000:   two-step: accepted, faces 1904, volume change +0.0435 mm3, 0.069 s
+SWEEP251 far 32000: faces 2896 self-intersects 1
+SWEEP251 far 32000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 32000:   0.010 mm: accepted, faces 1904, volume change +0.0615 mm3
+SWEEP251 far 32000:   0.020 mm: accepted, faces 1904, volume change +0.0596 mm3
+SWEEP251 far 32000:   0.050 mm: accepted, faces 1772, volume change +0.0425 mm3
+SWEEP251 far 32000:   two-step: accepted, faces 1904, volume change +0.0615 mm3, 0.071 s
+SWEEP251 far 40000: faces 2896 self-intersects 1
+SWEEP251 far 40000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.028 s
+SWEEP251 far 48000: faces 2896 self-intersects 1
+SWEEP251 far 48000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.028 s
+SWEEP251 far 56000: faces 2896 self-intersects 1
+SWEEP251 far 56000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.028 s
+SWEEP251 far 65000: faces 2896 self-intersects 1
+SWEEP251 far 65000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.028 s
+SWEEP251 far 260000: faces 2896 self-intersects 1
+SWEEP251 far 260000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.000 s
+2.373 s: bench251 first round far from the origin
+===============================================================================
+All tests passed (20 assertions in 4 test cases)
+

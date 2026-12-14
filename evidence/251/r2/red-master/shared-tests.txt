@@ -1,0 +1,143 @@
+Filters: [MeshExportLogic]
+Randomness seeded to: 892492960
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Negative volumes added in rounds of STL export and import are all subtracted
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:216
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:259: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 3
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:255: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:256: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.61328125f
+  ==
+  Approx( 5250.8132812499998181 )
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:259: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 4
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:255: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:256: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.612304688f
+  ==
+  Approx( 5288.5132812499996362 )
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:259: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 5
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:255: FAILED:
+  CHECK( dialogs.warnings.empty() )
+with expansion:
+  false
+with message:
+  export 6
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:256: FAILED:
+  CHECK( Domain::its_volume(imported.its) == Catch::Approx(volume).margin(2.) )
+with expansion:
+  5341.61328125f == Approx( 5303.6123046875 )
+with message:
+  export 6
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:259: FAILED:
+  CHECK_FALSE( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(imported) )
+with expansion:
+  !true
+with message:
+  export 6
+
+1.350 s: Negative volumes added in rounds of STL export and import are all subtracted
+0.112 s: An export without rounding folds is written as before the repair
+0.120 s: An export the repair cannot fix is written as before the repair
+0.112 s: Two overlapping instances are written as before the repair
+-------------------------------------------------------------------------------
+The fallback warning names the part that cannot be merged
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:321
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:333: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers:: ContainsSubstring("because the mesh of part pierced does not bound a volume") )
+with expansion:
+  "Unable to perform boolean operation on model meshes. Only positive parts
+  will be exported." contains: "because the mesh of part pierced does not bound
+  a volume"
+
+0.046 s: The fallback warning names the part that cannot be merged
+-------------------------------------------------------------------------------
+The fallback warning names all parts that cannot be merged
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:344
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:357: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring("the meshes of 2 parts do not bound a volume") )
+with expansion:
+  "Unable to perform boolean operation on model meshes. Only positive parts
+  will be exported." contains: "the meshes of 2 parts do not bound a volume"
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:361: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring(": first, second.") )
+with expansion:
+  "Unable to perform boolean operation on model meshes. Only positive parts
+  will be exported." contains: ": first, second."
+
+0.047 s: The fallback warning names all parts that cannot be merged
+-------------------------------------------------------------------------------
+The fallback warning numbers unnamed and repeated parts and lists at most five
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:364
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:379: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring( "the meshes of 7 parts do not bound a volume (they are open, intersect themselves or are " "empty): same (1), same (2), part 3, c, d and 2 more." ) )
+with expansion:
+  "Unable to perform boolean operation on model meshes. Only positive parts
+  will be exported." contains: "the meshes of 7 parts do not bound a volume
+  (they are open, intersect themselves or are empty): same (1), same (2), part
+  3, c, d and 2 more."
+
+0.046 s: The fallback warning numbers unnamed and repeated parts and lists at most five
+===============================================================================
+test cases:  7 |  3 passed |  4 failed
+assertions: 73 | 59 passed | 14 failed
+

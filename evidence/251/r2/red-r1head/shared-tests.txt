@@ -1,0 +1,77 @@
+Filters: [MeshExportLogic]
+Randomness seeded to: 1540266612
+2.108 s: Negative volumes added in rounds of STL export and import are all subtracted
+0.162 s: An export without rounding folds is written as before the repair
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+An export the repair cannot fix is written as before the repair
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:281
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:298: FAILED:
+  CHECK( Biz::CGAL::Algorithms::MeshBoolean::cgal::does_self_intersect(*written) )
+with expansion:
+  false
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:300: FAILED:
+  CHECK( read_file(exported) == read_file(expected) )
+with expansion:
+  <the bytes of the two STL files, not equal; not shown>
+
+0.144 s: An export the repair cannot fix is written as before the repair
+0.125 s: Two overlapping instances are written as before the repair
+-------------------------------------------------------------------------------
+The fallback warning names the part that cannot be merged
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:321
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:333: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers:: ContainsSubstring("because the mesh of part pierced does not bound a volume") )
+with expansion:
+  "Unable to perform boolean operation on model meshes, because the mesh of
+  these parts is not closed or intersects itself: pierced. Only positive parts
+  will be exported." contains: "because the mesh of part pierced does not bound
+  a volume"
+
+0.046 s: The fallback warning names the part that cannot be merged
+-------------------------------------------------------------------------------
+The fallback warning names all parts that cannot be merged
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:344
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:357: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring("the meshes of 2 parts do not bound a volume") )
+with expansion:
+  "Unable to perform boolean operation on model meshes, because the mesh of
+  these parts is not closed or intersects itself: first, second. Only positive
+  parts will be exported." contains: "the meshes of 2 parts do not bound a
+  volume"
+
+0.046 s: The fallback warning names all parts that cannot be merged
+-------------------------------------------------------------------------------
+The fallback warning numbers unnamed and repeated parts and lists at most five
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:364
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/MeshExportLogicTests.cpp:379: FAILED:
+  CHECK_THAT( dialogs.warnings.front(), Catch::Matchers::ContainsSubstring( "the meshes of 7 parts do not bound a volume (they are open, intersect themselves or are " "empty): same (1), same (2), part 3, c, d and 2 more." ) )
+with expansion:
+  "Unable to perform boolean operation on model meshes, because the mesh of
+  these parts is not closed or intersects itself: same, , c, d, e, f. Only
+  positive parts will be exported." contains: "the meshes of 7 parts do not
+  bound a volume (they are open, intersect themselves or are empty): same (1),
+  same (2), part 3, c, d and 2 more."
+
+0.044 s: The fallback warning numbers unnamed and repeated parts and lists at most five
+===============================================================================
+test cases:  7 |  3 passed | 4 failed
+assertions: 74 | 68 passed | 6 failed
+

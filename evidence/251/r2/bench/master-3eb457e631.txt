@@ -1,0 +1,11 @@
+Filters: [.bench251] [.bench251]
+Randomness seeded to: 2523862577
+BENCH251 spike: faces 327680 self-intersects 1 | does_self_intersect 0.131 s | merge_object_volumes 0.131 s, merged 0
+BENCH251 cap: faces 327680 self-intersects 1 | does_self_intersect 0.081 s | merge_object_volumes 0.088 s, merged 0
+1.646 s: bench251 merge of a large self-intersecting part
+BENCH251 overlap, hole through the sphere: two instances 0.545 s, 658720 faces | one instance 0.535 s, 329360 faces, file self-intersects 1 | warnings 0
+BENCH251 overlap, no folds: two instances 0.534 s, 655360 faces | one instance 0.528 s, 327680 faces, file self-intersects 0 | warnings 0
+4.709 s: bench251 export of two overlapping instances
+===============================================================================
+All tests passed (8 assertions in 2 test cases)
+

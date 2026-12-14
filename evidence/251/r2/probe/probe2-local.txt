@@ -1,0 +1,213 @@
+PROBE251 input: faces 327680, pairs 14
+PROBE251 threshold 0.010: faces 48 -> 327680, pairs left 14
+PROBE251 input: faces 327680, pairs 14
+PROBE251 threshold 0.010: faces 48 -> 327680, pairs left 14
+PROBE251 input: faces 327680, pairs 1310
+PROBE251 input: faces 327680, pairs 1310
+PROBE251 input: faces 329380, pairs 109
+PROBE251 threshold 0.010: faces 812 -> 328554, pairs left 0
+PROBE251 input: faces 329380, pairs 109
+PROBE251 threshold 0.010: faces 812 -> 328554, pairs left 0
+PROBE251 input: faces 329380, pairs 109
+PROBE251 threshold 0.010: faces 812 -> 328554, pairs left 0
+PROBE251 input: faces 2896, pairs 0
+PROBE251 input: faces 3144, pairs 0
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.001: faces 1079 -> 6518, pairs left 18
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.010: faces 1079 -> 4970, pairs left 0
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.020: faces 1079 -> 4688, pairs left 0
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.050: faces 1079 -> 3144, pairs left 0
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.010: faces 1079 -> 4970, pairs left 0
+PROBE251 input: faces 6612, pairs 22
+PROBE251 threshold 0.010: faces 1079 -> 4970, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.001: faces 578 -> 9658, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.010: faces 578 -> 8168, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.020: faces 578 -> 7962, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.050: faces 578 -> 5982, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.010: faces 578 -> 8168, pairs left 0
+PROBE251 input: faces 9894, pairs 28
+PROBE251 threshold 0.010: faces 578 -> 8168, pairs left 0
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.001: faces 605 -> 11416, pairs left 3
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.010: faces 605 -> 10638, pairs left 3
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.020: faces 605 -> 10512, pairs left 0
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.050: faces 605 -> 9214, pairs left 0
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.010: faces 605 -> 10638, pairs left 3
+PROBE251 threshold 0.020: faces 605 -> 10512, pairs left 0
+PROBE251 input: faces 11436, pairs 13
+PROBE251 threshold 0.010: faces 605 -> 10638, pairs left 3
+PROBE251 threshold 0.020: faces 605 -> 10512, pairs left 0
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.001: faces 1951 -> 13508, pairs left 11
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.010: faces 1951 -> 11632, pairs left 7
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.020: faces 1951 -> 11016, pairs left 0
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.050: faces 1951 -> 8490, pairs left 0
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.010: faces 1951 -> 11632, pairs left 7
+PROBE251 threshold 0.020: faces 1951 -> 11016, pairs left 0
+PROBE251 input: faces 13536, pairs 49
+PROBE251 threshold 0.010: faces 1951 -> 11632, pairs left 7
+PROBE251 threshold 0.020: faces 1951 -> 11016, pairs left 0
+PROBE251 input: faces 2896, pairs 14
+PROBE251 threshold 0.001: faces 269 -> 2896, pairs left 0
+PROBE251 input: faces 2896, pairs 14
+PROBE251 threshold 0.010: faces 269 -> 2416, pairs left 0
+PROBE251 input: faces 2896, pairs 14
+PROBE251 threshold 0.020: faces 269 -> 2416, pairs left 0
+PROBE251 input: faces 2896, pairs 14
+PROBE251 threshold 0.050: faces 269 -> 2334, pairs left 0
+PROBE251 input: faces 2896, pairs 14
+PROBE251 threshold 0.010: faces 269 -> 2416, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.001: faces 1066 -> 2896, pairs left 7
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.010: faces 1066 -> 1904, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.020: faces 1066 -> 1904, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.050: faces 1066 -> 1770, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.010: faces 1066 -> 1904, pairs left 0
+Filters: [.bench251] [.bench251]
+Randomness seeded to: 4223029815
+BENCH251 spike: faces 327680 self-intersects 1 | does_self_intersect 0.126 s | merge_object_volumes 0.860 s, merged 0
+BENCH251 spike: repair_rounding_folds 0.710 s, repaired 0
+BENCH251 cap: faces 327680 self-intersects 1 | does_self_intersect 0.080 s | merge_object_volumes 0.381 s, merged 0
+BENCH251 cap: repair_rounding_folds 0.279 s, repaired 0
+BENCH251 overlap: refs 2 | two instances 2.543 s, 657108 faces, warnings 0 | one instance 1.474 s
+SWEEP251 export 1 (x 115 mm): faces 2896 self-intersects 0
+SWEEP251 export 1 written: self-intersects 0, warnings 0
+SWEEP251 export 2 (x 215 mm): faces 3144 self-intersects 0
+SWEEP251 export 2 written: self-intersects 0, warnings 0
+SWEEP251 export 3 (x 315 mm): faces 6612 self-intersects 1
+SWEEP251 export 3 (x 315 mm):   0.001 mm: rejected, faces 6612, volume change +0.0000 mm3
+SWEEP251 export 3 (x 315 mm):   0.010 mm: accepted, faces 4970, volume change -0.0029 mm3
+SWEEP251 export 3 (x 315 mm):   0.020 mm: accepted, faces 4688, volume change -0.0098 mm3
+SWEEP251 export 3 (x 315 mm):   0.050 mm: accepted, faces 3144, volume change +0.0054 mm3
+SWEEP251 export 3 (x 315 mm):   two-step: accepted, faces 4970, volume change -0.0029 mm3, 0.671 s
+SWEEP251 export 3 written: self-intersects 0, warnings 0
+SWEEP251 export 4 (x 415 mm): faces 9894 self-intersects 1
+SWEEP251 export 4 (x 415 mm):   0.001 mm: accepted, faces 9658, volume change -0.0015 mm3
+SWEEP251 export 4 (x 415 mm):   0.010 mm: accepted, faces 8168, volume change +0.0034 mm3
+SWEEP251 export 4 (x 415 mm):   0.020 mm: accepted, faces 7962, volume change -0.0029 mm3
+SWEEP251 export 4 (x 415 mm):   0.050 mm: accepted, faces 5982, volume change +0.0068 mm3
+SWEEP251 export 4 (x 415 mm):   two-step: accepted, faces 8168, volume change +0.0034 mm3, 1.113 s
+SWEEP251 export 4 written: self-intersects 0, warnings 0
+SWEEP251 export 5 (x 515 mm): faces 11436 self-intersects 1
+SWEEP251 export 5 (x 515 mm):   0.001 mm: rejected, faces 11436, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.010 mm: rejected, faces 11436, volume change +0.0000 mm3
+SWEEP251 export 5 (x 515 mm):   0.020 mm: accepted, faces 10512, volume change -0.0068 mm3
+SWEEP251 export 5 (x 515 mm):   0.050 mm: accepted, faces 9214, volume change +0.0195 mm3
+SWEEP251 export 5 (x 515 mm):   two-step: accepted, faces 10512, volume change -0.0068 mm3, 2.118 s
+SWEEP251 export 5 written: self-intersects 0, warnings 0
+SWEEP251 export 6 (x 615 mm): faces 13536 self-intersects 1
+SWEEP251 export 6 (x 615 mm):   0.001 mm: rejected, faces 13536, volume change +0.0000 mm3
+SWEEP251 export 6 (x 615 mm):   0.010 mm: rejected, faces 13536, volume change +0.0000 mm3
+SWEEP251 export 6 (x 615 mm):   0.020 mm: accepted, faces 11016, volume change +0.0137 mm3
+SWEEP251 export 6 (x 615 mm):   0.050 mm: accepted, faces 8490, volume change +0.0488 mm3
+SWEEP251 export 6 (x 615 mm):   two-step: accepted, faces 11016, volume change +0.0137 mm3, 2.462 s
+SWEEP251 export 6 written: self-intersects 0, warnings 0
+SWEEP251 far 1000: faces 2896 self-intersects 0
+SWEEP251 far 4000: faces 2896 self-intersects 0
+SWEEP251 far 16000: faces 2896 self-intersects 1
+SWEEP251 far 16000:   0.001 mm: accepted, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 16000:   0.010 mm: accepted, faces 2416, volume change -0.0010 mm3
+SWEEP251 far 16000:   0.020 mm: accepted, faces 2416, volume change -0.0010 mm3
+SWEEP251 far 16000:   0.050 mm: accepted, faces 2334, volume change +0.0000 mm3
+SWEEP251 far 16000:   two-step: accepted, faces 2416, volume change -0.0010 mm3, 0.165 s
+SWEEP251 far 24000: faces 2896 self-intersects 1
+SWEEP251 far 24000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 24000:   0.010 mm: accepted, faces 1904, volume change +0.0435 mm3
+SWEEP251 far 24000:   0.020 mm: accepted, faces 1904, volume change +0.0425 mm3
+SWEEP251 far 24000:   0.050 mm: accepted, faces 1770, volume change +0.0371 mm3
+SWEEP251 far 24000:   two-step: accepted, faces 1904, volume change +0.0435 mm3, 0.143 s
+SWEEP251 far 32000: faces 2896PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.001: faces 1066 -> 2896, pairs left 7
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.010: faces 1066 -> 1904, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.020: faces 1066 -> 1904, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.050: faces 1066 -> 1772, pairs left 0
+PROBE251 input: faces 2896, pairs 70
+PROBE251 threshold 0.010: faces 1066 -> 1904, pairs left 0
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 388
+PROBE251 input: faces 2896, pairs 4701
+PROBE251 input: faces 2896, pairs 4701
+PROBE251 input: faces 2896, pairs 4701
+PROBE251 input: faces 2896, pairs 4701
+PROBE251 input: faces 2896, pairs 4701
+ self-intersects 1
+SWEEP251 far 32000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 32000:   0.010 mm: accepted, faces 1904, volume change +0.0615 mm3
+SWEEP251 far 32000:   0.020 mm: accepted, faces 1904, volume change +0.0596 mm3
+SWEEP251 far 32000:   0.050 mm: accepted, faces 1772, volume change +0.0425 mm3
+SWEEP251 far 32000:   two-step: accepted, faces 1904, volume change +0.0615 mm3, 0.141 s
+SWEEP251 far 40000: faces 2896 self-intersects 1
+SWEEP251 far 40000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 40000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.074 s
+SWEEP251 far 48000: faces 2896 self-intersects 1
+SWEEP251 far 48000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 48000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.074 s
+SWEEP251 far 56000: faces 2896 self-intersects 1
+SWEEP251 far 56000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 56000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.075 s
+SWEEP251 far 65000: faces 2896 self-intersects 1
+SWEEP251 far 65000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 65000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.074 s
+SWEEP251 far 260000: faces 2896 self-intersects 1
+SWEEP251 far 260000:   0.001 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.010 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.020 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   0.050 mm: rejected, faces 2896, volume change +0.0000 mm3
+SWEEP251 far 260000:   two-step: rejected, faces 2896, volume change +0.0000 mm3, 0.021 s
+===============================================================================
+All tests passed (15 assertions in 4 test cases)
+
