@@ -1,0 +1,11 @@
+--- src/libslic3r/src/libslic3r/GCode/ExtrusionOrder.cpp
++++ src/libslic3r/src/libslic3r/GCode/ExtrusionOrder.cpp
+@@ -559,7 +559,7 @@
+             std::ranges::find(layer_tools.extruders, extruder_id) != layer_tools.extruders.end()
+         };
+         brim_extruder_id =
+-            is_brim_extruder_printing && !print.config().get<bool>("complete_objects") ?
++            is_brim_extruder_printing ?
+             extruder_id :
+             layer_tools.extruders.front();
+     }

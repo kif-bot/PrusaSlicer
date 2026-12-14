@@ -1,0 +1,32 @@
+Filters: "The brim is printed by the perimeter extruder of the first object"
+Randomness seeded to: 2774437892
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The brim is printed by the perimeter extruder of the first object
+  A sequential print keeps the brim on the first extruder of the first layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:1736
+...............................................................................
+
+tests/fff_print/test_multi.cpp:1756: FAILED:
+  CHECK( tools.brim == std::set<int>{tools.order.front()} )
+with expansion:
+  { 1 } == { 0 }
+with message:
+  perimeter tool 1
+
+tests/fff_print/test_multi.cpp:1757: FAILED:
+  CHECK( tools.brim_first )
+with expansion:
+  false
+with message:
+  perimeter tool 1
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 9 | 7 passed | 2 failed
+

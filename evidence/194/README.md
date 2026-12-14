@@ -89,6 +89,13 @@ Every difference comes from the new order of the first layer. The extrusion path
 role of the objects are the same in all cases (the per-layer tables of `corpus/report.md`; the wipe tower
 of d194w excepted, see below).
 
+The count of differing layers in `corpus/report.md` includes layers whose moves are all equal. In d194, 58
+layers differ: the moves change on layers 0 and 1 only (the new order, and the travel from the tool that
+ends layer 0). On the other 56 layers every move is equal (0 changed, 0 added, 0 removed), and only the
+`M73` progress lines differ, because the time estimate changes by about a second; the last layer also
+carries the statistics at the end of the file (filament per tool, 54 tool changes). The `M104.1` preheat
+lines of layers 0 and 1 follow the new tool-change positions (`corpus/diff-d194.txt`). d194s is alike.
+
 1. **The brim** moves from the support or infill tool to the perimeter tool of the object (24.85 mm of
    filament from T0 to T1 in d194 and d194w, with the first skirt loops in d194s). This is the fix.
 2. **The initial tool** is the first tool of the first layer, so it changes from T0 to T1 in d194,
@@ -118,13 +125,23 @@ of d194w excepted, see below).
    PETG to PLA on the first layer and the flipped chain above), and there is one tool change less. The
    slicer's totals: 7.45 g -> 7.39 g in all, 2.89 g -> 2.83 g on the wipe tower. The per-role sums of
    `compare.py` count every move with a positive E, so on the tower they include the ramming and the
-   unretracts and are not comparable; the object roles are the same.
+   unretracts and are not comparable. For the same reason the per-layer columns "same extrusion paths"
+   and "same filament per role" of d194w read "no" on every layer: they include the tower. That the
+   objects are unchanged rests on the whole-print table of d194w in `corpus/report.md`: every object role
+   has the same filament on the same tool before and after (the brim moves from T0 to T1), and only
+   `Wipe tower T0` and `Wipe tower T1` differ. The lower tower total comes from the tool changes alone:
+   one change fewer, and the changes go the other way. The wiping volumes matrix of these profiles is the
+   same in both directions (140 mm³), so the direction moves the purge from one tool to the other rather
+   than changing the volume.
 
 ### Unchanged
 
 - **d194n** (brim width 0): no brim setting, no change of the order.
 - **d194seq** (sequential printing): the brim stays with the first extruder of the first layer, as on
-  base. The sequential tool ordering does not put the brim extruder first; a follow-up issue tracks it.
+  base. The sequential tool ordering does not put the brim extruder first; follow-up #941 tracks it.
+  This case does not exercise the sequential guard of `get_extrusions()`: its sequential first layer
+  already starts with T1, the perimeter extruder, so the brim goes to T1 with or without the guard. The
+  test section does exercise it, see "Round 2" below.
 - **d194r, d194z**: the brim tool already printed first.
 - **single**: one tool.
 
@@ -140,6 +157,38 @@ of d194w excepted, see below).
   extruder.
 - With a wipe tower and a soluble extruder on the first layer, the soluble extruder still starts the
   layer; the brim extruder follows it and prints the brim in its turn.
+
+## Round 2 (review of #940, round 1)
+
+- head: `1d1fbddf14` (adds the test commit "Tests: Pin the sequential brim and the raft exclusion of the
+  brim rule" on top of `a4ea8f1801`); base master `edacd1929c`, unchanged. No source file changed, so the
+  corpus above (run on `a4ea8f1801`) stands.
+- one build job: the head build, the new test, the new test with the sequential guard removed (a local
+  edit in the job, never committed), the head source back, the full ctest with `-j4`.
+
+| run | result | log |
+|---|---|---|
+| new test on head | passed, 60 assertions | [round2/new-test-head.log](round2/new-test-head.log) |
+| sequential section with the guard removed | **red**: 2 of 9 assertions fail | [round2/new-test-noguard.log](round2/new-test-noguard.log), edit [round2/guard-removed.diff](round2/guard-removed.diff) |
+| new test with the head source back | passed | [round2/new-test-restored.log](round2/new-test-restored.log) |
+| full ctest on head | 22/22 suites passed | [round2/ctest-head.log](round2/ctest-head.log) |
+
+What changed in the test:
+
+- **Sequential section.** Before, it used support on tool 0 and the model on tool 1, where the sequential
+  first layer already starts with the perimeter extruder (as d194seq), so it could not fail without the
+  guard. It now puts perimeters and infill on different tools, in both assignments, and requires that at
+  least one starts the sequential first layer with a tool other than the perimeter extruder. With
+  perimeters on tool 1 and infill on tool 0 the sequential first layer starts with tool 0; without the
+  guard the brim goes to tool 1, after tool 0, and the two checks of the brim tool and of the brim first
+  fail ("perimeter tool 1" in the log).
+- **Raft section.** It now has two objects: the first with a raft on tool 0 and its perimeters on tool 1,
+  the second without a brim on tool 1. The first layer has both tools, no object has a brim, and the order
+  stays ascending (0, 1). A regression of the raft exclusion would start the layer with tool 1.
+
+The base run of round 1 (5 of 54 assertions fail) was not repeated: the two changed sections check the
+base behaviour (no reorder with a raft, the sequential brim on the first extruder) and are not meant to be
+red on base.
 
 ## Files
 
