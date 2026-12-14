@@ -1571,6 +1571,56 @@ void place_geometry_on_bed(
     place(Vec3d::Zero());
 }
 
+std::string painting_tool_count_text(
+    const Domain::Model& model,
+    const std::string& file_name,
+    std::size_t tool_count,
+    const Domain::VirtualExtruders& virtual_extruders
+)
+{
+    std::size_t highest_tool{0};
+    bool any_tool_missing{false};
+    for (const Domain::ModelObject* object : model.objects) {
+        for (const Domain::ModelVolume* volume : object->volumes) {
+            if (!volume->is_mm_painted()) {
+                continue;
+            }
+            const std::vector<bool>& used_states{
+                volume->mm_segmentation_facets.get_data().used_states
+            };
+            // State 0 is the unpainted state, state N is tool N.
+            for (std::size_t tool = 1; tool < used_states.size(); ++tool) {
+                if (!used_states[tool]) {
+                    continue;
+                }
+                highest_tool = std::max(highest_tool, tool);
+                // The same test as slicing does, see has_paint_extruder_exceeding_extruder_count().
+                if (tool > tool_count
+                    && !Algorithms::VirtualExtruder::
+                           is_virtual_extruder(static_cast<unsigned int>(tool), virtual_extruders))
+                {
+                    any_tool_missing = true;
+                }
+            }
+        }
+    }
+    if (!any_tool_missing) {
+        return {};
+    }
+
+    return fmt::vformat(
+        _u8L(
+            // TRN {0} is the name of a 3MF file without PrusaSlicer configuration (e.g. from
+            // BambuStudio), {1} is the highest tool its multi-material painting uses, {2} is the
+            // count of tools of the printer.
+            "The painting of {0} uses {1} tools, the printer has {2}. Areas painted with a tool "
+            "above {2} are printed with the tool of their part. Select a printer with at least {1} "
+            "tools to print them as painted."
+        ),
+        fmt::make_format_args(file_name, highest_tool, tool_count)
+    );
+}
+
 ImportToSceneResult add_imported_files_to_scene(
     std::vector<ImportedFileData> data,
     Scene::SceneInteractor& scene_interactor,

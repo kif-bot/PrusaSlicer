@@ -55,8 +55,16 @@ namespace {
 
 /**
  * @brief Mesh of an axis aligned box, as a 3MF object.
+ *
+ * @param triangle_attributes Extra attributes of the first triangles, e.g. paint_color="4".
  */
-std::string box_object(int id, const std::string& name, const Vec3d& min, const Vec3d& size)
+std::string box_object(
+    int id,
+    const std::string& name,
+    const Vec3d& min,
+    const Vec3d& size,
+    const std::vector<std::string>& triangle_attributes = {}
+)
 {
     const Vec3d max = min + size;
     std::string vertices;
@@ -84,9 +92,16 @@ std::string box_object(int id, const std::string& name, const Vec3d& min, const 
         {1, 7, 5},
     };
     std::string triangles;
-    for (const auto& face : faces) {
-        triangles +=
-            fmt::format("<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"/>", face[0], face[1], face[2]);
+    for (std::size_t i = 0; i < std::size(faces); ++i) {
+        const std::string attributes =
+            i < triangle_attributes.size() ? " " + triangle_attributes[i] : std::string{};
+        triangles += fmt::format(
+            "<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"{}/>",
+            faces[i][0],
+            faces[i][1],
+            faces[i][2],
+            attributes
+        );
     }
     return fmt::format(
         "<object id=\"{}\" name=\"{}\" type=\"model\"><mesh><vertices>{}</vertices>"
@@ -108,14 +123,20 @@ std::string box_object(int id, const std::string& name, const Vec3d& min, const 
 fs::path write_geometry_only_3mf(
     const fs::path& file,
     const std::vector<std::pair<Vec3d, Vec3d>>& boxes,
-    std::size_t built_count = std::numeric_limits<std::size_t>::max()
+    std::size_t built_count                             = std::numeric_limits<std::size_t>::max(),
+    const std::vector<std::string>& triangle_attributes = {}
 )
 {
     std::string objects;
     std::string items;
     for (std::size_t i = 0; i < boxes.size(); ++i) {
-        objects +=
-            box_object(int(i) + 1, "Body" + std::to_string(i + 1), boxes[i].first, boxes[i].second);
+        objects += box_object(
+            int(i) + 1,
+            "Body" + std::to_string(i + 1),
+            boxes[i].first,
+            boxes[i].second,
+            triangle_attributes
+        );
         if (i < built_count) {
             items += fmt::format("<item objectid=\"{}\"/>", i + 1);
         }
@@ -186,7 +207,10 @@ struct AnsweringDialogProvider final : Slic3r::Biz::IMessageDialogProvider
         no.second();
     }
 
-    void show_info_dialog(const std::string&, const std::string&, bool) override {}
+    void show_info_dialog(const std::string& text, const std::string&, bool) override
+    {
+        infos.push_back(text);
+    }
 
     void show_warning_dialog(const std::string&, const std::string&) override {}
 
@@ -200,6 +224,7 @@ struct AnsweringDialogProvider final : Slic3r::Biz::IMessageDialogProvider
 
     bool answer;
     std::vector<std::string> titles;
+    std::vector<std::string> infos;
 };
 
 class DataDirScope
@@ -839,4 +864,70 @@ TEST_CASE(
     CHECK(min_corner(*model.objects[0]).x() == Catch::Approx(80.).margin(1e-3));
     CHECK(min_corner(*model.objects[0]).z() == Catch::Approx(0.).margin(1e-6));
     CHECK(min_corner(*model.objects[1]).x() == Catch::Approx(-104.).margin(1e-6));
+}
+
+// Fork issue #245: the painting of a BambuStudio file is kept as it is, also when it uses more
+// tools than the printer, and the user is told once.
+TEST_CASE_METHOD(
+    GeometryOnly3mfFixture,
+    "The painting of a 3MF without configuration is kept and more tools than the printer are told once",
+    "[FileOpen][GeometryOnly3mf][Painting]"
+)
+{
+    // "4" is tool 1, "CC" is tool 15 (3 + 0xC) on the whole triangle.
+    const bool above_printer = GENERATE(false, true);
+    const bool as_geometry   = GENERATE(false, true);
+    CAPTURE(above_printer, as_geometry);
+    const std::string high_painting = above_printer ? "CC" : "4";
+    const fs::path file             = write_geometry_only_3mf(
+        temp.path() / "painted.3mf",
+        {{Vec3d{0., 0., 0.}, Vec3d{20., 20., 20.}}},
+        1,
+        {"paint_color=\"4\"", "paint_color=\"" + high_painting + "\""}
+    );
+    AnsweringDialogProvider dialogs{false};
+    project_interactor->set_dialog_provider(&dialogs);
+    open(file, as_geometry);
+    project_interactor->set_dialog_provider(nullptr);
+
+    REQUIRE(selected_project().model().objects.size() == 1);
+    const Slic3r::Domain::ModelObject& object = *selected_project().model().objects.front();
+    REQUIRE(object.volumes.size() == 1);
+    const Slic3r::Domain::FacetsAnnotation& facets = object.volumes.front()->mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0) == "4");
+    CHECK(facets.get_triangle_as_string(1) == high_painting);
+    CHECK(facets.get_triangle_as_string(2).empty());
+
+    const std::size_t printer_tools =
+        selected_project()
+            .config_containers()
+            .front()
+            ->selected_preset()
+            .hw_config.material_slot_count();
+    REQUIRE(printer_tools < 15);
+    const auto painting_infos = std::count_if(
+        dialogs.infos.begin(),
+        dialogs.infos.end(),
+        [](const std::string& text) { return text.starts_with("The painting of"); }
+    );
+    CAPTURE(dialogs.infos);
+    if (above_printer) {
+        REQUIRE(painting_infos == 1);
+        const std::string expected = fmt::format(
+            "The painting of painted.3mf uses 15 tools, the printer has {0}. Areas painted with a "
+            "tool above {0} are printed with the tool of their part. Select a printer with at "
+            "least 15 tools to print them as painted.",
+            printer_tools
+        );
+        CHECK(
+            *std::find_if(
+                dialogs.infos.begin(),
+                dialogs.infos.end(),
+                [](const std::string& text) { return text.starts_with("The painting of"); }
+            )
+            == expected
+        );
+    } else {
+        CHECK(painting_infos == 0);
+    }
 }

@@ -4,6 +4,7 @@
 #include "Slic3r/Domain/Project.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/TriangleMesh.hpp"
+#include "Slic3r/Domain/VirtualExtruder.hpp"
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 
 #include <cstddef>
@@ -147,6 +148,24 @@ void place_geometry_on_bed(
     const Domain::Vec2d& bed_center,
     const Domain::Bed* bed                  = nullptr,
     const Domain::BedInstance* bed_instance = nullptr
+);
+
+/**
+ * @brief Text telling that the multi-material painting of a 3MF without configuration uses more
+ * tools than the printer has. Slicing prints the areas painted with a missing tool with the tool
+ * of their part, the painting itself is kept.
+ *
+ * @param model Model loaded from the file.
+ * @param file_name Name of the file, shown to the user.
+ * @param tool_count Count of the tools (material slots) of the printer.
+ * @param virtual_extruders Virtual extruders of the printer, the painting may use them as tools.
+ * @return Empty when the printer has every tool the painting uses.
+ */
+std::string painting_tool_count_text(
+    const Domain::Model& model,
+    const std::string& file_name,
+    std::size_t tool_count,
+    const Domain::VirtualExtruders& virtual_extruders
 );
 
 /**
