@@ -249,6 +249,38 @@ TEST_CASE("SVG use of a nested svg is ignored", "[Emboss][SVG]")
     check_bounds(shapes[0], {0.f, 0.f, 10.f, 10.f});
 }
 
+// Review of #248: nanosvg draws the shapes of a clip path, mask, pattern or marker as ordinary
+// shapes, so an expanded use in them would add the clip region (Adobe Illustrator writes
+// <clipPath><use xlink:href="#SVGID_1_"/></clipPath>) to the image.
+TEST_CASE("SVG use in a clip path, mask, pattern or marker is not expanded", "[Emboss][SVG]")
+{
+    const std::string container = GENERATE(
+        std::string{"clipPath"}, std::string{"mask"}, std::string{"pattern"}, std::string{"marker"}
+    );
+    CAPTURE(container);
+    const std::string unsupported = "<" + container + " id=\"c\"><use xlink:href=\"#square\" "
+                                    "style=\"overflow:visible;\"/></" + container + ">";
+    const std::string path = "<path d=\"M60 60h20v20h-20z\"/>";
+
+    // Only the use in the container: the document is passed to nanosvg as it is.
+    const std::string only = svg_document(SQUARE_DEFS + unsupported + path);
+    CHECK_FALSE(Slic3r::Biz::Emboss::expand_uses(only).has_value());
+    std::vector<Bounds> shapes = shape_bounds(only);
+    REQUIRE(shapes.size() == 1);
+    check_bounds(shapes[0], {60.f, 60.f, 80.f, 80.f});
+
+    // A visible use is expanded, the use in the container is not, also in a copied group.
+    const std::string svg = svg_document(
+        SQUARE_DEFS + "<defs><g id=\"group\">" + unsupported + path + "</g></defs>"
+        + "<use href=\"#group\"/><use href=\"#square\" x=\"30\"/>"
+    );
+    CHECK(Slic3r::Biz::Emboss::expand_uses(svg).has_value());
+    shapes = shape_bounds(svg);
+    REQUIRE(shapes.size() == 2);
+    check_bounds(shapes[0], {60.f, 60.f, 80.f, 80.f});
+    check_bounds(shapes[1], {30.f, 0.f, 40.f, 10.f});
+}
+
 TEST_CASE("SVG without a use that can be expanded is parsed unchanged", "[Emboss][SVG]")
 {
     const std::string content = GENERATE(

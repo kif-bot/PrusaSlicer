@@ -286,7 +286,18 @@ CopySize copy_size(const pugi::xml_node& element)
 }
 
 /**
- * @return The uses below root, in document order.
+ * @brief Whether the element only defines a clip, mask, fill or marker. nanosvg does not support
+ * them and draws their shapes as ordinary shapes, so a use in them stays unexpanded and drawn as
+ * nothing, as before uses were expanded (e.g. the clip paths written by Adobe Illustrator).
+ */
+bool is_unsupported_container(const pugi::xml_node& element)
+{
+    const std::string_view name = local_name(element);
+    return name == "clipPath" || name == "mask" || name == "pattern" || name == "marker";
+}
+
+/**
+ * @return The uses below root, in document order, except those in an unsupported container.
  */
 std::vector<pugi::xml_node> uses_below(const pugi::xml_node& root)
 {
@@ -295,6 +306,8 @@ std::vector<pugi::xml_node> uses_below(const pugi::xml_node& root)
         root,
         [&uses](const pugi::xml_node& element)
         {
+            if (is_unsupported_container(element))
+                return false;
             if (local_name(element) != "use")
                 return true;
             uses.push_back(element);
