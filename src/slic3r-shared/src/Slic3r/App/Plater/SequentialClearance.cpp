@@ -247,10 +247,7 @@ const SequentialClearanceCache::Outline& SequentialClearanceCache::
     }
 
     ++m_computations;
-    Outline outline{
-        sequential_clearance_outline(sequential_clearance_hull(instance), shape),
-        m_computations
-    };
+    Outline outline{sequential_clearance_outline(instance, shape), m_computations};
     if (it == m_entries.end()) {
         it = m_entries.emplace(instance.id().id, Entry{std::move(key), std::move(outline)}).first;
     } else {
