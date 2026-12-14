@@ -110,7 +110,7 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
  *
  * The outline of @p shape around an object is where an object printed after it may not be. The
  * outline of the reversed shape around an object is where an object printed before it may not be.
- * Both are the same for the clearance radius.
+ * Both are the same for a nozzle slice symmetric about its centre; with nozzle boxes they differ.
  *
  * The nozzle boxes become nozzle polygons, turned: the check sweeps the bounding box of the object
  * printed before by the box, so the hull of the object printed after it, swept by the box, is where
