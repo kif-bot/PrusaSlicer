@@ -1,0 +1,8 @@
+SEAM284 init start rss_mb=4315 inuse_mb=3089 mmap_mb=1169 free_mb=1411 a=1 b=0 c=0
+SEAM284 extrusions rss_mb=10506 inuse_mb=12051 mmap_mb=1169 free_mb=1402 a=200 b=228200 c=3874794
+SEAM284 layer_infos rss_mb=10527 inuse_mb=12404 mmap_mb=1169 free_mb=1068 a=200 b=912800 c=907996
+SEAM284 projected rss_mb=10579 inuse_mb=12422 mmap_mb=1169 free_mb=1067 a=200 b=228200 c=3171038
+SEAM284 perimeters rss_mb=10723 inuse_mb=12712 mmap_mb=1169 free_mb=920 a=228200 b=2288684 c=3306800
+SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=10657 inuse_mb=3379 mmap_mb=1169 free_mb=10243 a=0 b=0 c=0
+SEAM284 precalculated rss_mb=10766 inuse_mb=3622 mmap_mb=1169 free_mb=10000 a=0 b=0 c=0
+SEAM284 after malloc_trim rss_mb=3719 inuse_mb=3622 mmap_mb=1169 free_mb=9972 a=0 b=0 c=0

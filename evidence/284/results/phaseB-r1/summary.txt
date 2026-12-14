@@ -1,0 +1,18 @@
+tree is 126bc156e6: rc=0
+patch rc=0
+tree is 6f11c30b42: rc=0
+build rc=0
+[SeamGeometry] rc=0 All tests passed (2897 assertions in 9 test cases)
+[Seams] rc=0 All tests passed (3388 assertions in 52 test cases)
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+compare large rc=0 identical 12 of 12
+large bins done
+instrumentation applied rc=0
+instrumented fix build rc=0
+master SeamGeometry rc=0
+instrumented master build rc=0
+fix SeamGeometry back rc=0
+instrumentation reverted rc=0
+tree is 6f11c30b42 again: rc=0
+restore build rc=0
+all done

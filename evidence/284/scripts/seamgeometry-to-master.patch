@@ -1,0 +1,255 @@
+diff --git a/src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp b/src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp
+index 2826c125fc..28b582761a 100644
+--- a/src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp
++++ b/src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp
+@@ -1,6 +1,5 @@
+ #include "libslic3r/GCode/SeamGeometry.hpp"
+ 
+-#include <cassert>
+ #include <numeric>
+ #include <cmath>
+ #include <iterator>
+@@ -139,78 +138,26 @@ std::pair<Mapping, std::size_t> get_mapping(
+     return {result, new_bucket_id};
+ }
+ 
+-IslandBoundary::IslandBoundary(const ExPolygon &boundary)
+-    : boundary(boundary)
+-    , m_min_corner_tree(MinCornerCoordinate{&m_min_corners}) {
+-    m_bounding_boxes.reserve(boundary.holes.size() + 1);
+-    m_bounding_boxes.push_back(Algorithms::Polygon::get_bounding_box(boundary.contour));
+-    std::transform(
+-        boundary.holes.begin(), boundary.holes.end(), std::back_inserter(m_bounding_boxes),
+-        [](const Polygon &polygon) { return Algorithms::Polygon::get_bounding_box(polygon); }
+-    );
+-
+-    if (m_bounding_boxes.size() <= linear_search_limit) {
+-        return;
+-    }
+-    m_min_corners.reserve(m_bounding_boxes.size());
+-    for (const BoundingBox &bounding_box : m_bounding_boxes) {
+-        m_min_corners.push_back(unscale(bounding_box.min));
+-    }
+-    m_min_corner_tree.build(m_min_corners.size());
+-}
+-
+-std::pair<std::size_t, double> IslandBoundary::pick_closest_bounding_box(const BoundingBox &to) const {
+-    if (m_bounding_boxes.size() <= linear_search_limit) {
+-        return Geometry::pick_closest_bounding_box(to, m_bounding_boxes);
+-    }
+-
+-    // bounding_box_distance(a, b) >= |a.min - b.min|. The box with the closest minimum corner
+-    // gives an upper bound of the smallest distance, and every box at most that far has its
+-    // minimum corner within that bound (plus a margin for rounding) of the minimum corner of `to`.
+-    const Vec2d to_min_corner{unscale(to.min)};
+-    const std::size_t nearest_corner_index{find_closest_point(m_min_corner_tree, to_min_corner)};
+-    const double upper_bound{bounding_box_distance(m_bounding_boxes[nearest_corner_index], to)};
+-    const double search_radius{upper_bound * (1.0 + 1e-9) + 1e-9};
+-
+-    std::size_t choosen_index{nearest_corner_index};
+-    double min_distance{upper_bound};
+-    for (const std::size_t index : find_nearby_points(m_min_corner_tree, to_min_corner, search_radius)) {
+-        const double distance{bounding_box_distance(m_bounding_boxes[index], to)};
+-        // Of equally distant boxes the one with the lowest index, as in the linear search.
+-        if (distance < min_distance || (distance == min_distance && index < choosen_index)) {
+-            choosen_index = index;
+-            min_distance = distance;
+-        }
+-    }
+-    return {choosen_index, min_distance};
+-}
+-
+ Extrusion::Extrusion(
+     Polygon &&polygon,
+     BoundingBox bounding_box,
+     const double width,
+-    std::shared_ptr<const IslandBoundary> island,
++    const ExPolygon &island_boundary,
+     Overhangs &&overhangs
+ )
+     : polygon(std::move(polygon))
+     , bounding_box(std::move(bounding_box))
+     , width(width)
+-    , island(std::move(island))
++    , island_boundary(island_boundary)
+     , overhangs(std::move(overhangs)) {
+-    assert(this->island != nullptr);
+-}
++    this->island_boundary_bounding_boxes.push_back(Algorithms::Polygon::get_bounding_box(island_boundary.contour));
+ 
+-Extrusion::Extrusion(
+-    Polygon &&polygon,
+-    BoundingBox bounding_box,
+-    const double width,
+-    const ExPolygon &island_boundary,
+-    Overhangs &&overhangs
+-)
+-    : Extrusion(
+-          std::move(polygon), std::move(bounding_box), width,
+-          std::make_shared<const IslandBoundary>(island_boundary), std::move(overhangs)
+-      ) {}
++    std::transform(
++        this->island_boundary.holes.begin(), this->island_boundary.holes.end(),
++        std::back_inserter(this->island_boundary_bounding_boxes),
++        [](const Polygon &polygon) { return Algorithms::Polygon::get_bounding_box(polygon); }
++    );
++}
+ 
+ Overhangs get_overhangs(const ExtrusionPaths& paths) {
+     if (paths.empty()) {
+@@ -276,7 +223,6 @@ Geometry::Extrusions get_external_perimeters(const Slic3r::Layer &layer, const L
+     std::vector<Geometry::Extrusion> result;
+     for (const LayerIsland &island : slice.islands) {
+         const LayerRegion &layer_region = *layer.get_region(island.perimeters.region());
+-        std::shared_ptr<const IslandBoundary> island_boundary;
+         for (const uint32_t perimeter_id : island.perimeters) {
+             const auto collection{static_cast<const ExtrusionEntityCollection *>(
+                 layer_region.perimeters().entities[perimeter_id]
+@@ -287,10 +233,7 @@ Geometry::Extrusions get_external_perimeters(const Slic3r::Layer &layer, const L
+                     Polygon polygon{entity->as_polyline().points};
+                     const BoundingBox bounding_box{Algorithms::Polygon::get_bounding_box(polygon)};
+                     const double width{layer_region.flow(FlowRole::frExternalPerimeter).width()};
+-                    if (!island_boundary) {
+-                        island_boundary = std::make_shared<const IslandBoundary>(island.boundary);
+-                    }
+-                    result.emplace_back(std::move(polygon), bounding_box, width, island_boundary, std::move(overhangs));
++                    result.emplace_back(std::move(polygon), bounding_box, width, island.boundary, std::move(overhangs));
+                 }
+             }
+         }
+@@ -328,10 +271,15 @@ BoundedPolygons project_to_geometry(const Geometry::Extrusions &external_perimet
+     transform(
+         external_perimeters.begin(), external_perimeters.end(), back_inserter(result),
+         [&](const Geometry::Extrusion &external_perimeter) {
+-            assert(external_perimeter.island != nullptr);
+-            const IslandBoundary &island{*external_perimeter.island};
+-            const auto [choosen_index, distance]{
+-                island.pick_closest_bounding_box(external_perimeter.bounding_box)};
++            const auto [choosen_index, _]{Geometry::pick_closest_bounding_box(
++                external_perimeter.bounding_box,
++                external_perimeter.island_boundary_bounding_boxes
++            )};
++
++            const double distance{Geometry::bounding_box_distance(
++                external_perimeter.island_boundary_bounding_boxes[choosen_index],
++                external_perimeter.bounding_box
++            )};
+ 
+             if (distance > max_bb_distance) {
+                 const Polygons expanded_extrusion{expand(external_perimeter.polygon, Slic3r::scaled(external_perimeter.width / 2.0))};
+@@ -353,12 +301,12 @@ BoundedPolygons project_to_geometry(const Geometry::Extrusions &external_perimet
+ 
+             const bool is_hole{choosen_index != 0};
+             const Polygon &adjacent_boundary{
+-                !is_hole ? island.boundary.contour :
+-                           island.boundary.holes[choosen_index - 1]};
++                !is_hole ? external_perimeter.island_boundary.contour :
++                           external_perimeter.island_boundary.holes[choosen_index - 1]};
+             return BoundedPolygon{
+                 adjacent_boundary,
+                 external_perimeter.overhangs,
+-                island.bounding_boxes()[choosen_index],
++                external_perimeter.island_boundary_bounding_boxes[choosen_index],
+                 is_hole,
+             };
+         }
+diff --git a/src/libslic3r/src/libslic3r/GCode/SeamGeometry.hpp b/src/libslic3r/src/libslic3r/GCode/SeamGeometry.hpp
+index 2a2cc559d4..b61132e125 100644
+--- a/src/libslic3r/src/libslic3r/GCode/SeamGeometry.hpp
++++ b/src/libslic3r/src/libslic3r/GCode/SeamGeometry.hpp
+@@ -7,7 +7,6 @@
+ #include <algorithm>
+ #include <cstddef>
+ #include <functional>
+-#include <memory>
+ #include <numeric>
+ #include <optional>
+ #include <span>
+@@ -18,7 +17,6 @@
+ #include "libslic3r/ExtrusionEntity.hpp"
+ #include "libslic3r/ExPolygon.hpp"
+ #include "Slic3r/Biz/Algorithms/AABBTreeLines.hpp"
+-#include "libslic3r/KDTreeIndirect.hpp"
+ #include "libslic3r/Point.hpp"
+ #include "libslic3r/Line.hpp"
+ #include "libslic3r/Polygon.hpp"
+@@ -42,66 +40,8 @@ struct LoopOverhang {};
+ 
+ using Overhangs = std::vector<boost::variant<Overhang, LoopOverhang>>;
+ 
+-/**
+- * @brief The boundary of a layer island with the bounding boxes of its contour and holes.
+- *
+- * One instance is shared by all external perimeters of the island. An island with many holes
+- * has as many external perimeters, so a copy of the boxes per perimeter grows with the square
+- * of the number of holes.
+- *
+- * The boundary is kept by reference (it belongs to the layer island and must outlive this
+- * object), while the bounding boxes are computed once at construction. Do not change the
+- * boundary afterwards: the boxes would not follow.
+- */
+-class IslandBoundary
+-{
+-public:
+-    explicit IslandBoundary(const ExPolygon &boundary);
+-
+-    IslandBoundary(const IslandBoundary &) = delete;
+-    IslandBoundary(IslandBoundary &&) = delete;
+-    IslandBoundary &operator=(const IslandBoundary &) = delete;
+-    IslandBoundary &operator=(IslandBoundary &&) = delete;
+-
+-    const ExPolygon &boundary;
+-
+-    // At index 0 there is the bounding box of contour. Rest are the bounding boxes of holes in order.
+-    const BoundingBoxes &bounding_boxes() const { return m_bounding_boxes; }
+-
+-    /**
+-     * @brief Same result as pick_closest_bounding_box(to, bounding_boxes()), including the
+-     * choice between equally distant boxes, without measuring every box.
+-     */
+-    std::pair<std::size_t, double> pick_closest_bounding_box(const BoundingBox &to) const;
+-
+-    // Up to this many boxes are measured one by one, which is cheaper than a tree search.
+-    static constexpr std::size_t linear_search_limit{16};
+-
+-private:
+-    struct MinCornerCoordinate
+-    {
+-        const std::vector<Vec2d> *min_corners;
+-        double operator()(const std::size_t index, const std::size_t dimension) const {
+-            return (*min_corners)[index][dimension];
+-        }
+-    };
+-
+-    BoundingBoxes m_bounding_boxes;
+-    // Built only for more than linear_search_limit boxes.
+-    std::vector<Vec2d> m_min_corners;
+-    KDTreeIndirect<2, double, MinCornerCoordinate> m_min_corner_tree;
+-};
+-
+ struct Extrusion
+ {
+-    Extrusion(
+-        Polygon &&polygon,
+-        BoundingBox bounding_box,
+-        const double width,
+-        std::shared_ptr<const IslandBoundary> island,
+-        Overhangs &&overhangs
+-    );
+-
+     Extrusion(
+         Polygon &&polygon,
+         BoundingBox bounding_box,
+@@ -118,8 +58,10 @@ struct Extrusion
+     Polygon polygon;
+     BoundingBox bounding_box;
+     double width;
+-    // Shared by all external perimeters of the island. Never null.
+-    std::shared_ptr<const IslandBoundary> island;
++    const ExPolygon &island_boundary;
++
++    // At index 0 there is the bounding box of contour. Rest are the bounding boxes of holes in order.
++    BoundingBoxes island_boundary_bounding_boxes;
+     Overhangs overhangs;
+ };
+ 
