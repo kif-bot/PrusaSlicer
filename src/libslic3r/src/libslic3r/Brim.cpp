@@ -68,13 +68,78 @@ static float max_brim_width(const SpanOfConstPtrs<PrintObject> &objects)
                                  }));
 }
 
-// Returns ExPolygons of the bottom layer of the print object after elephant foot compensation.
+// Area of the first layer that its extrusions reach: every extrusion grown by half of its width and by a margin
+// of BRIM_PRINTED_MARGIN_NOZZLE_FACTOR times the diameter of the nozzle that prints it. The margin covers the corners
+// of the slice that the rounded bead does not reach: with 1.5, corners of 45 degrees and more keep their brim.
+static constexpr double BRIM_PRINTED_MARGIN_NOZZLE_FACTOR = 1.5;
+
+static Polygons get_print_object_bottom_layer_printed_area(const PrintObject& print_object)
+{
+    Polygons printed_area;
+    for (const LayerRegion* region : print_object.layers().front()->regions()) {
+        const PrintRegion& print_region = region->region();
+        const auto append_grown =
+            [&printed_area](
+                const ExtrusionEntityCollection& extrusions,
+                const double nozzle_diameter
+            )
+        {
+            Polygons covered;
+            extrusions.polygons_covered_by_width(covered, float(SCALED_EPSILON));
+            if (!covered.empty())
+                append(
+                    printed_area,
+                    offset(
+                        union_(covered),
+                        float(scale_(BRIM_PRINTED_MARGIN_NOZZLE_FACTOR * nozzle_diameter)),
+                        ClipperLib::jtRound
+                    )
+                );
+        };
+        // Perimeters and gap fills are printed by the perimeter extruder, fills by the infill extruders (see ToolOrdering).
+        const double perimeter_nozzle = print_region.nozzle_diameter(frPerimeter);
+        append_grown(region->perimeters(), perimeter_nozzle);
+        append_grown(region->thin_fills(), perimeter_nozzle);
+        for (const ExtrusionEntity* fill : region->fills().entities)
+            if (const auto* collection = dynamic_cast<const ExtrusionEntityCollection*>(fill);
+                collection != nullptr && !collection->entities.empty())
+                append_grown(
+                    *collection,
+                    print_region.nozzle_diameter(
+                        collection->entities.front()->role().is_solid_infill() ?
+                            frSolidInfill :
+                            frInfill
+                    )
+                );
+    }
+    return union_(printed_area);
+}
+
+// Returns ExPolygons of the bottom layer of the print object after elephant foot compensation,
+// limited to the area that the extrusions of the bottom layer reach. Parts of the slices that nothing prints
+// (e.g. a sharp tip thinner than the narrowest extrusion) would make the brim wrap around empty space.
 static ExPolygons get_print_object_bottom_layer_expolygons(const PrintObject &print_object)
 {
     ExPolygons ex_polygons;
     for (LayerRegion *region : print_object.layers().front()->regions())
         Slic3r::append(ex_polygons, closing_ex(region->slices().surfaces, float(SCALED_EPSILON)));
-    return ex_polygons;
+
+    const Polygons printed_area = get_print_object_bottom_layer_printed_area(print_object);
+    // Nothing is extruded on the first layer (e.g. no perimeters and no infill): keep the slices.
+    if (printed_area.empty())
+        return ex_polygons;
+
+    // Keep the slices that the extrusions cover completely as they are, so that the brim of an ordinary print
+    // does not change at all.
+    ExPolygons clipped;
+    clipped.reserve(ex_polygons.size());
+    for (ExPolygon& ex_polygon : ex_polygons) {
+        if (diff_ex(ex_polygon, printed_area).empty())
+            clipped.emplace_back(std::move(ex_polygon));
+        else
+            append(clipped, intersection_ex(ex_polygon, printed_area));
+    }
+    return clipped;
 }
 
 // Returns ExPolygons of bottom layer for every print object in Print after elephant foot compensation.
