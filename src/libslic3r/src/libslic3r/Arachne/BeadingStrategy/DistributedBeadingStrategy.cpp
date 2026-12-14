@@ -18,8 +18,9 @@ DistributedBeadingStrategy::DistributedBeadingStrategy(const coord_t optimal_wid
                                                        const double  transitioning_angle,
                                                        const double  wall_split_middle_threshold,
                                                        const double  wall_add_middle_threshold,
-                                                       const int     distribution_radius)
-    : BeadingStrategy(optimal_width, wall_split_middle_threshold, wall_add_middle_threshold, default_transition_length, transitioning_angle)
+                                                       const int     distribution_radius,
+                                                       const coord_t min_feature_size)
+    : BeadingStrategy(optimal_width, wall_split_middle_threshold, wall_add_middle_threshold, default_transition_length, transitioning_angle, min_feature_size)
 {
     if(distribution_radius >= 2)
         one_over_distribution_radius_squared = 1.0f / (distribution_radius - 1) * 1.0f / (distribution_radius - 1);
