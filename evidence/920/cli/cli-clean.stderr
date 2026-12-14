@@ -1,0 +1,2 @@
+[2026-12-14 08:16:34.290] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-14 08:16:34.290] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl

@@ -1,0 +1,13 @@
+kind: print
+id: 9Q2Zb0kVQ7mN1pE3xR5tWg
+variants:
+- condition: printer.model=~/(COREONE|COREONEOAK)/ and tool.nozzle_diameter == 0.4 and tool.nozzle_high_flow
+  id: 4fJp8sLqT2u6V9yB1cD3eA
+  name: 920 bad values
+  unconditional_inherits:
+  - YSXMsWkrTImk0HnsXd1JNg
+  values:
+    solid_infill_every_layers: 2.7
+    thin_walls: 0.5
+  features:
+    based_id: YSXMsWkrTImk0HnsXd1JNg

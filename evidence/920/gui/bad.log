@@ -1,0 +1,7 @@
+first start, welcome dialog: True
+user preset written
+welcome dialog: False
+notification texts: [
+ "Some values of the presets cannot be used, their settings have the default values instead:\n920 bad values: solid_infill_every_layers: 2.7 is not a whole number\n920 bad values: thin_walls: 0.5 is not a boolean value, use true or false"
+]
+gui bad exit 0

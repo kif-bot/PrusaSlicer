@@ -1,0 +1,4 @@
+first start, welcome dialog: True
+welcome dialog: False
+notification texts: []
+gui clean exit 0
