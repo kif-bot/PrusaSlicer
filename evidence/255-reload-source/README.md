@@ -1,5 +1,13 @@
 # #255: Reload from disk works only once
 
+> **Round 1 (this first part) is superseded by "Round 2" below.** The round-1 code filled the sources in
+> `read_data_from_file` and did not cover opening a project. Since round 2, `fill_empty_volume_sources()` runs in
+> `read_and_process_file` (after objects with zero volume are removed) and in `convert_to_project()` for a 3MF
+> without configuration opened as a project. A project with configuration is still opened unchanged. The round-1
+> results below were measured on the round-1 head `353f186f65`.
+
+## Round 1
+
 - **Base:** master `edacd1929c` with the master `FileLoadingLogic.cpp` and `VolumeReloadLogic.cpp`, and the new
   tests.
 - **b-only:** base plus change (b) only (`FileLoadingLogic.cpp`).
@@ -14,9 +22,10 @@
 - **(a)** `VolumeReloadLogic.cpp` `reload_selection`: the reloaded volume keeps the file it was reloaded from as
   its source (`new_source.input_file = input_path`). On master it took the source of the freshly loaded volume,
   which is empty for a 3MF.
-- **(b)** `FileLoadingLogic.cpp` `read_data_from_file`, 3MF branch: a volume without a source gets the 3MF path
-  and its own object and volume index, as 2.9.7 did in `load_3mf`. Sources a PrusaSlicer project stores are not
-  touched. Opening a project (`load_file_as_project`) does not go through this code.
+- **(b)** (round 1) `FileLoadingLogic.cpp` `read_data_from_file`, 3MF branch: a volume without a source gets the
+  3MF path and its own object and volume index, as 2.9.7 did in `load_3mf`. Sources a PrusaSlicer project stores
+  are not touched. In round 1, opening a project (`load_file_as_project`) did not go through this code; since
+  round 2 a 3MF without configuration opened as a project does (see Round 2).
 
 ## Results (`VolumeReloadLogicTests.cpp`, exit code of each run)
 
