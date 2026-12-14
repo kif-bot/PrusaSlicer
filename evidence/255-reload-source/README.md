@@ -51,3 +51,42 @@ the path.
 ## Full test run on head
 
 `head/ctest.log`: `ctest -j4` over the whole build, 22/22 passed.
+
+## Round 2 (review fixes, `r2/`)
+
+- **Head:** branch `e27/255-reload-source` rebased on master `3eb457e631`: commits `5ee823bba8` (the round-1 change)
+  and `68b85e0a84` (review fixes).
+- **Builds:** the same build tree, updated incrementally in this order:
+  - `base`: master `3eb457e631` with the master sources.
+  - `r1-code`: the round-1 code (`5ee823bba8`).
+  - `head-without-a`: the head with `VolumeReloadLogic.cpp` from master, i.e. without (a).
+  - `head`.
+  All four use the round-2 test file. `run255.sh` runs every test on its own and then all of `[VolumeReloadLogic]`.
+- **Changes:**
+  - `fill_empty_volume_sources()` fills the sources of a 3MF read as geometry after objects with zero volume are
+    removed (in `read_and_process_file`), so the indices are those of the model a reload reads.
+  - It is also called for a 3MF without configuration opened as a project (`convert_to_project()`), before its
+    objects may be merged into one.
+
+| Test (exit code) | base | r1-code | head-without-a | head |
+|---|---|---|---|---|
+| A volume reloaded from a 3MF can be reloaded again | **42** | 0 | 0 | 0 |
+| A volume imported from a 3MF without configuration can be reloaded | **42** | 0 | 0 | 0 |
+| Project 3MF opened as a project: sources unchanged | 0 | 0 | 0 | 0 |
+| Project 3MF imported as geometry: a stored source is kept | 0 | 0 | 0 | 0 |
+| Project 3MF imported as geometry: a volume without a source gets the 3MF | **42** | 0 | 0 | 0 |
+| **F1** A 3MF without configuration opened as a project can be reloaded | **42** | **42** | 0 | 0 |
+| **F2** A volume reloaded from a project 3MF keeps the project as its source | **42** | 0 | **42** | 0 |
+| **F3** A 3MF with an object of zero volume reloads the right object | **42** | **42** | 0 | 0 |
+| All `[VolumeReloadLogic]` (7 test cases) | 6 failed, 14 of 92 assertions failed | 2 failed, 6 of 110 | 1 failed, 1 of 110 | **all 110 passed** |
+
+How the new tests fail:
+
+- **F1 on base and r1-code** (`r2/r1-code/test_config_less_project.log`): the volume of a raw 3MF opened with
+  `load_file_as_project` has source `""`, `-1`, `-1` and is not reloadable.
+- **F2 without (a)** (`r2/head-without-a/test_reload_project_keeps_3mf.log`): after the reload the source is the
+  STL path that the project stores for its volume, not the 3MF. So (a) is pinned by its own test now.
+- **F3 on r1-code** (`r2/r1-code/test_zero_volume_duplicate_names.log`): the 20 mm cube gets object index 2
+  instead of 1, and the reload gives it the mesh of the other "Body1" (size 10 instead of 25).
+
+The full test run on head is in `r2/head/ctest.log`: `ctest -j4`, 22/22 passed.

@@ -1,0 +1,10 @@
+build=0
+test_tag.log exit=42
+test_reload_twice.log exit=0
+test_import_raw_3mf.log exit=0
+test_project_opened.log exit=0
+test_project_import_sourced.log exit=0
+test_project_import_unsourced.log exit=0
+test_config_less_project.log exit=0
+test_reload_project_keeps_3mf.log exit=42
+test_zero_volume_duplicate_names.log exit=0

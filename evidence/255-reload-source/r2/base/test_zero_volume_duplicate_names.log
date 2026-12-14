@@ -1,0 +1,27 @@
+Filters: "A 3MF with an object of zero volume reloads the right object"
+Randomness seeded to: 3018990400
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A 3MF with an object of zero volume reloads the right object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:449
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:477: FAILED:
+  CHECK( first_volume(*larger).source.object_idx == 1 )
+with expansion:
+  -1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:483: FAILED:
+  REQUIRE( result.changed_volume_count == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 17 | 15 passed | 2 failed
+

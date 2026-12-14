@@ -1,0 +1,33 @@
+Filters: "The volume sources stored in a project 3MF are kept"
+Randomness seeded to: 3221310027
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The volume sources stored in a project 3MF are kept
+  imported as geometry, a volume without a stored source comes from the project
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:384
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:387: FAILED:
+  CHECK( unsourced.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/1fb9-d3de-b75e.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:388: FAILED:
+  CHECK( unsourced.object_idx >= 0 )
+with expansion:
+  -1 >= 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:389: FAILED:
+  CHECK( unsourced.volume_idx == 0 )
+with expansion:
+  -1 == 0
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 6 | 3 passed | 3 failed
+

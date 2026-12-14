@@ -1,0 +1,121 @@
+Filters: [VolumeReloadLogic]
+Randomness seeded to: 2782473538
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A volume reloaded from a 3MF can be reloaded again
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:262
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:280: FAILED:
+  CHECK( first_volume(instances).source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/2e67-ce31-a73e.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:283: FAILED:
+  REQUIRE( scene_interactor.can_reload_selection_from_disk() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A volume imported from a 3MF without configuration can be reloaded from disk
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:293
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:312: FAILED:
+  CHECK( first_volume(instances).source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/0870-d8a9-c339.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:315: FAILED:
+  REQUIRE( scene_interactor.can_reload_selection_from_disk() )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+The volume sources stored in a project 3MF are kept
+  imported as geometry, a volume without a stored source comes from the project
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:384
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:387: FAILED:
+  CHECK( unsourced.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/ea2d-8916-ea18.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:388: FAILED:
+  CHECK( unsourced.object_idx >= 0 )
+with expansion:
+  -1 >= 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:389: FAILED:
+  CHECK( unsourced.volume_idx == 0 )
+with expansion:
+  -1 == 0
+
+-------------------------------------------------------------------------------
+A volume of a 3MF without configuration opened as a project can be reloaded
+from disk
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:395
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:411: FAILED:
+  CHECK( volume.source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/5ede-61d7-e7ad.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:412: FAILED:
+  CHECK( volume.source.object_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:413: FAILED:
+  CHECK( volume.source.volume_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:414: FAILED:
+  CHECK( Slic3r::Biz::Algorithms::ModelVolume::is_reloadable_from_disk(volume) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A volume reloaded from a project 3MF keeps the project as its source
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:419
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:441: FAILED:
+  CHECK( first_volume(instances).source.input_file == source_3mf_path.string() )
+with expansion:
+  "/tmp/a2c0-7f9e-4ecb.stl"
+  ==
+  "/tmp/a814-1020-2eaa.3mf"
+
+-------------------------------------------------------------------------------
+A 3MF with an object of zero volume reloads the right object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:449
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:477: FAILED:
+  CHECK( first_volume(*larger).source.object_idx == 1 )
+with expansion:
+  -1 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:483: FAILED:
+  REQUIRE( result.changed_volume_count == 1 )
+with expansion:
+  0 == 1
+
+===============================================================================
+test cases:  7 |  1 passed |  6 failed
+assertions: 92 | 78 passed | 14 failed
+

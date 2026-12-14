@@ -1,0 +1,24 @@
+Filters: "A volume reloaded from a project 3MF keeps the project as its source"
+Randomness seeded to: 580250894
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A volume reloaded from a project 3MF keeps the project as its source
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:419
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:441: FAILED:
+  CHECK( first_volume(instances).source.input_file == source_3mf_path.string() )
+with expansion:
+  "/tmp/653c-dc00-c451.stl"
+  ==
+  "/tmp/0da4-b6b8-44f1.3mf"
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 8 | 7 passed | 1 failed
+

@@ -1,0 +1,38 @@
+Filters: "A volume of a 3MF without configuration opened as a project can be reloaded from disk"
+Randomness seeded to: 3922543106
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A volume of a 3MF without configuration opened as a project can be reloaded
+from disk
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:395
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:411: FAILED:
+  CHECK( volume.source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/e2a9-5a97-1ba9.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:412: FAILED:
+  CHECK( volume.source.object_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:413: FAILED:
+  CHECK( volume.source.volume_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:414: FAILED:
+  CHECK( Slic3r::Biz::Algorithms::ModelVolume::is_reloadable_from_disk(volume) )
+with expansion:
+  false
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 10 | 6 passed | 4 failed
+

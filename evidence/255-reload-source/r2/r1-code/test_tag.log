@@ -1,0 +1,54 @@
+Filters: [VolumeReloadLogic]
+Randomness seeded to: 2770400054
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+slic3r-shared-tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+A volume of a 3MF without configuration opened as a project can be reloaded
+from disk
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:395
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:411: FAILED:
+  CHECK( volume.source.input_file == source_3mf_path.string() )
+with expansion:
+  "" == "/tmp/6bea-ab27-2cc4.3mf"
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:412: FAILED:
+  CHECK( volume.source.object_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:413: FAILED:
+  CHECK( volume.source.volume_idx == 0 )
+with expansion:
+  -1 == 0
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:414: FAILED:
+  CHECK( Slic3r::Biz::Algorithms::ModelVolume::is_reloadable_from_disk(volume) )
+with expansion:
+  false
+
+-------------------------------------------------------------------------------
+A 3MF with an object of zero volume reloads the right object
+-------------------------------------------------------------------------------
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:449
+...............................................................................
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:477: FAILED:
+  CHECK( first_volume(*larger).source.object_idx == 1 )
+with expansion:
+  2 == 1
+
+src/slic3r-shared/test/Slic3r/Biz/VolumeReloadLogicTests.cpp:484: FAILED:
+  CHECK( sizes(first_volume(*larger).mesh().bounding_box()).x() == Catch::Approx(25.) )
+with expansion:
+  10.0 == Approx( 25.0 )
+
+===============================================================================
+test cases:   7 |   5 passed | 2 failed
+assertions: 110 | 104 passed | 6 failed
+
