@@ -1,4 +1,6 @@
-# #284: bad_alloc in the seam placer at G-code export (Phase A: reproducer, cause, fix proposal)
+# #284: bad_alloc in the seam placer at G-code export
+
+Phase A (reproducer, cause, fix proposal) first; Phase B (the fix, measured) is [at the end](#phase-b-the-fix).
 
 Generated models only. The reporter's file was not used. Builds:
 
@@ -190,3 +192,58 @@ Diagnostics on 3.0. Peak VmSize / RSS, in GB:
 - `results/maps/summary.txt`: map classification at start and at peak.
 - `models/`: `bin_s24_h60.stl` (the reproducer), `bin_s24.stl`, `cell_s24.stl`, `index.json`, and `sha256.txt` for all
   generated models. Run `python3 -B scripts/gen284.py <dir>` with trimesh and manifold3d to regenerate them.
+
+## Phase B: the fix
+
+Commit 126bc156e6 on master 3eb457e631: "SeamGeometry: Keep one list of boundary boxes per island".
+- **Shared boxes:** `Geometry::IslandBoundary` holds the island boundary, the bounding boxes of its contour and holes,
+  and a KD tree over their minimum corners. `get_external_perimeters()` makes one per island, and every external
+  perimeter of the island holds a `std::shared_ptr` to it.
+- **Lookup:** `IslandBoundary::pick_closest_bounding_box()` replaces the scan over all boxes in
+  `project_to_geometry()`, with the same result:
+  - `bounding_box_distance(a, b) >= |a.min - b.min|`, so the box with the nearest minimum corner gives an upper
+    bound d.
+  - Every box at most d away has its minimum corner within d of the query, plus a margin for rounding, and only those
+    boxes are measured.
+  - Equal distances go to the lowest index, as in the linear scan.
+  - Islands with up to 16 boxes use the linear scan.
+- **Proposal 2 not done:** proposal 2 (one layer at a time) is left out. After the fix the extrusions of all layers
+  hold only their polygons, about 0.1 GB on the 40 mm bin.
+
+Build, tests and corpus (`scripts/phaseB.sh`, `results/phaseB/summary.txt`):
+- `[SeamGeometry]`: 819 assertions in 8 test cases, including the two new ones. `[Seams]`: 51 test cases.
+  ctest: 22/22, under Xvfb.
+- New test "Island boundary picks the box the linear search picks": 651 boxes (the contour, a 20 x 20 grid of holes, 200 random holes, and 50 duplicate holes
+  for equal distances), 3,303 query boxes. The pick must equal the linear search in index and distance, and some
+  queries must have equally distant boxes.
+- New test "External perimeters of an island share its boundary boxes": a sliced plate with 8 x 8 square holes. The
+  test checks four things:
+  - one `IslandBoundary` per island on every layer;
+  - 65 perimeters sharing it;
+  - one box per hole plus the contour;
+  - the projection equals the one from the linear search.
+- Seam corpus (`scripts/corpus.sh`): 45 G-codes from master and from the fix, all byte-identical
+  (`results/phaseB/compare.md`, after dropping the generator line, the time and the UUIDs). The corpus covers:
+  - the generated bin_s6, holes_16 and cell_s24 x9 on MK3S;
+  - eight test models on CORE One (20mm_cube, A, cube_with_hole, cube_with_concave_hole, frog_legs, extruder_idler,
+    overhang, V);
+  - each with the seam aligned, rear, random and nearest;
+  - plus the seam test project.
+
+Memory and time, master against the fix. Both use the same 24 GB address-space limit and 20 GB cgroup, on MK3S
+(`results/phaseB/runs.jsonl`, `samples/`, `phase-lines.txt`):
+
+| model | master VmSize / RSS | fix VmSize / RSS | master / fix total time | master / fix seam init |
+|---|---|---|---|---|
+| bin_s6 | 8.8 / 2.7 | 8.8 / 2.4 | 8 / 8 s | 0.4 / 0.2 s |
+| bin_s12 | 11.1 / 4.3 | 10.2 / 3.6 | 15 / 15 s | 1.1 / 0.5 s |
+| bin_s24 | 14.5 / 6.8 | 10.5 / 4.1 | 22 / 20 s | 4.9 / 2.7 s |
+| bin_s24, 40 mm | 21.7 / 11.9 | 13.4 / 6.1 | 45 / 40 s | 10.6 / 5.9 s |
+| **bin_s24, 60 mm** | **23.8 / 13.4, bad_alloc** | **15.0 / 7.9, finishes** | 47 s (failed) / 61 s | - / 9.7 s |
+| holes_16 | 12.5 / 5.6 | 11.6 / 5.0 | 26 / 24 s | 2.2 / 1.1 s |
+
+Values are in GB.
+
+- The 60 mm bin finishes with 9 GB of address space to spare. The rest of its 15.0 GB is mostly the 3.0 baseline of
+  malloc arenas for the extra threads, which is #971.
+- The fix gave less than the Phase A estimate of 12–13 GB, because that estimate did not include the baseline.

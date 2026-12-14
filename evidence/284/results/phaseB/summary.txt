@@ -1,0 +1,12 @@
+tree is the previous tested tree: rc=0
+patch rc=0
+tree is the fix: rc=0
+build rc=0
+[SeamGeometry] rc=0 All tests passed (819 assertions in 8 test cases)
+[Seams] rc=0 All tests passed (1310 assertions in 51 test cases)
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+measurements done
+corpus master: 45 exit 0, 0 failed
+corpus fix: 45 exit 0, 0 failed
+compare rc=0
+all done

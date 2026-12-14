@@ -1,0 +1,48 @@
+== fix-bin_s12
+[2026-12-14 13:41:37.842] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,940MB; Shared memory: 148MB; Private memory: 2,792MB; Peak memory usage: 3,558MB
+[2026-12-14 13:41:37.850] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:41:38.392] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== fix-bin_s24_h40
+[2026-12-14 13:43:37.541] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,565MB; Shared memory: 149MB; Private memory: 4,416MB; Peak memory usage: 5,755MB
+[2026-12-14 13:43:37.550] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:43:43.439] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== fix-bin_s24_h60
+[2026-12-14 13:45:18.221] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 5,477MB; Shared memory: 150MB; Private memory: 5,327MB; Peak memory usage: 6,699MB
+[2026-12-14 13:45:18.230] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:45:27.906] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== fix-bin_s24
+[2026-12-14 13:42:18.979] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,574MB; Shared memory: 148MB; Private memory: 3,426MB; Peak memory usage: 4,177MB
+[2026-12-14 13:42:18.988] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:42:21.702] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== fix-bin_s6
+[2026-12-14 13:41:10.134] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,191MB; Shared memory: 148MB; Private memory: 2,043MB; Peak memory usage: 2,490MB
+[2026-12-14 13:41:10.139] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:41:10.363] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== fix-holes_16
+[2026-12-14 13:46:24.399] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,457MB; Shared memory: 148MB; Private memory: 4,308MB; Peak memory usage: 5,017MB
+[2026-12-14 13:46:24.414] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:46:25.467] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== master-bin_s12
+[2026-12-14 13:41:22.635] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,993MB; Shared memory: 148MB; Private memory: 2,846MB; Peak memory usage: 3,594MB
+[2026-12-14 13:41:22.642] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:41:23.782] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== master-bin_s24_h40
+[2026-12-14 13:42:52.557] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,534MB; Shared memory: 147MB; Private memory: 4,388MB; Peak memory usage: 5,758MB
+[2026-12-14 13:42:52.566] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:43:03.125] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== master-bin_s24_h60
+[2026-12-14 13:44:30.178] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 5,506MB; Shared memory: 147MB; Private memory: 5,360MB; Peak memory usage: 6,728MB
+[2026-12-14 13:44:30.189] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:44:36.109] [error] [BackgroundProcess.cpp:298] {project_id: 0, bed_id: 13}: slicing failed: std::bad_alloc
+== master-bin_s24
+[2026-12-14 13:41:56.799] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,538MB; Shared memory: 148MB; Private memory: 3,390MB; Peak memory usage: 4,155MB
+[2026-12-14 13:41:56.809] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:42:01.734] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== master-bin_s6
+[2026-12-14 13:41:02.129] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,226MB; Shared memory: 149MB; Private memory: 2,077MB; Peak memory usage: 2,517MB
+[2026-12-14 13:41:02.135] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:41:02.526] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+== master-holes_16
+[2026-12-14 13:45:58.667] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,323MB; Shared memory: 148MB; Private memory: 4,175MB; Peak memory usage: 4,938MB
+[2026-12-14 13:45:58.682] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:46:00.840] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end

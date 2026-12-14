@@ -1,0 +1,12 @@
+{"label": "master-bin_s6", "exit": 0, "timed_out": false, "elapsed_s": 8.01, "peak_rss_mb": 2955.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "fix-bin_s6", "exit": 0, "timed_out": false, "elapsed_s": 8.02, "peak_rss_mb": 2655.5, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "master-bin_s12", "exit": 0, "timed_out": false, "elapsed_s": 15.02, "peak_rss_mb": 4617.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "fix-bin_s12", "exit": 0, "timed_out": false, "elapsed_s": 15.02, "peak_rss_mb": 3797.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "master-bin_s24", "exit": 0, "timed_out": false, "elapsed_s": 22.03, "peak_rss_mb": 7226.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "fix-bin_s24", "exit": 0, "timed_out": false, "elapsed_s": 20.03, "peak_rss_mb": 4499.5, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "master-bin_s24_h40", "exit": 0, "timed_out": false, "elapsed_s": 45.06, "peak_rss_mb": 12387.6, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "fix-bin_s24_h40", "exit": 0, "timed_out": false, "elapsed_s": 40.06, "peak_rss_mb": 6452.0, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "master-bin_s24_h60", "exit": 1, "timed_out": false, "elapsed_s": 47.09, "peak_rss_mb": 13850.2, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": true}
+{"label": "fix-bin_s24_h60", "exit": 0, "timed_out": false, "elapsed_s": 61.09, "peak_rss_mb": 8096.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "master-holes_16", "exit": 0, "timed_out": false, "elapsed_s": 26.04, "peak_rss_mb": 5760.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "fix-holes_16", "exit": 0, "timed_out": false, "elapsed_s": 24.04, "peak_rss_mb": 5129.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
