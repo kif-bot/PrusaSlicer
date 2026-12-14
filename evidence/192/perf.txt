@@ -1,6 +1,6 @@
 # Slicing time gate: base = the merge build with the master versions of the 8 changed library files, PR = 5948272dac.
-# 8 reserved cores (benchmark allocation), 5 runs per variant alternating base/PR, CLI --support-material everywhere --support-material-style <style>.
-# Models (mkgrid.py, tables = a 30 x 30 x 2 mm plate on a 4 x 4 x 12 mm post): g5c 5x5 tables, each with an 8 x 30 x 8 mm block under one side of its plate (50 objects: the support rests on the blocks); g5o 5x5 tables as separate objects; g10o 10x10 tables as separate objects.
+# 8 reserved logical CPUs (benchmark allocation: 4 physical cores with their SMT siblings, cpuset 0-3,16-19), 5 runs per variant alternating base/PR, CLI --support-material everywhere --support-material-style <style>.
+# Models (mkgrid.py; a table = a 30 x 30 x 2 mm plate on a 4 x 4 x 12 mm post): g5c = `mkgrid.py g5c.3mf 5 35 cells`: 5x5 tables 5 mm apart, each with an 8 x 30 x 8 mm block under one side of its plate (50 objects, the support of every table rests on its block); g5o = `mkgrid.py g5o.3mf 5 33 objects`: 5x5 tables 3 mm apart (neighbours within the 10 mm margin, none under any support); g10o = `mkgrid.py g10o.3mf 10 18 objects 0.5 1`: 10x10 tables at half size in XY (15 mm plates), 3 mm apart with up to 1 mm jitter. Peak RSS = maximum over the 5 runs.
 
 model style run variant wall_s cpu_s maxrss_kb rc
 g5c grid 1 base 6.32 31.69 1159588 0

@@ -26,8 +26,11 @@ organic support. This applies the same obstacles to the grid and snug support ge
 
 - `test-merge.txt`: master `0f82746e90` merged into the PR (head `5948272dac`; only the test file conflicted, both
   sides had appended tests): `[SupportMaterial]` 26/26, `[PrintApply]` 12/12, ctest 22/22.
-- `perf.txt` (`perf.sh`, `tm2.py`, models from `mkgrid.py`): base = the same build with the master versions of the
-  8 changed library files, 8 reserved cores, 5 runs per variant alternating:
+- `perf.txt` (`perf.sh`, `tm2.py`, models from `mkgrid.py` with the arguments in the header of `perf.txt`): base = the
+  same build with the master versions of the 8 changed library files, 8 reserved logical CPUs, 5 runs per variant
+  alternating. g5c: every table has a block under its plate, so its support rests on another object. g5o and g10o:
+  tables 3 mm apart, so every object has neighbours within the 10 mm margin (the obstacles are computed), but none
+  under its support. Peak RSS is the maximum over the 5 runs.
 
 | model | style | median wall s | fastest wall s | median CPU s | peak RSS MB |
 |---|---|---|---|---|---|
@@ -38,9 +41,18 @@ organic support. This applies the same obstacles to the grid and snug support ge
 | g10o | grid | 11.31 → 11.67 (+3.2%) | 11.18 → 11.18 (+0.0%) | 66.2 → 65.7 (-0.8%) | 1250 → 1266 (+1.2%) |
 | g10o | snug | 12.56 → 13.51 (+7.6%) | 11.94 → 12.67 (+6.1%) | 69.2 → 77.0 (+11.3%) | 1256 → 1258 (+0.1%) |
 
-  All within the 20% gate; the largest cost is snug support on the 10x10 grid (+6% fastest wall, +11% CPU time).
+  All within the 20% gate. With support resting on other objects (g5c) the cost is consistent across both styles and
+  statistics: +2% to +4% slicing time and +2.5% to +3.3% peak memory. The other differences are within the spread of
+  the runs (on g10o snug the base runs alone spread by 32% in wall time and the means differ by -0.3%), so the
+  +7.6% median there is not a measured regression. The cores were reserved but not fully quiet. The models are 14 mm
+  tall; the obstacle outlines are computed per object layer, so their cost grows with the height, as does the rest of
+  the slicing.
 - `corpus-hashes.txt`: the single-object corpus (standard models with snug, grid and organic support, build plate only
-  variants, the issue projects), two runs of base and two of the PR: all G-code identical.
+  variants, the issue projects), two runs of base and two of the PR, all four lists: all G-code identical. Not
+  covered by it: `i231` and `i231nm` give no G-code on master either, and `i185` and `i186` do not load in 3.0
+  (their printer has no 3.0 profile).
+- `spread-hashes.txt`: g4s (4x4 tables 15 mm apart, no neighbour within the margin) and g5o (3 mm apart, neighbours
+  within the margin but none under any support), grid and snug, two runs of base and of the PR: all G-code identical.
 
 ## Limits
 

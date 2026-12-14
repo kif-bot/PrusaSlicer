@@ -1,0 +1,18 @@
+# Spread-out grids: base vs PR, grid and snug, two runs each. Columns: file, whole-file hash, from-layer-2 hash, unordered hash.
+# g4s: 4x4 tables 15 mm apart (no neighbour within the 10 mm margin). g5o: 5x5 tables 3 mm apart (neighbours within the margin, none under any support).
+g4s-grid-base-1.gcode c0b0e8cb5711 1ed17c246576 c88709801de8
+g4s-grid-base-2.gcode c0b0e8cb5711 1ed17c246576 c88709801de8
+g4s-grid-pr-1.gcode c0b0e8cb5711 1ed17c246576 c88709801de8
+g4s-grid-pr-2.gcode c0b0e8cb5711 1ed17c246576 c88709801de8
+g4s-snug-base-1.gcode 7941369298d9 b64c236a94eb 07992d29a342
+g4s-snug-base-2.gcode 7941369298d9 b64c236a94eb 07992d29a342
+g4s-snug-pr-1.gcode 7941369298d9 b64c236a94eb 07992d29a342
+g4s-snug-pr-2.gcode 7941369298d9 b64c236a94eb 07992d29a342
+g5o-grid-base-1.gcode 0df37ed48759 e2190d9a8355 3eb7e860ea44
+g5o-grid-base-2.gcode 0df37ed48759 e2190d9a8355 3eb7e860ea44
+g5o-grid-pr-1.gcode 0df37ed48759 e2190d9a8355 3eb7e860ea44
+g5o-grid-pr-2.gcode 0df37ed48759 e2190d9a8355 3eb7e860ea44
+g5o-snug-base-1.gcode e5dcf86035cf 5f21fa939d74 5d2806875f48
+g5o-snug-base-2.gcode e5dcf86035cf 5f21fa939d74 5d2806875f48
+g5o-snug-pr-1.gcode e5dcf86035cf 5f21fa939d74 5d2806875f48
+g5o-snug-pr-2.gcode e5dcf86035cf 5f21fa939d74 5d2806875f48
