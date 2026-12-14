@@ -1853,18 +1853,18 @@ static double calc_PolygonOutside(const Slic3r::Polygon& outer, const Slic3r::Po
 }
 
 TEST_CASE(
-    "The polygon of the check contains the decimated polygon and follows the vertices",
+    "The polygon of the check is the envelope, which follows the vertices",
     "[Sequential Arrangement Preprocessing]"
 )
 {
-    // The check of placed objects uses the envelope, together with the decimated polygon where the
-    // decimation reaches beyond it. The envelope contains the hull and moves with its vertices by
-    // no more than they move; the polygon of the check contains the decimated polygon of the same
-    // input. With float noise, the decimated polygon of one noise is within the polygon of the
-    // check of another one, but for the hulls whose decimation grows beyond the envelope (thin
-    // and irregular ones; never the nearly round ones, whose decimation depends on noise). Also
-    // prints how far the envelope, the decimated polygon and the polygon of the check reach beyond
-    // the bounding box of the hull, relative to its larger side.
+    // The check of placed objects uses the envelope alone. The envelope contains the hull and
+    // moves with its vertices by no more than they move, for every hull, so the polygon of the
+    // check does too. It contains the decimated polygon (as of 2.9.7) of the nearly round hulls,
+    // whose decimation depends on noise, but not of the hulls whose decimation grows beyond it
+    // (thin and irregular ones, ties, fewer than 4 vertices; #766): printed is how far the
+    // decimated polygon then reaches beyond the check. Also prints how far the envelope, the
+    // decimated polygon and the polygon of the check reach beyond the bounding box of the hull,
+    // relative to its larger side.
     const coord_t mm        = 1000000;
     const coord_t amplitude = 100; // 1e-4 mm
     const SolverConfiguration solver_configuration;
@@ -1908,7 +1908,8 @@ TEST_CASE(
         Slic3r::Polygon decimated_polygon, check_polygon;
         decimate_PolygonForSequentialSolver(tolerance, hull, decimated_polygon, false);
         prepare_PolygonForSequentialSolver(solver_configuration, hull, check_polygon, false);
-        const double beyond_distance = calc_PolygonOutside(envelope, decimated_polygon);
+        CHECK(check_polygon.points == envelope.points);
+        const double beyond_distance = calc_PolygonOutside(check_polygon, decimated_polygon);
         const bool beyond            = beyond_distance > 0.;
         // Nearly round hulls, as of turned parts: the decimation depends on float noise there, and
         // stays within the envelope.
@@ -1973,10 +1974,14 @@ TEST_CASE(
                 false
             );
             ++compared;
-            CHECK(calc_PolygonOutside(jittered_check, jittered_decimated) == 0.);
+            CHECK(jittered_check.points == jittered_envelope.points);
+            for (const Point& point : polygon.points) {
+                CHECK(Slic3r::Biz::Algorithms::Polygon::contains(jittered_check, point, false));
+            }
             // The decimated polygon of this noise within the polygon of the check without noise,
             // up to the move of the vertices (where the decimation keeps all of them, the margin
-            // is none).
+            // is none): for the nearly round hulls. Otherwise the decimated polygon may reach
+            // beyond the check, with or without noise.
             const double across = calc_PolygonOutside(check_polygon, jittered_decimated);
             if (across > 1.01 * 1.5 * amplitude + 4.) {
                 ++across_noise_outside;
@@ -1986,7 +1991,7 @@ TEST_CASE(
         }
     }
     std::printf(
-        "Hulls: %d, nearly round: %d, decimated beyond the envelope: %d; decimations under noise: %d, outside the check polygon without noise: %d, by at most %.4f mm\n",
+        "Hulls: %d, nearly round: %d, decimated beyond the check (the envelope): %d; decimations under noise: %d, outside the check polygon without noise: %d, by at most %.4f mm\n",
         hulls,
         round_hulls,
         beyond_envelope,
@@ -2003,7 +2008,7 @@ TEST_CASE(
                 (*values)[std::min(values->size() - 1, size_t(q * values->size()))];
         };
         std::printf(
-            "Decimated beyond the envelope, %s: median %.4f, 90%% %.4f, 99%% %.4f, max %.4f\n",
+            "Decimated beyond the check (the envelope), %s: median %.4f, 90%% %.4f, 99%% %.4f, max %.4f\n",
             values == &beyond_mm ? "mm" : "relative to the size",
             at(0.5),
             at(0.9),

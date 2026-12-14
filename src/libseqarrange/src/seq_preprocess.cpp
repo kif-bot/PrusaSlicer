@@ -1479,26 +1479,36 @@ void prepare_PolygonForSequentialSolver(
         solver_configuration.decimation_precision
     );
     const Slic3r::Polygon envelope = calc_PolygonSequentialEnvelope(DP_tolerance, polygon);
+    if (!extra_safety) {
+        // The check: the envelope alone. The decimated polygon depends on float noise wherever the
+        // decimation has a tie (vertices equally far from a chord, a vertex at the tolerance), and
+        // its growth then jumps, by up to the size of the polygon; the envelope does not. Its solver
+        // polygons contain the conversion of the polygon itself.
+        prepared_polygon = envelope;
+        references       = {polygon};
+        return;
+    }
 
-    // The decimated polygon of the check before the envelope. Where its growth goes further than
-    // the envelope (the center of the growth close to a kept edge, or the bounding box of a polygon
-    // that the decimation reduces to fewer than 4 vertices), it widens the polygon of the check,
-    // and the solver polygons contain it after the conversion to the grid as well.
+    // The arrangement, as before the check was reduced to the envelope: the decimation of the
+    // polygon, which has few vertices, grown to contain the envelope and the decimated polygon
+    // (where its growth goes further than the envelope: the center of the growth close to a kept
+    // edge, or the bounding box of a polygon that the decimation reduces to fewer than 4
+    // vertices), and the references whose conversion to the grid its solver polygons contain:
+    // that hull, the decimated polygon, and the envelope and the polygon as the check has them.
     Slic3r::Polygon decimated_polygon;
     decimate_PolygonForSequentialSolver(DP_tolerance, polygon, decimated_polygon, false);
     Slic3r::Points points = envelope.points;
     points.insert(points.end(), decimated_polygon.points.begin(), decimated_polygon.points.end());
-    const Slic3r::Polygon check_polygon = calc_PolygonHullOrBox(points);
+    const Slic3r::Polygon covered_polygon = calc_PolygonHullOrBox(points);
 
-    if (extra_safety) {
-        // The decimation of the polygon, which has as few vertices as before the envelope, grown to
-        // contain the polygon of the check; its solver polygons contain those of the check.
-        decimate_PolygonForContainedness(DP_tolerance, polygon, check_polygon, prepared_polygon, true);
-        references = {check_polygon, decimated_polygon};
-    } else {
-        prepared_polygon = check_polygon;
-        references       = {decimated_polygon};
-    }
+    decimate_PolygonForContainedness(
+        DP_tolerance,
+        polygon,
+        covered_polygon,
+        prepared_polygon,
+        true
+    );
+    references = {covered_polygon, decimated_polygon, envelope, polygon};
 }
 
 

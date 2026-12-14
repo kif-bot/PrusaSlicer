@@ -707,19 +707,31 @@ TEST_CASE_METHOD(
     const std::vector<Vec2d> pentagon{{0., 0.}, {40., 0.}, {40., 15.}, {25., 35.}, {0., 20.}};
     const std::vector<Vec2d> small_square = square_mm(2.5);
 
-    SECTION("The check sweeps the bounding rectangle of a triangle, so does the outline")
+    SECTION("The check sweeps the envelope of a triangle, not its rectangle, so does the outline")
     {
-        // A triangular plate at 100, 100 printed first; a 5 mm square printed after it at X and Y
-        // 160..165, beyond the hypotenuse swept by the nozzle slice but inside its rectangle.
+        // A triangular plate at 100, 100 printed first; a 5 mm square printed after it. At 150, 140
+        // the nozzle slice reaches the triangle. At 175, 170, beyond the hypotenuse, it reaches
+        // only the bounding rectangle of the triangle, which the check swept before it used the
+        // envelope (as 2.9.7 does, for a hull decimated to 3 vertices; #766).
         const Vec2d triangle_position{100., 100.};
-        const Vec2d square_center{162.5, 162.5};
-        CHECK(prisms_conflict(config, triangle, triangle_position, small_square, square_center));
         const Domain::Polygons outline =
             sequential_clearance_outline(polygon_mm(triangle, Vec2d::Zero()), shape);
-        CHECK(overlaps(polygon_mm(small_square, square_center - triangle_position), outline));
+        for (const auto& [square_center, conflict] :
+             std::vector<std::pair<Vec2d, bool>>{{{150., 140.}, true}, {{175., 170.}, false}})
+        {
+            INFO("square at " << square_center.x());
+            CHECK(
+                prisms_conflict(config, triangle, triangle_position, small_square, square_center)
+                == conflict
+            );
+            CHECK(
+                overlaps(polygon_mm(small_square, square_center - triangle_position), outline)
+                == conflict
+            );
+        }
     }
 
-    SECTION("Later objects: a triangle (decimated to its rectangle)")
+    SECTION("Later objects: a triangle")
     {
         check_outline_rays(config, triangle, true);
     }
