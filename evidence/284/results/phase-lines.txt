@@ -1,0 +1,395 @@
+== run1/30-bin_s12
+[2026-12-14 12:15:25.231] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,283MB; Shared memory: 149MB; Private memory: 2,134MB; Peak memory usage: 2,288MB
+[2026-12-14 12:15:28.317] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,300MB; Shared memory: 149MB; Private memory: 2,150MB; Peak memory usage: 2,300MB
+[2026-12-14 12:15:36.015] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,329MB; Shared memory: 150MB; Private memory: 2,180MB; Peak memory usage: 2,324MB
+[2026-12-14 12:15:36.797] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,012MB; Shared memory: 150MB; Private memory: 2,862MB; Peak memory usage: 3,620MB
+[2026-12-14 12:15:36.805] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:15:38.448] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:15:43.739] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 4,682MB; Shared memory: 150MB; Private memory: 4,532MB; Peak memory usage: 4,822MB
+[2026-12-14 12:15:44.783] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 4,709MB; Shared memory: 150MB; Private memory: 4,558MB; Peak memory usage: 4,822MB
+== run1/30-bin_s24_h10
+[2026-12-14 12:16:28.908] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,658MB; Shared memory: 149MB; Private memory: 2,509MB; Peak memory usage: 2,682MB
+[2026-12-14 12:16:29.389] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,674MB; Shared memory: 149MB; Private memory: 2,525MB; Peak memory usage: 2,682MB
+[2026-12-14 12:16:37.439] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,709MB; Shared memory: 149MB; Private memory: 2,560MB; Peak memory usage: 2,704MB
+[2026-12-14 12:16:37.871] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,001MB; Shared memory: 150MB; Private memory: 2,851MB; Peak memory usage: 3,126MB
+[2026-12-14 12:16:37.892] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:16:41.761] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:16:44.784] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 4,761MB; Shared memory: 150MB; Private memory: 4,610MB; Peak memory usage: 4,883MB
+[2026-12-14 12:16:45.406] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 4,787MB; Shared memory: 150MB; Private memory: 4,637MB; Peak memory usage: 4,883MB
+== run1/30-bin_s24_h40
+[2026-12-14 12:17:05.887] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 3,116MB; Shared memory: 147MB; Private memory: 2,969MB; Peak memory usage: 3,139MB
+[2026-12-14 12:17:06.735] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 3,133MB; Shared memory: 147MB; Private memory: 2,985MB; Peak memory usage: 3,139MB
+[2026-12-14 12:17:58.446] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,185MB; Shared memory: 148MB; Private memory: 3,037MB; Peak memory usage: 3,361MB
+[2026-12-14 12:18:00.213] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,513MB; Shared memory: 148MB; Private memory: 4,365MB; Peak memory usage: 5,704MB
+[2026-12-14 12:18:00.228] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:18:16.788] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:18:25.890] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 12,598MB; Shared memory: 146MB; Private memory: 12,452MB; Peak memory usage: 12,997MB
+[2026-12-14 12:18:28.213] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 12,643MB; Shared memory: 146MB; Private memory: 12,497MB; Peak memory usage: 12,997MB
+== run1/30-bin_s24
+[2026-12-14 12:15:51.977] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,920MB; Shared memory: 147MB; Private memory: 2,772MB; Peak memory usage: 2,942MB
+[2026-12-14 12:15:52.399] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,925MB; Shared memory: 148MB; Private memory: 2,777MB; Peak memory usage: 2,942MB
+[2026-12-14 12:16:08.795] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,962MB; Shared memory: 148MB; Private memory: 2,814MB; Peak memory usage: 3,014MB
+[2026-12-14 12:16:09.720] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,572MB; Shared memory: 148MB; Private memory: 3,423MB; Peak memory usage: 4,190MB
+[2026-12-14 12:16:09.735] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:16:16.931] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:16:21.028] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,370MB; Shared memory: 149MB; Private memory: 7,221MB; Peak memory usage: 7,560MB
+[2026-12-14 12:16:22.042] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,404MB; Shared memory: 149MB; Private memory: 7,255MB; Peak memory usage: 7,560MB
+== run1/30-bin_s24_nearest
+[2026-12-14 12:28:41.950] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,919MB; Shared memory: 147MB; Private memory: 2,772MB; Peak memory usage: 2,941MB
+[2026-12-14 12:28:42.146] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,923MB; Shared memory: 147MB; Private memory: 2,776MB; Peak memory usage: 2,941MB
+[2026-12-14 12:28:52.002] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,959MB; Shared memory: 147MB; Private memory: 2,812MB; Peak memory usage: 3,004MB
+[2026-12-14 12:28:52.589] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,567MB; Shared memory: 148MB; Private memory: 3,420MB; Peak memory usage: 4,184MB
+[2026-12-14 12:28:52.598] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:28:56.201] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:28:58.249] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,414MB; Shared memory: 148MB; Private memory: 7,266MB; Peak memory usage: 7,624MB
+[2026-12-14 12:28:58.961] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,481MB; Shared memory: 148MB; Private memory: 7,333MB; Peak memory usage: 7,624MB
+== run1/30-bin_s24_p6
+[2026-12-14 12:27:24.120] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,940MB; Shared memory: 146MB; Private memory: 2,794MB; Peak memory usage: 2,961MB
+[2026-12-14 12:27:24.557] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,948MB; Shared memory: 147MB; Private memory: 2,801MB; Peak memory usage: 2,961MB
+[2026-12-14 12:27:36.486] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,014MB; Shared memory: 147MB; Private memory: 2,867MB; Peak memory usage: 3,036MB
+[2026-12-14 12:27:37.573] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,790MB; Shared memory: 147MB; Private memory: 3,642MB; Peak memory usage: 4,376MB
+[2026-12-14 12:27:37.586] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:27:43.524] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:27:46.784] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,755MB; Shared memory: 148MB; Private memory: 7,607MB; Peak memory usage: 7,841MB
+[2026-12-14 12:27:47.730] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,773MB; Shared memory: 148MB; Private memory: 7,625MB; Peak memory usage: 7,841MB
+== run1/30-bin_s24_random
+[2026-12-14 12:28:18.467] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,916MB; Shared memory: 146MB; Private memory: 2,770MB; Peak memory usage: 2,939MB
+[2026-12-14 12:28:18.654] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,931MB; Shared memory: 146MB; Private memory: 2,784MB; Peak memory usage: 2,939MB
+[2026-12-14 12:28:29.520] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,968MB; Shared memory: 146MB; Private memory: 2,822MB; Peak memory usage: 3,019MB
+[2026-12-14 12:28:30.167] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,575MB; Shared memory: 147MB; Private memory: 3,428MB; Peak memory usage: 4,192MB
+[2026-12-14 12:28:30.176] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:28:33.788] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:28:36.159] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,398MB; Shared memory: 147MB; Private memory: 7,251MB; Peak memory usage: 7,623MB
+[2026-12-14 12:28:36.896] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,430MB; Shared memory: 147MB; Private memory: 7,283MB; Peak memory usage: 7,623MB
+== run1/30-bin_s24_rear
+[2026-12-14 12:27:53.328] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,906MB; Shared memory: 147MB; Private memory: 2,759MB; Peak memory usage: 2,928MB
+[2026-12-14 12:27:53.550] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,919MB; Shared memory: 147MB; Private memory: 2,772MB; Peak memory usage: 2,928MB
+[2026-12-14 12:28:04.938] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,959MB; Shared memory: 148MB; Private memory: 2,811MB; Peak memory usage: 3,006MB
+[2026-12-14 12:28:05.689] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,568MB; Shared memory: 148MB; Private memory: 3,420MB; Peak memory usage: 4,185MB
+[2026-12-14 12:28:05.699] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:28:09.788] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:28:12.464] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,320MB; Shared memory: 148MB; Private memory: 7,172MB; Peak memory usage: 7,508MB
+[2026-12-14 12:28:13.286] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,355MB; Shared memory: 148MB; Private memory: 7,207MB; Peak memory usage: 7,508MB
+== run1/30-bin_s6
+[2026-12-14 12:15:09.414] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 1,858MB; Shared memory: 149MB; Private memory: 1,709MB; Peak memory usage: 1,862MB
+[2026-12-14 12:15:11.007] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 1,882MB; Shared memory: 149MB; Private memory: 1,733MB; Peak memory usage: 1,877MB
+[2026-12-14 12:15:15.495] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,904MB; Shared memory: 149MB; Private memory: 1,755MB; Peak memory usage: 1,906MB
+[2026-12-14 12:15:15.997] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,279MB; Shared memory: 149MB; Private memory: 2,130MB; Peak memory usage: 2,574MB
+[2026-12-14 12:15:16.010] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:15:16.649] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:15:18.737] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 3,089MB; Shared memory: 150MB; Private memory: 2,939MB; Peak memory usage: 3,082MB
+[2026-12-14 12:15:19.212] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 3,106MB; Shared memory: 150MB; Private memory: 2,956MB; Peak memory usage: 3,099MB
+== run1/30-cell_s24_x25
+[2026-12-14 12:18:33.597] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 1,085MB; Shared memory: 145MB; Private memory: 939MB; Peak memory usage: 1,077MB
+[2026-12-14 12:18:33.651] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 1,085MB; Shared memory: 146MB; Private memory: 940MB; Peak memory usage: 1,078MB
+[2026-12-14 12:18:34.777] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,117MB; Shared memory: 146MB; Private memory: 971MB; Peak memory usage: 1,199MB
+[2026-12-14 12:18:35.520] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 1,665MB; Shared memory: 146MB; Private memory: 1,519MB; Peak memory usage: 1,952MB
+[2026-12-14 12:18:35.538] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:18:35.933] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:18:39.281] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,550MB; Shared memory: 147MB; Private memory: 2,403MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:40.174] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,680MB; Shared memory: 147MB; Private memory: 2,533MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:41.115] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,364MB; Shared memory: 147MB; Private memory: 2,217MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:41.158] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,364MB; Shared memory: 147MB; Private memory: 2,217MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:43.112] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,367MB; Shared memory: 147MB; Private memory: 2,220MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:43.269] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,510MB; Shared memory: 147MB; Private memory: 2,363MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:43.276] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:18:43.878] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:18:45.099] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,643MB; Shared memory: 147MB; Private memory: 2,496MB; Peak memory usage: 2,809MB
+[2026-12-14 12:18:45.288] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,649MB; Shared memory: 147MB; Private memory: 2,502MB; Peak memory usage: 2,809MB
+== run1/30-holes_128
+[2026-12-14 12:20:20.585] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 5,875MB; Shared memory: 146MB; Private memory: 5,729MB; Peak memory usage: 6,714MB
+[2026-12-14 12:26:17.033] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 5,775MB; Shared memory: 146MB; Private memory: 5,629MB; Peak memory usage: 6,714MB
+[2026-12-14 12:26:56.384] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 6,087MB; Shared memory: 147MB; Private memory: 5,940MB; Peak memory usage: 9,031MB
+[2026-12-14 12:26:57.238] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 6,913MB; Shared memory: 147MB; Private memory: 6,766MB; Peak memory usage: 9,031MB
+[2026-12-14 12:26:57.399] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:27:13.919] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:27:17.321] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 9,814MB; Shared memory: 147MB; Private memory: 9,667MB; Peak memory usage: 12,094MB
+[2026-12-14 12:27:18.207] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 9,817MB; Shared memory: 147MB; Private memory: 9,670MB; Peak memory usage: 12,094MB
+== run1/30-holes_16
+[2026-12-14 12:19:02.872] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 3,514MB; Shared memory: 148MB; Private memory: 3,366MB; Peak memory usage: 3,824MB
+[2026-12-14 12:19:09.853] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 3,548MB; Shared memory: 148MB; Private memory: 3,400MB; Peak memory usage: 3,824MB
+[2026-12-14 12:19:31.572] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,635MB; Shared memory: 148MB; Private memory: 3,487MB; Peak memory usage: 3,959MB
+[2026-12-14 12:19:32.345] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,302MB; Shared memory: 148MB; Private memory: 4,153MB; Peak memory usage: 4,919MB
+[2026-12-14 12:19:32.368] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:19:35.523] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:19:39.645] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 6,077MB; Shared memory: 149MB; Private memory: 5,928MB; Peak memory usage: 6,111MB
+[2026-12-14 12:19:40.661] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 6,089MB; Shared memory: 149MB; Private memory: 5,940MB; Peak memory usage: 6,111MB
+== run2/i-bin_s24_h40
+[2026-12-14 12:37:13.613] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 3,115MB; Shared memory: 149MB; Private memory: 2,966MB; Peak memory usage: 3,137MB
+[2026-12-14 12:37:13.964] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 3,127MB; Shared memory: 149MB; Private memory: 2,978MB; Peak memory usage: 3,137MB
+[2026-12-14 12:37:49.214] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,261MB; Shared memory: 150MB; Private memory: 3,112MB; Peak memory usage: 3,360MB
+[2026-12-14 12:37:51.173] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,534MB; Shared memory: 150MB; Private memory: 4,384MB; Peak memory usage: 5,753MB
+[2026-12-14 12:37:51.190] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:37:51.198] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=4323 inuse_mb=3089 mmap_mb=1169 free_mb=1350 a=1 b=0 c=0
+[2026-12-14 12:37:56.727] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=10518 inuse_mb=12051 mmap_mb=1169 free_mb=1348 a=200 b=228200 c=3874794
+[2026-12-14 12:37:56.764] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=10622 inuse_mb=12404 mmap_mb=1169 free_mb=1091 a=200 b=912800 c=907996
+[2026-12-14 12:37:59.670] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=10673 inuse_mb=12422 mmap_mb=1169 free_mb=1087 a=200 b=228200 c=3171038
+[2026-12-14 12:38:01.146] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=10813 inuse_mb=12712 mmap_mb=1169 free_mb=937 a=228200 b=2288684 c=3306800
+[2026-12-14 12:38:01.220] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=10704 inuse_mb=3379 mmap_mb=1169 free_mb=10221 a=0 b=0 c=0
+[2026-12-14 12:38:06.275] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=10808 inuse_mb=3622 mmap_mb=1169 free_mb=9978 a=0 b=0 c=0
+[2026-12-14 12:38:07.103] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=3732 inuse_mb=3622 mmap_mb=1169 free_mb=9954 a=0 b=0 c=0
+[2026-12-14 12:38:07.103] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:38:14.395] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 5,677MB; Shared memory: 150MB; Private memory: 5,527MB; Peak memory usage: 11,336MB
+[2026-12-14 12:38:16.608] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 5,997MB; Shared memory: 150MB; Private memory: 5,847MB; Peak memory usage: 11,336MB
+== run2/i-bin_s24
+[2026-12-14 12:36:26.447] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 2,940MB; Shared memory: 148MB; Private memory: 2,792MB; Peak memory usage: 2,962MB
+[2026-12-14 12:36:26.867] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 2,951MB; Shared memory: 149MB; Private memory: 2,802MB; Peak memory usage: 2,962MB
+[2026-12-14 12:36:45.218] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,012MB; Shared memory: 149MB; Private memory: 2,863MB; Peak memory usage: 3,035MB
+[2026-12-14 12:36:46.146] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,604MB; Shared memory: 149MB; Private memory: 3,455MB; Peak memory usage: 4,221MB
+[2026-12-14 12:36:46.171] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:36:46.177] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=3437 inuse_mb=1929 mmap_mb=593 free_mb=1387 a=1 b=0 c=0
+[2026-12-14 12:36:48.892] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=6371 inuse_mb=6174 mmap_mb=593 free_mb=1386 a=100 b=108100 c=1834178
+[2026-12-14 12:36:48.985] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=6392 inuse_mb=6341 mmap_mb=593 free_mb=1237 a=100 b=432400 c=427596
+[2026-12-14 12:36:50.645] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=6415 inuse_mb=6349 mmap_mb=593 free_mb=1235 a=100 b=108100 c=1502080
+[2026-12-14 12:36:51.692] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=6483 inuse_mb=6486 mmap_mb=593 free_mb=1166 a=108100 b=1084116 c=1566400
+[2026-12-14 12:36:51.719] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=6455 inuse_mb=2066 mmap_mb=593 free_mb=5585 a=0 b=0 c=0
+[2026-12-14 12:36:54.319] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=6505 inuse_mb=2181 mmap_mb=593 free_mb=5470 a=0 b=0 c=0
+[2026-12-14 12:36:54.739] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=2486 inuse_mb=2181 mmap_mb=593 free_mb=5460 a=0 b=0 c=0
+[2026-12-14 12:36:54.739] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:36:59.509] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 3,730MB; Shared memory: 150MB; Private memory: 3,580MB; Peak memory usage: 6,815MB
+[2026-12-14 12:37:00.708] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 3,913MB; Shared memory: 150MB; Private memory: 3,763MB; Peak memory usage: 6,815MB
+== run2/i-bin_s24_nearest
+[2026-12-14 12:38:24.614] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 2,891MB; Shared memory: 148MB; Private memory: 2,743MB; Peak memory usage: 2,913MB
+[2026-12-14 12:38:25.130] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 2,904MB; Shared memory: 148MB; Private memory: 2,756MB; Peak memory usage: 2,913MB
+[2026-12-14 12:38:40.138] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,946MB; Shared memory: 148MB; Private memory: 2,798MB; Peak memory usage: 2,998MB
+[2026-12-14 12:38:40.850] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,557MB; Shared memory: 149MB; Private memory: 3,408MB; Peak memory usage: 4,174MB
+[2026-12-14 12:38:40.861] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:38:40.868] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=3392 inuse_mb=1907 mmap_mb=593 free_mb=1373 a=1 b=0 c=0
+[2026-12-14 12:38:43.422] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=6326 inuse_mb=6152 mmap_mb=593 free_mb=1371 a=100 b=108100 c=1834178
+[2026-12-14 12:38:43.455] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=6340 inuse_mb=6319 mmap_mb=593 free_mb=1218 a=100 b=432400 c=427596
+[2026-12-14 12:38:44.865] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=6364 inuse_mb=6327 mmap_mb=593 free_mb=1216 a=100 b=108100 c=1502080
+[2026-12-14 12:38:46.303] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=6432 inuse_mb=6465 mmap_mb=593 free_mb=1147 a=108100 b=1084116 c=1566400
+[2026-12-14 12:38:46.348] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=6408 inuse_mb=2044 mmap_mb=593 free_mb=5567 a=0 b=0 c=0
+[2026-12-14 12:38:46.352] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=6408 inuse_mb=2044 mmap_mb=593 free_mb=5567 a=0 b=0 c=0
+[2026-12-14 12:38:46.742] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=2329 inuse_mb=2044 mmap_mb=593 free_mb=5547 a=0 b=0 c=0
+[2026-12-14 12:38:46.742] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:38:52.280] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 3,650MB; Shared memory: 149MB; Private memory: 3,501MB; Peak memory usage: 6,738MB
+[2026-12-14 12:38:53.536] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 3,823MB; Shared memory: 149MB; Private memory: 3,674MB; Peak memory usage: 6,738MB
+== run2/i-cell_s24_x25
+[2026-12-14 12:38:58.276] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 1,084MB; Shared memory: 147MB; Private memory: 937MB; Peak memory usage: 1,082MB
+[2026-12-14 12:38:58.313] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 1,085MB; Shared memory: 147MB; Private memory: 938MB; Peak memory usage: 1,082MB
+[2026-12-14 12:38:59.580] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,120MB; Shared memory: 148MB; Private memory: 973MB; Peak memory usage: 1,206MB
+[2026-12-14 12:39:00.280] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 1,665MB; Shared memory: 148MB; Private memory: 1,517MB; Peak memory usage: 1,956MB
+[2026-12-14 12:39:00.299] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:39:00.304] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=1588 inuse_mb=1464 mmap_mb=305 free_mb=167 a=1 b=0 c=0
+[2026-12-14 12:39:00.318] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=1588 inuse_mb=1470 mmap_mb=305 free_mb=161 a=100 b=4420 c=74542
+[2026-12-14 12:39:00.324] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=1588 inuse_mb=1476 mmap_mb=305 free_mb=156 a=100 b=17685 c=17489
+[2026-12-14 12:39:00.362] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=1588 inuse_mb=1476 mmap_mb=305 free_mb=156 a=100 b=4420 c=60711
+[2026-12-14 12:39:00.429] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=1588 inuse_mb=1482 mmap_mb=305 free_mb=150 a=4420 b=43960 c=63056
+[2026-12-14 12:39:00.433] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=1588 inuse_mb=1470 mmap_mb=305 free_mb=162 a=0 b=0 c=0
+[2026-12-14 12:39:01.068] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=1588 inuse_mb=1474 mmap_mb=305 free_mb=158 a=0 b=0 c=0
+[2026-12-14 12:39:01.093] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=1488 inuse_mb=1474 mmap_mb=305 free_mb=148 a=0 b=0 c=0
+[2026-12-14 12:39:01.093] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:39:05.270] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,558MB; Shared memory: 148MB; Private memory: 2,410MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:06.118] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,693MB; Shared memory: 148MB; Private memory: 2,545MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:06.305] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 2,386MB; Shared memory: 148MB; Private memory: 2,237MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:06.316] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 2,386MB; Shared memory: 148MB; Private memory: 2,238MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:06.934] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,390MB; Shared memory: 148MB; Private memory: 2,242MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:07.064] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,526MB; Shared memory: 148MB; Private memory: 2,378MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:07.075] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:39:07.080] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=2409 inuse_mb=2080 mmap_mb=734 free_mb=750 a=1 b=0 c=0
+[2026-12-14 12:39:07.093] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=2409 inuse_mb=2086 mmap_mb=734 free_mb=744 a=100 b=4420 c=74542
+[2026-12-14 12:39:07.097] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=2409 inuse_mb=2092 mmap_mb=734 free_mb=739 a=100 b=17685 c=17489
+[2026-12-14 12:39:07.122] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=2409 inuse_mb=2092 mmap_mb=734 free_mb=738 a=100 b=4420 c=60711
+[2026-12-14 12:39:07.134] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=2411 inuse_mb=2098 mmap_mb=734 free_mb=733 a=4420 b=43960 c=63056
+[2026-12-14 12:39:07.137] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=2411 inuse_mb=2086 mmap_mb=734 free_mb=745 a=0 b=0 c=0
+[2026-12-14 12:39:07.318] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=2411 inuse_mb=2089 mmap_mb=734 free_mb=741 a=0 b=0 c=0
+[2026-12-14 12:39:07.343] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=2292 inuse_mb=2089 mmap_mb=734 free_mb=721 a=0 b=0 c=0
+[2026-12-14 12:39:07.343] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:39:08.086] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,598MB; Shared memory: 148MB; Private memory: 2,450MB; Peak memory usage: 2,822MB
+[2026-12-14 12:39:08.216] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,630MB; Shared memory: 148MB; Private memory: 2,482MB; Peak memory usage: 2,822MB
+== run2/i-holes_16
+[2026-12-14 12:39:19.208] [info] [PrintObject.cpp:2164] Bridge over infill - Start  Resident memory: 3,589MB; Shared memory: 148MB; Private memory: 3,441MB; Peak memory usage: 3,901MB
+[2026-12-14 12:39:24.517] [info] [PrintObject.cpp:3232] Bridge over infill - End  Resident memory: 3,509MB; Shared memory: 148MB; Private memory: 3,361MB; Peak memory usage: 3,901MB
+[2026-12-14 12:39:35.761] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,671MB; Shared memory: 148MB; Private memory: 3,522MB; Peak memory usage: 3,984MB
+[2026-12-14 12:39:36.632] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,332MB; Shared memory: 149MB; Private memory: 4,183MB; Peak memory usage: 4,944MB
+[2026-12-14 12:39:36.666] [debug] [SeamPlacer.cpp:206] SeamPlacer: init: start
+[2026-12-14 12:39:36.670] [debug] [SeamPlacer.cpp:32] SEAM284 init start rss_mb=4086 inuse_mb=1879 mmap_mb=593 free_mb=1837 a=1 b=0 c=0
+[2026-12-14 12:39:37.970] [debug] [SeamPlacer.cpp:32] SEAM284 extrusions rss_mb=4853 inuse_mb=2904 mmap_mb=593 free_mb=1813 a=100 b=51940 c=884550
+[2026-12-14 12:39:38.210] [debug] [SeamPlacer.cpp:32] SEAM284 layer_infos rss_mb=4870 inuse_mb=3555 mmap_mb=593 free_mb=1179 a=100 b=1636208 c=1626988
+[2026-12-14 12:39:38.384] [debug] [SeamPlacer.cpp:32] SEAM284 projected rss_mb=4871 inuse_mb=3559 mmap_mb=593 free_mb=1176 a=100 b=51940 c=1636208
+[2026-12-14 12:39:40.912] [debug] [SeamPlacer.cpp:32] SEAM284 perimeters rss_mb=4903 inuse_mb=3654 mmap_mb=593 free_mb=1114 a=51940 b=879824 c=1629584
+[2026-12-14 12:39:40.951] [debug] [SeamPlacer.cpp:32] SEAM284 get_perimeters returned (layer_infos, projected, extrusions freed) rss_mb=4903 inuse_mb=1974 mmap_mb=593 free_mb=2794 a=0 b=0 c=0
+[2026-12-14 12:39:43.365] [debug] [SeamPlacer.cpp:32] SEAM284 precalculated rss_mb=4922 inuse_mb=2031 mmap_mb=593 free_mb=2737 a=0 b=0 c=0
+[2026-12-14 12:39:43.596] [debug] [SeamPlacer.cpp:32] SEAM284 after malloc_trim rss_mb=2727 inuse_mb=2031 mmap_mb=593 free_mb=2736 a=0 b=0 c=0
+[2026-12-14 12:39:43.596] [debug] [SeamPlacer.cpp:233] SeamPlacer: init: end
+[2026-12-14 12:39:48.711] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 4,262MB; Shared memory: 149MB; Private memory: 4,112MB; Peak memory usage: 5,154MB
+[2026-12-14 12:39:50.069] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 4,386MB; Shared memory: 149MB; Private memory: 4,237MB; Peak memory usage: 5,154MB
+== run2/297-bin_s12
+[2026-12-14 12:40:28.642245] [0x00007acbcb579680] [info]    Bridge over infill - Start Resident memory: 1,551MB; Shared memory: 17MB; Private memory: 1,534MB; Peak memory usage: 1,565MB
+[2026-12-14 12:40:48.017459] [0x00007acbcb579680] [info]    Bridge over infill - End Resident memory: 1,541MB; Shared memory: 17MB; Private memory: 1,524MB; Peak memory usage: 1,567MB
+[2026-12-14 12:40:52.333095] [0x00007acbcb579680] [info]    Slicing process finished. Resident memory: 1,481MB; Shared memory: 18MB; Private memory: 1,463MB; Peak memory usage: 1,595MB
+[2026-12-14 12:40:52.333381] [0x00007acbcb579680] [info]    Exporting G-code... Resident memory: 1,481MB; Shared memory: 18MB; Private memory: 1,463MB; Peak memory usage: 1,595MB
+[2026-12-14 12:40:52.340499] [0x00007acbcb579680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:40:53.510637] [0x00007acbcb579680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:40:57.142089] [0x00007acbcb579680] [debug]   Start processing gcode,  Resident memory: 2,874MB; Shared memory: 19MB; Private memory: 2,855MB; Peak memory usage: 3,087MB
+[2026-12-14 12:40:57.916595] [0x00007acbcb579680] [debug]   Finished processing gcode,  Resident memory: 2,918MB; Shared memory: 19MB; Private memory: 2,899MB; Peak memory usage: 3,087MB
+== run2/297-bin_s24_h10
+[2026-12-14 12:41:31.551977] [0x0000765241b57680] [info]    Bridge over infill - Start Resident memory: 1,939MB; Shared memory: 17MB; Private memory: 1,923MB; Peak memory usage: 1,962MB
+[2026-12-14 12:41:34.029250] [0x0000765241b57680] [info]    Bridge over infill - End Resident memory: 1,960MB; Shared memory: 17MB; Private memory: 1,943MB; Peak memory usage: 1,962MB
+[2026-12-14 12:41:39.237926] [0x0000765241b57680] [info]    Slicing process finished. Resident memory: 1,882MB; Shared memory: 17MB; Private memory: 1,865MB; Peak memory usage: 2,020MB
+[2026-12-14 12:41:39.238154] [0x0000765241b57680] [info]    Exporting G-code... Resident memory: 1,882MB; Shared memory: 18MB; Private memory: 1,865MB; Peak memory usage: 2,020MB
+[2026-12-14 12:41:39.269219] [0x0000765241b57680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:41:42.289073] [0x0000765241b57680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:41:44.090601] [0x0000765241b57680] [debug]   Start processing gcode,  Resident memory: 2,216MB; Shared memory: 19MB; Private memory: 2,197MB; Peak memory usage: 3,121MB
+[2026-12-14 12:41:44.495243] [0x0000765241b57680] [debug]   Finished processing gcode,  Resident memory: 2,216MB; Shared memory: 19MB; Private memory: 2,197MB; Peak memory usage: 3,121MB
+== run2/297-bin_s24_h40
+[2026-12-14 12:41:54.558047] [0x0000762a499ba680] [info]    Bridge over infill - Start Resident memory: 2,398MB; Shared memory: 17MB; Private memory: 2,381MB; Peak memory usage: 2,422MB
+[2026-12-14 12:41:57.075450] [0x0000762a499ba680] [info]    Bridge over infill - End Resident memory: 2,412MB; Shared memory: 17MB; Private memory: 2,395MB; Peak memory usage: 2,422MB
+[2026-12-14 12:42:25.524947] [0x0000762a499ba680] [info]    Slicing process finished. Resident memory: 2,344MB; Shared memory: 18MB; Private memory: 2,327MB; Peak memory usage: 2,567MB
+[2026-12-14 12:42:25.525085] [0x0000762a499ba680] [info]    Exporting G-code... Resident memory: 2,345MB; Shared memory: 18MB; Private memory: 2,327MB; Peak memory usage: 2,567MB
+[2026-12-14 12:42:25.536416] [0x0000762a499ba680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:42:38.273878] [0x0000762a499ba680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:42:45.117669] [0x0000762a499ba680] [debug]   Start processing gcode,  Resident memory: 3,640MB; Shared memory: 19MB; Private memory: 3,621MB; Peak memory usage: 8,963MB
+[2026-12-14 12:42:46.880912] [0x0000762a499ba680] [debug]   Finished processing gcode,  Resident memory: 3,722MB; Shared memory: 19MB; Private memory: 3,703MB; Peak memory usage: 8,963MB
+== run2/297-bin_s24
+[2026-12-14 12:41:03.075839] [0x00007055b92f5680] [info]    Bridge over infill - Start Resident memory: 2,200MB; Shared memory: 17MB; Private memory: 2,183MB; Peak memory usage: 2,221MB
+[2026-12-14 12:41:05.232817] [0x00007055b92f5680] [info]    Bridge over infill - End Resident memory: 2,196MB; Shared memory: 17MB; Private memory: 2,179MB; Peak memory usage: 2,221MB
+[2026-12-14 12:41:16.786103] [0x00007055b92f5680] [info]    Slicing process finished. Resident memory: 2,143MB; Shared memory: 17MB; Private memory: 2,125MB; Peak memory usage: 2,312MB
+[2026-12-14 12:41:16.786346] [0x00007055b92f5680] [info]    Exporting G-code... Resident memory: 2,143MB; Shared memory: 18MB; Private memory: 2,125MB; Peak memory usage: 2,312MB
+[2026-12-14 12:41:16.799158] [0x00007055b92f5680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:41:22.267659] [0x00007055b92f5680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:41:25.553642] [0x00007055b92f5680] [debug]   Start processing gcode,  Resident memory: 2,704MB; Shared memory: 19MB; Private memory: 2,685MB; Peak memory usage: 5,152MB
+[2026-12-14 12:41:26.506162] [0x00007055b92f5680] [debug]   Finished processing gcode,  Resident memory: 2,760MB; Shared memory: 19MB; Private memory: 2,741MB; Peak memory usage: 5,152MB
+== run2/297-bin_s24_nearest
+[2026-12-14 12:42:52.714961] [0x00007c14d9163680] [info]    Bridge over infill - Start Resident memory: 2,176MB; Shared memory: 17MB; Private memory: 2,159MB; Peak memory usage: 2,200MB
+[2026-12-14 12:42:55.074229] [0x00007c14d9163680] [info]    Bridge over infill - End Resident memory: 2,183MB; Shared memory: 17MB; Private memory: 2,166MB; Peak memory usage: 2,200MB
+[2026-12-14 12:43:07.778746] [0x00007c14d9163680] [info]    Slicing process finished. Resident memory: 2,114MB; Shared memory: 17MB; Private memory: 2,097MB; Peak memory usage: 2,302MB
+[2026-12-14 12:43:07.778914] [0x00007c14d9163680] [info]    Exporting G-code... Resident memory: 2,114MB; Shared memory: 18MB; Private memory: 2,097MB; Peak memory usage: 2,302MB
+[2026-12-14 12:43:07.788737] [0x00007c14d9163680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:43:11.603556] [0x00007c14d9163680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:43:14.870757] [0x00007c14d9163680] [debug]   Start processing gcode,  Resident memory: 5,640MB; Shared memory: 19MB; Private memory: 5,621MB; Peak memory usage: 5,915MB
+[2026-12-14 12:43:15.693002] [0x00007c14d9163680] [debug]   Finished processing gcode,  Resident memory: 5,649MB; Shared memory: 19MB; Private memory: 5,630MB; Peak memory usage: 5,915MB
+== run2/297-bin_s6
+[2026-12-14 12:39:58.536678] [0x00007e6218e7b680] [info]    Bridge over infill - Start Resident memory: 1,085MB; Shared memory: 17MB; Private memory: 1,068MB; Peak memory usage: 1,116MB
+[2026-12-14 12:40:12.758096] [0x00007e6218e7b680] [info]    Bridge over infill - End Resident memory: 1,107MB; Shared memory: 17MB; Private memory: 1,090MB; Peak memory usage: 1,116MB
+[2026-12-14 12:40:18.230889] [0x00007e6218e7b680] [info]    Slicing process finished. Resident memory: 1,158MB; Shared memory: 17MB; Private memory: 1,141MB; Peak memory usage: 1,212MB
+[2026-12-14 12:40:18.231208] [0x00007e6218e7b680] [info]    Exporting G-code... Resident memory: 1,159MB; Shared memory: 18MB; Private memory: 1,141MB; Peak memory usage: 1,212MB
+[2026-12-14 12:40:18.238591] [0x00007e6218e7b680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:40:19.110566] [0x00007e6218e7b680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:40:22.564529] [0x00007e6218e7b680] [debug]   Start processing gcode,  Resident memory: 1,688MB; Shared memory: 19MB; Private memory: 1,669MB; Peak memory usage: 1,683MB
+[2026-12-14 12:40:23.386016] [0x00007e6218e7b680] [debug]   Finished processing gcode,  Resident memory: 1,738MB; Shared memory: 19MB; Private memory: 1,719MB; Peak memory usage: 1,790MB
+== run2/297-holes_16
+[2026-12-14 12:43:26.777058] [0x0000783a5c256680] [info]    Bridge over infill - Start Resident memory: 2,794MB; Shared memory: 17MB; Private memory: 2,777MB; Peak memory usage: 3,234MB
+[2026-12-14 12:43:43.159223] [0x0000783a5c256680] [info]    Bridge over infill - End Resident memory: 2,834MB; Shared memory: 17MB; Private memory: 2,817MB; Peak memory usage: 3,234MB
+[2026-12-14 12:43:53.022247] [0x0000783a5c256680] [info]    Slicing process finished. Resident memory: 2,771MB; Shared memory: 17MB; Private memory: 2,754MB; Peak memory usage: 3,234MB
+[2026-12-14 12:43:53.022556] [0x0000783a5c256680] [info]    Exporting G-code... Resident memory: 2,771MB; Shared memory: 18MB; Private memory: 2,754MB; Peak memory usage: 3,234MB
+[2026-12-14 12:43:53.049088] [0x0000783a5c256680] [debug]   SeamPlacer: init: start
+[2026-12-14 12:43:56.266979] [0x0000783a5c256680] [debug]   SeamPlacer: init: end
+[2026-12-14 12:43:58.593644] [0x0000783a5c256680] [debug]   Start processing gcode,  Resident memory: 3,908MB; Shared memory: 19MB; Private memory: 3,889MB; Peak memory usage: 4,160MB
+[2026-12-14 12:43:59.515638] [0x0000783a5c256680] [debug]   Finished processing gcode,  Resident memory: 3,953MB; Shared memory: 19MB; Private memory: 3,934MB; Peak memory usage: 4,160MB
+== run4/cfg297
+== run4/30-bin_s12
+[2026-12-14 13:05:55.774] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,272MB; Shared memory: 148MB; Private memory: 2,124MB; Peak memory usage: 2,301MB
+[2026-12-14 13:05:58.160] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,275MB; Shared memory: 148MB; Private memory: 2,127MB; Peak memory usage: 2,301MB
+[2026-12-14 13:06:03.495] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,271MB; Shared memory: 149MB; Private memory: 2,123MB; Peak memory usage: 2,301MB
+[2026-12-14 13:06:04.465] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,969MB; Shared memory: 149MB; Private memory: 2,820MB; Peak memory usage: 3,587MB
+[2026-12-14 13:06:04.476] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:06:06.074] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:06:10.937] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 4,761MB; Shared memory: 149MB; Private memory: 4,612MB; Peak memory usage: 4,862MB
+[2026-12-14 13:06:11.960] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 4,785MB; Shared memory: 149MB; Private memory: 4,636MB; Peak memory usage: 4,862MB
+== run4/30-bin_s24_arena1
+[2026-12-14 12:56:50.090] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,686MB; Shared memory: 145MB; Private memory: 2,540MB; Peak memory usage: 2,707MB
+[2026-12-14 12:56:50.385] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,685MB; Shared memory: 146MB; Private memory: 2,540MB; Peak memory usage: 2,707MB
+[2026-12-14 12:57:11.753] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,671MB; Shared memory: 146MB; Private memory: 2,525MB; Peak memory usage: 2,707MB
+[2026-12-14 12:57:12.815] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,238MB; Shared memory: 146MB; Private memory: 3,092MB; Peak memory usage: 3,822MB
+[2026-12-14 12:57:12.838] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:57:25.134] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:57:32.476] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 6,351MB; Shared memory: 146MB; Private memory: 6,204MB; Peak memory usage: 6,343MB
+[2026-12-14 12:57:33.538] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 6,359MB; Shared memory: 146MB; Private memory: 6,212MB; Peak memory usage: 6,352MB
+== run4/30-bin_s24_arena2
+[2026-12-14 12:57:56.259] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,563MB; Shared memory: 148MB; Private memory: 2,415MB; Peak memory usage: 2,587MB
+[2026-12-14 12:57:56.692] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,579MB; Shared memory: 148MB; Private memory: 2,431MB; Peak memory usage: 2,587MB
+[2026-12-14 12:58:14.830] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,592MB; Shared memory: 149MB; Private memory: 2,444MB; Peak memory usage: 2,587MB
+[2026-12-14 12:58:15.768] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,196MB; Shared memory: 149MB; Private memory: 3,047MB; Peak memory usage: 3,766MB
+[2026-12-14 12:58:15.781] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:58:25.748] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:58:31.043] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 6,677MB; Shared memory: 149MB; Private memory: 6,528MB; Peak memory usage: 6,907MB
+[2026-12-14 12:58:32.052] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 6,727MB; Shared memory: 149MB; Private memory: 6,578MB; Peak memory usage: 6,907MB
+== run4/30-bin_s24_cpu4
+[2026-12-14 12:58:50.739] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 1,436MB; Shared memory: 150MB; Private memory: 1,286MB; Peak memory usage: 1,462MB
+[2026-12-14 12:58:51.401] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 1,437MB; Shared memory: 151MB; Private memory: 1,286MB; Peak memory usage: 1,462MB
+[2026-12-14 12:59:19.471] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,449MB; Shared memory: 151MB; Private memory: 1,298MB; Peak memory usage: 1,525MB
+[2026-12-14 12:59:20.574] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,071MB; Shared memory: 151MB; Private memory: 1,920MB; Peak memory usage: 2,693MB
+[2026-12-14 12:59:20.585] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:59:37.642] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:59:43.898] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 6,017MB; Shared memory: 152MB; Private memory: 5,865MB; Peak memory usage: 6,255MB
+[2026-12-14 12:59:45.171] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 6,066MB; Shared memory: 152MB; Private memory: 5,914MB; Peak memory usage: 6,255MB
+== run4/30-bin_s24_h10
+[2026-12-14 13:06:17.508] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,665MB; Shared memory: 146MB; Private memory: 2,519MB; Peak memory usage: 2,686MB
+[2026-12-14 13:06:17.794] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,682MB; Shared memory: 147MB; Private memory: 2,536MB; Peak memory usage: 2,686MB
+[2026-12-14 13:06:24.178] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,706MB; Shared memory: 147MB; Private memory: 2,559MB; Peak memory usage: 2,702MB
+[2026-12-14 13:06:24.483] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,998MB; Shared memory: 147MB; Private memory: 2,850MB; Peak memory usage: 3,128MB
+[2026-12-14 13:06:24.502] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:06:27.410] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:06:28.877] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 4,735MB; Shared memory: 148MB; Private memory: 4,588MB; Peak memory usage: 4,862MB
+[2026-12-14 13:06:29.345] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 4,753MB; Shared memory: 148MB; Private memory: 4,605MB; Peak memory usage: 4,862MB
+== run4/30-bin_s24_h40
+[2026-12-14 13:06:38.630] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 3,166MB; Shared memory: 146MB; Private memory: 3,020MB; Peak memory usage: 3,188MB
+[2026-12-14 13:06:38.991] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 3,185MB; Shared memory: 146MB; Private memory: 3,039MB; Peak memory usage: 3,188MB
+[2026-12-14 13:07:06.894] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,242MB; Shared memory: 147MB; Private memory: 3,096MB; Peak memory usage: 3,408MB
+[2026-12-14 13:07:08.311] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,551MB; Shared memory: 147MB; Private memory: 4,404MB; Peak memory usage: 5,739MB
+[2026-12-14 13:07:08.329] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:07:22.447] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:07:34.724] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 12,599MB; Shared memory: 147MB; Private memory: 12,452MB; Peak memory usage: 13,034MB
+[2026-12-14 13:07:37.331] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 12,660MB; Shared memory: 147MB; Private memory: 12,513MB; Peak memory usage: 13,034MB
+== run4/30-bin_s24_h60_arena2
+[2026-12-14 13:02:12.620] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,960MB; Shared memory: 148MB; Private memory: 2,812MB; Peak memory usage: 2,979MB
+[2026-12-14 13:02:13.106] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,975MB; Shared memory: 148MB; Private memory: 2,827MB; Peak memory usage: 2,979MB
+[2026-12-14 13:03:17.442] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,232MB; Shared memory: 147MB; Private memory: 3,085MB; Peak memory usage: 3,226MB
+[2026-12-14 13:03:21.032] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 5,180MB; Shared memory: 148MB; Private memory: 5,032MB; Peak memory usage: 6,361MB
+[2026-12-14 13:03:21.075] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:04:35.882] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:05:00.780] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 16,682MB; Shared memory: 148MB; Private memory: 16,534MB; Peak memory usage: 16,677MB
+[2026-12-14 13:05:04.544] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 16,758MB; Shared memory: 148MB; Private memory: 16,610MB; Peak memory usage: 16,809MB
+== run4/30-bin_s24_h60
+[2026-12-14 13:00:04.268] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 3,396MB; Shared memory: 147MB; Private memory: 3,249MB; Peak memory usage: 3,420MB
+[2026-12-14 13:00:04.842] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 3,409MB; Shared memory: 147MB; Private memory: 3,262MB; Peak memory usage: 3,420MB
+[2026-12-14 13:00:56.996] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,496MB; Shared memory: 147MB; Private memory: 3,349MB; Peak memory usage: 3,785MB
+[2026-12-14 13:00:59.551] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 5,497MB; Shared memory: 148MB; Private memory: 5,349MB; Peak memory usage: 6,720MB
+[2026-12-14 13:00:59.563] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:01:07.963] [error] [BackgroundProcess.cpp:298] {project_id: 0, bed_id: 13}: slicing failed: std::bad_alloc
+== run4/30-bin_s24
+[2026-12-14 12:54:51.664] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,908MB; Shared memory: 149MB; Private memory: 2,759MB; Peak memory usage: 2,931MB
+[2026-12-14 12:54:52.584] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,922MB; Shared memory: 149MB; Private memory: 2,773MB; Peak memory usage: 2,931MB
+[2026-12-14 12:55:14.106] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,973MB; Shared memory: 149MB; Private memory: 2,823MB; Peak memory usage: 2,998MB
+[2026-12-14 12:55:15.056] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 3,565MB; Shared memory: 150MB; Private memory: 3,416MB; Peak memory usage: 4,183MB
+[2026-12-14 12:55:15.080] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:55:26.226] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:55:33.763] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 7,488MB; Shared memory: 150MB; Private memory: 7,338MB; Peak memory usage: 7,715MB
+[2026-12-14 12:55:34.914] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 7,509MB; Shared memory: 150MB; Private memory: 7,358MB; Peak memory usage: 7,715MB
+== run4/30-bin_s6
+[2026-12-14 13:05:19.420] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 1,832MB; Shared memory: 146MB; Private memory: 1,686MB; Peak memory usage: 1,834MB
+[2026-12-14 13:05:22.307] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 1,847MB; Shared memory: 147MB; Private memory: 1,701MB; Peak memory usage: 1,846MB
+[2026-12-14 13:05:37.121] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,812MB; Shared memory: 147MB; Private memory: 1,665MB; Peak memory usage: 1,873MB
+[2026-12-14 13:05:37.897] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,197MB; Shared memory: 147MB; Private memory: 2,050MB; Peak memory usage: 2,491MB
+[2026-12-14 13:05:37.913] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:05:40.139] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:05:46.950] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 3,010MB; Shared memory: 148MB; Private memory: 2,862MB; Peak memory usage: 3,006MB
+[2026-12-14 13:05:47.647] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 3,028MB; Shared memory: 148MB; Private memory: 2,880MB; Peak memory usage: 3,023MB
+== run4/30-cell_x25
+[2026-12-14 12:55:41.447] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 1,083MB; Shared memory: 148MB; Private memory: 935MB; Peak memory usage: 1,080MB
+[2026-12-14 12:55:41.512] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 1,082MB; Shared memory: 148MB; Private memory: 934MB; Peak memory usage: 1,080MB
+[2026-12-14 12:55:43.423] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 1,116MB; Shared memory: 148MB; Private memory: 968MB; Peak memory usage: 1,203MB
+[2026-12-14 12:55:44.104] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 1,665MB; Shared memory: 148MB; Private memory: 1,517MB; Peak memory usage: 1,956MB
+[2026-12-14 12:55:44.123] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:55:44.910] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:55:49.284] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,586MB; Shared memory: 149MB; Private memory: 2,437MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:50.324] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,713MB; Shared memory: 149MB; Private memory: 2,564MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:50.789] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 2,399MB; Shared memory: 149MB; Private memory: 2,250MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:50.809] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 2,399MB; Shared memory: 149MB; Private memory: 2,250MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:51.853] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 2,401MB; Shared memory: 149MB; Private memory: 2,252MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:52.009] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 2,555MB; Shared memory: 149MB; Private memory: 2,406MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:52.017] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 12:55:52.899] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 12:55:54.540] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 2,687MB; Shared memory: 149MB; Private memory: 2,538MB; Peak memory usage: 2,847MB
+[2026-12-14 12:55:54.750] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 2,693MB; Shared memory: 149MB; Private memory: 2,544MB; Peak memory usage: 2,847MB
+== run4/30-holes_16
+[2026-12-14 13:08:07.784] [info] [PrintObject.cpp:2159] Bridge over infill - Start  Resident memory: 3,544MB; Shared memory: 147MB; Private memory: 3,398MB; Peak memory usage: 3,850MB
+[2026-12-14 13:08:15.220] [info] [PrintObject.cpp:3227] Bridge over infill - End  Resident memory: 3,508MB; Shared memory: 147MB; Private memory: 3,361MB; Peak memory usage: 3,850MB
+[2026-12-14 13:08:27.674] [info] [Print.cpp:1776] Slicing process finished.  Resident memory: 3,671MB; Shared memory: 147MB; Private memory: 3,524MB; Peak memory usage: 3,955MB
+[2026-12-14 13:08:28.566] [info] [GCode.cpp:766] Exporting G-code...  Resident memory: 4,345MB; Shared memory: 148MB; Private memory: 4,197MB; Peak memory usage: 4,908MB
+[2026-12-14 13:08:28.584] [debug] [SeamPlacer.cpp:185] SeamPlacer: init: start
+[2026-12-14 13:08:31.977] [debug] [SeamPlacer.cpp:208] SeamPlacer: init: end
+[2026-12-14 13:08:35.592] [debug] [GCode.cpp:797] Start processing gcode,  Resident memory: 6,006MB; Shared memory: 148MB; Private memory: 5,858MB; Peak memory usage: 6,048MB
+[2026-12-14 13:08:36.656] [debug] [GCode.cpp:817] Finished processing gcode,  Resident memory: 6,028MB; Shared memory: 148MB; Private memory: 5,880MB; Peak memory usage: 6,086MB

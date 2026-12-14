@@ -1,0 +1,192 @@
+# #284: bad_alloc in the seam placer at G-code export (Phase A: reproducer, cause, fix proposal)
+
+Generated models only. The reporter's file was not used. Builds:
+
+- **3.0:** master 3eb457e631, Release. No seam placer file differs from master in the tested tree.
+- **2.9.7:** the public tag, Release, with its own `PrusaResearch.ini`. Each 2.9.7 G-code header was checked for
+  `printer_settings_id = Original Prusa i3 MK3S & MK3S+` (see `results/run3/headers.txt`).
+
+Every run had a timeout, a 24 GB address-space limit (`RLIMIT_AS`, `scripts/bounded.py`) and a 20 GB memory cgroup.
+RSS and VmSize of the process were sampled every second (`<label>.rss`: seconds, RSS MB, VmSize MB).
+Settings: MK3S 0.4, 0.20 mm QUALITY, Generic PLA, no arc fitting, no skirt.
+
+## Summary
+
+- **Reproducer:** `models/bin_s24_h60.stl`, a 5x5 bin with 48 slot halves per cell, 60 mm high. It is one island
+  with about 1,140 holes on every layer. Both runs use the same 24 GB address-space limit:
+  - 3.0 fails: `slicing failed: std::bad_alloc` during `SeamPlacer: init`, at 24.0 GB VmSize and only 13.6 GB RSS.
+  - 2.9.7 finishes, at 16.9 GB VmSize and 12.0 GB RSS.
+- **Root cause, pre-existing in 2.9.7 too:** the seam placer allocates memory that grows with the square of the number
+  of holes in an island. `Geometry::Extrusion::Extrusion()` (`src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp:141`)
+  copies a bounding box of the island contour and of every hole of the island into each external perimeter of that
+  island (`island_boundary_bounding_boxes`, lines 153–158).
+  - An island with H holes has about H+1 external perimeters, so one layer holds about (H+1)² boxes of 40 B.
+    `get_perimeters()` (`SeamPlacer.cpp:30`) then holds all layers of an object at once
+    (`Geometry::get_extrusions()`, `SeamGeometry.cpp:244`).
+  - `project_to_geometry()` (`SeamGeometry.cpp:265`) also scans all H+1 boxes for every perimeter, so time is
+    O(H²) per layer as well.
+  - 2.9.7 has the same code (`src/libslic3r/GCode/SeamGeometry.cpp`, `Extrusion::Extrusion`).
+- **Why 3.0 fails where 2.9.7 finishes: address space, not physical memory.** The 3.0 command line starts about 3x as
+  many threads: 103 against 32. Each thread that allocates gets its own glibc malloc arena, and each arena reserves
+  64 MB heaps, which count against the address-space limit.
+  - At 3 s, 3.0 holds 100 arena heaps (6.3 GB of address space), against 29 (1.8 GB) on 2.9.7.
+  - The seam placer memory lands in those thread arenas in 3.0; on 2.9.7 it lands in the main heap.
+  - After it is freed, 3.0 keeps it resident: RSS 10.7 GB with 3.4 GB in use, until a `malloc_trim()`. 2.9.7 returns
+    it at once (RSS 8.4 → 2.5 GB).
+- **Fix proposal (not implemented):**
+  1. Keep one bounding box list per island instead of per perimeter. This removes the quadratic term: about 9 GB
+     → about 10 MB on the 40 mm bin, and an estimated 13 GB less on the 60 mm bin.
+  2. On the 3.0 side, reduce the threads that the command line starts for rendering, or cap the arenas.
+
+  Details are below.
+
+## Reproducer and scaling curve
+
+Peak values over the whole run (`results/peaks.tsv`, from `scripts/peaks.py`). All runs use the same 24 GB
+address-space limit.
+
+| model | what varies | 3.0 RSS | 3.0 VmSize | 2.9.7 RSS | 2.9.7 VmSize |
+|---|---|---|---|---|---|
+| cell_s24 x25 instances | one cell, 25 instances | 2.5 | 9.2 | 1.1 | 3.1 |
+| bin_s6 (20 mm) | 12 slot halves per cell | 2.8 | 9.2 | 1.7 | 3.5 |
+| bin_s12 (20 mm) | 24 slot halves per cell | 4.5 | 11.3 | 2.8 | 4.2 |
+| bin_s24_h10 | 48 slot halves per cell (~1,100 holes), 50 layers | 4.4 | 11.1 | 2.9 | 4.3 |
+| bin_s24 (20 mm) | 100 layers | 7.0 | 14.9 | 4.8 | 6.8 |
+| bin_s24_h40 | 200 layers | 12.0 | 22.3 | 8.4 | 11.6 |
+| **bin_s24_h60** | 300 layers | **13.6, bad_alloc** | **24.0 (limit)** | 12.0 | 16.9 |
+| holes_16 (576 round holes, 16 segments) | vertex density | 5.6 | 12.4 | 3.8 | 4.7 |
+
+Values are in GB. 3.0 is from run4 and 2.9.7 from run3; the bin_s24_h60 row on 2.9.7 is from run3.
+
+What drives it:
+- **Holes per island:** quadratic in H.
+- **Layers:** linear.
+- **Perimeter count:** no effect, because only external perimeters are used. bin_s24 with 6 perimeters: 7.2 GB
+  against 6.9 GB.
+- **Seam position:** no effect. Aligned, rear, random and nearest are all 6.9 GB RSS on bin_s24, so the visibility
+  mesh is not the cause.
+- **Instances:** no effect. 25 instances of one cell are one object, so the seam data exists once.
+- **Vertex density:** holes_128 is only slow in "Bridge over infill" (6 minutes; a separate item, see the end), not
+  in the seam placer.
+
+Note on the bed: the 3.0 runs use the MK3S bed with `--center 125,105`. The 2.9.7 runs use a 400 mm square bed,
+because the bins are 209.5 mm wide and 3.0 does not take the 2.9.7 `--bed-shape` form (run3, exit 104). The bed does
+not enter the seam placer.
+
+## Where the seam placer memory goes
+
+`scripts/seam-instrumentation.patch` is a temporary patch, never committed. It logs RSS, malloc in-use
+(`mallinfo2`) and element counts after each step of `Placer::init` and `get_perimeters()`. The lines are in
+`results/phase-lines.txt`. Malloc in-use, in MB, on 3.0:
+
+| step | bin_s24 (100 layers) | bin_s24_h40 (200 layers) | holes_16 |
+|---|---|---|---|
+| init start | 1,929 | 3,089 | 1,879 |
+| after `get_extrusions()` | **6,174 (+4,245)** | **12,051 (+8,962)** | 2,904 (+1,025) |
+| after `get_layer_infos()` | 6,341 (+167) | 12,404 (+353) | 3,555 (+651) |
+| after `project_to_geometry()` | 6,349 | 12,422 | 3,559 |
+| after `create_perimeters()` | 6,486 (+137) | 12,712 (+290) | 3,654 (+95) |
+| `get_perimeters()` returned | 2,066 | 3,379 | 1,974 |
+| after `precalculate_seams()` | 2,181 | 3,622 | 2,031 |
+| RSS before / after `malloc_trim(0)` | 6,505 / 2,486 | 10,808 / 3,732 | 4,922 / 2,727 |
+
+Element counts on bin_s24_h40:
+- 228,200 external perimeters (1,141 per layer, one island);
+- 3.87 M perimeter points, which is only about 60 MB of points;
+- 2.29 M seam candidate points after `create_perimeters()`.
+
+The `get_extrusions()` step matches the quadratic box copy: 1,141² boxes × 40 B × 200 layers ≈ 10.4 GB, against
+9.0 GB measured. Some layers, at the bottom and the top, have fewer holes. On bin_s24 the estimate is
+1,081² × 40 B × 100 ≈ 4.7 GB, against 4.2 GB measured.
+
+2.9.7 shows the same jump at the same step: RSS 2.2 → 8.4 GB inside `SeamPlacer: init` on bin_s24_h40, and back
+to 2.5 GB after it
+(`results/run3/samples/297-bin_s24_h40.rss`). The defect is pre-existing.
+
+## Address space: 3.0 against 2.9.7
+
+| at 3 s (cell_s24 x25) | 3.0 | 2.9.7 |
+|---|---|---|
+| threads | 36 unnamed launcher + 32 `llvmpipe` + 31 `slic3r_tbb` + 1 disk (≈ 103) | 31 `slic3r_tbb` + 1 main |
+| malloc arena heaps (64 MB each) | 101 (6.3 GB) | 30 (1.9 GB) |
+| VmSize | 7.9 GB | 2.5 GB |
+
+The thread names and the map classification are in `results/run5/samples/*.threads.*` and
+`results/maps/summary.txt` (`scripts/mapsnap.py`, `scripts/maps_summary.py`).
+- `llvmpipe` is the Mesa software renderer. The 3.0 command line initializes the renderer (the log shows the OpenGL
+  context), and on this machine the driver starts one thread per CPU (32).
+- A real GPU driver starts other threads. The arena effect stays: every thread that allocates gets an arena, up to
+  8 per CPU.
+- The seam placer runs inside the 3.0 slicing worker (`BackgroundProcess`), so its memory goes into a thread arena.
+  At the bin_s24 peak, 3.0 holds 179 arena heaps (11.2 GB) and a 0.2 GB main heap. 2.9.7 holds 27 arena heaps and a
+  4.2 GB main heap, which it gives back right after.
+
+Diagnostics on 3.0. Peak VmSize / RSS, in GB:
+
+| run | bin_s24 | bin_s24_h60 (24 GB limit) |
+|---|---|---|
+| default | 14.9 / 7.0, 57 s | **24.0 / 13.6, bad_alloc**, 81 s |
+| `MALLOC_ARENA_MAX=1` | 8.3 / 5.9, 99 s | |
+| `MALLOC_ARENA_MAX=2` | 9.2 / 6.3, 58 s | 21.0 / 15.7, finishes in 240 s |
+| `MALLOC_ARENA_MAX=32` | | 23.4 / 16.8, finishes in 109 s |
+| `taskset -c 0-3` (19 threads) | 9.4 / 5.8, 73 s | |
+| `LP_NUM_THREADS=0` (no llvmpipe threads; 36 threads, 38 arenas at start) | | 23.1 / 16.8, finishes in 100 s |
+
+- The thread count and the arena reservations explain why 3.0 fails first: 5–6 GB more address space before slicing
+  starts.
+- Capping them alone only buys about 1 GB of margin on the 60 mm bin, and a hard cap costs time (`MALLOC_ARENA_MAX=2`
+  takes 3x longer).
+- The quadratic seam term is what reaches the limit.
+
+## Fix proposal (Phase B, not implemented)
+
+1. **Main fix, both versions:** compute the island boundary boxes once per `LayerIsland` in
+   `get_external_perimeters()`. Store them per layer next to the extrusions, and let `Extrusion` refer to them, with an
+   index or a `std::span`, instead of holding a copy. Keep the closest-box lookup but make it sublinear, using an
+   AABB tree or `LinesDistancer` over the island's boxes, or sort by the perimeter's bounding box first. This also
+   removes the O(H²) time in `project_to_geometry()`.
+
+   Expected savings, from the breakdown above:
+   - `get_extrusions()` goes from +9.0 GB to the perimeter polygons only (≈ 0.1 GB) on bin_s24_h40. That is about
+     13 GB less on bin_s24_h60 (estimated).
+   - Seam init then adds about 1 GB in total on these models, for layer infos and candidates. The 60 mm bin should
+     peak at about 12–13 GB VmSize on 3.0, against 24 GB now. It is at 10.7 GB VmSize when the seam placer starts.
+
+   Test: a unit test with an island of many holes, checking that the projected polygons are unchanged; the corpus
+   G-code must stay byte-identical.
+2. **Optional, cheaper, does not replace 1:**
+   - Build and project the extrusions one layer at a time (`get_extrusions()` → `project_to_geometry()` per layer),
+     so only one layer's extrusions are alive at once.
+   - Call `malloc_trim(0)` after `Placer::init`. That gives back the 7 GB that 3.0 keeps resident: RSS on
+     bin_s24_h40 drops from 10.8 to 3.7 GB.
+3. **3.0 address space, separate follow-up:** do not create the render context, and with it the driver threads, for
+   command-line slicing that renders no thumbnails. Or cap the malloc arenas at start (`mallopt(M_ARENA_MAX, …)`) at
+   a measured value; 32 kept the time (109 s against 81 s). This needs its own measurement on a GPU driver.
+
+## Other findings (not #284)
+
+- holes_128 (576 round holes with 128 segments each) takes 6 minutes in "Bridge over infill"
+  (`PrintObject.cpp`, from `Bridge over infill - Start` to `Directions and expanded surfaces computed`). The seam
+  placer takes 17 s of it. Worth its own issue.
+
+## Files
+
+- `scripts/`:
+  - `gen_models.py` (from `evidence/33-triage`) and `gen284.py`: the generated models.
+  - `bounded.py`: limits and sampling. `mapsnap.py`: maps and thread names. `maps_summary.py`: map classification.
+    `peaks.py`: the peak table.
+  - `seam-instrumentation.patch`: the temporary logging.
+  - `run1.sh` … `run5.sh`: the jobs. `BUILD` and `PS297` point to the 3.0 build and the 2.9.7 binary. The 2.9.7
+    profile is `resources/profiles/PrusaResearch.ini` from the public 2.9.7 tag.
+- `results/runN/`:
+  - `runs.jsonl`: exit code, time, peak RSS by rusage, bad_alloc.
+  - `samples/`: RSS/VmSize every second; for runs 3–5 also `.ts`, every 0.5 s with the thread count, and the thread
+    names.
+- Void runs:
+  - run2's 2.9.7 part used a profile setup that did not load MK3S (the #943 mistake). It is replaced by run3, whose
+    numbers agree within 10%.
+  - run3's 3.0 part failed on `--bed-shape` and was rerun as run4.
+- `results/phase-lines.txt`: the seam placer and export lines of the 3.0 logs, with the instrumented ones (`SEAM284`).
+- `results/maps/summary.txt`: map classification at start and at peak.
+- `models/`: `bin_s24_h60.stl` (the reproducer), `bin_s24.stl`, `cell_s24.stl`, `index.json`, and `sha256.txt` for all
+  generated models. Run `python3 -B scripts/gen284.py <dir>` with trimesh and manifold3d to regenerate them.

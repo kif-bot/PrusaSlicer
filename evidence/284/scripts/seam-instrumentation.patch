@@ -1,0 +1,83 @@
+diff --git a/src/libslic3r/src/libslic3r/GCode/SeamPlacer.cpp b/src/libslic3r/src/libslic3r/GCode/SeamPlacer.cpp
+index 1173f3365b..9e5ba0e0c4 100644
+--- a/src/libslic3r/src/libslic3r/GCode/SeamPlacer.cpp
++++ b/src/libslic3r/src/libslic3r/GCode/SeamPlacer.cpp
+@@ -17,11 +17,23 @@
+ #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+ 
+ #include "Slic3r/Log.hpp"
++#include <cstdio>
++#include <malloc.h>
+ 
+ using namespace Slic3r::Biz;
+ 
+ namespace Slic3r::Seams {
+ 
++// TEMPORARY #284 instrumentation, never committed.
++static void seam_mem(const char *what, std::size_t a = 0, std::size_t b = 0, std::size_t c = 0) {
++    long pages_total{0}, pages_rss{0};
++    if (FILE *f = std::fopen("/proc/self/statm", "r")) { if (std::fscanf(f, "%ld %ld", &pages_total, &pages_rss) != 2) {} std::fclose(f); }
++    const struct mallinfo2 mi{mallinfo2()};
++    SPDLOG_DEBUG("SEAM284 {} rss_mb={} inuse_mb={} mmap_mb={} free_mb={} a={} b={} c={}", what,
++        pages_rss * 4096 / 1048576, (mi.uordblks + mi.hblkhd) / 1048576, mi.hblkhd / 1048576,
++        mi.fordblks / 1048576, a, b, c);
++}
++
+ namespace BB = Biz::Algorithms::BoundingBox;
+ namespace AABBTreeLines = Biz::Algorithms::AABBTreeLines;
+ 
+@@ -41,6 +53,8 @@ ObjectLayerPerimeters get_perimeters(
+ 
+         const std::vector<Geometry::Extrusions> extrusions{
+             Geometry::get_extrusions(print_object->layers())};
++        { std::size_t n{0}, pts{0}; for (const auto &l : extrusions) { n += l.size(); for (const auto &e : l) pts += e.polygon.size(); }
++          seam_mem("extrusions", print_object->layers().size(), n, pts); }
+         // The XY size compensation is not applied to multi-material painted objects. Keep this
+         // rule in sync with PrintObjectSlice.cpp (the positive part in slice_volumes_inner(), the
+         // negative part where PrintObject::slice_volumes() makes the slices) and PrintApply.cpp.
+@@ -56,9 +70,13 @@ ObjectLayerPerimeters get_perimeters(
+             params.perimeter.elephant_foot_compensation,
+             xy_size_compensation
+         )};
++        { std::size_t lines{0}, prev{0}; for (const auto &li : layer_infos) { lines += li.distancer.get_lines().size(); if (li.previous_distancer) prev += li.previous_distancer->get_lines().size(); }
++          seam_mem("layer_infos", layer_infos.size(), lines, prev); }
+         const std::vector<Geometry::BoundedPolygons> projected{
+             Geometry::project_to_geometry(extrusions, params.max_distance)
+         };
++        { std::size_t n{0}, pts{0}; for (const auto &l : projected) { n += l.size(); for (const auto &e : l) pts += e.polygon.size(); }
++          seam_mem("projected", projected.size(), n, pts); }
+         // Rear and random seams do not avoid the neighbourhood of overhangs.
+         Perimeters::PerimeterParams perimeter_params{params.perimeter};
+         const Domain::SeamPosition seam_position{
+@@ -72,10 +90,13 @@ ObjectLayerPerimeters get_perimeters(
+         Perimeters::LayerPerimeters perimeters{
+             Perimeters::create_perimeters(projected, layer_infos, painting, perimeter_params)
+         };
++        { std::size_t n{0}, pts{0}, cap{0}; for (const auto &l : perimeters) { n += l.size(); for (const auto &bp : l) { pts += bp.perimeter.positions.size(); cap += bp.perimeter.positions.capacity(); } }
++          seam_mem("perimeters", n, pts, cap); }
+ 
+         throw_if_canceled();
+         result.emplace(print_object, std::move(perimeters));
+     }
++    seam_mem("get_perimeters returned (layer_infos, projected, extrusions freed)");
+     return result;
+ }
+ 
+@@ -191,6 +212,7 @@ void Placer::init(
+         object_painting.emplace(print_object, ModelInfo::Painting{transformation, volumes});
+     }
+ 
++    seam_mem("init start", objects.size());
+     ObjectLayerPerimeters perimeters{get_perimeters(objects, params, object_painting, throw_if_canceled)};
+     ObjectLayerPerimeters perimeters_for_precalculation;
+ 
+@@ -204,6 +226,9 @@ void Placer::init(
+ 
+     this->params = params;
+     this->seams_per_object = precalculate_seams(params, std::move(perimeters_for_precalculation), throw_if_canceled);
++    seam_mem("precalculated");
++    malloc_trim(0);
++    seam_mem("after malloc_trim");
+ 
+     SPDLOG_DEBUG("SeamPlacer: init: end");
+ }

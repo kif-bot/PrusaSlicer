@@ -1,0 +1,7 @@
+tree is the #276 head: rc=0
+patch rc=0
+instrumented build rc=0
+patch reverted rc=0
+tree is the #276 head again: rc=0
+restore build rc=0
+all done

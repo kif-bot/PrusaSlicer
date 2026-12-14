@@ -1,0 +1,47 @@
+{
+ "bin_s12": {
+  "file": "bin_s12.stl",
+  "note": "5x5 bin, 24 slot halves per cell, 20 mm",
+  "triangles": 9612
+ },
+ "bin_s24": {
+  "file": "bin_s24.stl",
+  "note": "5x5 bin, 48 slot halves per cell, 20 mm",
+  "triangles": 19212
+ },
+ "bin_s24_h10": {
+  "file": "bin_s24_h10.stl",
+  "note": "5x5 bin, 48 slot halves per cell, 10 mm",
+  "triangles": 19212
+ },
+ "bin_s24_h40": {
+  "file": "bin_s24_h40.stl",
+  "note": "5x5 bin, 48 slot halves per cell, 40 mm",
+  "triangles": 19212
+ },
+ "bin_s24_h60": {
+  "file": "bin_s24_h60.stl",
+  "note": "5x5 bin, 48 slot halves per cell, 60 mm",
+  "triangles": 19212
+ },
+ "bin_s6": {
+  "file": "bin_s6.stl",
+  "note": "5x5 bin, 12 slot halves per cell, 20 mm",
+  "triangles": 4812
+ },
+ "cell_s24": {
+  "file": "cell_s24.stl",
+  "note": "one cell of bin_s24",
+  "triangles": 780
+ },
+ "holes_128": {
+  "file": "holes_128.stl",
+  "note": "plate with 576 round holes, 128 segments each",
+  "triangles": 294924
+ },
+ "holes_16": {
+  "file": "holes_16.stl",
+  "note": "plate with 576 round holes, 16 segments each",
+  "triangles": 36876
+ }
+}

@@ -1,0 +1,12 @@
+{"label": "30-bin_s24", "exit": 0, "timed_out": false, "elapsed_s": 57.36, "peak_rss_mb": 7357.4, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-cell_x25", "exit": 0, "timed_out": false, "elapsed_s": 19.15, "peak_rss_mb": 2715.3, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_arena1", "exit": 0, "timed_out": false, "elapsed_s": 99.23, "peak_rss_mb": 6057.3, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_arena2", "exit": 0, "timed_out": false, "elapsed_s": 58.16, "peak_rss_mb": 6586.9, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_cpu4", "exit": 0, "timed_out": false, "elapsed_s": 73.1, "peak_rss_mb": 5964.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_h60", "exit": 1, "timed_out": false, "elapsed_s": 81.3, "peak_rss_mb": 13968.3, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": true}
+{"label": "30-bin_s24_h60_arena2", "exit": 0, "timed_out": false, "elapsed_s": 239.84, "peak_rss_mb": 16030.7, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s6", "exit": 0, "timed_out": false, "elapsed_s": 40.11, "peak_rss_mb": 2883.1, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s12", "exit": 0, "timed_out": false, "elapsed_s": 24.1, "peak_rss_mb": 4637.2, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_h10", "exit": 0, "timed_out": false, "elapsed_s": 17.07, "peak_rss_mb": 4637.2, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_h40", "exit": 0, "timed_out": false, "elapsed_s": 69.21, "peak_rss_mb": 12429.7, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-holes_16", "exit": 0, "timed_out": false, "elapsed_s": 58.16, "peak_rss_mb": 5803.7, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}

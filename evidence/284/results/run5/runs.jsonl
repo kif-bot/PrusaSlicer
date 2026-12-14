@@ -1,0 +1,5 @@
+{"label": "30-cell_x25", "exit": 0, "timed_out": false, "elapsed_s": 12.03, "peak_rss_mb": 2706.6, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "297-cell_x25", "exit": 0, "timed_out": false, "elapsed_s": 8.01, "peak_rss_mb": 1421.6, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24", "exit": 0, "timed_out": false, "elapsed_s": 37.08, "peak_rss_mb": 7233.5, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_h60_arena32", "exit": 0, "timed_out": false, "elapsed_s": 109.24, "peak_rss_mb": 17179.7, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}
+{"label": "30-bin_s24_h60_nogl", "exit": 0, "timed_out": false, "elapsed_s": 100.13, "peak_rss_mb": 17247.8, "rss_source": "rusage", "as_limit_gb": 24.0, "timeout_s": 900.0, "bad_alloc": false}

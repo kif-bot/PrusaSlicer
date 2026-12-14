@@ -1,0 +1,8 @@
+297-cell_x25 ; bed_shape = 0x0,250x0,250x210,0x210
+297-cell_x25 ; printer_settings_id = Original Prusa i3 MK3S & MK3S+
+30-bin_s24 ; bed_shape = 0x0,250x0,250x210,0x210
+30-bin_s24 ; printer_settings_id = 
+30-bin_s24_h60_arena32 ; bed_shape = 0x0,250x0,250x210,0x210
+30-bin_s24_h60_arena32 ; printer_settings_id = 
+30-bin_s24_h60_nogl ; bed_shape = 0x0,250x0,250x210,0x210
+30-bin_s24_h60_nogl ; printer_settings_id = 

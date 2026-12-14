@@ -1,0 +1,3 @@
+nproc 32; Cpus_allowed_list:	0-31; cgroup memory.max 21474836480
+2.9.7 MK3S profile loaded
+all done
