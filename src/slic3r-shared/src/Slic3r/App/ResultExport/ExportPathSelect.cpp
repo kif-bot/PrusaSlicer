@@ -148,16 +148,12 @@ ExportNameData get_export_name_data(const Biz::ProjectInteractor& project_intera
         }
 
         // Fallback for when the parsed filename inherently contains .bgcode but binary gcode is disabled
-        std::string preferred_extension_lower = name_data.preferred_extension;
-        std::transform(
-            preferred_extension_lower.begin(),
-            preferred_extension_lower.end(),
-            preferred_extension_lower.begin(),
-            [](unsigned char c) { return std::tolower(c); }
+        const std::string supported_extension = Biz::ExportNameParser::supported_gcode_extension(
+            name_data.preferred_extension,
+            bgcode_allowed
         );
-
-        if (!bgcode_allowed && preferred_extension_lower == ".bgcode") {
-            apply_extension(".gcode");
+        if (supported_extension != name_data.preferred_extension) {
+            apply_extension(supported_extension);
         }
 
     } else if (last_used_ext_lower == ".sl1" || last_used_ext_lower == ".sl1s") { 
@@ -178,17 +174,18 @@ void validate_bgcode_extension(
         return;
     }
 
-    std::string ext = file_path.extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+    const std::string ext = file_path.extension().string();
+    const std::string supported_ext =
+        Biz::ExportNameParser::supported_gcode_extension(ext, bgcode_allowed);
 
-    if (ext == ".bgcode") {
+    if (supported_ext != ext) {
         AppServices::instance().dialog_manager().show_yesno_dialog(
             Biz::_u8L("Invalid file format"),
             Biz::_u8L("Binary G-code is disabled in the current printer settings. Save as standard G-code instead?"),
-            [file_path, on_proceed, on_retry](bool yes) {
+            [file_path, supported_ext, on_proceed, on_retry](bool yes) {
                 if (yes) {
                     auto new_path = file_path;
-                    new_path.replace_extension(".gcode");
+                    new_path.replace_extension(supported_ext);
                     on_proceed(new_path);
                 } else {
                     on_retry();
