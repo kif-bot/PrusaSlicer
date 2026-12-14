@@ -75,7 +75,7 @@ TEST_CASE("The merge reports the volume whose mesh intersects itself", "[MergeOb
         "negative cylinder"
     );
 
-    std::vector<std::string> rejected;
+    std::vector<size_t> rejected;
     CHECK_FALSE(Biz::CGAL::Algorithms::merge_object_volumes(object, &rejected).has_value());
-    CHECK(rejected == std::vector<std::string>{"pierced"});
+    CHECK(rejected == std::vector<size_t>{0});
 }

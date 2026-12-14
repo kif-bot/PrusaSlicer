@@ -62,8 +62,8 @@ struct ObjectExportMesh
 {
     TriangleMesh mesh;
     bool used_positive_parts_fallback = false;
-    // Names of the volumes whose meshes made the booleans fail.
-    std::vector<std::string> rejected_volume_names;
+    // Indices of the volumes whose meshes made the booleans fail.
+    std::vector<size_t> rejected_volume_indices;
 };
 
 /**
@@ -103,7 +103,7 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
     ObjectExportMesh result;
 
     std::optional<TriangleMesh> merged_mesh =
-        CGAL::Algorithms::merge_object_volumes(model_object, &result.rejected_volume_names);
+        CGAL::Algorithms::merge_object_volumes(model_object, &result.rejected_volume_indices);
     bool merged_by_booleans = false;
     if (merged_mesh.has_value()) {
         result.mesh        = std::move(*merged_mesh);
@@ -149,6 +149,76 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
     }
 
     return result;
+}
+
+/**
+ * @brief The names of the volumes for the fallback warning: at most MAX_LISTED, a number for a part without a name,
+ *        and the numbers of parts of the same name.
+ */
+std::string
+rejected_volumes_list(const ModelObject& object, const std::vector<size_t>& volume_indices)
+{
+    constexpr size_t MAX_LISTED = 5;
+
+    auto name_of = [&object](size_t volume_idx) -> std::string
+    {
+        const ModelVolume* volume =
+            volume_idx < object.volumes.size() ? object.volumes[volume_idx] : nullptr;
+        return volume != nullptr ? volume->name : std::string{};
+    };
+
+    // TRN Name of a part without a name in a warning. {} is the number of the part in the object list.
+    const std::string unnamed = _u8L("part {}");
+
+    std::vector<std::string> labels;
+    for (size_t i = 0; i < volume_indices.size() && i < MAX_LISTED; ++i) {
+        const size_t volume_idx = volume_indices[i];
+        const std::string name  = name_of(volume_idx);
+        const bool repeated =
+            std::ranges::
+                count_if(volume_indices, [&](size_t other) { return name_of(other) == name; })
+            > 1;
+        if (name.empty()) {
+            labels.push_back(fmt::format(fmt::runtime(unnamed), volume_idx + 1));
+        } else if (repeated) {
+            labels.push_back(fmt::format("{} ({})", name, volume_idx + 1));
+        } else {
+            labels.push_back(name);
+        }
+    }
+
+    std::string list = boost::algorithm::join(labels, ", ");
+    if (volume_indices.size() > MAX_LISTED) {
+        const int more = static_cast<int>(volume_indices.size() - MAX_LISTED);
+        // TRN The end of a list of parts in a warning. The first {} is the list, the second the number of the others.
+        const std::string format = _L_PLURAL_u8("{} and {} more", "{} and {} more", more);
+        list                     = fmt::format(fmt::runtime(format), list, more);
+    }
+    return list;
+}
+
+std::string positive_parts_fallback_warning(
+    const ModelObject& object,
+    const std::vector<size_t>& volume_indices
+)
+{
+    if (volume_indices.empty()) {
+        return _u8L(
+            "Unable to perform boolean operation on model meshes. "
+            "Only positive parts will be exported."
+        );
+    }
+
+    const int count          = static_cast<int>(volume_indices.size());
+    const std::string format = _L_PLURAL_u8(
+        // TRN Warning on an export to STL or OBJ. {0} is the number of the parts, {1} their names, comma separated.
+        "Unable to perform boolean operation on model meshes, because the mesh of part {1} does not bound a "
+        "volume (it is open, intersects itself or is empty). Only positive parts will be exported.",
+        "Unable to perform boolean operation on model meshes, because the meshes of {0} parts do not bound a "
+        "volume (they are open, intersect themselves or are empty): {1}. Only positive parts will be exported.",
+        count
+    );
+    return fmt::format(fmt::runtime(format), count, rejected_volumes_list(object, volume_indices));
 }
 
 } // namespace
@@ -205,7 +275,7 @@ bool export_selection(
     }
 
     bool used_positive_parts_fallback = false;
-    std::vector<std::string> rejected_volume_names;
+    std::vector<size_t> rejected_volume_indices;
 
     TriangleMesh mesh_to_store;
     if (selection.mode == SelectionMode::Volume) {
@@ -225,25 +295,15 @@ bool export_selection(
 
         ObjectExportMesh export_mesh = mesh_for_object_export(*object, single_instance);
         used_positive_parts_fallback = export_mesh.used_positive_parts_fallback;
-        rejected_volume_names        = export_mesh.rejected_volume_names;
+        rejected_volume_indices      = export_mesh.rejected_volume_indices;
         mesh_to_store                = std::move(export_mesh.mesh);
     }
 
     if (used_positive_parts_fallback && dialog_provider != nullptr) {
-        std::string text = _u8L(
-            "Unable to perform boolean operation on model meshes. "
-            "Only positive parts will be exported."
+        dialog_provider->show_warning_dialog(
+            positive_parts_fallback_warning(*object, rejected_volume_indices),
+            _u8L("Export as STL/OBJ")
         );
-        if (!rejected_volume_names.empty()) {
-            // TRN {} is the list of the names of the parts of the exported object, separated by commas.
-            const std::string format = _u8L(
-                "Unable to perform boolean operation on model meshes, because the mesh of these "
-                "parts is not closed or intersects itself: {}. Only positive parts will be exported."
-            );
-            const std::string names = boost::algorithm::join(rejected_volume_names, ", ");
-            text                    = fmt::vformat(format, fmt::make_format_args(names));
-        }
-        dialog_provider->show_warning_dialog(text, _u8L("Export as STL/OBJ"));
     }
 
     if (!store_mesh_by_extension(output_path, mesh_to_store)) {

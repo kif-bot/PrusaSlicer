@@ -180,6 +180,23 @@ struct MeshExportFixture
         return path;
     }
 
+    /// A cube whose corner (10, 10, 10) is pushed through the bottom face: a real self-intersection.
+    static indexed_triangle_set pierced_cube()
+    {
+        indexed_triangle_set its = TM::its_make_cube(10., 10., 10.);
+        std::ranges::max_element(its.vertices, {}, [](const Domain::Vec3f& v) { return v.sum(); })
+            ->z() = -5.f;
+        return its;
+    }
+
+    void
+    add_part(Domain::ModelObject& object, const indexed_triangle_set& its, const std::string& name)
+    {
+        Biz::Algorithms::ModelObject::
+            add_volume(&object, TM::construct(its), Domain::ModelVolumeType::MODEL_PART)
+                ->name = name;
+    }
+
     Domain::Workbench workbench;
     App::Platform::StdMainThreadDispatcher dispatcher;
     Tests::AppInstanceMessageHandlerScope app_instance_message_handler_scope{dispatcher};
@@ -307,20 +324,63 @@ TEST_CASE_METHOD(
     "[MeshExportLogic]"
 )
 {
-    // The corner (10, 10, 10) of the cube pushed through the bottom face: a real self-intersection.
-    indexed_triangle_set pierced = TM::its_make_cube(10., 10., 10.);
-    std::ranges::max_element(pierced.vertices, {}, [](const Domain::Vec3f& v) { return v.sum(); })
-        ->z() = -5.f;
-
-    Domain::ModelObject& object = add_imported_object(TM::construct(pierced), "pierced part");
+    Domain::ModelObject& object = add_imported_object(TM::construct(pierced_cube()), "pierced");
     add_negative_volume(object, TM::its_make_cylinder(1., 20.), offset({0., 0., -10.}), "hole");
 
     export_object(object, "pierced.stl");
 
     REQUIRE(dialogs.warnings.size() == 1);
-    CHECK_THAT(dialogs.warnings.front(), Catch::Matchers::ContainsSubstring("pierced part"));
+    CHECK_THAT(
+        dialogs.warnings.front(),
+        Catch::Matchers::
+            ContainsSubstring("because the mesh of part pierced does not bound a volume")
+    );
     CHECK_THAT(
         dialogs.warnings.front(),
         Catch::Matchers::ContainsSubstring("Only positive parts will be exported")
+    );
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "The fallback warning names all parts that cannot be merged",
+    "[MeshExportLogic]"
+)
+{
+    Domain::ModelObject& object = add_imported_object(TM::construct(pierced_cube()), "first");
+    add_part(object, pierced_cube(), "second");
+    add_negative_volume(object, TM::its_make_cylinder(1., 20.), offset({0., 0., -10.}), "hole");
+
+    export_object(object, "pierced.stl");
+
+    REQUIRE(dialogs.warnings.size() == 1);
+    CHECK_THAT(
+        dialogs.warnings.front(),
+        Catch::Matchers::ContainsSubstring("the meshes of 2 parts do not bound a volume")
+    );
+    CHECK_THAT(dialogs.warnings.front(), Catch::Matchers::ContainsSubstring(": first, second."));
+}
+
+TEST_CASE_METHOD(
+    MeshExportFixture,
+    "The fallback warning numbers unnamed and repeated parts and lists at most five",
+    "[MeshExportLogic]"
+)
+{
+    Domain::ModelObject& object = add_imported_object(TM::construct(pierced_cube()), "same");
+    for (const std::string name : {"same", "", "c", "d", "e", "f"}) {
+        add_part(object, pierced_cube(), name);
+    }
+    add_negative_volume(object, TM::its_make_cylinder(1., 20.), offset({0., 0., -10.}), "hole");
+
+    export_object(object, "pierced.stl");
+
+    REQUIRE(dialogs.warnings.size() == 1);
+    CHECK_THAT(
+        dialogs.warnings.front(),
+        Catch::Matchers::ContainsSubstring(
+            "the meshes of 7 parts do not bound a volume (they are open, intersect themselves or are "
+            "empty): same (1), same (2), part 3, c, d and 2 more."
+        )
     );
 }

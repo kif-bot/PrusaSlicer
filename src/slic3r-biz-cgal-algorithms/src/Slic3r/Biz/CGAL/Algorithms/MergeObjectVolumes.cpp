@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <optional>
-#include <string>
 #include <stack>
 #include <vector>
 #include <memory>
@@ -50,20 +49,20 @@ struct CSGPart
     Transform3f trafo;
     CSGType operation;
     CSGStackOp stack_operation;
-    // Name of the volume the mesh comes from, for reporting a rejected part.
-    std::string volume_name;
+    // Index of the volume the mesh comes from, for reporting a rejected part.
+    size_t volume_idx;
 
     CSGPart(
         std::shared_ptr<const indexed_triangle_set> ptr = {},
         CSGType op                                      = CSGType::Union,
         const Transform3f& tr                           = Transform3f::Identity(),
-        std::string name                                = {}
+        size_t volume_idx                               = 0
     ) :
         its_ptr{std::move(ptr)},
         trafo{tr},
         operation{op},
         stack_operation{CSGStackOp::Continue},
-        volume_name{std::move(name)}
+        volume_idx{volume_idx}
     {}
 };
 
@@ -105,7 +104,8 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
     std::vector<CSGPart> parts;
     parts.reserve(2 * mo.volumes.size());
 
-    for (const ModelVolume* vol : mo.volumes) {
+    for (size_t volume_idx = 0; volume_idx < mo.volumes.size(); ++volume_idx) {
+        const ModelVolume* vol = mo.volumes[volume_idx];
         if (vol == nullptr
             || !vol->mesh_ptr()
             || (!vol->is_model_part() && !vol->is_negative_volume()))
@@ -160,7 +160,7 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
                             std::make_shared<const indexed_triangle_set>(std::move(its)),
                             meshes == &meshes_union ? CSGType::Union : CSGType::Difference,
                             vol->get_matrix().cast<float>(),
-                            vol->name
+                            volume_idx
                         };
                         parts.push_back(std::move(part));
                     }
@@ -177,7 +177,7 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
                 {vol->mesh_ptr(), &vol->mesh().its},
                 vol->is_model_part() ? CSGType::Union : CSGType::Difference,
                 vol->get_matrix().cast<float>(),
-                vol->name
+                volume_idx
             };
 
             parts.push_back(std::move(part));
@@ -192,7 +192,7 @@ std::vector<CSGPart> model_to_csgmesh(const ModelObject& mo)
  */
 std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(
     const std::vector<CSGPart>& csgrange,
-    std::vector<std::string>* rejected_volume_names
+    std::vector<size_t>* rejected_volume_indices
 )
 {
     std::vector<CGALMeshPtr> cgalmeshes(csgrange.size());
@@ -249,11 +249,11 @@ std::optional<std::vector<CGALMeshPtr>> check_csgmesh_booleans(
             continue;
         }
         rejected = true;
-        if (rejected_volume_names != nullptr
-            && std::ranges::find(*rejected_volume_names, csgrange[i].volume_name)
-                == rejected_volume_names->end())
+        if (rejected_volume_indices != nullptr
+            && std::ranges::find(*rejected_volume_indices, csgrange[i].volume_idx)
+                == rejected_volume_indices->end())
         {
-            rejected_volume_names->push_back(csgrange[i].volume_name);
+            rejected_volume_indices->push_back(csgrange[i].volume_idx);
         }
     }
     if (rejected) {
@@ -335,10 +335,8 @@ perform_csgmesh_booleans(const std::vector<CSGPart>& csgrange, std::vector<CGALM
 
 } // namespace
 
-std::optional<TriangleMesh> merge_object_volumes(
-    const ModelObject& model_object,
-    std::vector<std::string>* rejected_volume_names
-)
+std::optional<TriangleMesh>
+merge_object_volumes(const ModelObject& model_object, std::vector<size_t>* rejected_volume_indices)
 {
     const std::vector<CSGPart> parts = model_to_csgmesh(model_object);
 
@@ -348,7 +346,7 @@ std::optional<TriangleMesh> merge_object_volumes(
 
     try {
         std::optional<std::vector<CGALMeshPtr>> cgalmeshes =
-            check_csgmesh_booleans(parts, rejected_volume_names);
+            check_csgmesh_booleans(parts, rejected_volume_indices);
         if (!cgalmeshes.has_value()) {
             return std::nullopt;
         }

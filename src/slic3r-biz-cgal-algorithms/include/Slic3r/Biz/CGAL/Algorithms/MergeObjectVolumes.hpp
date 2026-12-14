@@ -1,7 +1,7 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
-#include <string>
 #include <vector>
 
 #include "Slic3r/Domain/TriangleMesh.hpp"
@@ -18,13 +18,14 @@ namespace Slic3r::Biz::CGAL::Algorithms {
  *
  * A part whose mesh self-intersects is first repaired with MeshBoolean::cgal::repair_rounding_folds().
  *
- * @param rejected_volume_names When not null, receives the names of the volumes whose meshes could not
- *                              be used (open, self-intersecting after the repair, or not bounding a volume).
+ * @param rejected_volume_indices When not null, receives the indices in model_object.volumes of the volumes
+ *                                whose meshes could not be used (empty, open, self-intersecting after the
+ *                                repair, or not bounding a volume), each once, in the order of the volumes.
  * @return std::nullopt when the booleans could not be performed on the input meshes.
  */
 std::optional<Domain::TriangleMesh> merge_object_volumes(
     const Domain::ModelObject& model_object,
-    std::vector<std::string>* rejected_volume_names = nullptr
+    std::vector<size_t>* rejected_volume_indices = nullptr
 );
 
 } // namespace Slic3r::Biz::CGAL::Algorithms
