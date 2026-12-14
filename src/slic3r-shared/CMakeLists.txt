@@ -232,8 +232,6 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/PrinterAdvancedSettingsDialog.cpp
         include/Slic3r/App/PhysicalPrinterSettingsButton.hpp
         src/Slic3r/App/PhysicalPrinterSettingsButton.cpp
-        include/Slic3r/App/LogicalPrinterSettingsButton.hpp
-        src/Slic3r/App/LogicalPrinterSettingsButton.cpp
         include/Slic3r/App/PrinterFavoriteStar.hpp
         src/Slic3r/App/PrinterFavoriteStar.cpp
         include/Slic3r/App/PrinterSettingsButton.hpp

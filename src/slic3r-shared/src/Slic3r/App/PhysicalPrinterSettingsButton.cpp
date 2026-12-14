@@ -5,7 +5,11 @@
 #include "Slic3r/App/Yoga/Text.hpp"
 #include "Slic3r/App/Yoga/Tooltip.hpp"
 
+#include "Slic3r/App/AppConfig.hpp"
+#include "Slic3r/App/AppServices.hpp"
+#include "Slic3r/App/AppSettingsAdvanced.hpp"
 #include "Slic3r/App/ConnectServiceName.hpp"
+#include "Slic3r/App/PrinterFavoriteStar.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Biz/Preset/PresetInteractor.hpp"
 
@@ -21,6 +25,7 @@ PhysicalPrinterSettingsButton::PhysicalPrinterSettingsButton(
     FnIndexClicked on_clicked,
     FnIndexClicked on_cog_clicked,
     FnIndexClicked on_bin_clicked,
+    FnIndexClicked on_favorite_clicked,
     const Biz::Preset::PresetInteractor& preset_interactor,
     Biz::PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor
 ) :
@@ -29,6 +34,7 @@ PhysicalPrinterSettingsButton::PhysicalPrinterSettingsButton(
     m_on_clicked(on_clicked),
     m_on_cog_clicked(on_cog_clicked),
     m_on_bin_clicked(on_bin_clicked),
+    m_on_favorite_clicked(on_favorite_clicked),
     m_preset_interactor(preset_interactor),
     m_physical_printer_interactor(physical_printer_interactor)
 {
@@ -54,6 +60,22 @@ PhysicalPrinterSettingsButton::PhysicalPrinterSettingsButton(
     m_printer_name->set_flex_shrink(1);
 
     m_bin_btn = add_button(Render::Icon::DeleteBtnIcon, Biz::_u8L("Delete physical printer"));
+
+    // Shown also without the mouse over the printer, as it tells whether it is a favorite.
+    m_favorite_btn = add_button(Render::Icon::Star, std::string{});
+    m_favorite_btn->set_object_name("PrinterFavoriteStar");
+    m_favorite_btn->callbacks().action = [this]()
+    {
+        if (m_state->hw_config.has_value()) {
+            toggle_printer_favorite_star(
+                AppServices::instance().app_config().app_settings_advanced(),
+                m_preset_interactor,
+                *m_state->hw_config
+            );
+        }
+        update_favorite_state();
+        m_on_favorite_clicked(m_index);
+    };
 
     callbacks().action = [this]() { m_on_clicked(m_index); };
 
@@ -111,6 +133,30 @@ void PhysicalPrinterSettingsButton::update()
 
     update_tooltip();
     update_selected();
+    update_favorite_state();
+}
+
+void PhysicalPrinterSettingsButton::update_favorite_state()
+{
+    const std::optional<bool> star = m_state->hw_config.has_value() ?
+        printer_favorite_star(
+            AppServices::instance().app_config().app_settings_advanced(),
+            m_preset_interactor,
+            *m_state->hw_config
+        ) :
+        std::nullopt;
+    m_favorite_btn->set_visible(star.has_value());
+    if (star.value_or(false)) {
+        m_favorite_btn->set_icon(Render::Icon::StarSolid);
+        // TRN Tooltip of the filled star of a printer in the printer list. The favorite is the
+        // printer preset in this printer configuration only, e.g. the INDX 8T and not the 4T.
+        m_favorite_btn->set_tooltip(Biz::_u8L("Remove this printer configuration from favorites"));
+    } else {
+        m_favorite_btn->set_icon(Render::Icon::Star);
+        // TRN Tooltip of the empty star of a printer in the printer list. The favorite is the
+        // printer preset in this printer configuration only, e.g. the INDX 8T and not the 4T.
+        m_favorite_btn->set_tooltip(Biz::_u8L("Add this printer configuration to favorites"));
+    }
 }
 
 void PhysicalPrinterSettingsButton::update_selected()
