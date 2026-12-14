@@ -1,0 +1,5 @@
+  0 start (104.95,109.25) AIR   end (115.00,109.25) AIR   External perimeter 0.4 > Overhang perimeter 9.4 > External perimeter 0.3
+  1 start (118.24,110.00) BELOW end (124.00,110.00) BELOW Perimeter 5.8
+  2 start (115.43,109.34) BELOW end (115.51,109.38) BELOW External perimeter 20.0
+  3 start (96.00,110.00) BELOW end (101.76,110.00) BELOW Perimeter 5.8
+  4 start (101.91,110.66) BELOW end (101.99,110.62) BELOW External perimeter 20.6

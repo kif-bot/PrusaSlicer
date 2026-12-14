@@ -1,0 +1,12 @@
+  0 start (100.45,100.20) BELOW end (100.41,100.16) BELOW External perimeter 45.5
+  1 start (102.72,105.01) BELOW end (102.72,104.95) BELOW External perimeter 48.5
+  2 start (119.61,110.28) BELOW end (119.66,110.24) BELOW External perimeter 44.0
+  3 start (119.85,110.57) BELOW end (119.90,110.53) BELOW Perimeter 46.4
+  4 start (122.76,105.01) BELOW end (122.76,104.95) BELOW External perimeter 48.8
+  5 start (129.58,109.15) BELOW end (129.62,109.19) BELOW External perimeter 42.8
+  6 start (129.20,109.42) BELOW end (129.23,109.47) BELOW Perimeter 45.8
+  7 start (142.76,105.01) BELOW end (142.76,104.95) BELOW External perimeter 48.8
+  8 start (155.48,111.98) BELOW end (155.54,111.98) BELOW Perimeter 44.0
+  9 start (155.44,111.60) BELOW end (155.50,111.59) BELOW External perimeter 41.5
+ 10 start (147.63,104.98) BELOW end (147.63,105.04) BELOW Perimeter 46.3
+ 11 start (147.24,104.99) BELOW end (147.24,105.05) BELOW External perimeter 48.8
