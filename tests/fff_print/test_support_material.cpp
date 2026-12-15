@@ -1875,7 +1875,6 @@ TEST_CASE(
     }
 }
 
-
 TEST_CASE(
     "SupportMaterial: Organic support dropped down onto a slope has its bottom contact at its own layer",
     "[SupportMaterial]"
@@ -1905,6 +1904,16 @@ TEST_CASE(
     const PrintObject& object = *print.objects().front();
     REQUIRE(!object.support_layers().empty());
 
+    // The footprint of the cone: the largest island of the first layer (the other one is the post).
+    const ExPolygons& first_layer = object.layers().front()->lslices;
+    const auto cone_island = std::max_element(
+        first_layer.begin(),
+        first_layer.end(),
+        [](const ExPolygon& a, const ExPolygon& b) { return a.area() < b.area(); }
+    );
+    REQUIRE(cone_island != first_layer.end());
+    const Polygons cone_footprint{cone_island->contour};
+
     double interface_on_cone = 0.;
     for (const SupportLayer* layer : object.support_layers()) {
         const auto object_layer = std::find_if(
@@ -1921,13 +1930,17 @@ TEST_CASE(
             support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object)
             == 0.
         );
+        // Over the cone, outside its layer at this height: the bottom interface of the support standing on the slope.
         if (layer->print_z < 5.)
             interface_on_cone += support_role_length_inside(
                 layer->support_fills,
                 ExtrusionRole::SupportMaterialInterface,
-                offset((*object_layer)->lslices, scaled<float>(100.))
+                diff(cone_footprint, offset((*object_layer)->lslices, scaled<float>(0.1)))
             );
     }
-    // The support standing on the cone starts with bottom interface layers.
-    CHECK(interface_on_cone > 0.);
+    // The branches are dropped down onto the cone, and the support standing on it starts with bottom interface
+    // layers. With the contacts one layer too low, part of the interface was printed inside the cone and the lowest
+    // dropped layers got none: about 60 mm of interface over the cone, against about 140 mm with the contacts at
+    // their own layers.
+    CHECK(interface_on_cone > 100.);
 }
