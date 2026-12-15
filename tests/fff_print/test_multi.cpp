@@ -6,6 +6,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <numeric>
 #include <set>
@@ -1951,4 +1952,347 @@ TEST_CASE(
     const size_t layers_of_box_extruder = check_virtual_area_on_every_layer(*print.objects().front(), config);
     CHECK(layers_of_box_extruder > 0);
     CHECK(layers_of_box_extruder < print.objects().front()->layers().size());
+}
+
+namespace {
+
+using PaintState = Domain::TriangleSelector::TriangleStateType;
+
+// The sides of a box, by their outward normal.
+enum class Side { Right, Left, Back, Front };
+
+Vec3f side_normal(const Side side)
+{
+    switch (side) {
+    case Side::Right: return Vec3f::UnitX();
+    case Side::Left: return -Vec3f::UnitX();
+    case Side::Back: return Vec3f::UnitY();
+    case Side::Front: return -Vec3f::UnitY();
+    }
+    return Vec3f::Zero();
+}
+
+// The point 1 mm inside the side of the box, in the middle of the side.
+Point point_inside(const Layer& layer, const Side side)
+{
+    const BoundingBox bbox = get_extents(layer.lslices);
+    const Point center{Biz::Algorithms::BoundingBox::center(bbox)};
+    switch (side) {
+    case Side::Right: return {bbox.max.x() - scaled(1.), center.y()};
+    case Side::Left: return {bbox.min.x() + scaled(1.), center.y()};
+    case Side::Back: return {center.x(), bbox.max.y() - scaled(1.)};
+    case Side::Front: return {center.x(), bbox.min.y() + scaled(1.)};
+    }
+    return center;
+}
+
+// The facets of the sides of the volume painted with the states, serialized.
+auto painted_sides(
+    const Domain::ModelVolume& volume,
+    const std::vector<std::pair<Side, PaintState>>& sides
+)
+{
+    const indexed_triangle_set& its = volume.mesh().its;
+    Biz::Algorithms::TriangleSelector selector{volume.mesh()};
+    for (size_t facet = 0; facet < its.indices.size(); ++facet) {
+        const Vec3f& a      = its.vertices[its.indices[facet][0]];
+        const Vec3f& b      = its.vertices[its.indices[facet][1]];
+        const Vec3f& c      = its.vertices[its.indices[facet][2]];
+        const Vec3f  normal = (b - a).cross(c - a).normalized();
+        for (const auto& [side, state] : sides)
+            if (normal.dot(side_normal(side)) > 0.99f)
+                selector.set_facet(int(facet), state);
+    }
+    return selector.serialize();
+}
+
+struct PaintedBox
+{
+    // The sides painted with an extruder (physical or virtual) and their painting state.
+    std::vector<std::pair<Side, PaintState>> sides;
+    // The sides painted with fuzzy skin.
+    std::vector<Side> fuzzy_sides{};
+};
+
+// Slices a 20 x 20 x 4 mm box of extruder 1 painted on its sides and calls the check with the sliced object.
+template<typename Check> void slice_painted_box(const TestConfig& config, const PaintedBox& box, const Check& check)
+{
+    Domain::Model model;
+    Domain::ModelObject* object = model.add_object();
+    object->name                = "object.stl";
+    Domain::ModelVolume* volume = add_volume(object, Biz::Algorithms::TriangleMesh::make_cube(20., 20., 4.));
+    volume->mm_segmentation_facets.set_data(painted_sides(*volume, box.sides));
+    if (!box.fuzzy_sides.empty()) {
+        std::vector<std::pair<Side, PaintState>> fuzzy;
+        for (const Side side : box.fuzzy_sides)
+            fuzzy.emplace_back(side, PaintState::FUZZY_SKIN);
+        volume->fuzzy_skin_facets.triangle_splitting_data = painted_sides(*volume, fuzzy);
+        REQUIRE(volume->is_fuzzy_skin_painted());
+    }
+    object->add_instance();
+    ensure_on_bed(*object);
+    Print print;
+    Test::init_print(std::vector<Domain::TriangleMesh>{}, print, model, config);
+    print.process();
+    check(*print.objects().front());
+}
+
+// virtual_extruder_config() for a printer with the number of extruders and the virtual extruders.
+TestConfig virtual_extruders_config(const int extruder_count, Domain::VirtualExtruders virtual_extruders)
+{
+    TestConfig config{extruder_count};
+    config.print.items.opt("skirts").set(0);
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("perimeters").set(2);
+    config.print.items.opt("top_solid_layers").set(3);
+    config.print.items.opt("bottom_solid_layers").set(3);
+    config.print.items.opt("fill_density").set(Percentage{20});
+    config.print.items.opt("fill_pattern").set(Domain::InfillPattern::ipRectilinear);
+    config.print.items.opt("mmu_segmented_region_max_width").set(3.);
+    config.virtual_extruders = std::move(virtual_extruders);
+    return config;
+}
+
+Domain::VirtualExtruder virtual_extruder(
+    const unsigned int id,
+    Domain::VirtualExtruderComponents components
+)
+{
+    return Domain::VirtualExtruder{
+        .id         = id,
+        .color      = std::nullopt,
+        .components = std::move(components),
+        .gradient   = std::nullopt,
+    };
+}
+
+// The extruder the painting state prints with on each layer of the object: the physical extruder itself, or the one
+// the virtual extruder of that id resolves to.
+std::vector<unsigned int> resolved_extruders(const PrintObject& object, const TestConfig& config, const PaintState state)
+{
+    std::vector<double> print_z;
+    for (const Layer* layer : object.layers())
+        print_z.push_back(layer->print_z);
+    const unsigned int id = unsigned(state);
+    for (const Domain::VirtualExtruder& virtual_extruder : config.virtual_extruders)
+        if (virtual_extruder.id == id)
+            return Feature::VirtualExtruder::resolve_all_layers(virtual_extruder, print_z);
+    return std::vector<unsigned int>(print_z.size(), id);
+}
+
+// The layers where the area 1 mm inside each of the sides is a region other than the one in the middle of the box.
+std::vector<size_t> layers_with_own_side_areas(const PrintObject& object, const std::vector<Side>& sides)
+{
+    std::vector<size_t> out;
+    for (size_t layer_idx = 0; layer_idx < object.layers().size(); ++layer_idx) {
+        const Layer& layer = *object.layers()[layer_idx];
+        const LayerRegion* box =
+            region_at(layer, Point{Biz::Algorithms::BoundingBox::center(get_extents(layer.lslices))});
+        if (std::ranges::all_of(sides, [&](const Side side) { return region_at(layer, point_inside(layer, side)) != box; }))
+            out.push_back(layer_idx);
+    }
+    return out;
+}
+
+// Slices the boxes painted with physical extruders (the references) to find the layers where the painted sides are
+// regions of their own, on all of them, then the box painted as given. (Three sides next to each other painted with
+// one extruder make the segmentation paint the middle of the box as well, so such sides go to separate references.)
+// On these layers, the area 1 mm inside each checked side must be
+// a region other than the box, with walls, of the extruder its painting resolves to on the layer, and the areas of two
+// sides painted with different states must be different regions. Returns per checked side the number of layers where
+// the area prints with extruder 1, the extruder of the box.
+std::vector<size_t> check_painted_sides(
+    const TestConfig& config,
+    const std::vector<PaintedBox>& references,
+    const PaintedBox& box,
+    const std::vector<Side>& checked_sides
+)
+{
+    std::vector<size_t> layers;
+    size_t layer_count = 0;
+    for (const PaintedBox& reference : references)
+        slice_painted_box(config, reference, [&](const PrintObject& object) {
+            std::vector<Side> sides;
+            for (const Side side : checked_sides)
+                if (std::ranges::any_of(reference.sides, [side](const auto& painted) { return painted.first == side; }))
+                    sides.push_back(side);
+            std::vector<size_t> own = layers_with_own_side_areas(object, sides);
+            if (layer_count == 0) {
+                layers = std::move(own);
+            } else {
+                REQUIRE(object.layers().size() == layer_count);
+                std::vector<size_t> both;
+                std::ranges::set_intersection(layers, own, std::back_inserter(both));
+                layers = std::move(both);
+            }
+            layer_count = object.layers().size();
+        });
+    REQUIRE(layers.size() >= layer_count / 2);
+
+    std::vector<size_t> layers_of_box_extruder(checked_sides.size(), 0);
+    slice_painted_box(config, box, [&](const PrintObject& object) {
+        REQUIRE(object.layers().size() == layer_count);
+        std::vector<PaintState> states;
+        std::vector<std::vector<unsigned int>> resolved;
+        for (const Side side : checked_sides) {
+            const auto it = std::ranges::find_if(box.sides, [side](const auto& painted) { return painted.first == side; });
+            REQUIRE(it != box.sides.end());
+            states.push_back(it->second);
+            resolved.push_back(resolved_extruders(object, config, it->second));
+        }
+        for (const size_t layer_idx : layers) {
+            const Layer& layer = *object.layers()[layer_idx];
+            const LayerRegion* box_region =
+                region_at(layer, Point{Biz::Algorithms::BoundingBox::center(get_extents(layer.lslices))});
+            REQUIRE(box_region != nullptr);
+            CHECK(box_region->region().config().get<int>("perimeter_extruder") == 1);
+            std::vector<const LayerRegion*> areas;
+            for (size_t i = 0; i < checked_sides.size(); ++i) {
+                INFO("layer " << layer_idx << ", side " << int(checked_sides[i]) << " painted with state "
+                              << unsigned(states[i]) << ", resolves to extruder " << resolved[i][layer_idx]);
+                const LayerRegion* area = region_at(layer, point_inside(layer, checked_sides[i]));
+                REQUIRE(area != nullptr);
+                CHECK(area != box_region);
+                CHECK(!area->perimeters().empty());
+                CHECK(unsigned(area->region().config().get<int>("perimeter_extruder")) == resolved[i][layer_idx]);
+                if (resolved[i][layer_idx] == 1)
+                    ++layers_of_box_extruder[i];
+                areas.push_back(area);
+            }
+            for (size_t i = 0; i < areas.size(); ++i)
+                for (size_t j = i + 1; j < areas.size(); ++j)
+                    if (states[i] != states[j]) {
+                        INFO("layer " << layer_idx << ", sides " << int(checked_sides[i]) << " and "
+                                      << int(checked_sides[j]));
+                        CHECK(areas[i] != areas[j]);
+                    }
+        }
+    });
+    return layers_of_box_extruder;
+}
+
+} // namespace
+
+TEST_CASE(
+    "Physical and virtual painting of three extruders keeps every area a region of its own",
+    "[Multi][VirtualExtruder]"
+)
+{
+    // Three extruders: the box of extruder 1 is painted with extruder 1 at the back, with the virtual extruder 4 of
+    // extruders 2 and 3 on the right and with extruder 3 on the left, so the painted regions of one parent are those
+    // of extruder 1, 2 and 3 and the marked ones of extruders 2 and 3 of the virtual extruder, interleaved.
+    const TestConfig config = virtual_extruders_config(3, {virtual_extruder(4, {{2, 0.5}, {3, 0.5}})});
+    const std::vector<PaintedBox> references{PaintedBox{
+        {{Side::Right, PaintState::Extruder2}, {Side::Left, PaintState::Extruder3}, {Side::Back, PaintState::Extruder1}}
+    }};
+    const PaintedBox box{
+        {{Side::Right, PaintState::Extruder4}, {Side::Left, PaintState::Extruder3}, {Side::Back, PaintState::Extruder1}}
+    };
+    const std::vector<size_t> layers_of_box_extruder =
+        check_painted_sides(config, references, box, {Side::Right, Side::Left});
+    CHECK(layers_of_box_extruder == std::vector<size_t>{0, 0});
+}
+
+TEST_CASE(
+    "The area of a virtual extruder of the extruder of the box is a region with walls on every layer",
+    "[Multi][VirtualExtruder]"
+)
+{
+    // The virtual extruder 3 has extruder 1 only, the extruder of the box: it resolves to it on every layer.
+    const TestConfig config = virtual_extruders_config(2, {virtual_extruder(3, {{1, 1.0}})});
+    const std::vector<size_t> layers_of_box_extruder = check_painted_sides(
+        config,
+        {PaintedBox{{{Side::Right, PaintState::Extruder2}}}},
+        PaintedBox{{{Side::Right, PaintState::Extruder3}}},
+        {Side::Right}
+    );
+    REQUIRE(layers_of_box_extruder.size() == 1);
+    CHECK(layers_of_box_extruder.front() > 0);
+}
+
+TEST_CASE(
+    "Areas of two virtual extruders and of a physical extruder next to each other keep their walls",
+    "[Multi][VirtualExtruder]"
+)
+{
+    // The right side has the 50/50 virtual extruder 3, the front side (next to it) the virtual extruder 4 of
+    // extruder 1 only, the back side (next to the right side too) extruder 2. On the layers where the virtual
+    // extruder 3 resolves to extruder 1, its area meets the area of the virtual extruder 4 of the same extruder; on
+    // the other layers it meets the area painted with extruder 2. They are different regions with their walls.
+    const TestConfig config = virtual_extruders_config(
+        2,
+        {virtual_extruder(3, {{1, 0.5}, {2, 0.5}}), virtual_extruder(4, {{1, 1.0}})}
+    );
+    const std::vector<PaintedBox> references{
+        PaintedBox{{{Side::Right, PaintState::Extruder2}, {Side::Front, PaintState::Extruder2}}},
+        PaintedBox{{{Side::Back, PaintState::Extruder2}}},
+    };
+    const PaintedBox box{
+        {{Side::Right, PaintState::Extruder3}, {Side::Front, PaintState::Extruder4}, {Side::Back, PaintState::Extruder2}}
+    };
+    const std::vector<size_t> layers_of_box_extruder =
+        check_painted_sides(config, references, box, {Side::Right, Side::Front, Side::Back});
+    REQUIRE(layers_of_box_extruder.size() == 3);
+    CHECK(layers_of_box_extruder[0] > 0);
+    CHECK(layers_of_box_extruder[1] > 0);
+    CHECK(layers_of_box_extruder[2] == 0);
+}
+
+TEST_CASE(
+    "Walls of a part of a virtual extruder starting inside the box get a bridge and a solid layer under them",
+    "[Multi][VirtualExtruder][Shells][PrintObject]"
+)
+{
+    // As "Walls of a part starting inside another region get a bridge and a solid layer under them", with the part
+    // of the 50/50 virtual extruder 3. The part starts on a layer resolving to extruder 2 for one bottom and to
+    // extruder 1, the extruder of the box, for the other: there too its walls are walls between two regions.
+    const TestConfig config = virtual_extruder_config();
+    std::set<unsigned int> start_extruders;
+    for (const double part_bottom : {3.0, 3.2}) {
+        VolumeSettings part_settings;
+        for (const char* key : {"perimeter_extruder", "infill_extruder", "solid_infill_extruder"})
+            part_settings.overrides.set(key, 3);
+        Domain::Model model;
+        Print print;
+        process_box_with_part(print, model, config, 6., part_settings, part_bottom, 6.);
+
+        const PrintObject& object = *print.objects().front();
+        // The part is in the regions marked with the virtual extruder from the layer where it starts.
+        const auto part_slices = [](const Layer& layer) {
+            Polygons out;
+            for (const LayerRegion* layerm : layer.regions())
+                if (layerm->region().source_virtual_extruder_id().has_value())
+                    append(out, to_polygons(layerm->slices().surfaces));
+            return union_(out);
+        };
+        size_t start = 0;
+        while (start < object.layers().size() && part_slices(*object.layers()[start]).empty())
+            ++start;
+        INFO("part bottom " << part_bottom << ", the part starts on layer " << start);
+        REQUIRE(start >= 4);
+        REQUIRE(start < object.layers().size());
+        std::vector<double> print_z;
+        for (const Layer* layer : object.layers())
+            print_z.push_back(layer->print_z);
+        const unsigned int start_extruder =
+            Feature::VirtualExtruder::resolve_all_layers(config.virtual_extruders.front(), print_z)[start];
+        INFO("the start layer resolves to extruder " << start_extruder);
+        start_extruders.insert(start_extruder);
+
+        const Polygons footprint = part_slices(*object.layers()[start]);
+        const Polygons under_walls =
+            diff(expand(footprint, scaled<float>(1.)), shrink(footprint, scaled<float>(1.)));
+        const double under_walls_area = Biz::Algorithms::Polygon::area(under_walls);
+        REQUIRE(under_walls_area > 0.);
+        CHECK(covered_area(*object.layers()[start - 1], under_walls, {stInternalSolid}) > 0.9 * under_walls_area);
+        CHECK(
+            covered_area(*object.layers()[start - 2], under_walls, {stInternalBridge}) > 0.75 * under_walls_area
+        );
+        CHECK(
+            covered_area(*object.layers()[start - 3], under_walls, {stInternalSolid, stInternalBridge})
+            < 0.05 * under_walls_area
+        );
+    }
+    CHECK(start_extruders == std::set<unsigned int>{1, 2});
 }
