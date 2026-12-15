@@ -15,7 +15,7 @@ above the bed on a corner post, over a cone 30 mm wide and 4 mm high (15 degree 
 2 bottom interface layers, no top or bottom contact distance, no thick bridges.
 
 - `test-master.txt`: on master, support interface is printed inside the cone, at the same height as the cone's layers,
-  on 8 layers (print_z 2.0 to 3.4, 1.2 to 4.9 mm per layer): the contact computed for a layer printed one layer lower.
+  on 8 layers (print_z 2.0 to 3.4, 0.5 to 4.9 mm per layer, 26.6 mm in all): the contact computed for a layer printed one layer lower.
   8 assertions fail.
 - `test-fix.txt`: with the fix, no support inside the object on any layer, and there is interface on the cone.
   `[SupportMaterial]` 27/27, ctest 22/22.
