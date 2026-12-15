@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -17,6 +18,7 @@
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/AABBTreeLines.hpp"
+#include "libslic3r/KDTreeIndirect.hpp"
 #include "libslic3r/Point.hpp"
 #include "libslic3r/Line.hpp"
 #include "libslic3r/Polygon.hpp"
@@ -40,8 +42,66 @@ struct LoopOverhang {};
 
 using Overhangs = std::vector<boost::variant<Overhang, LoopOverhang>>;
 
+/**
+ * @brief The boundary of a layer island with the bounding boxes of its contour and holes.
+ *
+ * One instance is shared by all external perimeters of the island. An island with many holes
+ * has as many external perimeters, so a copy of the boxes per perimeter grows with the square
+ * of the number of holes.
+ *
+ * The boundary is kept by reference (it belongs to the layer island and must outlive this
+ * object), while the bounding boxes are computed once at construction. Do not change the
+ * boundary afterwards: the boxes would not follow.
+ */
+class IslandBoundary
+{
+public:
+    explicit IslandBoundary(const ExPolygon &boundary);
+
+    IslandBoundary(const IslandBoundary &) = delete;
+    IslandBoundary(IslandBoundary &&) = delete;
+    IslandBoundary &operator=(const IslandBoundary &) = delete;
+    IslandBoundary &operator=(IslandBoundary &&) = delete;
+
+    const ExPolygon &boundary;
+
+    // At index 0 there is the bounding box of contour. Rest are the bounding boxes of holes in order.
+    const BoundingBoxes &bounding_boxes() const { return m_bounding_boxes; }
+
+    /**
+     * @brief Same result as pick_closest_bounding_box(to, bounding_boxes()), including the
+     * choice between equally distant boxes, without measuring every box.
+     */
+    std::pair<std::size_t, double> pick_closest_bounding_box(const BoundingBox &to) const;
+
+    // Up to this many boxes are measured one by one, which is cheaper than a tree search.
+    static constexpr std::size_t linear_search_limit{16};
+
+private:
+    struct MinCornerCoordinate
+    {
+        const std::vector<Vec2d> *min_corners;
+        double operator()(const std::size_t index, const std::size_t dimension) const {
+            return (*min_corners)[index][dimension];
+        }
+    };
+
+    BoundingBoxes m_bounding_boxes;
+    // Built only for more than linear_search_limit boxes.
+    std::vector<Vec2d> m_min_corners;
+    KDTreeIndirect<2, double, MinCornerCoordinate> m_min_corner_tree;
+};
+
 struct Extrusion
 {
+    Extrusion(
+        Polygon &&polygon,
+        BoundingBox bounding_box,
+        const double width,
+        std::shared_ptr<const IslandBoundary> island,
+        Overhangs &&overhangs
+    );
+
     Extrusion(
         Polygon &&polygon,
         BoundingBox bounding_box,
@@ -58,10 +118,8 @@ struct Extrusion
     Polygon polygon;
     BoundingBox bounding_box;
     double width;
-    const ExPolygon &island_boundary;
-
-    // At index 0 there is the bounding box of contour. Rest are the bounding boxes of holes in order.
-    BoundingBoxes island_boundary_bounding_boxes;
+    // Shared by all external perimeters of the island. Never null.
+    std::shared_ptr<const IslandBoundary> island;
     Overhangs overhangs;
 };
 
