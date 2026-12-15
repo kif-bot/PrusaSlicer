@@ -47,6 +47,12 @@ PrusaFilesResult load_prusa_files(
     Read3mfIssues& collected_issues
 );
 
+/**
+ * @brief Whether the archive has the painting written by PrusaSlicer 3.0,
+ * Metadata/Slic3r_facets_annotation.json.
+ */
+bool has_facets_annotation_file(ZipArchive& archive);
+
 /// <summary>
 /// Read svg file from archive when it is used in model
 /// </summary>

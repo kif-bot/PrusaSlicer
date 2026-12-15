@@ -134,6 +134,7 @@ enum class Read3mfIssueType: unsigned short {
     model_triangles_unknown_tag,
 
     model_triangle_unknown_attr,
+    model_triangle_painting_invalid, // painting of triangles which can not be deserialized
 
     unprocessed_file_in_3mf, // in 3mf archive is unknown
 

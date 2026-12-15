@@ -19,7 +19,9 @@ public:
     virtual void on_project_load_failed(const std::string& error) {}
     virtual void on_project_save_failed(Domain::SelectionId project_id, const std::string& error) {}
     virtual void on_file_load_started() {}
-    virtual void on_geometry_only_imported() {}
+
+    /// @param with_painting A 3MF imported as geometry kept its multi-material painting.
+    virtual void on_geometry_only_imported(bool with_painting) {}
 };
 
 } // namespace Slic3r::Biz

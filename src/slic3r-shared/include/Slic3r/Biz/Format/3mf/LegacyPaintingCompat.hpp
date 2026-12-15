@@ -11,6 +11,10 @@ namespace Slic3r::format_3MF::Legacy {
 // which never look at Metadata/Slic3r_facets_annotation.json, still see MM painting.
 constexpr const char* MM_SEGMENTATION_ATTR = "slic3rpe:mmu_segmentation";
 
+// The same per-triangle state under the name BambuStudio and OrcaSlicer write, read when
+// MM_SEGMENTATION_ATTR is absent (upstream prusa3d/PrusaSlicer#12502).
+constexpr const char* PAINT_COLOR_ATTR = "paint_color";
+
 // <metadata name="..."> key telling a 2.x reader which encoding version the inline
 // MM_SEGMENTATION_ATTR values use (see TriangleSplittingData::minimum_required_painting_version()).
 // The core-spec writer only ever dual-writes when the whole model needs version 1,
