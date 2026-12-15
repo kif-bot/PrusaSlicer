@@ -1,0 +1,45 @@
+Filters: [#NSVGUtilsTests]
+Randomness seeded to: 809166842
+0.000 s: SVG use draws the referenced element at its offset
+0.000 s: SVG use draws the referenced element at its offset
+0.000 s: SVG use applies its transform before its x and y
+0.000 s: SVG use passes its presentation attributes to the copy
+0.000 s: SVG use of a group with uses draws all of them
+0.000 s: SVG use of a symbol draws its content as a group
+0.000 s: a use of itself and of its parent
+0.000 s: SVG use which refers to itself terminates
+0.000 s: two definitions using each other
+0.000 s: SVG use which refers to itself terminates
+0.000 s: SVG use of a missing element is ignored
+0.001 s: SVG file with uses is read with them drawn
+0.000 s: SVG symbol outside defs is drawn only by its use
+0.000 s: SVG use before the element it refers to draws it
+0.000 s: SVG attribute of the referenced element wins over the use
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use x and y are read with their unit
+0.000 s: SVG use of a nested svg is ignored
+0.000 s: SVG use in a clip path, mask, pattern or marker is not expanded
+0.000 s: SVG use in a clip path, mask, pattern or marker is not expanded
+0.000 s: SVG use in a clip path, mask, pattern or marker is not expanded
+0.000 s: SVG use in a clip path, mask, pattern or marker is not expanded
+0.000 s: SVG without a use that can be expanded is parsed unchanged
+0.000 s: SVG without a use that can be expanded is parsed unchanged
+0.000 s: SVG without a use that can be expanded is parsed unchanged
+0.000 s: SVG without a use that can be expanded is parsed unchanged
+0.000 s: uses multiplying each other
+0.049 s: SVG uses which copy too much are not expanded
+0.001 s: a large element used many times
+0.005 s: SVG uses which copy too much are not expanded
+0.003 s: SVG chains of uses longer than the nesting limit terminate
+0.005 s: SVG chains of uses longer than the nesting limit terminate
+0.001 s: SVG file which can not be read gives no image
+0.000 s: SVG file which can not be read gives no image
+===============================================================================
+All tests passed (297 assertions in 18 test cases)
+
