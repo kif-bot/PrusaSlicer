@@ -71,9 +71,12 @@ static float max_brim_width(const SpanOfConstPtrs<PrintObject> &objects)
 // Area of the first layer that its extrusions reach: every extrusion grown by half of its width and by a margin
 // of BRIM_PRINTED_MARGIN_NOZZLE_FACTOR times the diameter of the nozzle that prints it. The margin covers the corners
 // of the slice that the rounded bead does not reach: with 1.5, corners of 45 degrees and more keep their brim.
+// The margin follows the nozzle, not the bead width: measured with the beads of the default profiles.
 static constexpr double BRIM_PRINTED_MARGIN_NOZZLE_FACTOR = 1.5;
 
-static Polygons get_print_object_bottom_layer_printed_area(const PrintObject& print_object)
+// Returns the outer contours of that area only: an interior that the first layer prints sparsely or not at all
+// (no bottom layers) must not open holes in the brim source, only the outline counts.
+static Polygons get_print_object_bottom_layer_printed_outline(const PrintObject& print_object)
 {
     Polygons printed_area;
     for (const LayerRegion* region : print_object.layers().front()->regions()) {
@@ -100,23 +103,30 @@ static Polygons get_print_object_bottom_layer_printed_area(const PrintObject& pr
         const double perimeter_nozzle = print_region.nozzle_diameter(frPerimeter);
         append_grown(region->perimeters(), perimeter_nozzle);
         append_grown(region->thin_fills(), perimeter_nozzle);
-        for (const ExtrusionEntity* fill : region->fills().entities)
-            if (const auto* collection = dynamic_cast<const ExtrusionEntityCollection*>(fill);
-                collection != nullptr && !collection->entities.empty())
-                append_grown(
-                    *collection,
-                    print_region.nozzle_diameter(
-                        collection->entities.front()->role().is_solid_infill() ?
-                            frSolidInfill :
-                            frInfill
-                    )
-                );
+        for (const ExtrusionEntity* fill : region->fills().entities) {
+            if (!fill->is_collection())
+                continue;
+            const auto& collection = static_cast<const ExtrusionEntityCollection&>(*fill);
+            // Gap fills are copied into the fills (Fill.cpp), they are already counted from thin_fills().
+            if (collection.entities.empty()
+                || collection.entities.front()->role() == ExtrusionRole::GapFill)
+                continue;
+            append_grown(
+                collection,
+                print_region.nozzle_diameter(
+                    collection.entities.front()->role().is_solid_infill() ? frSolidInfill : frInfill
+                )
+            );
+        }
     }
-    return union_(printed_area);
+    Polygons outline;
+    for (ExPolygon& ex_polygon : union_ex(printed_area))
+        outline.emplace_back(std::move(ex_polygon.contour));
+    return outline;
 }
 
 // Returns ExPolygons of the bottom layer of the print object after elephant foot compensation,
-// limited to the area that the extrusions of the bottom layer reach. Parts of the slices that nothing prints
+// limited to the outline of what the extrusions of the bottom layer reach. Parts of the slices that nothing prints
 // (e.g. a sharp tip thinner than the narrowest extrusion) would make the brim wrap around empty space.
 static ExPolygons get_print_object_bottom_layer_expolygons(const PrintObject &print_object)
 {
@@ -124,20 +134,20 @@ static ExPolygons get_print_object_bottom_layer_expolygons(const PrintObject &pr
     for (LayerRegion *region : print_object.layers().front()->regions())
         Slic3r::append(ex_polygons, closing_ex(region->slices().surfaces, float(SCALED_EPSILON)));
 
-    const Polygons printed_area = get_print_object_bottom_layer_printed_area(print_object);
-    // Nothing is extruded on the first layer (e.g. no perimeters and no infill): keep the slices.
-    if (printed_area.empty())
+    const Polygons printed_outline = get_print_object_bottom_layer_printed_outline(print_object);
+    // Nothing at all is extruded on the first layer (no perimeters, no fills): keep the slices.
+    if (printed_outline.empty())
         return ex_polygons;
 
-    // Keep the slices that the extrusions cover completely as they are, so that the brim of an ordinary print
-    // does not change at all.
+    // Keep the slices that the printed outline covers completely as they are, so that the brim of an ordinary print
+    // does not change at all. Their own holes are kept by the intersection.
     ExPolygons clipped;
     clipped.reserve(ex_polygons.size());
     for (ExPolygon& ex_polygon : ex_polygons) {
-        if (diff_ex(ex_polygon, printed_area).empty())
+        if (diff_ex(ex_polygon, printed_outline).empty())
             clipped.emplace_back(std::move(ex_polygon));
         else
-            append(clipped, intersection_ex(ex_polygon, printed_area));
+            append(clipped, intersection_ex(ex_polygon, printed_outline));
     }
     return clipped;
 }
@@ -214,8 +224,14 @@ static ConstPrintObjectPtrs get_top_level_objects_with_brim(const Print &print, 
     return top_level_objects_with_brim;
 }
 
-static Polygons top_level_outer_brim_islands(const ConstPrintObjectPtrs &top_level_objects_with_brim, const double scaled_resolution)
+static Polygons top_level_outer_brim_islands(
+    const Print& print,
+    const ConstPrintObjectPtrs& top_level_objects_with_brim,
+    const std::vector<ExPolygons>& bottom_layers_expolygons,
+    const double scaled_resolution
+)
 {
+    assert(print.objects().size() == bottom_layers_expolygons.size());
     Polygons islands;
     for (const PrintObject *object : top_level_objects_with_brim) {
         if (!object->has_brim())
@@ -224,7 +240,11 @@ static Polygons top_level_outer_brim_islands(const ConstPrintObjectPtrs &top_lev
         //FIXME how about the brim type?
         auto     brim_separation = float(scale_(object->config().get<double>("brim_separation")));
         Polygons islands_object;
-        for (const ExPolygon &ex_poly : get_print_object_bottom_layer_expolygons(*object)) {
+        const auto object_it = std::find(print.objects().begin(), print.objects().end(), object);
+        assert(object_it != print.objects().end());
+        for (const ExPolygon& ex_poly :
+             bottom_layers_expolygons[size_t(object_it - print.objects().begin())])
+        {
             Polygons contour_offset = offset(ex_poly.contour, brim_separation, ClipperLib::jtSquare);
             for (Polygon &poly : contour_offset)
                 Algorithms::DouglasPeucker::douglas_peucker(poly, scaled_resolution);
@@ -599,7 +619,12 @@ ExtrusionEntityCollection make_brim(const Print &print, PrintTryCancel try_cance
     Flow                    flow                        = print.brim_flow();
     std::vector<ExPolygons> bottom_layers_expolygons    = get_print_bottom_layers_expolygons(print);
     ConstPrintObjectPtrs    top_level_objects_with_brim = get_top_level_objects_with_brim(print, bottom_layers_expolygons);
-    Polygons                islands                     = top_level_outer_brim_islands(top_level_objects_with_brim, scaled_resolution);
+    Polygons islands = top_level_outer_brim_islands(
+        print,
+        top_level_objects_with_brim,
+        bottom_layers_expolygons,
+        scaled_resolution
+    );
     ExPolygons              islands_area_ex             = top_level_outer_brim_area(print, top_level_objects_with_brim, bottom_layers_expolygons, float(flow.scaled_spacing()));
     islands_area                                        = Algorithms::ExPolygon::to_polygons(islands_area_ex);
 

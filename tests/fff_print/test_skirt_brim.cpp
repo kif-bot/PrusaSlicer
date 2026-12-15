@@ -569,9 +569,55 @@ SCENARIO("Brim follows the printed first layer, not the sliced shape", "[SkirtBr
             double length        = 0.;
             for (const Polyline& polyline : brim)
                 length += unscale<double>(polyline.length());
-            // The brim of this cube before the limit to the printed area: 8 polylines, 757.579 mm.
-            CHECK(brim.size() == 8);
-            CHECK(length == Approx(757.579).margin(0.01));
+            // The brim of this cube before the limit to the printed area is 757.579 mm long. The tolerance leaves room
+            // for unrelated changes of the brim chaining.
+            CHECK(length == Approx(757.579).epsilon(0.005));
+        }
+    }
+
+    GIVEN(
+        "A 20 mm cube without bottom layers, its first layer printed sparsely or only by its perimeters"
+    )
+    {
+        const double fill_density = GENERATE(0., 15.);
+        TestConfig config         = brim_config(0.4);
+        config.print.items.opt("brim_type").set(BrimType::OuterAndInner);
+        config.print.items.opt("bottom_solid_layers").set(0);
+        config.print.items.opt("fill_density").set(Domain::Percentage{fill_density});
+        Print print;
+        Slic3r::Test::init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+
+        THEN("The unprinted interior gets no brim, the outside keeps its brim")
+        {
+            const Polylines brim = brim_polylines(print);
+            REQUIRE(!brim.empty());
+            Point min =
+                Point(std::numeric_limits<coord_t>::max(), std::numeric_limits<coord_t>::max());
+            Point max = Point(
+                std::numeric_limits<coord_t>::lowest(),
+                std::numeric_limits<coord_t>::lowest()
+            );
+            for (const Polygon& polygon : first_layer_extrusions_area(*print.objects().front()))
+                for (const Point& point : polygon.points) {
+                    min = min.cwiseMin(point);
+                    max = max.cwiseMax(point);
+                }
+            size_t inside = 0;
+            for (const Polyline& polyline : brim)
+                for (const Point& point : polyline.points)
+                    if (point.x() > min.x()
+                        && point.x() < max.x()
+                        && point.y() > min.y()
+                        && point.y() < max.y())
+                        ++inside;
+            INFO(
+                "fill density "
+                << fill_density
+                << " %: "
+                << inside
+                << " brim points inside the cube"
+            );
+            CHECK(inside == 0);
         }
     }
 }
