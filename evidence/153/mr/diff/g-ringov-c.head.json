@@ -1,0 +1,20 @@
+{
+ "layers_master": 60,
+ "layers_fix": 60,
+ "changed": [
+  {
+   "layer": 41,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  }
+ ],
+ "identical": 59,
+ "changed_count": 1,
+ "bridge_only_count": 0,
+ "travel_only_count": 1,
+ "non_bridge_changes": [],
+ "all_same_material": true
+}

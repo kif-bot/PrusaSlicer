@@ -1,0 +1,789 @@
+{
+ "layers_master": 190,
+ "layers_fix": 190,
+ "changed": [
+  {
+   "layer": 3,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 4,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 5,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 6,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 7,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 8,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 9,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 10,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 11,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 18,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 19,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 20,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 21,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 22,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 23,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 24,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 25,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 33,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 34,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 35,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 36,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 37,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 38,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 39,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 40,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 41,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 47,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": false,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 48,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 49,
+   "roles_changed": [
+    "Bridge infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Bridge infill": false
+   },
+   "bridge_only": true,
+   "travel_only": false
+  },
+  {
+   "layer": 50,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 51,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 52,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 53,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 54,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 82,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 83,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 84,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 99,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 100,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 101,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 102,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 115,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 116,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 117,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 133,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 134,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 138,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 139,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 140,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 141,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 142,
+   "roles_changed": [
+    "Bridge infill",
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Bridge infill": true,
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 155,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 156,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 157,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 158,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 159,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 160,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 161,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 169,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 170,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 171,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 172,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 173,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 174,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 175,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 176,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 177,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  }
+ ],
+ "identical": 123,
+ "changed_count": 67,
+ "bridge_only_count": 1,
+ "travel_only_count": 53,
+ "non_bridge_changes": [
+  {
+   "layer": 34,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 47,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": false,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 48,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 51,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 53,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 115,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 116,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 133,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 142,
+   "roles_changed": [
+    "Bridge infill",
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Bridge infill": true,
+    "Internal infill": true,
+    "Solid infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 157,
+   "roles_changed": [
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 158,
+   "roles_changed": [
+    "Internal infill",
+    "Solid infill"
+   ],
+   "same_material": false,
+   "same_material_per_role": {
+    "Internal infill": true,
+    "Solid infill": false
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 160,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  },
+  {
+   "layer": 171,
+   "roles_changed": [
+    "Internal infill"
+   ],
+   "same_material": true,
+   "same_material_per_role": {
+    "Internal infill": true
+   },
+   "bridge_only": false,
+   "travel_only": false
+  }
+ ],
+ "all_same_material": false
+}

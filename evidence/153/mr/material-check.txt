@@ -1,0 +1,5 @@
+master->head c-extruder-idler layers with moved start points 5 max per-role length difference 0.005 mm []
+master->head i151-hextop layers with moved start points 2 max per-role length difference 0.001 mm []
+master->head i155-toe1 layers with moved start points 1 max per-role length difference 0.000 mm []
+master->head i156-thinair layers with moved start points 5 max per-role length difference 0.112 mm [(27, 'Overhang perimeter', 0.11), (27, 'Perimeter', 0.11)]
+master->head i160-clamp layers with moved start points 4 max per-role length difference 0.005 mm []

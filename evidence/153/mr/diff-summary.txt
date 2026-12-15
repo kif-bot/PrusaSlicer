@@ -1,0 +1,11 @@
+c-extruder-idler head: layers 190/190 identical 123 changed 67 (bridge-only 1, travel-only 53, other 13); same material in all changed layers: False
+g-ringov-a head: layers 60/60 identical 59 changed 1 (bridge-only 0, travel-only 1, other 0); same material in all changed layers: True
+g-ringov-c head: layers 60/60 identical 59 changed 1 (bridge-only 0, travel-only 1, other 0); same material in all changed layers: True
+i151-hextop head: layers 138/138 identical 133 changed 5 (bridge-only 1, travel-only 1, other 3); same material in all changed layers: False
+i151-pvc head: layers 25/25 identical 23 changed 2 (bridge-only 0, travel-only 2, other 0); same material in all changed layers: True
+i153-overhang head: layers 31/31 identical 29 changed 2 (bridge-only 0, travel-only 2, other 0); same material in all changed layers: True
+i153-overhang-classic head: layers 31/31 identical 29 changed 2 (bridge-only 0, travel-only 2, other 0); same material in all changed layers: True
+i155-toe1 head: layers 65/65 identical 51 changed 14 (bridge-only 3, travel-only 10, other 1); same material in all changed layers: False
+i156-thinair head: layers 40/40 identical 34 changed 6 (bridge-only 0, travel-only 1, other 5); same material in all changed layers: False
+i160-clamp head: layers 290/290 identical 285 changed 5 (bridge-only 0, travel-only 1, other 4); same material in all changed layers: False
+i160-usbcover head: layers 56/56 identical 54 changed 2 (bridge-only 0, travel-only 2, other 0); same material in all changed layers: True

@@ -1,0 +1,28 @@
+{
+ "layers_master": 56,
+ "layers_fix": 56,
+ "changed": [
+  {
+   "layer": 23,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  },
+  {
+   "layer": 24,
+   "roles_changed": [],
+   "same_material": true,
+   "same_material_per_role": {},
+   "bridge_only": false,
+   "travel_only": true
+  }
+ ],
+ "identical": 54,
+ "changed_count": 2,
+ "bridge_only_count": 0,
+ "travel_only_count": 2,
+ "non_bridge_changes": [],
+ "all_same_material": true
+}

@@ -1,0 +1,505 @@
+{
+ "file": "out.gcode.gz",
+ "layers": 41,
+ "roles": {
+  "Skirt/Brim": 389,
+  "Perimeter": 13240,
+  "External perimeter": 9306,
+  "Solid infill": 7349,
+  "Internal infill": 6869,
+  "Bridge infill": 1491,
+  "Top solid infill": 1224,
+  "Overhang perimeter": 600
+ },
+ "bridge_rev": 2,
+ "perim_rev": 0,
+ "bridge_ends": 1430,
+ "bridge_ends_float": 129,
+ "bridge_runs": 60,
+ "bridge_air": 6,
+ "bridge_sparse": 1,
+ "bridge_layerfloat": 12,
+ "bridge_air_first_mm": 329.1,
+ "bridge_layer": 10,
+ "bridge_below": 31,
+ "perim_runs": 759,
+ "perim_air": 16,
+ "ext_before_inner_mm": 122.6,
+ "ext_beside_inner_mm": 5249.6,
+ "ext_before_inner_layers": 11,
+ "travel_mm": 7184.5,
+ "travel_into_layer_mm": 365.1,
+ "travels_over_2mm": 748,
+ "details": {},
+ "perim_unsupported_mm": 90.09722843460615,
+ "overhang_unsupported_mm": 90.09722843460615,
+ "bridge_rev_list": [
+  {
+   "z": 2.75,
+   "cls": "LAYERFLOAT",
+   "x": 92.78,
+   "y": 85.24,
+   "ex": 90.12,
+   "ey": 85.24,
+   "roles": [
+    "Bridge infill"
+   ],
+   "run_mm": 2.7,
+   "start_gap": 1.85
+  },
+  {
+   "z": 2.75,
+   "cls": "LAYERFLOAT",
+   "x": 79.68,
+   "y": 85.24,
+   "ex": 84.61,
+   "ey": 93.16,
+   "roles": [
+    "Bridge infill"
+   ],
+   "run_mm": 141.1,
+   "start_gap": 1.85
+  }
+ ],
+ "worst_bridge_layers": [
+  {
+   "z": 2.75,
+   "n": 8,
+   "air": [
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 87.15,
+     "y": 85.27,
+     "first_mm": 24.1,
+     "start_gap": 1.93,
+     "run_mm": 24.1
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 86.99,
+     "y": 85.44,
+     "first_mm": 22.6,
+     "start_gap": 2.13,
+     "run_mm": 22.6
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 86.81,
+     "y": 85.61,
+     "first_mm": 21.1,
+     "start_gap": 2.36,
+     "run_mm": 21.1
+    },
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 92.85,
+     "y": 85.27,
+     "first_mm": 24.1,
+     "start_gap": 1.93,
+     "run_mm": 24.1
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 93.02,
+     "y": 85.44,
+     "first_mm": 22.6,
+     "start_gap": 2.14,
+     "run_mm": 22.6
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 93.18,
+     "y": 85.61,
+     "first_mm": 21.1,
+     "start_gap": 2.35,
+     "run_mm": 21.1
+    }
+   ]
+  },
+  {
+   "z": 4.1,
+   "n": 6,
+   "air": [
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 82.14,
+     "y": 89.36,
+     "first_mm": 3.2,
+     "start_gap": 0.64,
+     "run_mm": 3.2
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 82.79,
+     "y": 89.59,
+     "first_mm": 3.4,
+     "start_gap": 0.57,
+     "run_mm": 3.4
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 81.48,
+     "y": 89.0,
+     "first_mm": 2.8,
+     "start_gap": 0.73,
+     "run_mm": 2.8
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 94.58,
+     "y": 89.0,
+     "first_mm": 2.8,
+     "start_gap": 0.73,
+     "run_mm": 2.8
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 95.24,
+     "y": 89.36,
+     "first_mm": 3.2,
+     "start_gap": 0.64,
+     "run_mm": 3.2
+    },
+    {
+     "cls": "LAYERFLOAT",
+     "role": "Overhang perimeter",
+     "x": 95.89,
+     "y": 89.59,
+     "first_mm": 3.4,
+     "start_gap": 0.57,
+     "run_mm": 3.4
+    }
+   ]
+  },
+  {
+   "z": 5.15,
+   "n": 4,
+   "air": [
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 88.46,
+     "y": 94.52,
+     "first_mm": 6.8,
+     "start_gap": 0.66,
+     "run_mm": 6.8
+    },
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 88.24,
+     "y": 94.24,
+     "first_mm": 8.8,
+     "start_gap": 0.49,
+     "run_mm": 8.8
+    },
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 91.59,
+     "y": 97.68,
+     "first_mm": 6.8,
+     "start_gap": 0.68,
+     "run_mm": 6.8
+    },
+    {
+     "cls": "AIR",
+     "role": "Overhang perimeter",
+     "x": 91.37,
+     "y": 97.96,
+     "first_mm": 8.8,
+     "start_gap": 0.5,
+     "run_mm": 8.8
+    }
+   ]
+  }
+ ],
+ "worst_bend_layers": [
+  {
+   "z": 2.75,
+   "n": 114
+  },
+  {
+   "z": 3.5,
+   "n": 6
+  },
+  {
+   "z": 0.8,
+   "n": 4
+  },
+  {
+   "z": 4.1,
+   "n": 3
+  },
+  {
+   "z": 2.3,
+   "n": 2
+  }
+ ],
+ "worst_ebi_layers": [
+  {
+   "z": 5.6,
+   "mm": 26.3
+  },
+  {
+   "z": 5.75,
+   "mm": 26.2
+  },
+  {
+   "z": 5.45,
+   "mm": 26.0
+  },
+  {
+   "z": 5.9,
+   "mm": 17.2
+  },
+  {
+   "z": 4.4,
+   "mm": 6.0
+  },
+  {
+   "z": 6.05,
+   "mm": 6.0
+  },
+  {
+   "z": 4.55,
+   "mm": 3.0
+  },
+  {
+   "z": 4.7,
+   "mm": 3.0
+  }
+ ],
+ "worst_perim_air_layers": [
+  {
+   "z": 2.75,
+   "n": 6
+  },
+  {
+   "z": 4.1,
+   "n": 6
+  },
+  {
+   "z": 5.15,
+   "n": 4
+  }
+ ],
+ "travel_per_layer": [
+  [
+   0.0,
+   188.0,
+   null
+  ],
+  [
+   0.2,
+   138.2,
+   null
+  ],
+  [
+   0.35,
+   151.7,
+   3.1
+  ],
+  [
+   0.5,
+   152.0,
+   3.1
+  ],
+  [
+   0.65,
+   95.9,
+   10.9
+  ],
+  [
+   0.8,
+   114.9,
+   14.0
+  ],
+  [
+   0.95,
+   157.2,
+   15.4
+  ],
+  [
+   1.1,
+   200.5,
+   15.4
+  ],
+  [
+   1.25,
+   112.3,
+   13.5
+  ],
+  [
+   1.4,
+   99.9,
+   13.2
+  ],
+  [
+   1.55,
+   71.6,
+   4.5
+  ],
+  [
+   1.7,
+   97.3,
+   3.4
+  ],
+  [
+   1.85,
+   89.9,
+   4.5
+  ],
+  [
+   2.0,
+   124.6,
+   13.2
+  ],
+  [
+   2.15,
+   114.2,
+   13.2
+  ],
+  [
+   2.3,
+   104.0,
+   9.0
+  ],
+  [
+   2.45,
+   111.2,
+   5.8
+  ],
+  [
+   2.6,
+   90.8,
+   2.0
+  ],
+  [
+   2.75,
+   175.2,
+   3.7
+  ],
+  [
+   2.9,
+   204.0,
+   3.9
+  ],
+  [
+   3.05,
+   253.3,
+   2.9
+  ],
+  [
+   3.2,
+   280.6,
+   3.3
+  ],
+  [
+   3.35,
+   152.1,
+   2.1
+  ],
+  [
+   3.5,
+   164.1,
+   7.4
+  ],
+  [
+   3.65,
+   266.3,
+   10.2
+  ],
+  [
+   3.8,
+   274.6,
+   9.6
+  ],
+  [
+   3.95,
+   152.0,
+   0.5
+  ],
+  [
+   4.1,
+   225.9,
+   4.4
+  ],
+  [
+   4.25,
+   258.1,
+   16.4
+  ],
+  [
+   4.4,
+   232.8,
+   15.8
+  ],
+  [
+   4.55,
+   206.9,
+   15.8
+  ],
+  [
+   4.7,
+   216.3,
+   9.8
+  ],
+  [
+   4.85,
+   222.2,
+   9.8
+  ],
+  [
+   5.0,
+   272.5,
+   9.8
+  ],
+  [
+   5.15,
+   288.7,
+   9.8
+  ],
+  [
+   5.3,
+   214.6,
+   10.9
+  ],
+  [
+   5.45,
+   202.8,
+   16.1
+  ],
+  [
+   5.6,
+   211.6,
+   15.9
+  ],
+  [
+   5.75,
+   183.2,
+   16.2
+  ],
+  [
+   5.9,
+   159.8,
+   14.1
+  ],
+  [
+   6.05,
+   152.8,
+   12.6
+  ]
+ ]
+}

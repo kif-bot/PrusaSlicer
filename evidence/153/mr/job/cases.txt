@@ -1,0 +1,11 @@
+i151-hextop i151-hextop.3mf
+i151-pvc i151-pvc.3mf
+i153-overhang i153-overhang.3mf
+i153-overhang-classic i153-overhang.3mf --perimeter-generator classic
+i160-usbcover i160-usbcover.3mf
+i160-clamp i160-clamp.3mf
+i156-thinair i156-thinair.3mf
+i155-toe1 i155-toe1.3mf
+g-ringov-a g-ring-overhang.stl --perimeter-generator arachne
+g-ringov-c g-ring-overhang.stl --perimeter-generator classic
+c-extruder-idler extruder_idler.obj
