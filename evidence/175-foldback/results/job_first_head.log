@@ -1,0 +1,100 @@
+c198e09a038d0d47452de1a5cd639ecd  src/libslic3r/src/libslic3r/PerimeterGenerator.cpp
+2bcd1b52c5efe85d0eef05bdb2318a76  src/libslic3r/src/libslic3r/Arachne/SkeletalTrapezoidation.cpp
+026f607fe8609380bf4f3015f1f169b0  src/libslic3r/src/libslic3r/Arachne/WallToolPaths.cpp
+43b1f5a7f06d3be1562c7916de73e182  tests/libslic3r/test_arachne.cpp
+359b70ee9dbcbc65067bd5cd2c3a28bc  base175/PerimeterGenerator.cpp
+==> debug markers check done
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import numpy
+ModuleNotFoundError: No module named 'numpy'
+==> numpy 1
+==> head build exit 0
+==> head [ArachneFoldBack175] exit 0 
+==> head [ArachneFoldBack175Clipper] exit 0 
+==> head [ArachneStubs177] exit 0 All tests passed (10 assertions in 2 test cases)
+==> head [ArachneInnerCorner176] exit 0 All tests passed (30 assertions in 4 test cases)
+==> head [ArachneOrderE17] exit 0 All tests passed (122 assertions in 8 test cases)
+==> ctest all exit 0 100% tests passed, 0 tests failed out of 22
+ 1/22 Test  #1: slic3r-base-tests ....................   Passed    0.01 sec
+ 2/22 Test  #2: slic3r-domain-tests ..................   Passed    0.02 sec
+ 3/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.02 sec
+ 4/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.06 sec
+ 5/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.01 sec
+ 6/22 Test  #7: libpgcode-tests ......................   Passed    0.00 sec
+ 7/22 Test #20: libslic3r_tests ......................   Passed    2.87 sec
+ 8/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.07 sec
+ 9/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    4.98 sec
+10/22 Test #10: slic3r-biz-lua-tests .................   Passed   10.94 sec
+11/22 Test #12: slic3r-app-launcher-tests ............   Passed   36.57 sec
+12/22 Test #13: slic3r-platform-tests ................   Passed    0.61 sec
+13/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.15 sec
+14/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.01 sec
+15/22 Test  #8: libseqarrange_tests ..................   Passed   69.82 sec
+16/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.27 sec
+17/22 Test #18: slic3r-shared-wx-tests ...............   Passed    0.43 sec
+18/22 Test #19: thumbnails_tests .....................   Passed    0.15 sec
+19/22 Test #22: sla_print_tests ......................   Passed   15.96 sec
+20/22 Test #21: fff_print_tests ......................   Passed  279.24 sec
+21/22 Test #11: slic3r-app-cli-tests .................   Passed  613.67 sec
+22/22 Test #16: slic3r-shared-tests ..................   Passed  1173.46 sec
+==> run30 done
+==> head corpus exit 0
+==> head reporter exit 0
+Traceback (most recent call last):
+  File "e19/scripts/foldback.py", line 21, in <module>
+    import numpy as np
+==> base build exit 0
+==> base [ArachneFoldBack175] exit 42 test cases:  1 |  0 passed | 1 failed
+==> base [ArachneFoldBack175Clipper] exit 0 
+with expansion:
+  1 == 1
+--
+with expansion:
+  1
+--
+with expansion:
+  true
+--
+  mirror_x := 1
+  mirror_y := 1
+
+--
+  CHECK( foldback < 1. )
+with expansion:
+  7.44616900000000115 < 1.0
+--
+  mirror_x := 1
+  mirror_y := 1
+
+--
+with expansion:
+  1 == 1
+--
+with expansion:
+  1
+--
+with expansion:
+  true
+--
+  mirror_x := 1
+  mirror_y := -1
+
+--
+  CHECK( foldback < 1. )
+with expansion:
+  0.0 < 1.0
+--
+  mirror_x := 1
+  mirror_y := -1
+==> run30 done
+==> base corpus exit 0
+==> run30 done
+==> base2 corpus exit 0
+==> base reporter exit 0
+Traceback (most recent call last):
+  File "e19/scripts/foldback.py", line 21, in <module>
+    import numpy as np
+c198e09a038d0d47452de1a5cd639ecd  src/libslic3r/src/libslic3r/PerimeterGenerator.cpp
+108
+==> job175f done

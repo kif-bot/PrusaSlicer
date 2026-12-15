@@ -7,7 +7,7 @@ P="$1"; INI="$2"; ARC="--arc-fitting disabled"; SUF=""
 DD=$PWD/datadir297
 mkdir -p "$DD/vendor" out297
 cp "$INI" "$DD/vendor/PrusaResearch.ini"
-printf '[vendor:PrusaResearch]\nMK3S = 0.4\nMINI = 0.4\n' > "$DD/PrusaSlicer.ini"
+printf '[vendor:PrusaResearch]\nmodel:MK3S = 0.4\nmodel:MINI = 0.4\n' > "$DD/PrusaSlicer.ini"
 grep -v '^#' scripts/cases.txt | grep -v '^\s*$' | while IFS='|' read -r name model print fil extra; do
   printer="Original Prusa i3 MK3S & MK3S+"
   case "$print" in *MINI*) printer="Original Prusa MINI & MINI+";; esac

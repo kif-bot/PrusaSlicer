@@ -1,0 +1,143 @@
+Filters: [ArachneFoldBack175]
+Randomness seeded to: 2738146718
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2175
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2180: PASSED:
+  REQUIRE( omega.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:2187: PASSED:
+  REQUIRE( config.get<std::vector<bool>>("overhangs").front() )
+with expansion:
+  1
+
+tests/libslic3r/test_arachne.cpp:2194: PASSED:
+  REQUIRE( ! flat.entities.empty() )
+with expansion:
+  true
+with messages:
+  mirror_x := 1
+  mirror_y := 1
+
+tests/libslic3r/test_arachne.cpp:2198: FAILED:
+  CHECK( foldback < 1. )
+with expansion:
+  7.44616900000000115 < 1.0
+with messages:
+  mirror_x := 1
+  mirror_y := 1
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2175
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2180: PASSED:
+  REQUIRE( omega.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:2187: PASSED:
+  REQUIRE( config.get<std::vector<bool>>("overhangs").front() )
+with expansion:
+  1
+
+tests/libslic3r/test_arachne.cpp:2194: PASSED:
+  REQUIRE( ! flat.entities.empty() )
+with expansion:
+  true
+with messages:
+  mirror_x := 1
+  mirror_y := -1
+
+tests/libslic3r/test_arachne.cpp:2198: PASSED:
+  CHECK( foldback < 1. )
+with expansion:
+  0.0 < 1.0
+with messages:
+  mirror_x := 1
+  mirror_y := -1
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2175
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2180: PASSED:
+  REQUIRE( omega.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:2187: PASSED:
+  REQUIRE( config.get<std::vector<bool>>("overhangs").front() )
+with expansion:
+  1
+
+tests/libslic3r/test_arachne.cpp:2194: PASSED:
+  REQUIRE( ! flat.entities.empty() )
+with expansion:
+  true
+with messages:
+  mirror_x := -1
+  mirror_y := 1
+
+tests/libslic3r/test_arachne.cpp:2198: PASSED:
+  CHECK( foldback < 1. )
+with expansion:
+  0.0 < 1.0
+with messages:
+  mirror_x := -1
+  mirror_y := 1
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2175
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2180: PASSED:
+  REQUIRE( omega.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:2187: PASSED:
+  REQUIRE( config.get<std::vector<bool>>("overhangs").front() )
+with expansion:
+  1
+
+tests/libslic3r/test_arachne.cpp:2194: PASSED:
+  REQUIRE( ! flat.entities.empty() )
+with expansion:
+  true
+with messages:
+  mirror_x := -1
+  mirror_y := -1
+
+tests/libslic3r/test_arachne.cpp:2198: PASSED:
+  CHECK( foldback < 1. )
+with expansion:
+  0.0 < 1.0
+with messages:
+  mirror_x := -1
+  mirror_y := -1
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 16 | 15 passed | 1 failed
+

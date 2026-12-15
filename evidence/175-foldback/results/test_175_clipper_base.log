@@ -1,0 +1,45 @@
+Filters: [ArachneFoldBack175Clipper]
+Randomness seeded to: 2081397640
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - Clipper swaps the first two points of an open path starting
+with a horizontal edge
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2112
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2123: PASSED:
+  REQUIRE( paths.size() == 1 )
+with expansion:
+  1 == 1
+
+tests/libslic3r/test_arachne.cpp:2125: PASSED:
+  CHECK( paths.front() == swapped )
+with expansion:
+  { 0
+  0
+  1, -10
+    0
+    1,  2
+  -5
+   1,  0
+  20
+   1 }
+  ==
+  { 0
+  0
+  1, -10
+    0
+    1,  2
+  -5
+   1,  0
+  20
+   1 }
+
+===============================================================================
+All tests passed (2 assertions in 1 test case)
+
