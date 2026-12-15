@@ -788,14 +788,17 @@ generate_print_object_regions(
             for (int parent_volume_region_id = 0; parent_volume_region_id < int(layer_range.volume_regions.size()); ++parent_volume_region_id) {
                 if (const PrintObjectRegions::VolumeRegion &parent_volume_region = layer_range.volume_regions[parent_volume_region_id]; parent_volume_region.model_volume->is_model_part() || parent_volume_region.model_volume->is_modifier()) {
                     const PrintRegionConfigView painted_region_cfg = create_fuzzy_skin_painted_region_config(parent_volume_region.region->config());
-                    layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::VolumeRegion, parent_volume_region_id, get_create_region(painted_region_cfg)});
+                    layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::VolumeRegion, parent_volume_region_id, get_create_region(painted_region_cfg, parent_volume_region.region->source_virtual_extruder_id())});
                 }
             }
 
             for (int parent_painted_regions_id = 0; parent_painted_regions_id < int(layer_range.painted_regions.size()); ++parent_painted_regions_id) {
                 const PrintObjectRegions::PaintedRegion &parent_painted_region = layer_range.painted_regions[parent_painted_regions_id];
+                // The fuzzy part of the area of a virtual extruder keeps the mark of the area, so that both share
+                // their perimeters (Layer::make_perimeters() never merges regions of different marks) and the fuzzy
+                // part does not share the region of the fuzzy part of the physical painting of the same extruder.
                 const PrintRegionConfigView painted_region_cfg = create_fuzzy_skin_painted_region_config(parent_painted_region.region->config());
-                layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::PaintedRegion, parent_painted_regions_id, get_create_region(painted_region_cfg)});
+                layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::PaintedRegion, parent_painted_regions_id, get_create_region(painted_region_cfg, parent_painted_region.region->source_virtual_extruder_id())});
             }
 
             // Sort the regions by parent region::print_object_region_id() to help the slicing algorithm when applying fuzzy skin segmentation.

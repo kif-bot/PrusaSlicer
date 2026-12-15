@@ -2296,3 +2296,62 @@ TEST_CASE(
     }
     CHECK(start_extruders == std::set<unsigned int>{1, 2});
 }
+namespace {
+
+// The number of layer regions of the layer which hold perimeters: the sets of regions that share their walls.
+size_t regions_with_perimeters(const Layer& layer)
+{
+    return size_t(std::ranges::count_if(layer.regions(), [](const LayerRegion* layerm) {
+        return !layerm->perimeters().empty();
+    }));
+}
+
+} // namespace
+
+TEST_CASE(
+    "Fuzzy skin painted over the area of a virtual extruder shares the walls of the area",
+    "[Multi][VirtualExtruder][FuzzySkin]"
+)
+{
+    // The right side is painted with the virtual extruder 3 and with fuzzy skin. The fuzzy part of the area shares
+    // the walls of the area, as with the painting of a physical extruder: on every layer, as many sets of walls as
+    // with extruder 2 painted on the right side, on the layers of extruder 1 as well.
+    const TestConfig config = virtual_extruder_config();
+    std::vector<size_t> reference;
+    slice_painted_box(
+        config,
+        PaintedBox{{{Side::Right, PaintState::Extruder2}}, {Side::Right}},
+        [&](const PrintObject& object) {
+            for (const Layer* layer : object.layers())
+                reference.push_back(regions_with_perimeters(*layer));
+        }
+    );
+    slice_painted_box(
+        config,
+        PaintedBox{{{Side::Right, PaintState::Extruder3}}, {Side::Right}},
+        [&](const PrintObject& object) {
+            REQUIRE(object.layers().size() == reference.size());
+            const std::vector<unsigned int> resolved = resolved_extruders(object, config, PaintState::Extruder3);
+            size_t fuzzy_layers           = 0;
+            size_t layers_of_box_extruder = 0;
+            for (size_t layer_idx = 0; layer_idx < object.layers().size(); ++layer_idx) {
+                const Layer& layer = *object.layers()[layer_idx];
+                INFO("layer " << layer_idx << " resolves to extruder " << resolved[layer_idx]);
+                CHECK(regions_with_perimeters(layer) == reference[layer_idx]);
+                const bool fuzzy = std::ranges::any_of(layer.regions(), [](const LayerRegion* layerm) {
+                    return !layerm->slices().empty()
+                        && layerm->region().config().get<Domain::FuzzySkinType>("fuzzy_skin")
+                            != Domain::FuzzySkinType::None;
+                });
+                if (fuzzy) {
+                    ++fuzzy_layers;
+                    if (resolved[layer_idx] == 1)
+                        ++layers_of_box_extruder;
+                }
+            }
+            CHECK(fuzzy_layers >= object.layers().size() / 2);
+            CHECK(layers_of_box_extruder > 0);
+        }
+    );
+}
+
