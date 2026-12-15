@@ -1,0 +1,37 @@
+[08:19:14.971] [info] [PrintObject.cpp:2206] Bridge over infill - Start 
+[08:19:19.921] [info] [PrintObject.cpp:2311] BOI970 candidates layer=5 z=1.20 count=576 polygons=576 points=92139
+[08:19:19.921] [info] [PrintObject.cpp:2311] BOI970 candidates layer=25 z=5.20 count=1 polygons=485 points=31256
+[08:19:19.953] [info] [PrintObject.cpp:2845] BOI970 clusters=2
+[08:19:20.850] [info] [PrintObject.cpp:3237] BOI970 job layer=25 candidates=1 done=1 ms=896.3 deep_pts=19596 exp_pts_before=20165 exp_pts_after=725 anchors=1417 anchor_pts=2834 unsup_pts=13435 total_fill_pts=19636 area_polys_sum=485 max_limit_pts=5469 max_boundary_pts=28521 collide_checks=0 reconstruct=0
+[08:19:21.676] [info] [PrintObject.cpp:3237] BOI970 job layer=5 candidates=576 done=576 ms=1722.9 deep_pts=4 exp_pts_before=4 exp_pts_after=3532 anchors=98 anchor_pts=196 unsup_pts=4 total_fill_pts=4 area_polys_sum=576 max_limit_pts=3524 max_boundary_pts=3854 collide_checks=153779 reconstruct=574
+[08:19:21.676] [info] [PrintObject.cpp:3249] Bridge over infill - Directions and expanded surfaces computed 
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S1_gather ms=4950.3 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S2_lightning ms=0.1 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S3_infill_lines ms=30.4 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S4_cluster ms=1.5 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S5_expand ms=1723.2 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total S6_apply ms=155.7 calls=1
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_sort ms=2.1 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_depth ms=19.4 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_lower ms=2.5 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_prep ms=95.1 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_anchors ms=7.4 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_gyroid ms=6.7 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total E_unsup ms=4.0 calls=2
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_area ms=35.7 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_filter ms=749.6 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_limit ms=308.7 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_boundary ms=463.3 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_angle ms=7.4 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_widen ms=0.5 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_construct ms=228.2 calls=1151
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_collide ms=103.5 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total C_final ms=585.1 calls=577
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total A_rotate ms=31.5 calls=2302
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total A_trees ms=157.9 calls=1151
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total A_sections ms=23.4 calls=1151
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total A_trace ms=0.9 calls=1151
+[08:19:21.832] [info] [PrintObject.cpp:2199] BOI970 total A_union ms=9.9 calls=1151
+[08:19:21.832] [info] [PrintObject.cpp:3330] Bridge over infill - End 
+[08:19:26.573] [info] [Print.cpp:1948] Slicing process finished. 
+[08:19:26.721] [info] [GCode.cpp:766] Exporting G-code... 

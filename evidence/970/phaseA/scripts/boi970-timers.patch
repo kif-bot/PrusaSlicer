@@ -1,0 +1,338 @@
+diff --git a/src/libslic3r/src/libslic3r/PrintObject.cpp b/src/libslic3r/src/libslic3r/PrintObject.cpp
+index c750f9d297..d1b3462e7e 100644
+--- a/src/libslic3r/src/libslic3r/PrintObject.cpp
++++ b/src/libslic3r/src/libslic3r/PrintObject.cpp
+@@ -62,6 +62,8 @@
+ #include "libslic3r/Point.hpp"
+ #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
+ #include "libslic3r/HwConfigUtils.hpp"
++#include <atomic> // BOI970
++#include <chrono> // BOI970
+ 
+ using namespace std::literals;
+ 
+@@ -2153,10 +2155,57 @@ void PrintObject::support_walls_between_regions()
+     SPDLOG_DEBUG("Supporting walls between regions in parallel - end");
+ }
+ 
++// BOI970: temporary profiling of bridge_over_infill(), local only, never committed.
++namespace boi970 {
++enum Id {
++    S1_gather, S2_lightning, S3_infill_lines, S4_cluster, S5_expand, S6_apply,
++    E_sort, E_depth, E_lower, E_prep, E_anchors, E_gyroid, E_unsup,
++    C_area, C_filter, C_limit, C_boundary, C_angle, C_widen, C_construct, C_collide, C_final,
++    A_rotate, A_trees, A_sections, A_trace, A_union,
++    N
++};
++static const char *const names[N] = {
++    "S1_gather", "S2_lightning", "S3_infill_lines", "S4_cluster", "S5_expand", "S6_apply",
++    "E_sort", "E_depth", "E_lower", "E_prep", "E_anchors", "E_gyroid", "E_unsup",
++    "C_area", "C_filter", "C_limit", "C_boundary", "C_angle", "C_widen", "C_construct", "C_collide", "C_final",
++    "A_rotate", "A_trees", "A_sections", "A_trace", "A_union",
++};
++static std::atomic<long long> ns[N];
++static std::atomic<long long> cnt[N];
++struct Lap
++{
++    int id;
++    std::chrono::steady_clock::time_point t0;
++    explicit Lap(int i) : id(i), t0(std::chrono::steady_clock::now()) {}
++    void next(int i)
++    {
++        const auto t1 = std::chrono::steady_clock::now();
++        if (id >= 0) {
++            ns[id] += std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
++            ++cnt[id];
++        }
++        id = i;
++        t0 = t1;
++    }
++    void stop() { next(-1); }
++    ~Lap() { stop(); }
++};
++static size_t pts(const Polygons &pp) { size_t n = 0; for (const auto &p : pp) n += p.points.size(); return n; }
++static size_t pts(const Polylines &pp) { size_t n = 0; for (const auto &p : pp) n += p.points.size(); return n; }
++static void reset() { for (int i = 0; i < N; ++i) { ns[i] = 0; cnt[i] = 0; } }
++static void report()
++{
++    for (int i = 0; i < N; ++i)
++        SPDLOG_INFO("BOI970 total {} ms={:.1f} calls={}", names[i], double(ns[i].load()) * 1e-6, cnt[i].load());
++}
++} // namespace boi970
++
+ // This method applies bridge flow to the first internal solid layer above sparse infill.
+ void PrintObject::bridge_over_infill()
+ {
+     SPDLOG_INFO("Bridge over infill - Start {}", log_memory_info());
++    boi970::reset();
++    boi970::Lap boi_top(boi970::S1_gather);
+ 
+     struct CandidateSurface
+     {
+@@ -2191,6 +2240,9 @@ void PrintObject::bridge_over_infill()
+                 if (layer->lower_layer == nullptr) {
+                     continue;
+                 }
++                const auto boi_l0 = std::chrono::steady_clock::now();
++                size_t boi_solids = 0, boi_solid_pts = 0, boi_hits = 0;
++                double boi_loop_ms = 0.;
+                 double spacing = layer->regions().front()->flow(frSolidInfill).scaled_spacing();
+                 // unsupported area will serve as a filter for polygons worth bridging.
+                 Polygons   unsupported_area;
+@@ -2215,10 +2267,14 @@ void PrintObject::bridge_over_infill()
+                 unsupported_area   = shrink(unsupported_area, 3 * spacing);
+                 unsupported_area   = diff(unsupported_area, lower_layer_solids);
+ 
++                const auto boi_l1 = std::chrono::steady_clock::now();
+                 for (const LayerRegion *region : layer->regions()) {
+                     SurfacesPtr region_internal_solids = region->fill_surfaces().filter_by_type(stInternalSolid);
+                     for (const Surface *s : region_internal_solids) {
++                        ++boi_solids;
++                        boi_solid_pts += s->expolygon.contour.points.size();
+                         Polygons unsupported         = intersection(Algorithms::ExPolygon::to_polygons(s->expolygon), unsupported_area);
++                        if (!unsupported.empty()) ++boi_hits;
+                         // The following flag marks those surfaces, which overlap with unuspported area, but at least part of them is supported. 
+                         // These regions can be filtered by area, because they for sure are touching solids on lower layers, and it does not make sense to bridge their tiny overhangs 
+                         bool     partially_supported = Algorithms::Polygon::area(unsupported) < Algorithms::Polygon::area(Algorithms::ExPolygon::to_polygons(s->expolygon)) - EPSILON;
+@@ -2248,6 +2304,12 @@ void PrintObject::bridge_over_infill()
+                         }
+                     }
+                 }
++                boi_loop_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - boi_l1).count();
++                if (boi_solids > 0 || boi_loop_ms > 50.)
++                    SPDLOG_INFO("BOI970 gather layer={} ms={:.1f} prep_ms={:.1f} loop_ms={:.1f} internal_solids={} solid_contour_pts={} unsupported_hits={} unsupported_area_polys={} unsupported_area_pts={}",
++                        lidx, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - boi_l0).count(),
++                        std::chrono::duration<double, std::milli>(boi_l1 - boi_l0).count(), boi_loop_ms, boi_solids, boi_solid_pts, boi_hits,
++                        unsupported_area.size(), boi970::pts(unsupported_area));
+             }
+         });
+ 
+@@ -2255,6 +2317,12 @@ void PrintObject::bridge_over_infill()
+             surfaces_by_layer[c.layer_index].push_back(c);
+         }
+     }
++    boi_top.next(boi970::S2_lightning);
++    for (const auto &[l, cs] : surfaces_by_layer) {
++        size_t np = 0, npoly = 0;
++        for (const CandidateSurface &c : cs) { np += boi970::pts(c.new_polys); npoly += c.new_polys.size(); }
++        SPDLOG_INFO("BOI970 candidates layer={} z={:.2f} count={} polygons={} points={}", l, this->get_layer(l)->print_z, cs.size(), npoly, np);
++    }
+ 
+     // LIGHTNING INFILL SECTION - If lightning infill is used somewhere, we check the areas that are going to be bridges, and those that rely on the 
+     // lightning infill under them get expanded. This somewhat helps to ensure that most of the extrusions are anchored to the lightning infill at the ends.
+@@ -2348,6 +2416,7 @@ void PrintObject::bridge_over_infill()
+         }
+     }
+ 
++    boi_top.next(boi970::S3_infill_lines);
+     std::map<size_t, Polylines> infill_lines;
+     // SECTION to generate infill polylines
+     {
+@@ -2387,6 +2456,7 @@ void PrintObject::bridge_over_infill()
+ #endif
+     }
+ 
++    boi_top.next(boi970::S4_cluster);
+     // cluster layers by depth needed for thick bridges. Each cluster is to be processed by single thread sequentially, so that bridges cannot appear one on another
+     std::vector<std::vector<size_t>> clustered_layers_for_threads;
+     float target_flow_height_factor = 0.9f;
+@@ -2630,6 +2700,7 @@ void PrintObject::bridge_over_infill()
+ 
+         Polygons expanded_bridged_area{};
+         double   aligning_angle = -bridging_angle + PI * 0.5;
++        boi970::Lap alap(boi970::A_rotate);
+         {
+             Algorithms::Polygon::rotate(bridged_area, aligning_angle);
+             lines_rotate(anchors, cos(aligning_angle), sin(aligning_angle));
+@@ -2646,9 +2717,11 @@ void PrintObject::bridge_over_infill()
+                 vertical_lines[i].b = Point{x, y_max};
+             }
+ 
++            alap.next(boi970::A_trees);
+             auto anchors_and_walls_tree = AABBTreeLines::LinesDistancer<Line>{std::move(anchors)};
+             auto bridged_area_tree      = AABBTreeLines::LinesDistancer<Line>{Algorithms::Polygon::to_lines(bridged_area)};
+ 
++            alap.next(boi970::A_sections);
+             std::vector<std::vector<Line>> polygon_sections(n_vlines);
+             for (size_t i = 0; i < n_vlines; i++) {
+                 auto area_intersections = bridged_area_tree.intersections_with_line<true>(vertical_lines[i]);
+@@ -2705,6 +2778,7 @@ void PrintObject::bridge_over_infill()
+                 Points highs;
+             };
+ 
++            alap.next(boi970::A_trace);
+             std::vector<TracedPoly> current_traced_polys;
+             for (const auto &polygon_slice : polygon_sections) {
+                 std::unordered_set<const Line *> used_segments;
+@@ -2772,13 +2846,17 @@ void PrintObject::bridge_over_infill()
+                 Polygon &new_poly = expanded_bridged_area.emplace_back(std::move(traced_poly.lows));
+                 new_poly.points.insert(new_poly.points.end(), traced_poly.highs.rbegin(), traced_poly.highs.rend());
+             }
++            alap.next(boi970::A_union);
+             expanded_bridged_area = union_safety_offset(expanded_bridged_area);
+         }
++        alap.next(boi970::A_rotate);
+ 
+         Algorithms::Polygon::rotate(expanded_bridged_area, -aligning_angle);
+         return expanded_bridged_area;
+     };
+ 
++    SPDLOG_INFO("BOI970 clusters={}", clustered_layers_for_threads.size());
++    boi_top.next(boi970::S5_expand);
+     tbb::parallel_for(tbb::blocked_range<size_t>(0, clustered_layers_for_threads.size()), [po = static_cast<const PrintObject *>(this),
+                                                                                            target_flow_height_factor, &surfaces_by_layer,
+                                                                                            &clustered_layers_for_threads,
+@@ -2819,6 +2897,10 @@ void PrintObject::bridge_over_infill()
+             for (size_t job_idx = 0; job_idx < clustered_layers_for_threads[cluster_idx].size(); job_idx++) {
+                 size_t       lidx  = clustered_layers_for_threads[cluster_idx][job_idx];
+                 const Layer *layer = po->get_layer(lidx);
++                const auto boi_job_t0 = std::chrono::steady_clock::now();
++                boi970::Lap elap(boi970::E_sort);
++                size_t boi_max_limit = 0, boi_max_boundary = 0, boi_sum_area_polys = 0, boi_reconstruct = 0, boi_collide_checks = 0, boi_done = 0;
++                size_t boi_exp_before = 0;
+                 // this thread has exclusive access to all surfaces in layers enumerated in
+                 // clustered_layers_for_threads[cluster_idx]
+ 
+@@ -2846,7 +2928,9 @@ void PrintObject::bridge_over_infill()
+                 double spacing            = surfaces_by_layer[lidx].front().region->bridging_flow(frSolidInfill, true).scaled_spacing();
+                 double target_flow_height = surfaces_by_layer[lidx].front().region->bridging_flow(frSolidInfill, true).height() *
+                                               target_flow_height_factor;
++                elap.next(boi970::E_depth);
+                 Polygons deep_infill_area = gather_areas_w_depth(po, lidx, target_flow_height);
++                elap.next(boi970::E_lower);
+ 
+                 {
+                     // Now also remove area that has been already filled on lower layers by bridging expansion - For this
+@@ -2870,6 +2954,7 @@ void PrintObject::bridge_over_infill()
+                     deep_infill_area = diff(deep_infill_area, filled_polyons_on_lower_layers);
+                 }
+ 
++                elap.next(boi970::E_prep);
+                 deep_infill_area = expand(deep_infill_area, spacing * 1.5);
+ 
+                 // Now gather expansion polygons - internal infill on current layer, from which we can cut off anchors
+@@ -2893,7 +2978,9 @@ void PrintObject::bridge_over_infill()
+                 expansion_area    = closing(expansion_area, float(SCALED_EPSILON));
+                 expansion_area    = intersection(expansion_area, deep_infill_area);
+                 Polygons anchoring_area = shrink(expansion_area, spacing);
++                elap.next(boi970::E_anchors);
+                 Polylines anchors       = intersection_pl(infill_lines[lidx - 1], anchoring_area);
++                elap.next(boi970::E_gyroid);
+                 // Every anchor is a line of the sparse infill of the layer below, which lies in the sparse
+                 // surfaces of a region with a nonzero infill density. The anchors are all gyroid if all
+                 // such regions reaching the anchoring area are gyroid.
+@@ -2922,7 +3009,10 @@ void PrintObject::bridge_over_infill()
+                     }
+                     anchors_all_gyroid = anchors_all_gyroid && !anchors_other;
+                 }
++                elap.next(boi970::E_unsup);
+                 Polygons internal_unsupported_area = shrink(deep_infill_area, spacing * 4.5);
++                elap.stop();
++                boi_exp_before = boi970::pts(expansion_area);
+ 
+ #ifdef DEBUG_BRIDGE_OVER_INFILL
+                 debug_draw(std::to_string(lidx) + "_" + std::to_string(cluster_idx) + "_" + std::to_string(job_idx) + "_" + "_total_area",
+@@ -2932,9 +3022,12 @@ void PrintObject::bridge_over_infill()
+                 std::vector<CandidateSurface> expanded_surfaces;
+                 expanded_surfaces.reserve(surfaces_by_layer[lidx].size());
+                 for (const CandidateSurface &candidate : surfaces_by_layer[lidx]) {
++                    boi970::Lap clap(boi970::C_area);
+                     const Flow &flow              = candidate.region->bridging_flow(frSolidInfill, true);
+                     Polygons    area_to_be_bridge = expand(candidate.new_polys, flow.scaled_spacing());
+                     area_to_be_bridge             = intersection(area_to_be_bridge, deep_infill_area);
++                    clap.next(boi970::C_filter);
++                    boi_sum_area_polys += area_to_be_bridge.size();
+ 
+                     area_to_be_bridge.erase(std::remove_if(area_to_be_bridge.begin(), area_to_be_bridge.end(),
+                                                            [internal_unsupported_area](const Polygon &p) {
+@@ -2942,7 +3035,10 @@ void PrintObject::bridge_over_infill()
+                                                            }),
+                                             area_to_be_bridge.end());
+ 
++                    clap.next(boi970::C_limit);
+                     Polygons limiting_area = union_(area_to_be_bridge, expansion_area);
++                    boi_max_limit = std::max(boi_max_limit, boi970::pts(limiting_area));
++                    clap.next(boi970::C_boundary);
+ 
+                     if (area_to_be_bridge.empty())
+                         continue;
+@@ -2952,6 +3048,7 @@ void PrintObject::bridge_over_infill()
+                         Polylines limiting_plines = Algorithms::Polygon::to_polylines(expand(limiting_area, 0.3 * flow.spacing()));
+                         boundary_plines.insert(boundary_plines.end(), limiting_plines.begin(), limiting_plines.end());
+                     }
++                    clap.next(boi970::C_angle);
+ 
+ #ifdef DEBUG_BRIDGE_OVER_INFILL
+                     int r = rand();
+@@ -2982,7 +3079,9 @@ void PrintObject::bridge_over_infill()
+                         );
+                     }
+ 
++                    clap.next(boi970::C_widen);
+                     boundary_plines.insert(boundary_plines.end(), anchors.begin(), anchors.end());
++                    boi_max_boundary = std::max(boi_max_boundary, boi970::pts(boundary_plines));
+                     if (!lightning_area.empty() && !intersection(area_to_be_bridge, lightning_area).empty()) {
+                         boundary_plines = intersection_pl(boundary_plines, expand(area_to_be_bridge, scale_(10)));
+                     }
+@@ -3108,22 +3207,30 @@ void PrintObject::bridge_over_infill()
+                             )
+                         );
+                     };
++                    clap.next(boi970::C_construct);
+                     Polygons bridging_area = construct_bridge(bridging_angle);
++                    clap.next(boi970::C_collide);
+ 
+                     // Check collision with other expanded surfaces
+                     {
+                         bool     reconstruct       = false;
+                         Polygons tmp_expanded_area = expand(bridging_area, 3.0 * flow.scaled_spacing());
+                         for (const CandidateSurface &s : expanded_surfaces) {
++                            ++boi_collide_checks;
+                             if (!intersection(s.new_polys, tmp_expanded_area).empty()) {
+                                 bridging_angle = s.bridge_angle;
+                                 reconstruct    = true;
+                                 break;
+                             }
+                         }
+-                        if (reconstruct)
++                        if (reconstruct) {
++                            ++boi_reconstruct;
++                            clap.next(boi970::C_construct);
+                             bridging_area = construct_bridge(bridging_angle);
++                        }
+                     }
++                    clap.next(boi970::C_final);
++                    ++boi_done;
+ 
+                     if (widening_limit.empty())
+                         bridging_area = smoothed(std::move(bridging_area));
+@@ -3140,6 +3247,12 @@ void PrintObject::bridge_over_infill()
+                     expanded_surfaces.push_back(CandidateSurface(candidate.original_surface, candidate.layer_index, bridging_area,
+                                                                  candidate.region, bridging_angle));
+                 }
++                SPDLOG_INFO("BOI970 job layer={} candidates={} done={} ms={:.1f} deep_pts={} exp_pts_before={} exp_pts_after={} anchors={} anchor_pts={} unsup_pts={} total_fill_pts={} area_polys_sum={} max_limit_pts={} max_boundary_pts={} collide_checks={} reconstruct={}",
++                    lidx, surfaces_by_layer[lidx].size(), boi_done,
++                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - boi_job_t0).count(),
++                    boi970::pts(deep_infill_area), boi_exp_before, boi970::pts(expansion_area), anchors.size(), boi970::pts(anchors),
++                    boi970::pts(internal_unsupported_area), boi970::pts(total_fill_area), boi_sum_area_polys, boi_max_limit,
++                    boi_max_boundary, boi_collide_checks, boi_reconstruct);
+                 surfaces_by_layer[lidx].swap(expanded_surfaces);
+                 expanded_surfaces.clear();
+             }
+@@ -3147,6 +3260,7 @@ void PrintObject::bridge_over_infill()
+     });
+ 
+     SPDLOG_INFO("Bridge over infill - Directions and expanded surfaces computed {}", log_memory_info());
++    boi_top.next(boi970::S6_apply);
+ 
+     tbb::parallel_for(tbb::blocked_range<size_t>(0, this->layers().size()), [po = this, &surfaces_by_layer](tbb::blocked_range<size_t> r) {
+         PRINT_OBJECT_TIME_LIMIT_MILLIS(PRINT_OBJECT_TIME_LIMIT_DEFAULT);
+@@ -3224,6 +3338,8 @@ void PrintObject::bridge_over_infill()
+         }
+     });
+ 
++    boi_top.stop();
++    boi970::report();
+     SPDLOG_INFO("Bridge over infill - End {}", log_memory_info());
+ 
+ } // void PrintObject::bridge_over_infill()
