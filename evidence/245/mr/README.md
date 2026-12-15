@@ -5,7 +5,7 @@ This build covers PR #977 after master was merged into its branch.
 - PR head before the merge: d6805cb8f8
 - master merged: 40fb171eca
 - merge commit (new head, not pushed yet): f6b21c2cd6, parents d6805cb8f8 and 40fb171eca, tree 355accad9e
-- The merge was clean. FileLoadingLogic.cpp, which master's #951 also changed, merged without conflict.
+- The merge was clean: git merged it automatically, with no manual conflict resolution. FileLoadingLogic.cpp, which master's #951 also changed, merged without conflict.
 
 ## How it was built
 
@@ -23,6 +23,7 @@ This build covers PR #977 after master was merged into its branch.
   - `[3mf]`: slic3r-shared-tests passed 27 cases (1025 assertions); libslic3r_tests passed 2 cases (8 assertions).
   - `[Painting]`: slic3r-shared-tests passed 10 cases (731 assertions).
   - `[FileOpen]`: slic3r-shared-tests passed 58 cases (745 assertions).
+  - `[Emboss]` (added after master's #972 changed PrusaFile.cpp and 3MFTests.cpp; `emboss.sh`, a separate job that rebuilt the same merged head incrementally): slic3r-shared-tests passed 21 cases (453 assertions); libslic3r_tests passed 9 cases (49 assertions).
   - slic3r-shared-wx-tests skip these tags without a display, so their logs are not included.
 - The tag logs come from the rerun job, on the same build tree.
 

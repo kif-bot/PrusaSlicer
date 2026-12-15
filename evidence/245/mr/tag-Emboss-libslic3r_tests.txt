@@ -1,0 +1,14 @@
+Filters: [Emboss]
+Randomness seeded to: 4254324640
+0.000 s: Read glyph C shape from font, stb library calls ONLY
+0.001 s: Convert glyph % to model
+0.023 s: Heal of 'i' in ALIENATO.TTF
+0.001 s: Heal of 'm' in Allura_Script.ttf
+0.000 s: Heal of svg contour overlap
+0.000 s: Heal of overlaping contour
+0.000 s: Heal of points close to line
+0.250 s: Convert text with glyph cache to model
+0.013 s: Cut character from surface
+===============================================================================
+All tests passed (49 assertions in 9 test cases)
+

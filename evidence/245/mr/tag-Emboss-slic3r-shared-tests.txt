@@ -1,0 +1,54 @@
+Filters: [Emboss]
+Randomness seeded to: 1521126182
+0.073 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.028 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.024 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.024 s: 3MF emboss shape stored as unhealed loads as unhealed
+0.000 s: an installed font is selected
+0.003 s: Text dialog edits a text with an open font file
+0.000 s: the font file is selected again
+0.002 s: Text dialog edits a text with an open font file
+0.000 s: the style of the font file is selected
+0.002 s: Text dialog edits a text with an open font file
+0.000 s: with installed fonts
+0.003 s: Text dialog locks a text whose font can not be opened
+0.000 s: after it was open
+0.002 s: Text dialog locks a text whose font can not be opened
+0.000 s: without an installed font
+0.002 s: Text dialog locks a text whose font can not be opened
+0.001 s: Text dialog lists an installed font once
+0.000 s: the installed fonts are listed again
+0.002 s: Text dialog edits a text with an open font file without an installed font
+0.000 s: the font file is shown
+0.002 s: Text dialog reverts a text with an open font file to the stored font
+0.000 s: the installed fonts are listed again
+0.002 s: Text dialog reverts a text with an open font file to the stored font
+0.001 s: Text dialog reverts a text without a stored preset to its own font
+0.000 s: an installed font
+0.001 s: Text dialog keeps the font to revert to of a text without a stored preset
+0.000 s: a font file
+0.003 s: Text dialog keeps the font to revert to of a text without a stored preset
+0.002 s: Text dialog shows no stored preset for a text without a stored preset
+0.004 s: Text dialog lets the mouse wheel pass a stored preset which does not load
+0.073 s: A font which does not open keeps the open font of the text
+0.000 s: The text has a preset name which is not stored
+0.053 s: A text whose font file is missing keeps its font until another font is selected
+0.000 s: The text has the name of a stored preset whose font opens
+0.169 s: A text whose font file is missing keeps its font until another font is selected
+0.057 s: A text whose font opens keeps its font when the stored preset of its name does not open
+0.041 s: Clearing the glyph cache keeps the glyphs of a running text job
+0.265 s: Text styles which cannot be stored keep the stored file
+0.037 s: Text using the surface is updated when no other part of the object has a surface
+1.689 s: Text modifier above a ring is updated while its projection is toggled
+0.364 s: Text on a cylinder is updated while its height and depth are edited
+0.001 s: a font which does not open
+0.059 s: A text keeps the face of its font collection after a change of the font
+0.006 s: a font with one face, then the font collection again (Revert)
+0.047 s: A text keeps the face of its font collection after a change of the font
+0.000 s: another face of the font collection (e.g. Japanese and Korean)
+0.064 s: Texts with the same font and different glyph settings keep their glyphs
+0.000 s: another skew
+0.085 s: Texts with the same font and different glyph settings keep their glyphs
+===============================================================================
+All tests passed (453 assertions in 21 test cases)
+
