@@ -1,14 +1,23 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Slic3r/Biz/GCodeReader/GCodeReader.hpp"
+#include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Geometry.hpp"
+#include "libslic3r/Layer.hpp"
+#include "libslic3r/LayerRegion.hpp"
+#include "libslic3r/Print.hpp"
+#include "Slic3r/Biz/Algorithms/Line.hpp"
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 
 #include <boost/algorithm/string.hpp>
 
 #include "test_data.hpp" // get access to init_print, etc
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <set>
 #include <vector>
 
@@ -427,4 +436,188 @@ TEST_CASE("Inner brim of an object with several instances", "[SkirtBrim]")
     for (const double length : twice.innermost_hole_length)
         CHECK(length == Approx(single.innermost_hole_length.front()).epsilon(0.01));
     CHECK(twice.length == Approx(2. * single.length).epsilon(0.01));
+}
+
+namespace {
+
+// A prism of the given height over a triangle with a sharp tip at the origin, length along +X and
+// width at the back: the first layer tapers to a tip thinner than any extrusion.
+Domain::TriangleMesh wedge_mesh(const float length, const float width, const float height)
+{
+    std::vector<Vec3f> vertices{
+        {0.f, 0.f, 0.f},
+        {length, -0.5f * width, 0.f},
+        {length, 0.5f * width, 0.f},
+        {0.f, 0.f, height},
+        {length, -0.5f * width, height},
+        {length, 0.5f * width, height},
+    };
+    std::vector<Domain::Index3> faces{
+        {0, 2, 1},
+        {3, 4, 5},
+        {0, 1, 4},
+        {0, 4, 3},
+        {1, 2, 5},
+        {1, 5, 4},
+        {2, 0, 3},
+        {2, 3, 5},
+    };
+    return Biz::Algorithms::TriangleMesh::construct(std::move(vertices), std::move(faces));
+}
+
+// Area covered by the extrusions of the first layer of the (single instance) object, in print coordinates.
+Polygons first_layer_extrusions_area(const PrintObject& object)
+{
+    Polygons covered;
+    for (const LayerRegion* region : object.layers().front()->regions()) {
+        region->perimeters().polygons_covered_by_width(covered, float(SCALED_EPSILON));
+        region->fills().polygons_covered_by_width(covered, float(SCALED_EPSILON));
+        region->thin_fills().polygons_covered_by_width(covered, float(SCALED_EPSILON));
+    }
+    Polygons area     = union_(covered);
+    const Point shift = object.instances().front().shift();
+    for (Polygon& polygon : area)
+        polygon.translate(shift.x(), shift.y());
+    return area;
+}
+
+Polylines brim_polylines(const Print& print)
+{
+    Polylines polylines;
+    print.brim().collect_polylines(polylines);
+    return polylines;
+}
+
+// Distance of the point farthest from the area, over all the points of the polylines.
+double max_distance_from(const Polylines& polylines, const Polygons& area)
+{
+    const Lines lines = Biz::Algorithms::Polygon::to_lines(area);
+    double max_out    = 0.;
+    for (const Polyline& polyline : polylines)
+        for (const Point& point : polyline.points) {
+            if (Biz::Algorithms::Polygon::contains(area, point))
+                continue;
+            double distance = std::numeric_limits<double>::max();
+            for (const Line& line : lines)
+                distance = std::min(distance, Biz::Algorithms::Line::distance_to(line, point));
+            max_out = std::max(max_out, unscale<double>(distance));
+        }
+    return max_out;
+}
+
+} // namespace
+
+SCENARIO("Brim follows the printed first layer, not the sliced shape", "[SkirtBrim]")
+{
+    // prusa3d/PrusaSlicer#15069: the brim wrapped around the whole sliced tip of a wedge, up to 4 mm
+    // beyond the last extrusion of the first layer.
+    const double brim_width      = 5.;
+    const double brim_separation = 0.1;
+
+    const auto brim_config = [&](const double nozzle_diameter)
+    {
+        TestConfig config{1, nozzle_diameter};
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("brim_type").set(BrimType::OuterOnly);
+        config.print.items.opt("brim_width").set(brim_width);
+        config.print.items.opt("brim_separation").set(brim_separation);
+        config.print.items.opt("layer_height").set(0.2);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+        return config;
+    };
+
+    GIVEN("A wedge 150 mm long and 5 mm wide tapering to a sharp tip")
+    {
+        const double nozzle_diameter = GENERATE(0.4, 0.6);
+        Print print;
+        Slic3r::Test::init_and_process_print(
+            {wedge_mesh(150.f, 5.f, 1.f)},
+            print,
+            brim_config(nozzle_diameter)
+        );
+        REQUIRE(print.objects().size() == 1);
+
+        THEN(
+            "No point of the brim is farther from the first layer extrusions than brim width + separation + margin"
+        )
+        {
+            // The brim source reaches 1.5 nozzle diameters beyond the extrusions (Brim.cpp).
+            const double margin  = 1.5 * nozzle_diameter;
+            const Polylines brim = brim_polylines(print);
+            REQUIRE(!brim.empty());
+            const double stand_off =
+                max_distance_from(brim, first_layer_extrusions_area(*print.objects().front()));
+            INFO(
+                "nozzle "
+                << nozzle_diameter
+                << " mm: farthest brim point is "
+                << stand_off
+                << " mm from the first layer extrusions"
+            );
+            CHECK(stand_off <= brim_width + brim_separation + margin);
+        }
+    }
+
+    GIVEN("A 20 mm cube, whose first layer is printed up to its outline")
+    {
+        Print print;
+        Slic3r::Test::init_and_process_print({TestMesh::cube_20x20x20}, print, brim_config(0.4));
+
+        THEN("The brim is the same as without the limit to the printed area")
+        {
+            const Polylines brim = brim_polylines(print);
+            double length        = 0.;
+            for (const Polyline& polyline : brim)
+                length += unscale<double>(polyline.length());
+            // The brim of this cube before the limit to the printed area is 757.579 mm long. The tolerance leaves room
+            // for unrelated changes of the brim chaining.
+            CHECK(length == Approx(757.579).epsilon(0.005));
+        }
+    }
+
+    GIVEN(
+        "A 20 mm cube without bottom layers, its first layer printed sparsely or only by its perimeters"
+    )
+    {
+        const double fill_density = GENERATE(0., 15.);
+        TestConfig config         = brim_config(0.4);
+        config.print.items.opt("brim_type").set(BrimType::OuterAndInner);
+        config.print.items.opt("bottom_solid_layers").set(0);
+        config.print.items.opt("fill_density").set(Domain::Percentage{fill_density});
+        Print print;
+        Slic3r::Test::init_and_process_print({TestMesh::cube_20x20x20}, print, config);
+
+        THEN("The unprinted interior gets no brim, the outside keeps its brim")
+        {
+            const Polylines brim = brim_polylines(print);
+            REQUIRE(!brim.empty());
+            Point min =
+                Point(std::numeric_limits<coord_t>::max(), std::numeric_limits<coord_t>::max());
+            Point max = Point(
+                std::numeric_limits<coord_t>::lowest(),
+                std::numeric_limits<coord_t>::lowest()
+            );
+            for (const Polygon& polygon : first_layer_extrusions_area(*print.objects().front()))
+                for (const Point& point : polygon.points) {
+                    min = min.cwiseMin(point);
+                    max = max.cwiseMax(point);
+                }
+            size_t inside = 0;
+            for (const Polyline& polyline : brim)
+                for (const Point& point : polyline.points)
+                    if (point.x() > min.x()
+                        && point.x() < max.x()
+                        && point.y() > min.y()
+                        && point.y() < max.y())
+                        ++inside;
+            INFO(
+                "fill density "
+                << fill_density
+                << " %: "
+                << inside
+                << " brim points inside the cube"
+            );
+            CHECK(inside == 0);
+        }
+    }
 }
