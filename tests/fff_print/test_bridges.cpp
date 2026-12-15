@@ -1607,3 +1607,384 @@ SCENARIO("Extra perimeters on overhangs leave a bridge anchored on the walls", "
         }
     }
 }
+
+namespace {
+// The extrusions of the first layer above z with bridge infill, in print order: role and the middle
+// of the move relative to the lowest x and y extruded on the layer below.
+struct OrderedExtrusion
+{
+    std::string role;
+    Vec2d middle;
+};
+
+std::vector<OrderedExtrusion> extrusions_of_bridge_layer_above(const std::string& gcode, double z)
+{
+    std::map<double, std::vector<OrderedExtrusion>> layers;
+    std::string role;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:"))
+                role = std::string(comment.substr(5));
+            else if (line.cmd_is("G1") && line.extruding(self) && line.dist_XY(self) > 0)
+                layers[std::round(self.z() * 1000.) / 1000.].push_back(
+                    {role,
+                     Vec2d(
+                         0.5 * (self.x() + line.new_X(self)),
+                         0.5 * (self.y() + line.new_Y(self))
+                     )}
+                );
+        }
+    );
+    const std::vector<OrderedExtrusion>* below = nullptr;
+    for (const auto& [layer_z, extrusions] : layers) {
+        if (layer_z > z + EPSILON
+            && std::any_of(
+                extrusions.begin(),
+                extrusions.end(),
+                [](const OrderedExtrusion& e) { return e.role == "Bridge infill"; }
+            ))
+        {
+            Vec2d min{std::numeric_limits<double>::max(), std::numeric_limits<double>::max()};
+            if (below != nullptr)
+                for (const OrderedExtrusion& e : *below)
+                    min = min.cwiseMin(e.middle);
+            std::vector<OrderedExtrusion> out = extrusions;
+            for (OrderedExtrusion& e : out)
+                e.middle -= min;
+            return out;
+        }
+        below = &extrusions;
+    }
+    return {};
+}
+
+// Index of the first extrusion with one of the roles, the size if there is none.
+size_t first_of(
+    const std::vector<OrderedExtrusion>& extrusions,
+    const std::vector<std::string>& roles,
+    const std::function<bool(const Vec2d&)>& where = [](const Vec2d&) { return true; }
+)
+{
+    for (size_t idx = 0; idx < extrusions.size(); ++idx)
+        if (std::find(roles.begin(), roles.end(), extrusions[idx].role) != roles.end()
+            && where(extrusions[idx].middle))
+            return idx;
+    return extrusions.size();
+}
+} // namespace
+
+SCENARIO("Bridge next to perimeters over air is printed before them", "[Bridging][BridgeFirstE17]")
+{
+    // A slab sticking out 20 mm from a post: the perimeters of the slab over air would be laid first,
+    // floating, with the bridge laid against them. The bridge goes first and the perimeters over air
+    // are laid against it (#153). A bridge held by walls with no perimeter over air beside it, a bridge
+    // far from the perimeters over air, and the infill first and no overhangs settings keep the order.
+    const std::vector<std::string>
+        perimeter_roles{"Perimeter", "External perimeter", "Overhang perimeter"};
+    const Domain::TriangleMesh shelf = boxes_mesh({
+        {{0., 0., 0.}, {10., 10., 8.}},
+        {{0., 0., 8.}, {10., 30., 2.}},
+    });
+    for (const auto generator :
+         {Domain::PerimeterGeneratorType::Classic, Domain::PerimeterGeneratorType::Arachne})
+    {
+        Test::TestConfig config;
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("overhangs").set(true);
+        config.print.items.opt("perimeter_generator").set(generator);
+        const char* const generator_name =
+            generator == Domain::PerimeterGeneratorType::Classic ? "classic" : "arachne";
+
+        {
+            const std::vector<OrderedExtrusion> layer =
+                extrusions_of_bridge_layer_above(Test::slice({shelf}, config), 8.);
+            INFO(generator_name << ", shelf");
+            const size_t bridge   = first_of(layer, {"Bridge infill"});
+            const size_t overhang = first_of(layer, {"Overhang perimeter"});
+            REQUIRE(bridge < layer.size());
+            REQUIRE(overhang < layer.size());
+            CHECK(bridge < overhang);
+        }
+        {
+            // A closed box with walls 3 mm thick: its ceiling is a bridge held by the walls, no perimeter
+            // of the ceiling lies over air.
+            const std::vector<OrderedExtrusion> layer = extrusions_of_bridge_layer_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {26., 26., 2.}},
+                        {{0., 0., 8.}, {26., 26., 2.}},
+                        {{0., 0., 2.}, {26., 3., 6.}},
+                        {{0., 23., 2.}, {26., 3., 6.}},
+                        {{0., 0., 2.}, {3., 26., 6.}},
+                        {{23., 0., 2.}, {3., 26., 6.}},
+                    })},
+                    config
+                ),
+                8.
+            );
+            INFO(generator_name << ", closed box");
+            REQUIRE(first_of(layer, {"Bridge infill"}) < layer.size());
+            CHECK(first_of(layer, {"Overhang perimeter"}) == layer.size());
+            CHECK(first_of(layer, perimeter_roles) < first_of(layer, {"Bridge infill"}));
+        }
+        {
+            // The closed box with its ceiling sticking out 15 mm beyond one wall: the bridge of the lip
+            // goes first, the bridge over the cavity, 10 mm away behind the wall, keeps its place.
+            const std::vector<OrderedExtrusion> layer = extrusions_of_bridge_layer_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {26., 26., 2.}},
+                        {{0., 0., 8.}, {26., 41., 2.}},
+                        {{0., 0., 2.}, {26., 3., 6.}},
+                        {{0., 13., 2.}, {26., 13., 6.}},
+                        {{0., 0., 2.}, {3., 26., 6.}},
+                        {{23., 0., 2.}, {3., 26., 6.}},
+                    })},
+                    config
+                ),
+                8.
+            );
+            INFO(generator_name << ", closed box with a lip");
+            const auto over_lip        = [](const Vec2d& p) { return p.y() > 27.; };
+            const auto over_cavity     = [](const Vec2d& p) { return p.y() > 4. && p.y() < 12.; };
+            const size_t lip_bridge    = first_of(layer, {"Bridge infill"}, over_lip);
+            const size_t cavity_bridge = first_of(layer, {"Bridge infill"}, over_cavity);
+            const size_t overhang      = first_of(layer, {"Overhang perimeter"});
+            REQUIRE(lip_bridge < layer.size());
+            REQUIRE(cavity_bridge < layer.size());
+            REQUIRE(overhang < layer.size());
+            CHECK(lip_bridge < overhang);
+            CHECK(first_of(layer, perimeter_roles) < cavity_bridge);
+        }
+        {
+            // A closed box with walls 5 mm thick and its ceiling sticking out 6 mm all around: the
+            // perimeters over air are rings around the cavity, whose bounding boxes cover it. Only the
+            // bridge of the flange beside them goes first, the bridge over the cavity, 11 mm inside the
+            // rings, keeps its place.
+            const std::vector<OrderedExtrusion> layer = extrusions_of_bridge_layer_above(
+                Test::slice(
+                    {boxes_mesh({
+                        {{0., 0., 0.}, {30., 30., 2.}},
+                        {{-6., -6., 8.}, {42., 42., 2.}},
+                        {{0., 0., 2.}, {30., 5., 6.}},
+                        {{0., 25., 2.}, {30., 5., 6.}},
+                        {{0., 0., 2.}, {5., 30., 6.}},
+                        {{25., 0., 2.}, {5., 30., 6.}},
+                    })},
+                    config
+                ),
+                8.
+            );
+            INFO(generator_name << ", closed box with a ceiling sticking out all around");
+            const auto over_flange = [](const Vec2d& p)
+            { return p.x() < -1. || p.x() > 31. || p.y() < -1. || p.y() > 31.; };
+            const auto over_cavity = [](const Vec2d& p)
+            { return p.x() > 7. && p.x() < 23. && p.y() > 7. && p.y() < 23.; };
+            const size_t flange_bridge = first_of(layer, {"Bridge infill"}, over_flange);
+            const size_t cavity_bridge = first_of(layer, {"Bridge infill"}, over_cavity);
+            const size_t overhang      = first_of(layer, {"Overhang perimeter"});
+            REQUIRE(flange_bridge < layer.size());
+            REQUIRE(cavity_bridge < layer.size());
+            REQUIRE(overhang < layer.size());
+            CHECK(flange_bridge < overhang);
+            CHECK(first_of(layer, perimeter_roles) < cavity_bridge);
+        }
+        {
+            Test::TestConfig infill_first = config;
+            infill_first.print.items.opt("infill_first").set(true);
+            const std::vector<OrderedExtrusion> layer =
+                extrusions_of_bridge_layer_above(Test::slice({shelf}, infill_first), 8.);
+            INFO(generator_name << ", shelf, infill first");
+            REQUIRE(first_of(layer, {"Bridge infill"}) < layer.size());
+            CHECK(first_of(layer, {"Bridge infill"}) < first_of(layer, perimeter_roles));
+        }
+        {
+            Test::TestConfig no_overhangs = config;
+            no_overhangs.print.items.opt("overhangs").set(false);
+            const std::vector<OrderedExtrusion> layer =
+                extrusions_of_bridge_layer_above(Test::slice({shelf}, no_overhangs), 8.);
+            INFO(generator_name << ", shelf, no overhangs");
+            REQUIRE(first_of(layer, {"Bridge infill"}) < layer.size());
+            CHECK(first_of(layer, {"Overhang perimeter"}) == layer.size());
+            CHECK(first_of(layer, perimeter_roles) < first_of(layer, {"Bridge infill"}));
+        }
+    }
+}
+
+namespace {
+// A run of bridge infill: extrusions printed one after the other with no travel in between.
+struct BridgeRun
+{
+    Vec2d start;
+    Vec2d end;
+};
+
+// The bridge runs of the first layer above z with bridge infill, and whether a point of that layer
+// lies within the given distance of the extrusions of the layer below.
+struct BridgeLayer
+{
+    std::vector<BridgeRun> runs;
+    std::vector<std::pair<Vec2d, Vec2d>> below;
+
+    bool held(const Vec2d& point, double distance) const
+    {
+        for (const auto& [a, b] : below) {
+            const Vec2d ab = b - a;
+            const double t = ab.squaredNorm() > 0. ?
+                std::clamp((point - a).dot(ab) / ab.squaredNorm(), 0., 1.) :
+                0.;
+            if ((a + t * ab - point).norm() <= distance)
+                return true;
+        }
+        return false;
+    }
+};
+
+BridgeLayer bridge_layer_above(const std::string& gcode, double z)
+{
+    // Extrusions by layer, with the role and whether a travel went before them.
+    struct Move
+    {
+        std::string role;
+        Vec2d from, to;
+        bool after_travel;
+    };
+
+    std::map<double, std::vector<Move>> layers;
+    std::string role;
+    bool travel = true;
+    GCodeReader parser;
+    parser.parse_buffer(
+        gcode,
+        [&](GCodeReader& self, const GCodeReader::GCodeLine& line)
+        {
+            if (const std::string_view comment = line.comment(); comment.starts_with("TYPE:")) {
+                role   = std::string(comment.substr(5));
+                travel = true;
+            } else if (line.cmd_is("G1") && line.dist_XY(self) > 0) {
+                if (line.extruding(self)) {
+                    layers[std::round(self.z() * 1000.) / 1000.].push_back(
+                        {role,
+                         Vec2d(self.x(), self.y()),
+                         Vec2d(line.new_X(self), line.new_Y(self)),
+                         travel}
+                    );
+                    travel = false;
+                } else
+                    travel = true;
+            }
+        }
+    );
+    BridgeLayer out;
+    const std::vector<Move>* below = nullptr;
+    for (const auto& [layer_z, moves] : layers) {
+        if (layer_z > z + EPSILON
+            && std::any_of(
+                moves.begin(),
+                moves.end(),
+                [](const Move& move) { return move.role == "Bridge infill"; }
+            ))
+        {
+            for (const Move& move : moves)
+                if (move.role == "Bridge infill") {
+                    if (move.after_travel || out.runs.empty())
+                        out.runs.push_back({move.from, move.to});
+                    else
+                        out.runs.back().end = move.to;
+                }
+            break;
+        }
+        below = &moves;
+    }
+    if (below != nullptr)
+        for (const Move& move : *below)
+            out.below.emplace_back(move.from, move.to);
+    return out;
+}
+} // namespace
+
+SCENARIO("Bridge infill starts on its held end", "[Bridging][BridgeStartE17]")
+{
+    // A slab sticking out from a post: the bridge lines run from the post into the air. The first
+    // bead of a run has nothing to stick to if it starts in the air, so a run that ends on the
+    // post is to start on it. The width of the slab sets the number of lines and the side the
+    // post is on sets which end of a line is held; together they cover a run starting at either end.
+    // With the bridge angle set along the edge of the post (90 or 180 degrees, one of them is along
+    // it), the lines over air float at both ends and the lines over the post are held: a run that
+    // sweeps from the air to the post starts in the air.
+    // A bridge between two posts is held at both ends and keeps starting on a post.
+    // A monotonic bridge keeps its order and is reversed as a whole. A rectilinear bridge is chained
+    // from the previous position and is left alone; its rows guard that it is not made worse.
+    constexpr double held_distance = 1.;
+    for (const auto& [pattern, bridge_angle] :
+         {std::pair{Domain::InfillPattern::ipMonotonicLines, 0.},
+          std::pair{Domain::InfillPattern::ipRectilinear, 0.},
+          std::pair{Domain::InfillPattern::ipMonotonicLines, 90.},
+          std::pair{Domain::InfillPattern::ipMonotonicLines, 180.},
+          std::pair{Domain::InfillPattern::ipRectilinear, 180.}})
+    {
+        Test::TestConfig config;
+        config.print.items.opt("skirts").set(0);
+        config.print.items.opt("top_fill_pattern").set(pattern);
+        config.print.items.opt("bridge_angle").set(bridge_angle);
+        const std::string pattern_name =
+            std::string(
+                pattern == Domain::InfillPattern::ipRectilinear ? "rectilinear" : "monotonic"
+            )
+            + ", bridge angle "
+            + std::to_string(int(bridge_angle));
+
+        for (const double width : {10., 10.5}) {
+            for (const bool post_first : {true, false}) {
+                const double post_y     = post_first ? 0. : 20.;
+                const BridgeLayer layer = bridge_layer_above(
+                    Test::slice(
+                        {boxes_mesh({
+                            {{0., post_y, 0.}, {width, 10., 8.}},
+                            {{0., 0., 8.}, {width, 30., 2.}},
+                        })},
+                        config
+                    ),
+                    8.
+                );
+                INFO(
+                    pattern_name
+                    << ", slab "
+                    << width
+                    << " mm wide, post "
+                    << (post_first ? "first" : "last")
+                );
+                REQUIRE(!layer.runs.empty());
+                for (const BridgeRun& run : layer.runs) {
+                    INFO("run from " << run.start.transpose() << " to " << run.end.transpose());
+                    CHECK(!(
+                        !layer.held(run.start, held_distance) && layer.held(run.end, held_distance)
+                    ));
+                }
+            }
+        }
+
+        if (bridge_angle != 0.)
+            continue;
+        const BridgeLayer layer = bridge_layer_above(
+            Test::slice(
+                {boxes_mesh({
+                    {{0., 0., 0.}, {10., 10., 8.}},
+                    {{0., 20., 0.}, {10., 10., 8.}},
+                    {{0., 0., 8.}, {10., 30., 2.}},
+                })},
+                config
+            ),
+            8.
+        );
+        INFO(pattern_name << ", slab between two posts");
+        REQUIRE(!layer.runs.empty());
+        for (const BridgeRun& run : layer.runs) {
+            INFO("run from " << run.start.transpose() << " to " << run.end.transpose());
+            CHECK(layer.held(run.start, held_distance));
+        }
+    }
+}

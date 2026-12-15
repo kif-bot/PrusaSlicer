@@ -1,6 +1,7 @@
 #include <oneapi/tbb/scalable_allocator.h>
 #include <boost/container/vector.hpp>
 #include <memory>
+#include <optional>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -39,6 +40,7 @@
 #include "libslic3r/libslic3r.h"
 #include "libslic3r/ShortestPath.hpp"
 #include "libslic3r/SpeedRegions.hpp"
+#include "Slic3r/Biz/Algorithms/AABBTreeLines.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "libslic3r/HwConfigUtils.hpp"
 
@@ -728,6 +730,48 @@ void Layer::clear_fills()
 			island.fills.clear();
 }
 
+namespace {
+// The slices of the layer below, which hold a bridge end that lies on them or within a tolerance of
+// their contours.
+class BridgeAnchorArea
+{
+public:
+    explicit BridgeAnchorArea(const ExPolygons& lower_slices) :
+        m_contours(Algorithms::ExPolygon::to_lines(lower_slices))
+    {}
+
+    bool holds(const Point& point, const double tolerance) const
+    {
+        // The signed distance is negative inside the slices.
+        return m_contours.distance_from_lines<true>(point) <= tolerance;
+    }
+
+private:
+    Algorithms::AABBTreeLines::LinesDistancer<Line> m_contours;
+};
+
+// The first bead of a bridge has nothing to stick to where it starts over air.
+// A monotonic (no_sort) bridge, whose order the chaining keeps, is reversed as a whole when it starts
+// over air and ends on a held end; this keeps it monotonic. Bridges of other patterns are chained from
+// the previous position and are left alone.
+void start_bridge_on_held_end(
+    Polylines& polylines,
+    const BridgeAnchorArea& anchor_area,
+    const double tolerance
+)
+{
+    if (polylines.empty() || polylines.front().empty() || polylines.back().empty())
+        return;
+    if (!anchor_area.holds(polylines.front().first_point(), tolerance)
+        && anchor_area.holds(polylines.back().last_point(), tolerance))
+    {
+        std::reverse(polylines.begin(), polylines.end());
+        for (Polyline& polyline : polylines)
+            polyline.reverse();
+    }
+}
+} // namespace
+
 void Layer::make_fills(
     const FillAdaptive::Octrees& adaptive_fill_octrees,
     FillLightning::Generator* lightning_generator
@@ -748,6 +792,8 @@ void Layer::make_fills(
 #endif /* SLIC3R_DEBUG_SLICE_PROCESSING */
 
 	size_t first_object_layer_id = this->object()->get_layer(0)->id();
+    // Built on the first bridge of this layer.
+    std::optional<BridgeAnchorArea> bridge_anchor_area;
     for (SurfaceFill &surface_fill : surface_fills) {
         LayerRegion &layerm = *m_regions[surface_fill.region_id];
 
@@ -860,6 +906,19 @@ void Layer::make_fills(
 
                     thick_polylines.clear();
                 } else {
+                    if (surface_fill.params.extrusion_role == ExtrusionRole::BridgeInfill
+                        && eec->no_sort
+                        && this->lower_layer != nullptr
+                        && !params.prefer_clockwise_movements)
+                    {
+                        if (!bridge_anchor_area)
+                            bridge_anchor_area.emplace(this->lower_layer->lslices);
+                        start_bridge_on_held_end(
+                            polylines,
+                            *bridge_anchor_area,
+                            scale_(0.5 * flow_width)
+                        );
+                    }
                     // When prefer_clockwise_movements is true, we have to ensure that extrusion paths will not be reversed during path planning.
                     extrusion_entities_append_paths(
                         eec->entities, std::move(polylines),
