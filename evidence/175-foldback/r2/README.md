@@ -47,9 +47,11 @@ quadratic. The repair is gone. The defect is now avoided where it starts:
 | `[ArachneFoldBack175Clipper]` pin of the Clipper behaviour | Clipper alone swaps the points | green | green | not run |
 | `[ArachneStubs177]`, `[ArachneInnerCorner176]`, `[ArachneOrderE17]` | 2 + 4 + 8 test cases, unchanged | green | green | not run |
 
-- **The width check.** The overhang case checks the width of the cut point to 1e-3 mm. Master's own interpolation is
-  off by up to 0.00017 mm there, and head's by up to 0.00012 mm: `ZFillFunction` measures the distances with the width
-  difference included.
+- **The width check** (corrected in round 3, see `../r3/`). The overhang case checks the width of the cut point to
+  1e-3 mm. At the cuts x = −9, −7, −5 and −2, the interpolation is off by 0.000067, 0.000087, 0.000123 and 0.000309 mm
+  on head, and by 0.000134, 0.000174, 0.000246 and 0.000614 mm with master's clipping. That leaves a margin of about 3
+  to the tolerance. The cause: Clipper calls `ZFillFunction` with `pt.z() == 0`, so the distance from the start of
+  the edge includes the start width.
 - **The first run.** The first run of the fix round (`results/job_a.log`, `results/ctest_head_first.log`) checked the
   width to 1e-5 mm, which was too tight for either. It failed that check only, and the point positions were right.
   The final tree (`results/job_b.log`) differs from it only in that tolerance and in a code comment.
@@ -133,10 +135,12 @@ build was sliced twice.
 - **Fold-backs:** the same on both sides; none in wedge, taperfin or lattice, and necks keeps its short pre-existing
   spurs.
 
-**The direction of whole lines.** The direction is meant: `Arachne::PerimeterOrder` turns an open line so that it
-starts at the end held by an already printed line (#962). `traverse_extrusions` then starts at the first point that
-Clipper returns. For lines with a horizontal end edge, Clipper alone could reverse that choice. Head keeps it, as for
-every other line.
+**The direction of whole lines** (corrected in round 3). Lines with a horizontal end edge are no longer a special
+case: they follow the same rule as every other line. Clipper's output direction depends on the shape of a line in
+general, and other lines can come back reversed with or without the shear. That is pre-existing, and the comment in
+`traverse_extrusions` says so. Lines that are horizontal from end to end now come back in their own direction. This
+does not make an open line start where `Arachne::PerimeterOrder` (#962) turned it to start. An earlier version of
+this paragraph said it did; that was wrong.
 
 ## Reporter project (`results/reporter_175r2.md`)
 
@@ -144,9 +148,10 @@ The project stays private; only numbers are given there.
 
 - **11 vs 0 fold-backs.** With master's clipping (no shear) there are 11 fold-backs on 11 layers, z 3.0 to 26.2 mm,
   8.59 to 9.01 mm each. Head has 0. Both option sets give the same result.
-- **Other changed layers.** On 11 more layers, open lines with a horizontal end edge are printed in the other
-  direction. The segments are the same, and each layer has about +12.3 mm of travel. The layer at z 26.0 gains one fan command. z 33.4 is the last layer, and its
-  only change is the filament statistics after it.
+- **Other changed layers.** On 11 more layers, open lines with a horizontal end edge are printed the other way
+  round than on master. The segments are the same, and each of these layers has 12.3 to 12.4 mm more travel than on
+  master, about +136 mm in total; the whole file has +96 mm. The layer at z 26.0 gains one fan command. z 33.4 is the
+  last layer, and its only change is the filament statistics after it.
 - **r1 count vs reviewer.** The r1 reviewer counted 9 fold-backs on base (not z 11.0 and 12.0) with the settings
   stored in the project. Here, z 11.0 and 12.0 fold back by 8.63 and 8.64 mm on base with those settings too. The
   options are listed in `results/reporter_175r2.md`.

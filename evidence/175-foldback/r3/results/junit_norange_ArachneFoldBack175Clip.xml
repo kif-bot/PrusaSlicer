@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="2" skipped="0" tests="58" hostname="tbd" time="0.000" timestamp="2026-12-15T12:01:58Z">
+    <properties>
+      <property name="random-seed" value="1061692980"/>
+      <property name="filters" value="[ArachneFoldBack175Clip]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path with a horizontal end edge keeps its order when clipped" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path with a horizontal end edge keeps its order when clipped/The whole path is kept" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path with a horizontal end edge keeps its order when clipped/The tip of the path overhangs" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path with a horizontal end edge keeps its order when clipped/The chamfered path is cut on its horizontal edge" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path running back along itself keeps its return leg" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path near the limit of the coordinates is clipped on the path" time="0.000" status="run">
+      <failure message="inside.size() == 1" type="REQUIRE">
+FAILED:
+  REQUIRE( inside.size() == 1 )
+with expansion:
+  0 == 1
+reversed := false
+to_string(inside) := ""
+at tests/libslic3r/test_arachne.cpp:2273
+      </failure>
+      <failure message="inside.size() == 1" type="REQUIRE">
+FAILED:
+  REQUIRE( inside.size() == 1 )
+with expansion:
+  0 == 1
+reversed := true
+to_string(inside) := ""
+at tests/libslic3r/test_arachne.cpp:2273
+      </failure>
+    </testcase>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

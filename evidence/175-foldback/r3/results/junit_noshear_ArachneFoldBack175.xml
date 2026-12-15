@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="9" skipped="0" tests="48" hostname="tbd" time="0.035" timestamp="2026-12-15T12:00:55Z">
+    <properties>
+      <property name="random-seed" value="287442057"/>
+      <property name="filters" value="[ArachneFoldBack175]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back" time="0.003" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back/The fins rest on the layer below" time="0.003" status="run">
+      <failure message="omega_foldback(omega, omega) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, omega) &lt; 1. )
+with expansion:
+  7.44616900000000115 &lt; 1.0
+mirror_x := 1
+mirror_y := 1
+at tests/libslic3r/test_arachne.cpp:2357
+      </failure>
+    </testcase>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back/The tips of the fins overhang the layer below" time="0.003" status="run">
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.44616900000000115 &lt; 1.0
+overhang := 0.5
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.71765135986034156 &lt; 1.0
+overhang := 1.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.33834780767827421 &lt; 1.0
+overhang := 2.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.58511589066208813 &lt; 1.0
+overhang := 3.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.57510205757716015 &lt; 1.0
+overhang := 4.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.55838307329837011 &lt; 1.0
+overhang := 5.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  7.4950479371445331 &lt; 1.0
+overhang := 6.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+      <failure message="omega_foldback(omega, lower) &lt; 1." type="CHECK">
+FAILED:
+  CHECK( omega_foldback(omega, lower) &lt; 1. )
+with expansion:
+  9.48772164017534791 &lt; 1.0
+overhang := 7.0
+at tests/libslic3r/test_arachne.cpp:2366
+      </failure>
+    </testcase>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

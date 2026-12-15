@@ -1,0 +1,147 @@
+Filters: [ArachneFoldBack175]
+Randomness seeded to: 287442057
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The fins rest on the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2349
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2357: FAILED:
+  CHECK( omega_foldback(omega, omega) < 1. )
+with expansion:
+  7.44616900000000115 < 1.0
+with messages:
+  mirror_x := 1
+  mirror_y := 1
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.44616900000000115 < 1.0
+with message:
+  overhang := 0.5
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.71765135986034156 < 1.0
+with message:
+  overhang := 1.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.33834780767827421 < 1.0
+with message:
+  overhang := 2.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.58511589066208813 < 1.0
+with message:
+  overhang := 3.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.57510205757716015 < 1.0
+with message:
+  overhang := 4.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.55838307329837011 < 1.0
+with message:
+  overhang := 5.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  7.4950479371445331 < 1.0
+with message:
+  overhang := 6.0
+
+-------------------------------------------------------------------------------
+Arachne - #175 - The open middle line of a wall with 0 degree fins does not
+fold back
+  The tips of the fins overhang the layer below
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2359
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2366: FAILED:
+  CHECK( omega_foldback(omega, lower) < 1. )
+with expansion:
+  9.48772164017534791 < 1.0
+with message:
+  overhang := 7.0
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 48 | 39 passed | 9 failed
+

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="48" hostname="tbd" time="0.033" timestamp="2026-12-15T12:01:27Z">
+    <properties>
+      <property name="random-seed" value="3645481140"/>
+      <property name="filters" value="[ArachneFoldBack175]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back" time="0.003" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back/The fins rest on the layer below" time="0.003" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back/The tips of the fins overhang the layer below" time="0.003" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>
