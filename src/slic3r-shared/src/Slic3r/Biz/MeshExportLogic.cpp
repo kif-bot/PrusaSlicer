@@ -2,6 +2,8 @@
 
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
 #include "Slic3r/Biz/CGAL/Algorithms/MergeObjectVolumes.hpp"
+#include "Slic3r/Biz/CGAL/Algorithms/MeshBoolean.hpp"
+#include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Format/OBJ.hpp"
 #include "Slic3r/Biz/Format/STL.hpp"
 #include "Slic3r/Biz/I18N/I18N.hpp"
@@ -13,9 +15,13 @@
 #include "Slic3r/Domain/ModelVolume.hpp"
 #include "Slic3r/Domain/Project.hpp"
 
+#include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <fmt/format.h>
+#include <algorithm>
 #include <optional>
 #include <string>
+#include <vector>
 
 using Slic3r::Biz::Scene::ObjectSelection;
 using Slic3r::Biz::Scene::SceneInteractor;
@@ -56,14 +62,39 @@ struct ObjectExportMesh
 {
     TriangleMesh mesh;
     bool used_positive_parts_fallback = false;
+    // Indices of the volumes whose meshes made the booleans fail.
+    std::vector<size_t> rejected_volume_indices;
 };
+
+/**
+ * @brief Repair the slivers that rounding a boolean result to float in the coordinates of the file folded over their
+ *        neighbours. The file would otherwise self-intersect, and a boolean on its import would fail.
+ *
+ * The mesh changes only when it self-intersects with a few such folds, by edges and heights of at most
+ * 0.01 mm (0.02 mm when 0.01 mm is not enough) in the coordinates of the file, near the folds. Never throws: the mesh
+ * stays as it was when anything fails.
+ */
+void repair_rounding_folds(TriangleMesh& mesh) noexcept
+{
+    try {
+        indexed_triangle_set its = mesh.its;
+        if (CGAL::Algorithms::MeshBoolean::cgal::repair_rounding_folds(its)) {
+            mesh = Algorithms::TriangleMesh::construct(its);
+        }
+    } catch (...) {
+    }
+}
 
 /**
  * @brief Combined mesh of the whole object, volumes joined by a CSG boolean with a positive parts fallback.
  *
+ * When negative volumes were subtracted, each instance mesh is repaired by repair_rounding_folds() in the
+ * coordinates of the file, before the instances are merged (overlapping instances intersect each other for real).
+ *
  * @param model_object    Object the mesh is assembled from.
  * @param single_instance With nullptr all printable instances are merged into one mesh,
- *                        otherwise the mesh is transformed by the given instance only.
+ *                        otherwise the mesh is transformed by the given instance only and shifted back by
+ *                        the origin translation of the object.
  * @return The mesh together with the flag telling whether the fallback was used.
  */
 ObjectExportMesh
@@ -71,13 +102,21 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 {
     ObjectExportMesh result;
 
-    std::optional<TriangleMesh> merged_mesh = CGAL::Algorithms::merge_object_volumes(model_object);
+    std::optional<TriangleMesh> merged_mesh =
+        CGAL::Algorithms::merge_object_volumes(model_object, &result.rejected_volume_indices);
+    bool merged_by_booleans = false;
     if (merged_mesh.has_value()) {
-        result.mesh = std::move(*merged_mesh);
+        result.mesh        = std::move(*merged_mesh);
+        merged_by_booleans = std::ranges::any_of(
+            model_object.volumes,
+            [](const ModelVolume* volume)
+            { return volume != nullptr && volume->is_negative_volume(); }
+        );
     }
 
     if (result.mesh.empty()) {
         result.used_positive_parts_fallback = true;
+        merged_by_booleans                  = false;
         for (const ModelVolume* volume : model_object.volumes) {
             if (volume != nullptr && volume->is_model_part()) {
                 result.mesh.merge(mesh_for_volume_export(*volume));
@@ -96,13 +135,90 @@ mesh_for_object_export(const ModelObject& model_object, const ModelInstance* sin
 
             TriangleMesh instance_mesh = volumes_mesh;
             instance_mesh.transform(instance->get_matrix(), true);
+            if (merged_by_booleans) {
+                repair_rounding_folds(instance_mesh);
+            }
             result.mesh.merge(instance_mesh);
         }
     } else {
         result.mesh.transform(single_instance->get_matrix(), true);
+        result.mesh.translate(-model_object.origin_translation.cast<float>());
+        if (merged_by_booleans) {
+            repair_rounding_folds(result.mesh);
+        }
     }
 
     return result;
+}
+
+/**
+ * @brief The names of the volumes for the fallback warning: at most MAX_LISTED, a number for a part without a name,
+ *        and the numbers of parts of the same name.
+ */
+std::string
+rejected_volumes_list(const ModelObject& object, const std::vector<size_t>& volume_indices)
+{
+    constexpr size_t MAX_LISTED = 5;
+
+    auto name_of = [&object](size_t volume_idx) -> std::string
+    {
+        const ModelVolume* volume =
+            volume_idx < object.volumes.size() ? object.volumes[volume_idx] : nullptr;
+        return volume != nullptr ? volume->name : std::string{};
+    };
+
+    // TRN Name of a part without a name in a warning. {} is the number of the part in the object list.
+    const std::string unnamed = _u8L("part {}");
+
+    std::vector<std::string> labels;
+    for (size_t i = 0; i < volume_indices.size() && i < MAX_LISTED; ++i) {
+        const size_t volume_idx = volume_indices[i];
+        const std::string name  = name_of(volume_idx);
+        const bool repeated =
+            std::ranges::
+                count_if(volume_indices, [&](size_t other) { return name_of(other) == name; })
+            > 1;
+        if (name.empty()) {
+            labels.push_back(fmt::format(fmt::runtime(unnamed), volume_idx + 1));
+        } else if (repeated) {
+            labels.push_back(fmt::format("{} ({})", name, volume_idx + 1));
+        } else {
+            labels.push_back(name);
+        }
+    }
+
+    std::string list = boost::algorithm::join(labels, ", ");
+    if (volume_indices.size() > MAX_LISTED) {
+        const int more = static_cast<int>(volume_indices.size() - MAX_LISTED);
+        // TRN The end of a list of parts in a warning. The first {} is the list, the second the number of the others.
+        const std::string format = _L_PLURAL_u8("{} and {} more", "{} and {} more", more);
+        list                     = fmt::format(fmt::runtime(format), list, more);
+    }
+    return list;
+}
+
+std::string positive_parts_fallback_warning(
+    const ModelObject& object,
+    const std::vector<size_t>& volume_indices
+)
+{
+    if (volume_indices.empty()) {
+        return _u8L(
+            "Unable to perform boolean operation on model meshes. "
+            "Only positive parts will be exported."
+        );
+    }
+
+    const int count          = static_cast<int>(volume_indices.size());
+    const std::string format = _L_PLURAL_u8(
+        // TRN Warning on an export to STL or OBJ. {0} is the number of the parts, {1} their names, comma separated.
+        "Unable to perform boolean operation on model meshes, because the mesh of part {1} does not bound a "
+        "volume (it is open, intersects itself or is empty). Only positive parts will be exported.",
+        "Unable to perform boolean operation on model meshes, because the meshes of {0} parts do not bound a "
+        "volume (they are open, intersect themselves or are empty): {1}. Only positive parts will be exported.",
+        count
+    );
+    return fmt::format(fmt::runtime(format), count, rejected_volumes_list(object, volume_indices));
 }
 
 } // namespace
@@ -159,6 +275,7 @@ bool export_selection(
     }
 
     bool used_positive_parts_fallback = false;
+    std::vector<size_t> rejected_volume_indices;
 
     TriangleMesh mesh_to_store;
     if (selection.mode == SelectionMode::Volume) {
@@ -178,19 +295,13 @@ bool export_selection(
 
         ObjectExportMesh export_mesh = mesh_for_object_export(*object, single_instance);
         used_positive_parts_fallback = export_mesh.used_positive_parts_fallback;
+        rejected_volume_indices      = export_mesh.rejected_volume_indices;
         mesh_to_store                = std::move(export_mesh.mesh);
-
-        if (single_instance != nullptr) {
-            mesh_to_store.translate(-object->origin_translation.cast<float>());
-        }
     }
 
     if (used_positive_parts_fallback && dialog_provider != nullptr) {
         dialog_provider->show_warning_dialog(
-            _u8L(
-                "Unable to perform boolean operation on model meshes. "
-                "Only positive parts will be exported."
-            ),
+            positive_parts_fallback_warning(*object, rejected_volume_indices),
             _u8L("Export as STL/OBJ")
         );
     }
