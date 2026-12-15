@@ -1,11 +1,23 @@
 #include "Slic3r/Biz/Emboss/NSVGUtils.hpp"
 
+#include <boost/nowide/cstdio.hpp>
 #include <boost/nowide/fstream.hpp>
 #include <nanosvg/nanosvg.h>
 #include <array>
 #include <sstream>
 #include <cassert>
+#include <cmath>
+#include <cstdio>
 #include <cstring>
+#include <optional>
+#include <string_view>
+#include <system_error>
+#include <unordered_map>
+#include <vector>
+
+#include <fmt/format.h>
+#include <pugixml.hpp>
+#include "fast_float.h"
 
 #include "Slic3r/Biz/Algorithms/Polyline.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -13,6 +25,7 @@
 #include "Slic3r/Biz/Algorithms/ExPolygonsWithId.hpp"
 #include "Slic3r/Biz/Algorithms/HealPolygon.hpp"
 #include "Slic3r/Domain/EmbossShape.hpp"
+#include "Slic3r/Log.hpp"
 #include "Slic3r/Utils.hpp"
 
 using namespace Slic3r;
@@ -112,10 +125,472 @@ void bounds(const NSVGimage& image, Domain::Vec2f& min, Domain::Vec2f& max)
         }
 }
 
+namespace {
+
+// nanosvg skips the content of <defs> (except gradients) and has no <use>, so the glyphs of
+// Cairo or PDF-to-SVG text, defined in <defs> and drawn by <use>, were lost (#248). Each <use>
+// is replaced by a <g> with a copy of the element it references before nanosvg parses the
+// document.
+
+// Nested <use> deeper than this are left unexpanded.
+constexpr int MAX_USE_DEPTH = 32;
+// Elements and bytes (names, attributes and text) copied in total; above either the document is
+// parsed as it is, without any expansion, so a document whose uses multiply each other or copy
+// a large element many times can not exhaust the memory.
+constexpr std::size_t MAX_COPIED_ELEMENTS = 200'000;
+constexpr std::size_t MAX_COPIED_BYTES    = 32 * 1024 * 1024;
+
+/**
+ * @return Name of the element without a namespace prefix ("svg:use" -> "use").
+ */
+std::string_view local_name(const pugi::xml_node& node)
+{
+    const std::string_view name{node.name()};
+    const std::size_t colon = name.rfind(':');
+    return colon == std::string_view::npos ? name : name.substr(colon + 1);
+}
+
+/**
+ * @return Whether the text has a "use" element: "<use" or "prefix:use" followed by whitespace,
+ *         "/" or ">". It may be in a comment or text, it only saves reading documents without.
+ */
+bool may_have_use(std::string_view text)
+{
+    for (std::size_t pos = text.find("use"); pos != std::string_view::npos;
+         pos             = text.find("use", pos + 1))
+    {
+        if (pos == 0 || (text[pos - 1] != '<' && text[pos - 1] != ':'))
+            continue;
+        const std::size_t next = pos + 3;
+        if (next < text.size() && std::strchr(" \t\r\n/>", text[next]) != nullptr)
+            return true;
+    }
+    return false;
+}
+
+/**
+ * @return The id referenced by href (SVG 2) or xlink:href (SVG 1.1), empty when it is not a
+ *         reference into the document.
+ */
+std::string referenced_id(const pugi::xml_node& use)
+{
+    pugi::xml_attribute href = use.attribute("href");
+    if (!href)
+        href = use.attribute("xlink:href");
+    const std::string_view value{href.value()};
+    if (value.size() < 2 || value.front() != '#')
+        return {};
+    return std::string{value.substr(1)};
+}
+
+/**
+ * @brief Coordinate of the use (x or y) in pixels, as nanosvg converts a coordinate with a unit
+ * (nsvg__convertToPixels()). Parsed without the locale.
+ *
+ * @return Empty for a value which is not a finite number with px, pt, pc, mm, cm, in or no unit
+ *         (% and the font relative units are not supported).
+ */
+std::optional<float> parse_coordinate(std::string_view value, float dpi)
+{
+    const auto is_space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (!value.empty() && is_space(value.front()))
+        value.remove_prefix(1);
+    while (!value.empty() && is_space(value.back()))
+        value.remove_suffix(1);
+    if (!value.empty() && value.front() == '+')
+        value.remove_prefix(1);
+    float number = 0.f;
+    const fast_float::from_chars_result result =
+        fast_float::from_chars(value.data(), value.data() + value.size(), number);
+    if (result.ec != std::errc{} || !std::isfinite(number))
+        return std::nullopt;
+    const std::string_view unit{result.ptr, std::size_t(value.data() + value.size() - result.ptr)};
+    if (unit.empty() || unit == "px")
+        return number;
+    if (unit == "pt")
+        return number / 72.f * dpi;
+    if (unit == "pc")
+        return number / 6.f * dpi;
+    if (unit == "mm")
+        return number / 25.4f * dpi;
+    if (unit == "cm")
+        return number / 2.54f * dpi;
+    if (unit == "in")
+        return number * dpi;
+    return std::nullopt;
+}
+
+/**
+ * @brief Calls visit(node) for the nodes below root in document order, without recursion (the
+ * nesting of a document is not limited). The children of a node are visited when visit returns
+ * true.
+ */
+template <class Visit>
+void for_each_node_below(const pugi::xml_node& root, Visit&& visit)
+{
+    pugi::xml_node node = root.first_child();
+    while (node) {
+        const bool descend = visit(node);
+        if (descend && node.first_child()) {
+            node = node.first_child();
+            continue;
+        }
+        while (node != root && !node.next_sibling())
+            node = node.parent();
+        if (node == root)
+            break;
+        node = node.next_sibling();
+    }
+}
+
+/**
+ * @brief As for_each_node_below(), for the elements only.
+ */
+template <class Visit>
+void for_each_element_below(const pugi::xml_node& root, Visit&& visit)
+{
+    for_each_node_below(
+        root,
+        [&visit](const pugi::xml_node& node)
+        { return node.type() == pugi::node_element && visit(node); }
+    );
+}
+
+struct CopySize
+{
+    std::size_t elements{0};
+    std::size_t bytes{0};
+};
+
+/**
+ * @return Elements of the element (with it) and the bytes of their names, attributes and text.
+ */
+CopySize copy_size(const pugi::xml_node& element)
+{
+    CopySize size;
+    const auto add = [&size](const pugi::xml_node& node)
+    {
+        if (node.type() == pugi::node_element) {
+            ++size.elements;
+            size.bytes += std::strlen(node.name());
+            for (const pugi::xml_attribute& attribute : node.attributes())
+                size.bytes += std::strlen(attribute.name()) + std::strlen(attribute.value());
+        } else {
+            size.bytes += std::strlen(node.value());
+        }
+        return true;
+    };
+    add(element);
+    for_each_node_below(element, add);
+    return size;
+}
+
+/**
+ * @brief Whether the element only defines a clip path, mask, pattern or marker. nanosvg does not
+ * support them and draws their shapes as ordinary shapes, so a use in them, or of them, stays
+ * unexpanded and drawn as nothing, as before uses were expanded (e.g. the clip paths written by
+ * Adobe Illustrator).
+ */
+bool is_unsupported_container(const pugi::xml_node& element)
+{
+    const std::string_view name = local_name(element);
+    return name == "clipPath" || name == "mask" || name == "pattern" || name == "marker";
+}
+
+/**
+ * @return The uses below root, in document order, except those in an unsupported container.
+ */
+std::vector<pugi::xml_node> uses_below(const pugi::xml_node& root)
+{
+    std::vector<pugi::xml_node> uses;
+    for_each_element_below(
+        root,
+        [&uses](const pugi::xml_node& element)
+        {
+            if (is_unsupported_container(element))
+                return false;
+            if (local_name(element) != "use")
+                return true;
+            uses.push_back(element);
+            return false;
+        }
+    );
+    return uses;
+}
+
+/**
+ * @brief Whether the element with the id is the use itself or contains it, so expanding the use
+ * would copy it into itself (also through copies made by an outer use, which keep the ids).
+ */
+bool is_cyclic(const pugi::xml_node& use, const std::string& id)
+{
+    for (pugi::xml_node node = use; node; node = node.parent())
+        if (node.type() == pugi::node_element && id == node.attribute("id").value())
+            return true;
+    return false;
+}
+
+/**
+ * @brief Removes the symbols which are not in <defs>. nanosvg draws their content in place,
+ * a symbol is drawn only by a use. The ones in <defs> are left, nanosvg skips them.
+ */
+void remove_symbols_outside_defs(const pugi::xml_node& root)
+{
+    std::vector<pugi::xml_node> symbols;
+    for_each_element_below(
+        root,
+        [&symbols](const pugi::xml_node& element)
+        {
+            const std::string_view name = local_name(element);
+            if (name == "defs")
+                return false;
+            if (name != "symbol")
+                return true;
+            symbols.push_back(element);
+            return false;
+        }
+    );
+    for (const pugi::xml_node& symbol : symbols)
+        symbol.parent().remove_child(symbol);
+}
+
+class UseExpander
+{
+public:
+    UseExpander(const pugi::xml_document& document, float dpi) : m_dpi{dpi}
+    {
+        for_each_element_below(
+            document,
+            [this](const pugi::xml_node& element)
+            {
+                if (const char* id = element.attribute("id").value(); *id != '\0')
+                    m_elements.emplace(id, element); // the first one wins, as in browsers
+                return true;
+            }
+        );
+    }
+
+    /**
+     * @return False when the expansion was stopped, the document is then partly expanded.
+     */
+    bool expand(const pugi::xml_node& root)
+    {
+        for (const pugi::xml_node& use : uses_below(root))
+            if (!expand_use(use, 0))
+                return false;
+        return true;
+    }
+
+    std::size_t expanded_count() const
+    {
+        return m_expanded_count;
+    }
+
+    std::size_t unknown_count() const
+    {
+        return m_unknown_count;
+    }
+
+    std::size_t skipped_count() const
+    {
+        return m_skipped_count;
+    }
+
+    std::size_t unsupported_count() const
+    {
+        return m_unsupported_count;
+    }
+
+    std::size_t ignored_coordinates() const
+    {
+        return m_ignored_coordinates;
+    }
+
+private:
+    bool expand_use(pugi::xml_node use, int depth)
+    {
+        const std::string id = referenced_id(use);
+        const auto it        = m_elements.find(id);
+        if (id.empty() || it == m_elements.end()) {
+            // As before, nanosvg ignores the use.
+            ++m_unknown_count;
+            return true;
+        }
+        if (depth >= MAX_USE_DEPTH || is_cyclic(use, id)) {
+            ++m_skipped_count;
+            return true;
+        }
+        const pugi::xml_node referenced = it->second;
+        if (is_unsupported_container(referenced)) {
+            // A browser draws nothing for a use of a clip path, mask, pattern or marker, and
+            // nanosvg would draw its shapes. Left as before, nanosvg ignores the use.
+            return true;
+        }
+        if (local_name(referenced) == "svg") {
+            // A nested <svg> would set the size of the image again, nanosvg ignores the use.
+            ++m_unsupported_count;
+            return true;
+        }
+        const CopySize size = copy_size(referenced);
+        m_copied.elements += size.elements;
+        m_copied.bytes += size.bytes;
+        if (m_copied.elements > MAX_COPIED_ELEMENTS || m_copied.bytes > MAX_COPIED_BYTES)
+            return false;
+
+        // The group carries the presentation attributes of the use, the copy inherits them.
+        // The group keeps the id of the use and the copy the id of the element, so the ids are
+        // not unique and nanosvg names the shapes by the referenced element.
+        pugi::xml_node group = use.parent().insert_child_before("g", use);
+        std::string transform;
+        float x = 0.f, y = 0.f;
+        for (const pugi::xml_attribute& attribute : use.attributes()) {
+            const std::string_view name{attribute.name()};
+            if (name == "x" || name == "y") {
+                // An unsupported value is ignored, as nanosvg ignores the use.
+                const std::optional<float> value = parse_coordinate(attribute.value(), m_dpi);
+                if (!value)
+                    ++m_ignored_coordinates;
+                (name == "x" ? x : y) = value.value_or(0.f);
+            } else if (name == "transform")
+                transform = attribute.value();
+            else if (name != "href" && name != "xlink:href" && name != "width" && name != "height")
+                group.append_attribute(attribute.name()) = attribute.value();
+        }
+        // The use's own transform is applied before the translation by x and y.
+        if (x != 0.f || y != 0.f)
+            transform += (transform.empty() ? "" : " ") + fmt::format("translate({},{})", x, y);
+        if (!transform.empty())
+            group.append_attribute("transform") = transform.c_str();
+        // A later use of this use gets the expanded group.
+        if (const auto use_it = m_elements.find(group.attribute("id").value());
+            use_it != m_elements.end() && use_it->second == use)
+            use_it->second = group;
+
+        pugi::xml_node copy = group.append_copy(referenced);
+        if (local_name(copy) == "symbol") {
+            // A symbol is drawn as a group, its viewBox is not applied.
+            copy.set_name("g");
+            for (const char* name : {"viewBox", "preserveAspectRatio", "x", "y", "width", "height"})
+                copy.remove_attribute(name);
+        }
+        use.parent().remove_child(use);
+        ++m_expanded_count;
+
+        std::vector<pugi::xml_node> nested_uses;
+        if (local_name(copy) == "use")
+            nested_uses.push_back(copy);
+        else
+            nested_uses = uses_below(copy);
+        for (const pugi::xml_node& nested_use : nested_uses)
+            if (!expand_use(nested_use, depth + 1))
+                return false;
+        return true;
+    }
+
+    float m_dpi;
+    std::unordered_map<std::string, pugi::xml_node> m_elements;
+    CopySize m_copied;
+    std::size_t m_expanded_count{0};
+    std::size_t m_unknown_count{0};
+    std::size_t m_skipped_count{0};
+    std::size_t m_unsupported_count{0};
+    std::size_t m_ignored_coordinates{0};
+};
+
+/**
+ * @brief Writes the saved document into a string.
+ */
+class StringWriter final : public pugi::xml_writer
+{
+public:
+    explicit StringWriter(std::string& output) : m_output{output} {}
+
+    void write(const void* data, size_t size) override
+    {
+        m_output.append(static_cast<const char*>(data), size);
+    }
+
+private:
+    std::string& m_output;
+};
+
+} // namespace
+
+std::optional<std::string> expand_uses(const std::string& file_data, float dpi)
+{
+    if (!may_have_use(file_data))
+        return std::nullopt;
+
+    pugi::xml_document document;
+    const pugi::xml_parse_result parsed = document.load_buffer(
+        file_data.data(),
+        file_data.size(),
+        pugi::parse_default | pugi::parse_declaration | pugi::parse_doctype
+    );
+    if (!parsed) {
+        SPDLOG_WARN(
+            "SVG <use> are not expanded, the document can not be read: {}",
+            parsed.description()
+        );
+        return std::nullopt;
+    }
+    UseExpander expander{document, dpi};
+    const bool expanded = expander.expand(document);
+    if (!expanded) {
+        SPDLOG_WARN(
+            "SVG: <use> would copy more than {} elements or {} bytes, the document is read without "
+            "expanding them",
+            MAX_COPIED_ELEMENTS,
+            MAX_COPIED_BYTES
+        );
+        return std::nullopt;
+    }
+    if (expander.unknown_count() > 0)
+        SPDLOG_WARN(
+            "SVG: {} <use> refer to an unknown element and are ignored",
+            expander.unknown_count()
+        );
+    if (expander.skipped_count() > 0)
+        SPDLOG_WARN(
+            "SVG: {} <use> refer to an element containing them or are nested deeper than {}, they are ignored",
+            expander.skipped_count(),
+            MAX_USE_DEPTH
+        );
+    if (expander.unsupported_count() > 0)
+        SPDLOG_WARN(
+            "SVG: {} <use> refer to a nested <svg> and are ignored",
+            expander.unsupported_count()
+        );
+    if (expander.ignored_coordinates() > 0)
+        SPDLOG_WARN(
+            "SVG: {} x or y of <use> are not a number with an absolute unit and are ignored",
+            expander.ignored_coordinates()
+        );
+    if (expander.expanded_count() == 0)
+        return std::nullopt; // nothing changed, the document is parsed as it is
+
+    remove_symbols_outside_defs(document);
+    std::string output;
+    StringWriter writer{output};
+    document.save(writer, "", pugi::format_raw, pugi::encoding_utf8);
+    return output;
+}
+
 NSVGimage_ptr nsvgParseFromFile(const std::string& filename, const char* units, float dpi)
 {
-    NSVGimage* image = ::nsvgParseFromFile(filename.c_str(), units, dpi);
-    return {image, &nsvgDelete};
+    // As nanosvg's nsvgParseFromFile(), null when the file can not be read.
+    FILE* file = boost::nowide::fopen(filename.c_str(), "rb");
+    if (file == nullptr)
+        return {nullptr, &nsvgDelete};
+    std::string data;
+    std::array<char, 64 * 1024> buffer;
+    while (const size_t read = std::fread(buffer.data(), 1, buffer.size(), file))
+        data.append(buffer.data(), read);
+    const bool failed = std::ferror(file) != 0;
+    std::fclose(file);
+    if (failed)
+        return {nullptr, &nsvgDelete};
+    return nsvgParse(data, units, dpi);
 }
 
 std::unique_ptr<std::string> read_from_disk(const std::string& path)
@@ -132,12 +607,16 @@ std::unique_ptr<std::string> read_from_disk(const std::string& path)
 
 NSVGimage_ptr nsvgParse(const std::string& file_data, const char* units, float dpi)
 {
-    // NOTE: nsvg parser consume data from input(char *)
+    // NOTE: nsvg parser consume data from input(char *), it must be null terminated
+    if (std::optional<std::string> expanded = expand_uses(file_data, dpi)) {
+        NSVGimage* image = ::nsvgParse(expanded->data(), units, dpi);
+        return {image, &nsvgDelete};
+    }
     size_t size = file_data.size();
     // file data could be big, so it is allocated on heap
     std::unique_ptr<char[]> data_copy(new char[size + 1]);
     memcpy(data_copy.get(), file_data.c_str(), size);
-    data_copy[size]  = '\0'; // data for nsvg must be null terminated
+    data_copy[size]  = '\0';
     NSVGimage* image = ::nsvgParse(data_copy.get(), units, dpi);
     return {image, &nsvgDelete};
 }
