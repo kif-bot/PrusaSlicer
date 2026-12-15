@@ -1,0 +1,9 @@
+[2026-12-15 00:58:50.655] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-15 00:58:50.656] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-15 00:58:50.656] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-15 00:58:50.656] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-15 00:58:53.457] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-15 00:58:53.457] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+Warning: Extruder will crash into mid1 while printing mid2.
+Slicing result exported to /tmp/e766run-head/c1-two-medium.asis/c1-two-medium_0.2mm_PLA_COREONE_3h40m.gcode
+exit 0

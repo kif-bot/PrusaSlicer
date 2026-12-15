@@ -1,0 +1,10 @@
+[2026-12-14 23:44:54.590] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-14 23:44:54.591] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-14 23:44:54.591] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-14 23:44:54.591] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-14 23:44:56.587] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-14 23:44:56.587] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+[2026-12-14 23:44:56.810] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/mk4_bed.stl for reading
+[2026-12-14 23:44:56.810] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/mk4_bed.stl
+Slicing result exported to /tmp/e766run-base/mk4s-near-bed.asis/mk4s-near-bed_0.2mm_PLA_MK4S_2h12m.gcode
+exit 0

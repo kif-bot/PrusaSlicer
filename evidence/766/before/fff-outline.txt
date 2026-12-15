@@ -1,0 +1,6 @@
+Filters: "Sequential clearance outline of a gantry printer agrees with the collision check"
+Randomness seeded to: 714886770
+===============================================================================
+All tests passed (2845 assertions in 1 test case)
+
+exit 0

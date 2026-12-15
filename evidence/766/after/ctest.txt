@@ -1,0 +1,181 @@
+Test project build
+      Start  1: slic3r-base-tests
+      Start  2: slic3r-domain-tests
+      Start  3: slic3r-biz-algorithms-tests
+      Start  4: slic3r-biz-cgal-algorithms-tests
+ 1/22 Test  #1: slic3r-base-tests ....................   Passed    0.05 sec
+      Start  5: slic3r-biz-crypto-tests
+ 2/22 Test  #2: slic3r-domain-tests ..................   Passed    0.05 sec
+      Start  6: slic3r-biz-parser-tests
+ 3/22 Test  #4: slic3r-biz-cgal-algorithms-tests .....   Passed    0.04 sec
+      Start  7: libpgcode-tests
+ 4/22 Test  #5: slic3r-biz-crypto-tests ..............   Passed    0.06 sec
+ 5/22 Test  #6: slic3r-biz-parser-tests ..............   Passed    0.05 sec
+ 6/22 Test  #7: libpgcode-tests ......................   Passed    0.04 sec
+      Start  8: libseqarrange_tests
+      Start  9: slic3r-biz-arrange-tests
+      Start 10: slic3r-biz-lua-tests
+ 7/22 Test  #9: slic3r-biz-arrange-tests .............   Passed    0.09 sec
+      Start 11: slic3r-app-cli-tests
+ 8/22 Test  #3: slic3r-biz-algorithms-tests ..........   Passed    5.73 sec
+      Start 12: slic3r-app-launcher-tests
+ 9/22 Test #10: slic3r-biz-lua-tests .................   Passed   15.24 sec
+      Start 13: slic3r-platform-tests
+10/22 Test #13: slic3r-platform-tests ................   Passed   10.89 sec
+      Start 14: slic3r-platform-tests-no-shaders
+11/22 Test #14: slic3r-platform-tests-no-shaders .....   Passed    0.14 sec
+      Start 15: slic3r-platform-tests-no-gl-driver
+12/22 Test #15: slic3r-platform-tests-no-gl-driver ...   Passed    0.01 sec
+      Start 16: slic3r-shared-tests
+13/22 Test  #8: libseqarrange_tests ..................***Failed  103.12 sec
+Filters: exclude:[NotWorking] exclude:[Slow]
+Randomness seeded to: 4269981398
+Shift along X from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - -
+Shift along X from -2 to 4 mm, before:     C C C C C C C C C C C C C C C 5 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, before:     C C C C C C C C C C C C C 5 4 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Hulls compared: 205, the old polygons reach beyond those of the check for 10
+Line of 50 x 50 mm on the grid: area 1001 steps, bounding box 250000
+Rectangle of 20 x 0.15 mm on the grid: 4 vertices, before: 4 vertices of area 0.0
+Square with a point -1 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 0 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 1 units off the top edge: margin 0.000000 mm, check box 10.050003 mm
+Square with a point 1000 units off the top edge: margin 0.003380 mm, check box 10.054385 mm
+Square of half side 10.049749 mm on the grid: before -100..100, now -101..101 steps
+Right edge of the arrangement beyond the object: 2.479 mm, before 2.699 mm
+Object 0: vertices before 32 + 6 zones of 117, check 64 + 5 zones of 200 (9.00 ms), arrangement 32 + 5 zones of 110 (14.82 ms)
+Object 1: vertices before 20 + 6 zones of 76, check 64 + 4 zones of 196 (10.51 ms), arrangement 20 + 4 zones of 68 (14.87 ms)
+Object 2: vertices before 8 + 2 zones of 16, check 48 + 1 zones of 48 (11.52 ms), arrangement 8 + 1 zones of 12 (13.52 ms)
+Object 3: vertices before 32 + 1 zones of 36, check 64 + 1 zones of 64 (7.97 ms), arrangement 32 + 1 zones of 36 (11.41 ms)
+Check of the reported plate: 18.78 ms (conflict 1), before 1.56 ms (conflict 0)
+Dense hull of 64 vertices, radius 30 mm: cut depth 0.289 mm (960 chords, 65536 point visits, 0.28 ms), prepare check 0.27 ms, arrangement 0.31 ms, before 0.004 ms
+Dense hull of 1024 vertices, radius 30 mm: cut depth 0.434 mm (32768 chords, 1048576 point visits, 4.44 ms), prepare check 4.41 ms, arrangement 4.46 ms, before 0.039 ms
+Dense hull of 2048 vertices, radius 5 mm: cut depth 0.649 mm (32768 chords, 2097152 point visits, 6.39 ms), prepare check 6.51 ms, arrangement 6.61 ms, before 0.058 ms
+Dense hull of 4096 vertices, radius 30 mm: cut depth 0.432 mm (32768 chords, 4194304 point visits, 8.93 ms), prepare check 9.13 ms, arrangement 9.21 ms, before 0.138 ms
+Dense hull of 4096 vertices, radius 150 mm: cut depth 0.633 mm (32768 chords, 4194304 point visits, 8.37 ms), prepare check 8.66 ms, arrangement 9.37 ms, before 0.333 ms
+Line of 20000 points on a diagonal: cut depth 0.002 mm (32768 chords, 20480000 point visits, 27.39 ms)
+Line of 4096 points: cut depth 0.001 mm (32768 chords, 4194304 point visits, 7.42 ms)
+Square of 1.40 mm: margin 1.1096 to 1.1096 mm
+Square of 1.45 mm: margin 1.1096 to 1.1096 mm
+Square of 1.50 mm: margin 1.1096 to 1.1096 mm
+Square of 1.55 mm: margin 1.1096 to 1.1096 mm
+Square of 1.60 mm: margin 1.0021 to 1.0021 mm
+Square of 1.65 mm: margin 0.8167 to 0.8167 mm
+Square of 1.70 mm: margin 0.6182 to 0.6183 mm
+Square of 1.75 mm: margin 0.4066 to 0.4066 mm
+Square of 1.80 mm: margin 0.1819 to 0.1819 mm
+Square of 1.85 mm: margin 0.0000 to 0.0000 mm
+Square of 1.90 mm: margin 0.0000 to 0.0000 mm
+Square of 1.95 mm: margin 0.0000 to 0.0000 mm
+Square of 2.00 mm: margin 0.0000 to 0.0000 mm
+Square of 2.05 mm: margin 0.0000 to 0.0000 mm
+Square of 2.10 mm: margin 0.0000 to 0.0000 mm
+Square of 2.15 mm: margin 0.0000 to 0.0000 mm
+Square of 2.20 mm: margin 0.0000 to 0.0000 mm
+Square of 2.25 mm: margin 0.0000 to 0.0000 mm
+Square of 2.30 mm: margin 0.0000 to 0.0000 mm
+Square of 2.35 mm: margin 0.0000 to 0.0000 mm
+Square of 2.40 mm: margin 0.0000 to 0.0000 mm
+Square of 2.45 mm: margin 0.0000 to 0.0000 mm
+Square of 2.50 mm: margin 0.0000 to 0.0000 mm
+Square of 2.55 mm: margin 0.0000 to 0.0000 mm
+Square of 2.60 mm: margin 0.0000 to 0.0000 mm
+Arrangement polygon of a circle of 20 mm: 22.883 x 22.883 mm, before 20.607 x 20.607 mm, wider by 2.275 / 2.275 mm
+Arrangement polygon of a circle of 100 mm: 103.588 x 103.588 mm, before 100.534 x 100.534 mm, wider by 3.054 / 3.054 mm
+Arrangement polygon of a circle of 200 mm: 205.120 x 205.120 mm, before 201.068 x 201.068 mm, wider by 4.052 / 4.052 mm
+Arrangement polygon of a circle of 240 mm: 244.919 x 244.919 mm, before 241.282 x 241.282 mm, wider by 3.637 / 3.637 mm
+Arrangement polygon of a box of 20 mm: 20.403 x 20.403 mm, before 20.200 x 20.200 mm, wider by 0.203 / 0.203 mm
+Arrangement polygon of a box of 200 mm: 203.015 x 203.015 mm, before 202.005 x 202.005 mm, wider by 1.010 / 1.010 mm
+hexagon of #766 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 32.1 steps, 14620 verdicts
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check polygon and its verdict do not move under noise of 1e-6 mm
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3259
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3359: FAILED:
+  REQUIRE( last < 770 )
+with expansion:
+  800 (0x320) < 770 (0x302)
+with message:
+  elongated tip
+
+hexagon of #766 under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 121 of 200 seeds
+circle of 10 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+circle of 67.9 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A 20 mm square at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4066
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 145, moved 56, of which in the band 2
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A round object of 200 mm and 128 vertices at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4078
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 267, moved 84, of which in the band 14
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A tall 100 mm square at every level including the box levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4093
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 180, moved 121, of which in the band 5
+
+Growths of the kept diagonal within the extension: 36
+Decimations compared: 7659, beyond the extension: 119, beyond 1 mm: 4243, not ending: 2, most growths: 268, largest extension: 107.928 mm
+Extension / size: 7778 values, median 0.0050, 90% 0.0230, 99% 0.2196, 99.9% 0.4562, max 1.4032
+Extension / size: 3784 values, median 0.0050, 90% 0.0178, 99% 0.1545, 99.9% 0.7270, max 1.4032
+Extension / size: 3994 values, median 0.0075, 90% 0.0388, 99% 0.2341, 99.9% 0.3316, max 0.5305
+Hulls: 4000, nearly round: 335, decimated beyond the check (the envelope): 897; decimations under noise: 16000, outside the check polygon without noise: 3586, by at most 138.4644 mm
+Decimated beyond the check (the envelope), mm: median 1.2908, 90% 10.5987, 99% 73.3933, max 138.4643
+Decimated beyond the check (the envelope), relative to the size: median 0.0062, 90% 0.0620, 99% 0.5420, max 0.6959
+Envelope extension / size: 4000 values, median 0.0067, 90% 0.0132, 99% 0.0412, max 0.5264
+Decimation extension / size: 4000 values, median 0.0025, 90% 0.0152, 99% 0.0664, max 0.2564
+Check polygon extension / size: 4000 values, median 0.0067, 90% 0.0132, 99% 0.0412, max 0.5264
+Largest change of the margin under noise of 100 units: 0.002245 mm
+===============================================================================
+test cases:      47 |      46 passed | 1 failed
+assertions: 1904615 | 1904614 passed | 1 failed
+
+
+      Start 17: slic3r-app-desktop-tests
+14/22 Test #17: slic3r-app-desktop-tests .............   Passed    0.22 sec
+      Start 18: slic3r-shared-wx-tests
+15/22 Test #18: slic3r-shared-wx-tests ...............   Passed    1.61 sec
+      Start 19: thumbnails_tests
+16/22 Test #19: thumbnails_tests .....................   Passed    0.22 sec
+      Start 20: libslic3r_tests
+17/22 Test #20: libslic3r_tests ......................   Passed    3.66 sec
+      Start 21: fff_print_tests
+18/22 Test #12: slic3r-app-launcher-tests ............   Passed  104.92 sec
+      Start 22: sla_print_tests
+19/22 Test #22: sla_print_tests ......................   Passed   39.44 sec
+20/22 Test #21: fff_print_tests ......................   Passed  740.20 sec
+21/22 Test #16: slic3r-shared-tests ..................   Passed  2143.24 sec
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  2302.25 sec
+
+95% tests passed, 1 tests failed out of 22
+
+Total Test time (real) = 2302.47 sec
+
+The following tests FAILED:
+	  8 - libseqarrange_tests (Failed)
+Errors while running CTest
+ctest exit 8

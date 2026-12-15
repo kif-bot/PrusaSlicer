@@ -1,0 +1,8 @@
+[2026-12-14 23:44:30.875] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-14 23:44:30.876] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-14 23:44:30.876] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-14 23:44:30.876] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-14 23:44:32.539] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/mk4_bed.stl for reading
+[2026-12-14 23:44:32.539] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/mk4_bed.stl
+Slicing result exported to /tmp/e766run-base/mk4s-instances-far.arr2/mk4s-instances-far.arr2_0.2mm_PLA_MK4S_27m.gcode
+exit 0

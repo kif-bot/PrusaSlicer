@@ -1,0 +1,66 @@
+Filters: "The check polygon and its verdict do not move under noise of 1e-6 mm"
+Randomness seeded to: 2085812372
+hexagon of #766 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 21.0 steps, 6634 verdicts turn; before the envelope 32.1 steps, 14620 verdicts
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check polygon and its verdict do not move under noise of 1e-6 mm
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3259
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3422: FAILED:
+  CHECK( largest_move <= 1.5 )
+with expansion:
+  21.0 <= 1.5
+with message:
+  hexagon of #766
+
+src/libseqarrange/test/seq_test_interface.cpp:3423: FAILED:
+  CHECK( turned == 0 )
+with expansion:
+  6634 (0x19ea) == 0
+with message:
+  hexagon of #766
+
+elongated tip under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 32.6 steps, 10680 verdicts turn; before the envelope 44.4 steps, 10680 verdicts
+src/libseqarrange/test/seq_test_interface.cpp:3422: FAILED:
+  CHECK( largest_move <= 1.5 )
+with expansion:
+  32.5556709050001416 <= 1.5
+with message:
+  elongated tip
+
+src/libseqarrange/test/seq_test_interface.cpp:3423: FAILED:
+  CHECK( turned == 0 )
+with expansion:
+  10680 (0x29b8) == 0
+with message:
+  elongated tip
+
+3 or 4 vertices under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 18.7 steps, 0 verdicts turn; before the envelope 29.4 steps, 158 verdicts
+src/libseqarrange/test/seq_test_interface.cpp:3422: FAILED:
+  CHECK( largest_move <= 1.5 )
+with expansion:
+  18.72333724322572834 <= 1.5
+with message:
+  3 or 4 vertices
+
+random hull 0 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 1 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 2 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 3 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 4 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 5 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 6 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 7 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 8 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 9 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 136 | 131 passed | 5 failed
+
+exit 42

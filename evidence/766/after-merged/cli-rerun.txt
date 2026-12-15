@@ -1,0 +1,16 @@
+Randomness seeded to: 2800174740
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
+Randomness seeded to: 751321298
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+
+    Start 11: slic3r-app-cli-tests
+1/1 Test #11: slic3r-app-cli-tests .............   Passed  2010.97 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) = 2011.01 sec
+
+[exited with code 0]

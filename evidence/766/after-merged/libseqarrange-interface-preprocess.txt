@@ -1,0 +1,125 @@
+Filters: [Sequential Arrangement Interface],[Sequential Arrangement Preprocessing]
+Randomness seeded to: 2381702542
+Shift along X from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - - - - - - -
+Shift along X from -2 to 4 mm, before:     C C C C C C C C C C C C C C C 5 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, envelope:   C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C C - - - - - - - - - - - - - - -
+Shift along Y from -2 to 4 mm, before:     C C C C C C C C C C C C C 5 4 4 4 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Hulls compared: 205, the old polygons reach beyond those of the check for 10
+Line of 50 x 50 mm on the grid: area 1001 steps, bounding box 250000
+Rectangle of 20 x 0.15 mm on the grid: 4 vertices, before: 4 vertices of area 0.0
+Square with a point -1 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 0 units off the top edge: margin 0.000000 mm, check box 10.050002 mm
+Square with a point 1 units off the top edge: margin 0.000000 mm, check box 10.050003 mm
+Square with a point 1000 units off the top edge: margin 0.003380 mm, check box 10.054385 mm
+Square of half side 10.049749 mm on the grid: before -100..100, now -101..101 steps
+Right edge of the arrangement beyond the object: 2.479 mm, before 2.699 mm
+Object 0: vertices before 32 + 6 zones of 117, check 64 + 5 zones of 200 (9.10 ms), arrangement 32 + 5 zones of 110 (14.52 ms)
+Object 1: vertices before 20 + 6 zones of 76, check 64 + 4 zones of 196 (10.59 ms), arrangement 20 + 4 zones of 68 (15.67 ms)
+Object 2: vertices before 8 + 2 zones of 16, check 48 + 1 zones of 48 (11.61 ms), arrangement 8 + 1 zones of 12 (14.53 ms)
+Object 3: vertices before 32 + 1 zones of 36, check 64 + 1 zones of 64 (8.20 ms), arrangement 32 + 1 zones of 36 (10.95 ms)
+Check of the reported plate: 22.12 ms (conflict 1), before 1.52 ms (conflict 0)
+Dense hull of 64 vertices, radius 30 mm: cut depth 0.289 mm (960 chords, 65536 point visits, 0.28 ms), prepare check 0.27 ms, arrangement 0.38 ms, before 0.004 ms
+Dense hull of 1024 vertices, radius 30 mm: cut depth 0.434 mm (32768 chords, 1048576 point visits, 4.24 ms), prepare check 4.29 ms, arrangement 4.35 ms, before 0.036 ms
+Dense hull of 2048 vertices, radius 5 mm: cut depth 0.649 mm (32768 chords, 2097152 point visits, 6.09 ms), prepare check 6.33 ms, arrangement 6.61 ms, before 0.057 ms
+Dense hull of 4096 vertices, radius 30 mm: cut depth 0.432 mm (32768 chords, 4194304 point visits, 8.85 ms), prepare check 9.09 ms, arrangement 9.12 ms, before 0.140 ms
+Dense hull of 4096 vertices, radius 150 mm: cut depth 0.633 mm (32768 chords, 4194304 point visits, 8.40 ms), prepare check 8.84 ms, arrangement 9.24 ms, before 0.332 ms
+Line of 20000 points on a diagonal: cut depth 0.002 mm (32768 chords, 20480000 point visits, 27.03 ms)
+Line of 4096 points: cut depth 0.001 mm (32768 chords, 4194304 point visits, 6.91 ms)
+Square of 1.40 mm: margin 1.1096 to 1.1096 mm
+Square of 1.45 mm: margin 1.1096 to 1.1096 mm
+Square of 1.50 mm: margin 1.1096 to 1.1096 mm
+Square of 1.55 mm: margin 1.1096 to 1.1096 mm
+Square of 1.60 mm: margin 1.0021 to 1.0021 mm
+Square of 1.65 mm: margin 0.8167 to 0.8167 mm
+Square of 1.70 mm: margin 0.6182 to 0.6183 mm
+Square of 1.75 mm: margin 0.4066 to 0.4066 mm
+Square of 1.80 mm: margin 0.1819 to 0.1819 mm
+Square of 1.85 mm: margin 0.0000 to 0.0000 mm
+Square of 1.90 mm: margin 0.0000 to 0.0000 mm
+Square of 1.95 mm: margin 0.0000 to 0.0000 mm
+Square of 2.00 mm: margin 0.0000 to 0.0000 mm
+Square of 2.05 mm: margin 0.0000 to 0.0000 mm
+Square of 2.10 mm: margin 0.0000 to 0.0000 mm
+Square of 2.15 mm: margin 0.0000 to 0.0000 mm
+Square of 2.20 mm: margin 0.0000 to 0.0000 mm
+Square of 2.25 mm: margin 0.0000 to 0.0000 mm
+Square of 2.30 mm: margin 0.0000 to 0.0000 mm
+Square of 2.35 mm: margin 0.0000 to 0.0000 mm
+Square of 2.40 mm: margin 0.0000 to 0.0000 mm
+Square of 2.45 mm: margin 0.0000 to 0.0000 mm
+Square of 2.50 mm: margin 0.0000 to 0.0000 mm
+Square of 2.55 mm: margin 0.0000 to 0.0000 mm
+Square of 2.60 mm: margin 0.0000 to 0.0000 mm
+Arrangement polygon of a circle of 20 mm: 22.883 x 22.883 mm, before 20.607 x 20.607 mm, wider by 2.275 / 2.275 mm
+Arrangement polygon of a circle of 100 mm: 103.588 x 103.588 mm, before 100.534 x 100.534 mm, wider by 3.054 / 3.054 mm
+Arrangement polygon of a circle of 200 mm: 205.120 x 205.120 mm, before 201.068 x 201.068 mm, wider by 4.052 / 4.052 mm
+Arrangement polygon of a circle of 240 mm: 244.919 x 244.919 mm, before 241.282 x 241.282 mm, wider by 3.637 / 3.637 mm
+Arrangement polygon of a box of 20 mm: 20.403 x 20.403 mm, before 20.200 x 20.200 mm, wider by 0.203 / 0.203 mm
+Arrangement polygon of a box of 200 mm: 203.015 x 203.015 mm, before 202.005 x 202.005 mm, wider by 1.010 / 1.010 mm
+hexagon of #766 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 32.1 steps, 14620 verdicts
+elongated tip under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 44.4 steps, 15641 verdicts
+3 or 4 vertices under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 29.4 steps, 158 verdicts
+random hull 0 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 1 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 2 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 3 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 4 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 5 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 6 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 7 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 8 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+random hull 9 under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to 0.0 steps, 0 verdicts turn; before the envelope 0.0 steps, 0 verdicts
+hexagon of #766 under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 121 of 200 seeds
+circle of 10 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+circle of 67.9 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A 20 mm square at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4066
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 145, moved 56, of which in the band 2
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A round object of 200 mm and 128 vertices at the convex levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4078
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 267, moved 84, of which in the band 14
+
+-------------------------------------------------------------------------------
+The check moves an object about its center exactly when the arrangement does
+  A tall 100 mm square at every level including the box levels
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:4093
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:4051: warning:
+  in place 180, moved 121, of which in the band 5
+
+Growths of the kept diagonal within the extension: 36
+Decimations compared: 7659, beyond the extension: 119, beyond 1 mm: 4243, not ending: 2, most growths: 268, largest extension: 107.928 mm
+Extension / size: 7778 values, median 0.0050, 90% 0.0230, 99% 0.2196, 99.9% 0.4562, max 1.4032
+Extension / size: 3784 values, median 0.0050, 90% 0.0178, 99% 0.1545, 99.9% 0.7270, max 1.4032
+Extension / size: 3994 values, median 0.0075, 90% 0.0388, 99% 0.2341, 99.9% 0.3316, max 0.5305
+Hulls: 4000, nearly round: 335, decimated beyond the check (the envelope): 897; decimations under noise: 16000, outside the check polygon without noise: 3586, by at most 138.4644 mm
+Decimated beyond the check (the envelope), mm: median 1.2908, 90% 10.5987, 99% 73.3933, max 138.4643
+Decimated beyond the check (the envelope), relative to the size: median 0.0062, 90% 0.0620, 99% 0.5420, max 0.6959
+Envelope extension / size: 4000 values, median 0.0067, 90% 0.0132, 99% 0.0412, max 0.5264
+Decimation extension / size: 4000 values, median 0.0025, 90% 0.0152, 99% 0.0664, max 0.2564
+Check polygon extension / size: 4000 values, median 0.0067, 90% 0.0132, 99% 0.0412, max 0.5264
+Largest change of the margin under noise of 100 units: 0.002245 mm
+===============================================================================
+All tests passed (1904637 assertions in 31 test cases)
+
+exit 0

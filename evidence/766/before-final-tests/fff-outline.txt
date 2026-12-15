@@ -1,0 +1,35 @@
+Filters: "Sequential clearance outline of a gantry printer agrees with the collision check"
+Randomness seeded to: 2272981742
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Sequential clearance outline of a gantry printer agrees with the collision
+check
+  The check sweeps the envelope of a triangle, not its rectangle, so does the
+  outline
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:710
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:723: FAILED:
+  CHECK( prisms_conflict(config, triangle, triangle_position, small_square, square_center) == conflict )
+with expansion:
+  true == false
+with message:
+  square at 175
+
+tests/fff_print/test_sequential_clearance.cpp:727: FAILED:
+  CHECK( overlaps(polygon_mm(small_square, square_center - triangle_position), outline) == conflict )
+with expansion:
+  true == false
+with message:
+  square at 175
+
+===============================================================================
+test cases:    1 |    0 passed | 1 failed
+assertions: 2845 | 2843 passed | 2 failed
+
+exit 42

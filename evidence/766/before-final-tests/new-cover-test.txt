@@ -1,0 +1,29 @@
+Filters: "The check polygon covers the hull with its margin and the old polygon of nearly round hulls"
+Randomness seeded to: 3109710838
+hexagon of #766 under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libseqarrange_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+The check polygon covers the hull with its margin and the old polygon of nearly
+round hulls
+-------------------------------------------------------------------------------
+src/libseqarrange/test/seq_test_interface.cpp:3431
+...............................................................................
+
+src/libseqarrange/test/seq_test_interface.cpp:3515: FAILED:
+  CHECK( decimated_outside > 0 )
+with expansion:
+  0 > 0
+with message:
+  hexagon of #766
+
+circle of 10 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+circle of 67.9 mm under noise of 1e-6 mm: the decimated polygon reaches beyond the check for 0 of 200 seeds
+===============================================================================
+test cases:     1 |     0 passed | 1 failed
+assertions: 85801 | 85800 passed | 1 failed
+
+exit 42

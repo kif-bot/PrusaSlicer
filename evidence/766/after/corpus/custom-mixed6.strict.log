@@ -1,0 +1,12 @@
+[2026-12-15 01:06:56.262] [error] [AppInstanceMessageHandlerLinux.cpp:329] DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-15 01:06:56.262] [error] [AppInstanceMessageHandlerLinux.cpp:330] Dbus Messages listening terminating.
+[2026-12-15 01:06:56.262] [error] [AppInstanceMessageHandlerLinux.cpp:484] listen_multicast: DBus Connection Error: Unable to autolaunch a dbus-daemon without a $DISPLAY for X11
+[2026-12-15 01:06:56.262] [error] [AppInstanceMessageHandlerLinux.cpp:485] listen_multicast: Dbus Messages listening terminating.
+[2026-12-15 01:06:57.929] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl for reading
+[2026-12-15 01:06:57.929] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/coreone_bed.stl
+[2026-12-15 01:06:58.434] [error] [stlinit.cpp:50] stl_open_count_facets: Couldn't open /presets/prusa-research-fff/PrusaResearch/assets/mk3_bed.stl for reading
+[2026-12-15 01:06:58.434] [error] [BedGeometry.cpp:62] Unable to load bed model from file: /presets/prusa-research-fff/PrusaResearch/assets/mk3_bed.stl
+Warning: Conflicts in G-code paths have been detected at print height 0.20 mm. Please reposition the conflicting objects (m2 <-> m1) further apart.
+Warning: Extruder will crash into m1 while printing m2.
+Nothing was exported because of the sequential printing check (--fail-on-sequential-collision).
+exit 3
