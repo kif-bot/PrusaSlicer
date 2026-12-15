@@ -1,0 +1,12 @@
+Filters: [MeshExportLogic]
+Randomness seeded to: 2956103487
+7.013 s: Negative volumes added in rounds of STL export and import are all subtracted
+0.217 s: An export without rounding folds is written as before the repair
+0.177 s: An export the repair cannot fix is written as before the repair
+0.252 s: Two overlapping instances are written as before the repair
+0.052 s: The fallback warning names the part that cannot be merged
+0.063 s: The fallback warning names all parts that cannot be merged
+0.054 s: The fallback warning numbers unnamed and repeated parts and lists at most five
+===============================================================================
+All tests passed (73 assertions in 7 test cases)
+
