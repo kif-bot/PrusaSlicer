@@ -753,6 +753,19 @@ bool is_binary_gcode(const fs::path& path)
 }
 
 /**
+ * @brief Tells whether the file is an ASCII G-code: text starting with a comment line, holding
+ * moves.
+ */
+bool is_ascii_gcode(const fs::path& path)
+{
+    boost::nowide::ifstream stream(path.string(), std::ios::binary);
+    std::ostringstream content;
+    content << stream.rdbuf();
+    const std::string text = content.str();
+    return text.starts_with(";") && text.find("\nG1 ") != std::string::npos;
+}
+
+/**
  * @brief Returns the printer option binary_gcode ("Supports binary G-code") given on the command
  * line, as --binary-gcode or --no-binary-gcode.
  */
@@ -877,12 +890,68 @@ TEST_CASE("CLI encodes the G-code by the name of the output", "[cli][timeout]")
         slice_params.misc.output = (output_dir / "result.gcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.gcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "result.gcode"));
+        CHECK(is_ascii_gcode(output_dir / "result.gcode"));
+    }
+
+    SECTION("The extension of --output decides in any case")
+    {
+        slice_params.config_options.push_back(make_output_filename_format("job"));
+
+        SECTION("An upper-case binary G-code extension gives a binary G-code")
+        {
+            slice_params.misc.output = (output_dir / "result.BGCODE").string();
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.BGCODE"});
+            CHECK(is_binary_gcode(output_dir / "result.BGCODE"));
+        }
+
+        SECTION("An upper-case ASCII G-code extension gives an ASCII G-code")
+        {
+            slice_params.misc.output = (output_dir / "result.GCODE").string();
+            REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+            REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.GCODE"});
+            CHECK(is_ascii_gcode(output_dir / "result.GCODE"));
+        }
+    }
+
+    SECTION("Every bed is encoded by the extension of --output")
+    {
+        const fs::path project_path =
+            write_two_bed_project(temp_dir.path(), resolved_profile_sets().front());
+
+        SECTION("A binary G-code extension gives binary G-code for every bed")
+        {
+            App::InitParams project_params =
+                make_project_slice_params(project_path, output_dir / "print.bgcode");
+            project_params.config_options.push_back(make_binary_gcode_option(true));
+            REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
+            REQUIRE(
+                list_file_names(output_dir)
+                == std::vector<std::string>{"print_bed1.bgcode", "print_bed2.bgcode"}
+            );
+            CHECK(is_binary_gcode(output_dir / "print_bed1.bgcode"));
+            CHECK(is_binary_gcode(output_dir / "print_bed2.bgcode"));
+        }
+
+        SECTION("An ASCII G-code extension gives ASCII G-code for every bed")
+        {
+            App::InitParams project_params =
+                make_project_slice_params(project_path, output_dir / "print.gcode");
+            project_params.config_options.push_back(make_binary_gcode_option(true));
+            project_params.config_options.push_back(make_output_filename_format("job.bgcode"));
+            REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
+            REQUIRE(
+                list_file_names(output_dir)
+                == std::vector<std::string>{"print_bed1.gcode", "print_bed2.gcode"}
+            );
+            CHECK(is_ascii_gcode(output_dir / "print_bed1.gcode"));
+            CHECK(is_ascii_gcode(output_dir / "print_bed2.gcode"));
+        }
     }
 }
 
-// #965 (Q1, owner decision): with binary G-code support, the extension of the name format decides,
-// so the ASCII G-code extension gives ASCII G-code, not binary G-code under .bgcode (2.9.7).
+// With binary G-code support, the extension of the name format decides the format (#965): the
+// ASCII G-code extension gives ASCII G-code. 2.9.7 wrote binary G-code under .bgcode instead.
 TEST_CASE(
     "CLI writes an ASCII G-code by a name format with the ASCII G-code extension",
     "[cli][timeout]"
@@ -900,7 +969,7 @@ TEST_CASE(
     slice_params.misc.output = output_dir.string();
     REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
     REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
-    CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+    CHECK(is_ascii_gcode(output_dir / "job.gcode"));
 }
 
 namespace {
@@ -1024,7 +1093,7 @@ TEST_CASE(
             slice_params.misc.output = (output_dir / "a.gcode").string();
             REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
             REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"a.gcode"});
-            CHECK_FALSE(is_binary_gcode(output_dir / "a.gcode"));
+            CHECK(is_ascii_gcode(output_dir / "a.gcode"));
         }
 
         SECTION("Under the name made from the name format, with the ASCII G-code extension")
@@ -1032,7 +1101,7 @@ TEST_CASE(
             slice_params.misc.output = output_dir.string();
             REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
             REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
-            CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+            CHECK(is_ascii_gcode(output_dir / "job.gcode"));
         }
 
         SECTION("Under a name without extension given by --output")
@@ -1040,7 +1109,7 @@ TEST_CASE(
             slice_params.misc.output = (output_dir / "job").string();
             REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
             REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job"});
-            CHECK_FALSE(is_binary_gcode(output_dir / "job"));
+            CHECK(is_ascii_gcode(output_dir / "job"));
         }
     }
 
@@ -1061,7 +1130,7 @@ TEST_CASE(
         }
 
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+        CHECK(is_ascii_gcode(output_dir / "job.gcode"));
     }
 
     SECTION("A project of a printer with binary G-code support sliced with --no-binary-gcode")
@@ -1071,7 +1140,7 @@ TEST_CASE(
         project_params.config_options.push_back(make_binary_gcode_option(false));
         REQUIRE(App::CLI::run(project_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"job.gcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "job.gcode"));
+        CHECK(is_ascii_gcode(output_dir / "job.gcode"));
     }
 
     SECTION("--output with the ASCII G-code extension")
@@ -1081,7 +1150,17 @@ TEST_CASE(
         slice_params.misc.output = (output_dir / "result.gcode").string();
         REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
         REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.gcode"});
-        CHECK_FALSE(is_binary_gcode(output_dir / "result.gcode"));
+        CHECK(is_ascii_gcode(output_dir / "result.gcode"));
+    }
+
+    SECTION("--output with an upper-case ASCII G-code extension")
+    {
+        slice_params.config_options.push_back(make_binary_gcode_option(false));
+        slice_params.config_options.push_back(make_output_filename_format("job.bgcode"));
+        slice_params.misc.output = (output_dir / "result.GCODE").string();
+        REQUIRE(App::CLI::run(slice_params) == EXIT_SUCCESS);
+        REQUIRE(list_file_names(output_dir) == std::vector<std::string>{"result.GCODE"});
+        CHECK(is_ascii_gcode(output_dir / "result.GCODE"));
     }
 }
 
@@ -2219,9 +2298,9 @@ private:
 
 } // namespace
 
-// #965 (Q2, owner decision): --output naming a binary G-code for a printer without binary G-code
-// support is an error, before any output file is written. The desktop app asks whether to save
-// ASCII G-code instead, 2.9.7 wrote ASCII G-code under the binary G-code extension.
+// --output naming a binary G-code for a printer without binary G-code support is an error, raised
+// before any output file is written (#965). The desktop app asks whether to save ASCII G-code
+// instead; 2.9.7 wrote ASCII G-code under the binary G-code extension.
 TEST_CASE(
     "CLI refuses --output with a binary G-code extension for a printer without binary G-code "
     "support",

@@ -311,6 +311,10 @@ TEST_CASE("The output file name follows the binary G-code support of the printer
 
         fixture.set_output_filename_format("job");
         CHECK(fixture.export_name() == "job");
+
+        // The binary G-code extension is made by a placeholder expression.
+        fixture.set_output_filename_format("job{\".bgcode\"}");
+        CHECK(fixture.export_name() == "job.gcode");
     }
 
     SECTION("A printer with binary G-code support keeps the extension of the name format")
@@ -321,8 +325,16 @@ TEST_CASE("The output file name follows the binary G-code support of the printer
         const Biz::ExportNameParser::ExportNameData data = fixture.export_name_data();
         CHECK(data.filename == "job.bgcode");
         CHECK(data.preferred_extension == ".bgcode");
+        CHECK(
+            Biz::ExportNameParser::error_state_export_name(*fixture.project_interactor)
+                .preferred_extension
+            == ".bgcode"
+        );
 
         fixture.set_output_filename_format("job.gcode");
         CHECK(fixture.export_name() == "job.gcode");
+
+        fixture.set_output_filename_format("job{\".bgcode\"}");
+        CHECK(fixture.export_name() == "job.bgcode");
     }
 }
