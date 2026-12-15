@@ -7,6 +7,8 @@ ROOT=$PWD; J=$ROOT/e17job; T=$J/s4mr; LOG=$T/logs; B=${BUILD_DIR:-$ROOT/build}
 ORDER=src/libslic3r/src/libslic3r/GCode/ExtrusionOrder.cpp
 FILL=src/libslic3r/src/libslic3r/Fill/Fill.cpp
 TESTS=$B/tests/fff_print/fff_print_tests; LTESTS=$B/tests/libslic3r/libslic3r_tests
+# A fresh run (not SKIP_MASTER) keeps the previous logs aside.
+[ "${SKIP_MASTER:-0}" != 1 ] && [ -d "$LOG" ] && mv "$LOG" "$LOG.prev-$(date +%s)"
 mkdir -p "$LOG" "$J/models"; : >> "$LOG/summary.txt"
 S() { echo "$*" | tee -a "$LOG/summary.txt"; }
 S "master: $(cat "$T/base.txt")"

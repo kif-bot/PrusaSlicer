@@ -1,8 +1,6 @@
-master: 387bb12c3e
+master: d6006372b0
 master build ok
 slices master: 11 ok, 0 failed
-master: 387bb12c3e
-master skipped (out-master kept)
 head build ok
 head [Bridging]: rc=0 All tests passed (320 assertions in 17 test cases)  
 head [BridgeFirstE17]: rc=0 All tests passed (42 assertions in 1 test case)  
@@ -13,5 +11,5 @@ head [Shells]: rc=0 All tests passed (44265 assertions in 17 test cases)
 head [GCode]: rc=0 All tests passed (34233 assertions in 18 test cases)  
 head [ArachneOrderE17]: rc=0 All tests passed (122 assertions in 8 test cases)  
 slices head: 11 ok, 0 failed
-head ctest (cli, shared; -j1) rc=8 0% tests passed, 2 tests failed out of 2
+head ctest rc=0 100% tests passed, 0 tests failed out of 22
 ==> Done.
