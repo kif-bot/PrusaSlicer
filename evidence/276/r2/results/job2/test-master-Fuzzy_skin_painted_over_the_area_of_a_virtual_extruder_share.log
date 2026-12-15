@@ -1,0 +1,81 @@
+Filters: "Fuzzy skin painted over the area of a virtual extruder shares the walls of the area"
+Randomness seeded to: 2447348126
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Fuzzy skin painted over the area of a virtual extruder shares the walls of the
+area
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2311
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 2 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 4 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 6 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 8 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 10 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 12 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 14 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 16 resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2340: FAILED:
+  CHECK( regions_with_perimeters(layer) == reference[layer_idx] )
+with expansion:
+  1 == 2
+with message:
+  layer 18 resolves to extruder 1
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 25 | 16 passed | 9 failed
+

@@ -1,0 +1,34 @@
+Filters: "Walls of a part of a virtual extruder starting inside the box get a bridge and a solid layer under them"
+Randomness seeded to: 1251467282
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Walls of a part of a virtual extruder starting inside the box get a bridge and
+a solid layer under them
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2242
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2288: FAILED:
+  CHECK( covered_area(*object.layers()[start - 1], under_walls, {stInternalSolid}) > 0.9 * under_walls_area )
+with expansion:
+  0.0 > 115200007200000.0
+with messages:
+  part bottom 3.2, the part starts on layer 16
+  the start layer resolves to extruder 1
+
+tests/fff_print/test_multi.cpp:2289: FAILED:
+  CHECK( covered_area(*object.layers()[start - 2], under_walls, {stInternalBridge}) > 0.75 * under_walls_area )
+with expansion:
+  0.0 > 96000006000000.0
+with messages:
+  part bottom 3.2, the part starts on layer 16
+  the start layer resolves to extruder 1
+
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 13 | 11 passed | 2 failed
+

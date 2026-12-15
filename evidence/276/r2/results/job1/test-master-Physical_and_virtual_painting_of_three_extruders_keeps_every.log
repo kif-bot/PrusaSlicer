@@ -1,0 +1,67 @@
+Filters: "Physical and virtual painting of three extruders keeps every area a region of its own"
+Randomness seeded to: 1074901095
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Physical and virtual painting of three extruders keeps every area a region of
+its own
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2161
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d634e66d00 != 0x000060d634e66d00
+with message:
+  layer 3, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d634e66660 != 0x000060d634e66660
+with message:
+  layer 5, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d634eed330 != 0x000060d634eed330
+with message:
+  layer 7, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d634f98770 != 0x000060d634f98770
+with message:
+  layer 9, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d63509be60 != 0x000060d63509be60
+with message:
+  layer 11, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d6350c5190 != 0x000060d6350c5190
+with message:
+  layer 13, sides 0 and 1
+
+tests/fff_print/test_multi.cpp:2152: FAILED:
+  CHECK( areas[i] != areas[j] )
+with expansion:
+  0x000060d6350b4560 != 0x000060d6350b4560
+with message:
+  layer 15, sides 0 and 1
+
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 170 | 163 passed | 7 failed
+

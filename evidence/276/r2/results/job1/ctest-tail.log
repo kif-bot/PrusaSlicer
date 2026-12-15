@@ -1,0 +1,40 @@
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2198
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2115: FAILED:
+  REQUIRE( layers.size() >= layer_count / 2 )
+with expansion:
+  2 >= 10
+
+[2026-12-15 02:24:44.068] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-15 02:24:45.893] [error] [Print.cpp:1921] The sequential collision check failed: OBJECT TOO LARGE
+[2026-12-15 02:24:46.925] [error] [Print.cpp:1902] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-15 02:24:47.751] [error] [Print.cpp:1902] The sequential collision check failed: OBJECT OUT OF RANGE
+[2026-12-15 02:24:47.928] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-15 02:24:47.928] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+[2026-12-15 02:24:47.928] [error] [SequentialPrint.cpp:120] The printer gantry geometries were not found: tests/data/no-such-resources/data/printer_gantries/geometries.json
+-------------------------------------------------------------------------------
+Sequential check of an object close to the range keeps its verdicts
+-------------------------------------------------------------------------------
+tests/fff_print/test_sequential_clearance.cpp:1163
+...............................................................................
+
+tests/fff_print/test_sequential_clearance.cpp:1201: warning:
+  first free step right 530, left 651, up 370, down 729
+
+===============================================================================
+test cases:    395 |    394 passed | 1 failed
+assertions: 430430 | 430429 passed | 1 failed
+
+
+21/22 Test #16: slic3r-shared-tests ..................   Passed  2046.40 sec
+22/22 Test #11: slic3r-app-cli-tests .................   Passed  2189.73 sec
+
+95% tests passed, 1 tests failed out of 22
+
+Total Test time (real) = 2189.74 sec
+
+The following tests FAILED:
+	 21 - fff_print_tests (Failed)
+Errors while running CTest

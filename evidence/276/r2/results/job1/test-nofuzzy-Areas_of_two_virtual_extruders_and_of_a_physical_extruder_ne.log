@@ -1,0 +1,23 @@
+Filters: "Areas of two virtual extruders and of a physical extruder next to each other keep their walls"
+Randomness seeded to: 2904872610
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Areas of two virtual extruders and of a physical extruder next to each other
+keep their walls
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2198
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2115: FAILED:
+  REQUIRE( layers.size() >= layer_count / 2 )
+with expansion:
+  2 >= 10
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 1 | 1 failed
+

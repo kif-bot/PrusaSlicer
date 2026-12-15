@@ -1,0 +1,25 @@
+Filters: "Walls of a part of a virtual extruder starting inside the box get a bridge and a solid layer under them"
+Randomness seeded to: 3783931546
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Walls of a part of a virtual extruder starting inside the box get a bridge and
+a solid layer under them
+-------------------------------------------------------------------------------
+tests/fff_print/test_multi.cpp:2225
+...............................................................................
+
+tests/fff_print/test_multi.cpp:2257: FAILED:
+  REQUIRE( start < object.layers().size() )
+with expansion:
+  30 < 30
+with message:
+  part bottom 3, the part starts on layer 30
+
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 2 | 1 passed | 1 failed
+

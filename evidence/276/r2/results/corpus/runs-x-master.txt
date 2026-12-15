@@ -1,0 +1,6 @@
+indx-side-2-fz rc=0 wall_s 3.0 maxrss_kb 1057660 peak_tree_kb 1063192 
+indx-side-2-vedef rc=0 wall_s 3.0 maxrss_kb 1038052 peak_tree_kb 1041872 
+indx-side-ve-fz rc=0 wall_s 3.0 maxrss_kb 1063992 peak_tree_kb 1069120 
+xl-side-2-fz rc=0 wall_s 2.8 maxrss_kb 1057316 peak_tree_kb 1062780 
+xl-side-2-vedef rc=0 wall_s 2.6 maxrss_kb 1034192 peak_tree_kb 1039200 
+xl-side-ve-fz rc=0 wall_s 4.7 maxrss_kb 1057100 peak_tree_kb 1060812 

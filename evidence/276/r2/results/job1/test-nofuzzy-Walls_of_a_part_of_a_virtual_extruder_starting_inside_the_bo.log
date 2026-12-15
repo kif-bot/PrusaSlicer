@@ -1,0 +1,5 @@
+Filters: "Walls of a part of a virtual extruder starting inside the box get a bridge and a solid layer under them"
+Randomness seeded to: 917340618
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+

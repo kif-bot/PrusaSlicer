@@ -16,6 +16,8 @@ The same commits were first on master `3eb457e631` (`c8039d3e26`, `4022a20ab6`, 
 Job 6 is the build of the branch on `40fb171eca` (master first, then the three commits); below, "head" without a
 commit id is the third commit, and the numbers of the earlier sections come from jobs 2-4 unless a job is named.
 
+Review round 2 (fuzzy skin, the tests of commit 3 and of more painting, region growth): `r2/README.md`.
+
 The triage is in `evidence/32` (README section #276, `scripts/mkve.py`, `scripts/air.py`).
 
 ## What happened on master
@@ -89,8 +91,9 @@ infill by type is not reliable on the INDX, whose tool change sequence the parse
 | indx-top-ve | 19m 1s | 19m 1s | 20m 34s |  |
 
 The extra loop costs 37-60 s of walls per object. The total estimate still goes down against master, since the solid
-infill that #148 puts under the walls of every second layer on master is gone; it is within 15 s of physical paint.
-The top-painted models do not change.
+infill that #148 puts under the walls of every second layer on master is gone. For the six models painted on a side
+(side, both, modifier) it is within 15 s of physical paint (1-14 s). The top-painted models do not change against
+master; they are 62 s (XL) and 93 s (INDX) faster than physical paint, as on master.
 
 ## Tests (`results/tests`)
 
@@ -184,7 +187,8 @@ walls over air). With the third commit z 19.0 is as with physical paint.
 
 ## Slicing time and peak memory (`results/perf/runs.txt`)
 
-INDX 8T, 10 runs each, master and head interleaved (median wall s, median and max of the peak resident set MB):
+Measured on commit 2 (`4022a20ab6`) against master `3eb457e631`, before commit 3; region growth on the head:
+`r2/README.md`. INDX 8T, 10 runs each, master and head interleaved (median wall s, median and max of the peak resident set MB):
 
 | model | master | fix `4022a20ab6` |
 |---|---|---|

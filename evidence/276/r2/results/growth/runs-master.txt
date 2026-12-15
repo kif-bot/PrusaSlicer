@@ -1,0 +1,3 @@
+run1 rc=0 wall_s 4.4 maxrss_kb 1043064 peak_tree_kb 1046984  regions 5
+run2 rc=0 wall_s 3.6 maxrss_kb 1031188 peak_tree_kb 1036228  regions 5
+run3 rc=0 wall_s 2.8 maxrss_kb 1041636 peak_tree_kb 1046680  regions 5
