@@ -1,0 +1,8 @@
+label	name	exit	elapsed_s	peak_rss_mb	first_abort_site	catch2_summary
+t1	A malformed painting string of a triangle is not loaded	0	0.04	35.1	-	All tests passed (28 assertions in 1 test case)
+t2	A valid painting string of a triangle is loaded with its states	0	0.04	34.7	-	All tests passed (16 assertions in 1 test case)
+t3	The painting of a triangle given out of order is not loaded	0	0.04	35.5	-	All tests passed (5 assertions in 1 test case)
+t4	3MF with a malformed painting is loaded without the painting	0	0.07	37.3	-	All tests passed (137 assertions in 1 test case)
+t5	3MF with a valid painting is loaded with the painting	0	0.04	36.6	-	All tests passed (20 assertions in 1 test case)
+t6	3MF with a transformation that is not finite or is singular loads and saves	0	0.42	37.5	-	All tests passed (224 assertions in 1 test case)
+t7	3MF store refuses a transformation that is not finite or is singular	0	0.17	37.7	-	All tests passed (18 assertions in 1 test case)

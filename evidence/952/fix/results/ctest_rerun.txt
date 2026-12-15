@@ -1,0 +1,14 @@
+# scripts/job_952ct.sh: slic3r-app-cli-tests and slic3r-shared-tests again, same build tree, no build.
+# Attempt 1 (ctest -j2): killed by systemd-oomd (memory pressure of the whole job slice) after
+#   about 38 min, before either suite finished. No ctest result.
+# Attempt 2 (ctest -j1), the one rerun allowed after an OOM kill: the log below. The kernel OOM-killed
+#   the job while slic3r-shared-tests ran (job memory peak 7.9 GB); no further rerun.
+launcher f7ee11e55f1f1a83bfa43447f47fcf2b8c6c0baddc9d95e18c2b8ae349c00af3   (job_952fix.sh fix build: f7ee11e55f1f1a83bfa43447f47fcf2b8c6c0baddc9d95e18c2b8ae349c00af3)
+binary 1f59e8ec5f5f7be6917daeca7d732edb6ff108fbb8bbe45b1aced65d7ca8afb2  slic3r-shared-tests
+binary e98d1aca9ff00e0ff0f6dadce0ce6feb1b2b89b9d2ddbc4e6b11cdf74a14b2e3  slic3r-app-cli-tests
+nproc 32; loadavg at start 169.30 158.06 135.85
+--- ctest.log (attempt 2) ---
+Test project /build
+    Start 11: slic3r-app-cli-tests
+1/2 Test #11: slic3r-app-cli-tests .............   Passed  1287.69 sec
+    Start 16: slic3r-shared-tests

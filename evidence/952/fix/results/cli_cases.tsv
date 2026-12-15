@@ -1,0 +1,37 @@
+case	mode	master	fix	fix_output	fix_gcode_body_sha256	fix_elapsed_s	fix_peak_rss_mb
+E_empty	save	exit 0 (3mf written)	exit 0	3mf written	-	3.49	815.9
+E_empty	slice	exit 0 (gcode bytes 101251)	exit 0	gcode bytes 101251	aa8ff49ef507aab5cac23b0e3b8ba832c6e55c0c60954bb6c835afef5563ffb9	3.54	995.9
+LT_nan	save	-	exit 0	3mf written	-	2.27	832.5
+LT_nan	slice	-	exit 0	gcode bytes 93723	a9515c2adaf704dccc24a28a2a0057dffca067c3945d34bf1b2c4f4fce288e8e	2.28	999.9
+L_hex_Z	save	exit -6	exit 0	3mf written	-	2.6	830.8
+L_hex_Z	slice	exit -6	exit 0	gcode bytes 101251	afdd1feae3c2d706a7cd24f42872e4421d24aad08383f64b93e81a870a5622d2	4.52	997.0
+L_hex_c	save	exit -6	exit 0	3mf written	-	3.94	832.9
+L_hex_c	slice	exit -6	exit 0	gcode bytes 101251	e1804e45570e5b4076652e6a3b6cd1b86cf2b82ec3ad4f49c7de6fd6da45579c	4.26	995.6
+L_ok_4	save	exit 0 (3mf written)	exit 0	3mf written	-	5.54	826.5
+L_ok_4	slice	exit 0 (gcode bytes 101249)	exit 0	gcode bytes 101249	9f0581b945b28cb59b57a5cc30da6ceb8613976c6377a6341aa03441c1f674cd	9.09	1019.6
+L_split_1	save	exit 0 (3mf written)	exit 0	3mf written	-	1.64	830.3
+L_split_1	slice	exit -11	exit 0	gcode bytes 101255	fe0e8ecd8ee1a30cd735d01a4b430fd6d55a222b1dd0feea016522c587df68ef	2.45	996.5
+L_trunc_C	save	exit -6	exit 0	3mf written	-	4.04	830.2
+L_trunc_C	slice	exit -6	exit 0	gcode bytes 101255	1a0ff9232f711fa5a819b38e1cbc79bb82fd9ac6f38f5c216d32cddcd138805c	4.26	997.7
+L_wide_FFEC	save	exit 0 (3mf written)	exit 0	3mf written	-	1.78	813.0
+L_wide_FFEC	slice	exit 0 (gcode bytes 101259)	exit 0	gcode bytes 101259	d05e836c7675392086ff199e6ed393718af53fb0c2cd8d6b1d1a40baef85db06	2.22	1001.4
+N_hex_c	save	exit -6	exit 0	3mf written	-	1.48	826.8
+N_hex_c	slice	exit -6	exit 0	gcode bytes 101247	da3a2297cbc19230bac97b608af83bf78d4c0a306a7f22d31f96cc71cb71bcf7	2.8	1002.0
+N_ok_4	save	exit 0 (3mf written)	exit 0	3mf written	-	1.48	828.9
+N_ok_4	slice	exit 0 (gcode bytes 101245)	exit 0	gcode bytes 101245	b7a67b244523c87b17362a270b318fe27b9a4cd4a6386f3b7f0d1a22003a5a6b	2.85	996.8
+N_order_10	save	exit -6	exit 0	3mf written	-	1.58	828.7
+N_order_10	slice	exit -6	exit 0	gcode bytes 101253	09470f130f6c1b13f73eb3f21607edfb4af8b7fc0f385351002ec55a63478718	2.23	998.3
+N_tri_99	save	exit 0 (3mf written)	exit 0	3mf written	-	1.58	828.3
+N_tri_99	slice	exit 0 (gcode bytes 101249)	exit 0	gcode bytes 101249	d249df2248b36d15bc2f4a82fef25012b6d6d5d6c03a57e8b3ab345786a48215	2.74	995.8
+N_trunc_C	save	exit -6	exit 0	3mf written	-	1.52	825.1
+N_trunc_C	slice	exit -6	exit 0	gcode bytes 101251	222ddfdca3c7e31877307240cf104770feb0860b854c1b77f6748f7e1db5625b	2.81	997.7
+T_comp_nan	save	-	exit 0	3mf written	-	2.08	827.5
+T_comp_nan	slice	-	exit 0	gcode bytes 139251	76b1f73f42251656dba7561f3113a58322f1922647230ac0248920db356e7012	2.34	995.5
+T_flat	save	exit 1	exit 0	3mf written	-	3.02	823.1
+T_flat	slice	exit 1	exit 0	gcode bytes 93719	bc7822739cef0fe479fadbcb3fac6173518327cb46fa362377ae02214c48ae3b	6.22	997.1
+T_nan	save	exit -6	exit 0	3mf written	-	1.68	827.7
+T_nan	slice	exit -6	exit 0	gcode bytes 93717	86a78c09cba04cdac0569f698cb1ddf506171771d98f69922e7dca3395f514d6	5.53	998.0
+T_ok	save	exit 0 (3mf written)	exit 0	3mf written	-	1.8	822.3
+T_ok	slice	exit 0 (gcode bytes 101241)	exit 0	gcode bytes 101241	fcc8010953586cdb46792a57f8b919c939e55a42614c68da7a32fca2b78db929	2.8	997.3
+T_zero	save	exit 1	exit 0	3mf written	-	2.18	828.0
+T_zero	slice	exit 1	exit 0	gcode bytes 93719	5903cf91f43674ccdb70ef979807e8015450cd02759ca4d2d0d6a20a0d63cdb6	2.22	994.5

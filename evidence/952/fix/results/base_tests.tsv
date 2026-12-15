@@ -1,0 +1,8 @@
+label	name	exit	elapsed_s	peak_rss_mb	first_abort_site	catch2_summary
+t1	A malformed painting string of a triangle is not loaded	-6	0.12	102.4	TriangleSelector.cpp:50	test cases: 1 | 1 failed; assertions: 1 | 1 failed
+t2	A valid painting string of a triangle is loaded with its states	0	0.04	35.4	-	All tests passed (12 assertions in 1 test case)
+t3	The painting of a triangle given out of order is not loaded	-6	0.12	102.2	FacetsAnnotation.cpp:101	test cases: 1 | 1 failed; assertions: 1 | 1 failed
+t4	3MF with a malformed painting is loaded without the painting	-6	0.17	104.8	TriangleSelector.cpp:50	test cases: 1 | 1 failed; assertions: 7 | 6 passed | 1 failed
+t5	3MF with a valid painting is loaded with the painting	0	0.04	37.9	-	All tests passed (20 assertions in 1 test case)
+t6	3MF with a transformation that is not finite or is singular loads and saves	-6	0.13	104.8	Model3mf.cpp:1450	test cases: 1 | 0 passed | 1 failed; assertions: 16 | 14 passed | 2 failed
+t7	3MF store refuses a transformation that is not finite or is singular	-6	0.12	104.2	Model3mf.cpp:1450	test cases: 1 | 1 failed; assertions: 1 | 1 failed

@@ -1,0 +1,7 @@
+A malformed painting string of a triangle is not loaded
+A valid painting string of a triangle is loaded with its states
+The painting of a triangle given out of order is not loaded
+3MF with a malformed painting is loaded without the painting
+3MF with a valid painting is loaded with the painting
+3MF with a transformation that is not finite or is singular loads and saves
+3MF store refuses a transformation that is not finite or is singular
