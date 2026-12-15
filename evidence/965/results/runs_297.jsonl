@@ -1,0 +1,11 @@
+{"label": "a", "exit": 0, "files": [{"name": "a.gcode", "bytes": 604279, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "a_dir", "exit": 0, "files": [{"name": "job.gcode", "bytes": 604279, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "b1", "exit": 0, "files": [{"name": "cube.gcode", "bytes": 125667, "encoding": "ASCII", "printer_settings_id": "", "printer_model": null}], "stderr": []}
+{"label": "b2", "exit": 0, "files": [{"name": "cube.gcode", "bytes": 125667, "encoding": "ASCII", "printer_settings_id": "", "printer_model": null}], "stderr": []}
+{"label": "c", "exit": 0, "files": [{"name": "job.bgcode", "bytes": 135014, "encoding": "binary", "printer_settings_id": null, "printer_model": "MK3S"}], "stderr": []}
+{"label": "q2", "exit": 0, "files": [{"name": "x.bgcode", "bytes": 604278, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "q2_upper", "exit": 0, "files": [{"name": "x.BGCODE", "bytes": 604368, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "on_o_bg", "exit": 0, "files": [{"name": "x.bgcode", "bytes": 135014, "encoding": "binary", "printer_settings_id": null, "printer_model": "MK3S"}], "stderr": []}
+{"label": "on_o_g", "exit": 0, "files": [{"name": "x.gcode", "bytes": 135015, "encoding": "binary", "printer_settings_id": null, "printer_model": "MK3S"}], "stderr": []}
+{"label": "mk3s_stock", "exit": 0, "files": [{"name": "cube_0.2mm_PLA_MK3S_25m.gcode", "bytes": 604368, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "mk4s_stock", "exit": 0, "files": [{"name": "cube_0.4n_0.2mm_PLA_MK4S_13m.bgcode", "bytes": 31573, "encoding": "binary", "printer_settings_id": null, "printer_model": "MK4S"}], "stderr": []}

@@ -1,0 +1,2 @@
+q2_upper.err:The output file out/head/repro2/q2_upper/x.BGCODE is a binary G-code, but the printer Prusa MK3S & MK3S+ 0.4 does not support binary G-code. Name the output with the .gcode extension, or give --binary-gcode if the printer reads binary G-code.
+q2.err:The output file out/head/repro2/q2/x.bgcode is a binary G-code, but the printer Prusa MK3S & MK3S+ 0.4 does not support binary G-code. Name the output with the .gcode extension, or give --binary-gcode if the printer reads binary G-code.

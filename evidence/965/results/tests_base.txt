@@ -1,0 +1,4 @@
+exit 42 | slic3r-app-cli-tests | CLI encodes the G-code by the name of the output
+exit 0 | slic3r-app-cli-tests | CLI writes an ASCII G-code by a name format with the ASCII G-code extension
+exit 42 | slic3r-app-cli-tests | CLI writes an ASCII G-code for a printer without binary G-code support
+exit 42 | slic3r-app-cli-tests | CLI refuses --output with a binary G-code extension for a printer without binary G-code support

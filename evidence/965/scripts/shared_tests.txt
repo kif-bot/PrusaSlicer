@@ -1,0 +1,2 @@
+A G-code for a printer without binary G-code support gets the ASCII G-code extension
+The output file name follows the binary G-code support of the printer

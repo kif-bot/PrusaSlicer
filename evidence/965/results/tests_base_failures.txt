@@ -1,0 +1,26 @@
+=== slic3r-app-cli-tests | CLI encodes the G-code by the name of the output
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:862: failed: is_binary_gcode(output_dir / "job.bgcode") for: false
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:871: failed: is_binary_gcode(output_dir / "result.bgcode") for: false
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:880: failed: !(is_binary_gcode(output_dir / "result.gcode")) for: !true
+test cases:  1 |  0 passed | 1 failed
+assertions: 20 | 17 passed | 3 failed
+=== slic3r-app-cli-tests | CLI writes an ASCII G-code by a name format with the ASCII G-code extension
+All tests passed (4 assertions in 1 test case)
+=== slic3r-app-cli-tests | CLI writes an ASCII G-code for a printer without binary G-code support
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1027: failed: !(is_binary_gcode(output_dir / "a.gcode")) for: !true
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1034: failed: list_file_names(output_dir) == std::vector<std::string>{"job.gcode"} for: { "job.bgcode" } == { "job.gcode" }
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1043: failed: !(is_binary_gcode(output_dir / "job")) for: !true
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1063: failed: list_file_names(output_dir) == std::vector<std::string>{"job.gcode"} for: { "job.bgcode" } == { "job.gcode" }
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:1073: failed: list_file_names(output_dir) == std::vector<std::string>{"job.gcode"} for: { "job.bgcode" } == { "job.gcode" }
+test cases:  1 |  0 passed | 1 failed
+assertions: 28 | 23 passed | 5 failed
+=== slic3r-app-cli-tests | CLI refuses --output with a binary G-code extension for a printer without binary G-code support
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2247: failed: App::CLI::run(slice_params) == 1 for: 0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2249: failed: errors.text().find("The output file " + output_path.string() + " is a binary G-code") != std::string::npos for: 18446744073709551615 (0xffffffffffffffff)
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2253: failed: errors.text().find("does not support binary G-code") != std::string::npos for: 18446744073709551615 (0xffffffffffffffff)
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2254: failed: list_file_names(output_dir).empty() for: false with 1 message: ''
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2265: failed: App::CLI::run(slice_params) == 1 for: 0 == 1
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2267: failed: errors.text().find("does not support binary G-code") != std::string::npos for: 18446744073709551615 (0xffffffffffffffff)
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp:2268: failed: list_file_names(output_dir).empty() for: false with 1 message: ''
+test cases:  1 | 1 failed
+assertions: 11 | 4 passed | 7 failed

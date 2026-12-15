@@ -1,0 +1,4 @@
+CLI encodes the G-code by the name of the output
+CLI writes an ASCII G-code by a name format with the ASCII G-code extension
+CLI writes an ASCII G-code for a printer without binary G-code support
+CLI refuses --output with a binary G-code extension for a printer without binary G-code support

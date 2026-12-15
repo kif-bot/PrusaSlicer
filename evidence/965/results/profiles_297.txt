@@ -1,0 +1,6 @@
+cfg_mk3s.ini:binary_gcode = 0
+cfg_mk3s.ini:output_filename_format = {input_filename_base}_{layer_height}mm_{printing_filament_types}_{printer_model}_{print_time}.gcode
+cfg_mk3s.ini:printer_settings_id = Original Prusa i3 MK3S & MK3S+
+cfg_mk4s.ini:binary_gcode = 1
+cfg_mk4s.ini:output_filename_format = {input_filename_base}_0.4n_{layer_height}mm_{printing_filament_types}_{printer_model}_{print_time}.gcode
+cfg_mk4s.ini:printer_settings_id = Original Prusa MK4S 0.4 nozzle

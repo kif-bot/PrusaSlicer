@@ -1,0 +1,10 @@
+{"label": "a", "exit": null, "files": [{"name": "a.gcode", "bytes": 60115, "encoding": "binary"}]}
+{"label": "a_dir", "exit": null, "files": [{"name": "job.bgcode", "bytes": 60115, "encoding": "binary"}]}
+{"label": "b1", "exit": null, "files": [{"name": "cube.bgcode", "bytes": 60061, "encoding": "binary"}]}
+{"label": "b2", "exit": null, "files": [{"name": "cube.bgcode", "bytes": 60061, "encoding": "binary"}]}
+{"label": "c", "exit": null, "files": [{"name": "job.gcode", "bytes": 245165, "encoding": "ASCII"}]}
+{"label": "q2", "exit": null, "files": [{"name": "x.bgcode", "bytes": 245166, "encoding": "ASCII"}]}
+{"label": "q2_upper", "exit": null, "files": [{"name": "x.BGCODE", "bytes": 245346, "encoding": "ASCII"}]}
+{"label": "on_o_bg", "exit": null, "files": [{"name": "x.bgcode", "bytes": 245165, "encoding": "ASCII"}]}
+{"label": "on_o_g", "exit": null, "files": [{"name": "x.gcode", "bytes": 60115, "encoding": "binary"}]}
+{"label": "mk3s_stock", "exit": null, "files": [{"name": "cube_0.2mm_PLA_MK3S_25m.gcode", "bytes": 245346, "encoding": "ASCII"}]}
