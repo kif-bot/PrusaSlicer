@@ -243,6 +243,10 @@ public:
         int              parent { -1 };
         // Pointer to PrintObjectRegions::all_regions.
         PrintRegion     *region { nullptr };
+        // 1-based identifier of the virtual extruder whose area this region holds on the layers
+        // where the virtual extruder resolves to extruder_id, 0 for an area of a physical extruder.
+        // Such a region is kept apart from the parent region even when they print with one extruder.
+        unsigned int     virtual_extruder_id { 0 };
     };
 
     struct LayerRangeRegions;

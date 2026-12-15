@@ -7,6 +7,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include <cassert>
@@ -652,9 +653,37 @@ generate_print_object_regions(
             }
     }
 
+    // Virtual extruders the multi-material painting uses.
+    std::vector<unsigned int> painting_virtual_extruders;
+    if (!painting_extruders.empty()) {
+        for (const VirtualExtruder& virtual_extruder : virtual_extruders) {
+            const bool painted = std::any_of(
+                model_volumes.cbegin(),
+                model_volumes.cend(),
+                [&virtual_extruder](const Domain::ModelVolume* volume)
+                {
+                    if (!volume->is_mm_painted()) {
+                        return false;
+                    }
+
+                    const std::vector<bool>& used_states =
+                        volume->mm_segmentation_facets.get_data().used_states;
+                    return virtual_extruder.id < used_states.size()
+                        && used_states[virtual_extruder.id];
+                }
+            );
+            if (painted) {
+                painting_virtual_extruders.push_back(virtual_extruder.id);
+            }
+        }
+    }
+
     // Create PaintedRegions for each physical extruder a virtual extruder can
-    // resolve to. Both MM segmentation and remap_virtual_region_slices_to_physical
-    // need these target regions to exist.
+    // resolve to, for the volumes of a virtual extruder and for the painting with
+    // a virtual extruder. Both MM segmentation and remap_virtual_region_slices_to_physical
+    // need these target regions to exist. The regions are marked with the virtual extruder,
+    // so that the area of the virtual extruder stays a region of its own on every layer,
+    // also on the layers where the virtual extruder resolves to the extruder of the parent region.
     for (PrintObjectRegions::LayerRangeRegions& layer_range : layer_ranges_regions) {
         const int num_volume_regions = int(layer_range.volume_regions.size());
         for (int volume_region_id = 0; volume_region_id < num_volume_regions; ++volume_region_id) {
@@ -666,19 +695,28 @@ generate_print_object_regions(
                 continue;
             }
 
-            const std::optional<unsigned int> source_virtual =
-                volume_region.region->source_virtual_extruder_id();
-            if (!source_virtual.has_value()) {
-                continue;
+            std::vector<unsigned int> region_virtual_extruders{painting_virtual_extruders};
+            if (const std::optional<unsigned int> source_virtual =
+                    volume_region.region->source_virtual_extruder_id();
+                source_virtual.has_value()
+                && std::ranges::find(region_virtual_extruders, *source_virtual)
+                    == region_virtual_extruders.end())
+            {
+                region_virtual_extruders.push_back(*source_virtual);
             }
 
-            const unsigned int virtual_extruder_id = *source_virtual;
-            // Find the matching virtual extruder definition.
-            for (const VirtualExtruder& virtual_extruder : virtual_extruders) {
-                if (virtual_extruder.id != virtual_extruder_id) {
+            for (const unsigned int virtual_extruder_id : region_virtual_extruders) {
+                // Find the matching virtual extruder definition.
+                const auto it_virtual_extruder = std::ranges::find_if(
+                    virtual_extruders,
+                    [virtual_extruder_id](const VirtualExtruder& virtual_extruder)
+                    { return virtual_extruder.id == virtual_extruder_id; }
+                );
+                if (it_virtual_extruder == virtual_extruders.end()) {
                     continue;
                 }
 
+                const VirtualExtruder& virtual_extruder = *it_virtual_extruder;
                 std::set<unsigned int> distinct_physical_ids;
                 if (virtual_extruder.gradient.has_value()) {
                     for (const VirtualExtruderGradientStop& stop : virtual_extruder.gradient->stops)
@@ -695,12 +733,13 @@ generate_print_object_regions(
                     assert(physical_id >= 1 && physical_id <= num_physical_extruders);
                     PrintRegionConfigView painted_region_cfg =
                         create_mm_painted_region_config(volume_region.region->config(), static_cast<int>(physical_id));
-                    layer_range.painted_regions.push_back(
-                        {physical_id, volume_region_id, get_create_region(painted_region_cfg)}
-                    );
+                    layer_range.painted_regions.push_back({
+                        physical_id,
+                        volume_region_id,
+                        get_create_region(painted_region_cfg, virtual_extruder_id),
+                        virtual_extruder_id
+                    });
                 }
-
-                break;
             }
         }
     }
@@ -710,13 +749,14 @@ generate_print_object_regions(
         for (unsigned int painted_extruder_id : painting_extruders)
             for (int parent_region_id = 0; parent_region_id < int(layer_range.volume_regions.size()); ++ parent_region_id)
                 if (const PrintObjectRegions::VolumeRegion &parent_region = layer_range.volume_regions[parent_region_id]; parent_region.model_volume->is_model_part() || parent_region.model_volume->is_modifier()) {
-                    // The virtual extruder expansion above may have already created the target region for this pair.
+                    // A repeated painting extruder may have already created the target region for this pair.
                     const auto it_painted_region = std::ranges::find_if(
                         layer_range.painted_regions,
                         [&](const PrintObjectRegions::PaintedRegion& painted_region)
                         {
                             return painted_region.parent == parent_region_id
-                                && painted_region.extruder_id == painted_extruder_id;
+                                && painted_region.extruder_id == painted_extruder_id
+                                && painted_region.virtual_extruder_id == 0;
                         }
                     );
                     PrintRegion* target_region =
@@ -731,11 +771,12 @@ generate_print_object_regions(
                         {painted_extruder_id, parent_region_id, target_region}
                     );
                 }
-        // Sort the regions by parent region::print_object_region_id() and extruder_id to help the slicing algorithm when applying MM segmentation.
+        // Sort the regions by parent region::print_object_region_id(), extruder_id and virtual_extruder_id to help the slicing algorithm when applying MM segmentation.
+        // The regions of a physical extruder come first for each extruder_id.
         std::sort(layer_range.painted_regions.begin(), layer_range.painted_regions.end(), [&layer_range](auto &l, auto &r) {
             int lid = layer_range.volume_regions[l.parent].region->print_object_region_id();
             int rid = layer_range.volume_regions[r.parent].region->print_object_region_id();
-            return lid < rid || (lid == rid && l.extruder_id < r.extruder_id); });
+            return std::tie(lid, l.extruder_id, l.virtual_extruder_id) < std::tie(rid, r.extruder_id, r.virtual_extruder_id); });
     }
 
     if (has_painted_fuzzy_skin) {
@@ -747,14 +788,17 @@ generate_print_object_regions(
             for (int parent_volume_region_id = 0; parent_volume_region_id < int(layer_range.volume_regions.size()); ++parent_volume_region_id) {
                 if (const PrintObjectRegions::VolumeRegion &parent_volume_region = layer_range.volume_regions[parent_volume_region_id]; parent_volume_region.model_volume->is_model_part() || parent_volume_region.model_volume->is_modifier()) {
                     const PrintRegionConfigView painted_region_cfg = create_fuzzy_skin_painted_region_config(parent_volume_region.region->config());
-                    layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::VolumeRegion, parent_volume_region_id, get_create_region(painted_region_cfg)});
+                    layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::VolumeRegion, parent_volume_region_id, get_create_region(painted_region_cfg, parent_volume_region.region->source_virtual_extruder_id())});
                 }
             }
 
             for (int parent_painted_regions_id = 0; parent_painted_regions_id < int(layer_range.painted_regions.size()); ++parent_painted_regions_id) {
                 const PrintObjectRegions::PaintedRegion &parent_painted_region = layer_range.painted_regions[parent_painted_regions_id];
+                // The fuzzy part of the area of a virtual extruder keeps the mark of the area, so that both share
+                // their perimeters (Layer::make_perimeters() never merges regions of different marks) and the fuzzy
+                // part does not share the region of the fuzzy part of the physical painting of the same extruder.
                 const PrintRegionConfigView painted_region_cfg = create_fuzzy_skin_painted_region_config(parent_painted_region.region->config());
-                layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::PaintedRegion, parent_painted_regions_id, get_create_region(painted_region_cfg)});
+                layer_range.fuzzy_skin_painted_regions.push_back({FuzzySkinParentType::PaintedRegion, parent_painted_regions_id, get_create_region(painted_region_cfg, parent_painted_region.region->source_virtual_extruder_id())});
             }
 
             // Sort the regions by parent region::print_object_region_id() to help the slicing algorithm when applying fuzzy skin segmentation.

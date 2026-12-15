@@ -3,6 +3,7 @@
 #include "Slic3r/Domain/VirtualExtruder.hpp"
 #include "Slic3r/Domain/ExPolygon.hpp"
 
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -70,7 +71,8 @@ std::vector<std::pair<double, double>> detect_gradient_ranges(
  * For each PrintRegion tagged with a source virtual extruder, resolves
  * which physical extruder to use per layer, then moves
  * ExPolygons from the virtual LayerRegion to the matching physical
- * LayerRegion. Operates on the non-painted remainder after MM segmentation.
+ * LayerRegion, the PaintedRegion marked with the virtual extruder, which keeps the
+ * area a region of its own on every layer. Operates on the non-painted remainder after MM segmentation.
  *
  * @param print_object       The print object whose layers are modified in-place.
  * @param num_physical       Number of physical extruders.
@@ -83,20 +85,22 @@ void remap_virtual_region_slices_to_physical(
 );
 
 /**
- * @brief Remap MM-painted segmentation from virtual to physical extruder slots.
+ * @brief Resolve the physical extruder per layer of each virtual extruder the MM segmentation uses.
  *
- * For each virtual extruder slot in the segmentation array, resolves which
- * physical extruder to use per layer, then moves
- * ExPolygons from virtual slots to the corresponding physical slots.
- * After return, all virtual slots are empty.
+ * The segmentation keeps the areas of the virtual extruders in their own slots, the caller
+ * moves them into the PaintedRegions marked with the virtual extruder and the resolved
+ * physical extruder, so that they stay regions of their own on every layer.
+ * An auto-gradient spans the layers where the slot of its virtual extruder is not empty.
  *
- * @param[in,out] segmentation        Per-layer array of ExPolygons per extruder slot.
- * @param         print_z_per_layer   Z height of each layer.
- * @param         num_physical_extruders Number of physical extruders.
- * @param         virtual_extruders   Filtered virtual extruder definitions.
+ * @param segmentation           Per-layer array of ExPolygons per extruder slot.
+ * @param print_z_per_layer      Z height of each layer.
+ * @param num_physical_extruders Number of physical extruders.
+ * @param virtual_extruders      Filtered virtual extruder definitions.
+ * @return For each virtual extruder with a non-empty slot, the 1-based physical extruder ID
+ *         per layer, or 0 where unresolved.
  */
-void remap_virtual_extruders_to_physical(
-    std::vector<std::vector<Domain::ExPolygons>>& segmentation,
+std::map<unsigned int, std::vector<unsigned int>> resolve_painted_virtual_extruders(
+    const std::vector<std::vector<Domain::ExPolygons>>& segmentation,
     const std::vector<double>& print_z_per_layer,
     unsigned int num_physical_extruders,
     const Domain::VirtualExtruders& virtual_extruders

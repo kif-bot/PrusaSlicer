@@ -799,7 +799,8 @@ PrintAndObjectSteps get_invalidated_steps(
         const PrintObjectRegions::PaintedRegion& current{current_regions[i]};
         const PrintObjectRegions::PaintedRegion& next{next_regions[i]};
 
-        if (current.parent != next.parent || current.extruder_id != next.extruder_id) {
+        if (current.parent != next.parent || current.extruder_id != next.extruder_id
+            || current.virtual_extruder_id != next.virtual_extruder_id) {
             return {AllSteps{}, AllSteps{}};
         }
 

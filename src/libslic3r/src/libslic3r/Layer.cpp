@@ -763,6 +763,12 @@ void Layer::make_perimeters()
                 continue;
             }
 
+            // The area of a virtual extruder keeps its own perimeters on every layer, also where it prints
+            // with the extruder of the surrounding region, to support the perimeters of the other layers.
+            if (curr_region.region().source_virtual_extruder_id() != next_region.region().source_virtual_extruder_id()) {
+                continue;
+            }
+
             // Now, we are sure that we want to merge LayerRegions in any case.
             layer_region_reset_perimeters(next_region);
             layer_region_ids.push_back(next_region_id);
