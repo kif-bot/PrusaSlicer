@@ -811,6 +811,30 @@ static std::string skipped_painting_warning_text(const Read3mfIssues& issues)
     );
 }
 
+/**
+ * @brief A volume without a source of its own comes from the 3MF it was loaded from, so it can be
+ * reloaded from that file. Call it after objects with zero volume are removed: the indices are those
+ * of the model that a reload reads from the file.
+ */
+static void fill_empty_volume_sources(Model& model, const std::string& file_path)
+{
+    for (int object_idx = 0; object_idx < int(model.objects.size()); ++object_idx) {
+        ModelObject* object = model.objects[object_idx];
+        for (int volume_idx = 0; volume_idx < int(object->volumes.size()); ++volume_idx) {
+            ModelVolume::Source& source = object->volumes[volume_idx]->source;
+            if (source.input_file.empty()) {
+                source.input_file = file_path;
+            }
+            if (source.object_idx == -1) {
+                source.object_idx = object_idx;
+            }
+            if (source.volume_idx == -1) {
+                source.volume_idx = volume_idx;
+            }
+        }
+    }
+}
+
 static tl::expected<ImportedFileData, FileLoadError> read_data_from_file(
     const boost::filesystem::path& input_file_path,
     IMessageDialogProvider* dialog_provider,
@@ -961,6 +985,9 @@ static tl::expected<ImportedFileData, FileLoadError> read_and_process_file(
     if (data.value().model) {
         Model& model = data.value().model.value();
         remove_objects_with_zero_volume(model, file_name, dialog_provider);
+        if (data.value().geometry_only_3mf) {
+            fill_empty_volume_sources(model, input_file_path.string());
+        }
     } else if (data.value().mesh) {
         TriangleMesh& mesh = data.value().mesh.value();
         if (has_zero_volume(mesh.stats())) {
@@ -1147,16 +1174,23 @@ static Project convert_to_project(Loaded3MF&& loaded_3mf, IMessageDialogProvider
     Project project;
     if (loaded_3mf.config_containers_data.empty()) {
         // 3MF file with unavailable configuration (e.g. from BambuStudio, OrcaSlicer).
-        // Load only the geometry.
+        // Load only the geometry, and its multi-material painting (#245).
         if (dialog_provider) {
             dialog_provider->show_info_dialog(
-                _u8L(
-                    "The 3MF file does not contain PrusaSlicer configuration. "
-                    "Only geometry was loaded."
-                ),
+                has_mm_painting(loaded_3mf.model) ?
+                    _u8L(
+                        "The 3MF file does not contain PrusaSlicer configuration. "
+                        "Only geometry and its painting were loaded."
+                    ) :
+                    _u8L(
+                        "The 3MF file does not contain PrusaSlicer configuration. "
+                        "Only geometry was loaded."
+                    ),
                 _u8L("Loading 3MF file")
             );
         }
+        // Before the objects may be merged, so each part keeps its own indices.
+        fill_empty_volume_sources(loaded_3mf.model, loaded_3mf.filepath_3mf);
         // The project gets the default printer, the parts are printed by its first tool.
         ask_to_convert_to_multipart_object(loaded_3mf.model, 1, dialog_provider, nullptr);
 
@@ -1516,6 +1550,96 @@ void place_geometry_on_bed(
     place(Vec3d::Zero());
 }
 
+bool has_mm_painting(const Domain::Model& model)
+{
+    return std::ranges::any_of(
+        model.objects,
+        [](const Domain::ModelObject* object)
+        {
+            return std::ranges::any_of(
+                object->volumes,
+                [](const Domain::ModelVolume* volume) { return volume->is_mm_painted(); }
+            );
+        }
+    );
+}
+
+std::string painting_tool_count_text(
+    const Domain::Model& model,
+    const std::string& file_name,
+    std::size_t tool_count,
+    const Domain::VirtualExtruders& virtual_extruders
+)
+{
+    // Slicing keeps the states up to the highest material slot or virtual extruder, a state
+    // above them is printed with the tool of its part (see MultiMaterialSegmentation). A state
+    // below them which is no material slot nor virtual extruder is missing too.
+    std::size_t highest_known_tool{tool_count};
+    for (const Domain::VirtualExtruder& virtual_extruder : virtual_extruders) {
+        highest_known_tool = std::max<std::size_t>(highest_known_tool, virtual_extruder.id);
+    }
+
+    std::size_t highest_missing_tool{0};
+    bool any_missing_tool_in_gap{false};
+    for (const Domain::ModelObject* object : model.objects) {
+        for (const Domain::ModelVolume* volume : object->volumes) {
+            if (!volume->is_mm_painted()) {
+                continue;
+            }
+            const std::vector<bool>& used_states{
+                volume->mm_segmentation_facets.get_data().used_states
+            };
+            // State 0 is the unpainted state, state N is tool N.
+            for (std::size_t tool = tool_count + 1; tool < used_states.size(); ++tool) {
+                // The same test as slicing does, see has_paint_extruder_exceeding_extruder_count().
+                if (!used_states[tool]
+                    || Algorithms::VirtualExtruder::
+                        is_virtual_extruder(static_cast<unsigned int>(tool), virtual_extruders))
+                {
+                    continue;
+                }
+                highest_missing_tool = std::max(highest_missing_tool, tool);
+                any_missing_tool_in_gap |= tool <= highest_known_tool;
+            }
+        }
+    }
+    if (highest_missing_tool == 0) {
+        return {};
+    }
+
+    const int slot_count{static_cast<int>(tool_count)};
+    std::string text;
+    if (any_missing_tool_in_gap) {
+        // Slicing keeps a state below the highest virtual extruder, the text claims no tool.
+        text = _L_PLURAL_u8(
+            // TRN {0} is the name of a 3MF file without PrusaSlicer configuration (e.g. from
+            // BambuStudio), {1} is the highest material slot its multi-material painting uses
+            // and the printer does not have, {2} is the count of material slots of the printer.
+            "The painting of {0} uses material slot {1}, but the printer has only {2} material "
+            "slot. Areas painted with a missing slot are not printed as painted. Select a printer "
+            "with at least {1} material slots to print them as painted.",
+            "The painting of {0} uses material slot {1}, but the printer has only {2} material "
+            "slots. Areas painted with a missing slot are not printed as painted. Select a printer "
+            "with at least {1} material slots to print them as painted.",
+            slot_count
+        );
+    } else {
+        text = _L_PLURAL_u8(
+            // TRN {0} is the name of a 3MF file without PrusaSlicer configuration (e.g. from
+            // BambuStudio), {1} is the highest material slot its multi-material painting uses
+            // and the printer does not have, {2} is the count of material slots of the printer.
+            "The painting of {0} uses material slot {1}, but the printer has only {2} material "
+            "slot. Areas painted with a missing slot are printed with the material of their part. "
+            "Select a printer with at least {1} material slots to print them as painted.",
+            "The painting of {0} uses material slot {1}, but the printer has only {2} material "
+            "slots. Areas painted with a missing slot are printed with the material of their "
+            "part. Select a printer with at least {1} material slots to print them as painted.",
+            slot_count
+        );
+    }
+    return fmt::format(fmt::runtime(text), file_name, highest_missing_tool, tool_count);
+}
+
 ImportToSceneResult add_imported_files_to_scene(
     std::vector<ImportedFileData> data,
     Scene::SceneInteractor& scene_interactor,
@@ -1527,6 +1651,8 @@ ImportToSceneResult add_imported_files_to_scene(
     ElementRefs& added_instances = result.instances;
     for (Biz::FileLoadingLogic::ImportedFileData& file_data : data) {
         result.geometry_only_3mf |= file_data.geometry_only_3mf;
+        result.geometry_only_3mf_painted |=
+            file_data.geometry_only_3mf && file_data.model && has_mm_painting(*file_data.model);
         if (options.temporary_sources) {
             forget_source_paths(file_data);
         }

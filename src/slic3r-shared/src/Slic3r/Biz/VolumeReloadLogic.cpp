@@ -391,7 +391,9 @@ ReloadFromDiskResult reload_selection(
             TriangleMesh new_mesh = new_volume->mesh();
             FileLoadingLogic::apply_unit_conversion_from_source(new_mesh, old_source);
 
+            // The loaded volume may not name its source file, keep the file it was reloaded from.
             ModelVolume::Source new_source      = new_volume->source;
+            new_source.input_file               = input_path.string();
             new_source.object_idx               = old_source.object_idx;
             new_source.volume_idx               = old_source.volume_idx;
             new_source.is_converted_from_inches = old_source.is_converted_from_inches;

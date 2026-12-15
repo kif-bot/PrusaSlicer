@@ -232,8 +232,8 @@ set(SLIC3R_SHARED_FILES
         src/Slic3r/App/PrinterAdvancedSettingsDialog.cpp
         include/Slic3r/App/PhysicalPrinterSettingsButton.hpp
         src/Slic3r/App/PhysicalPrinterSettingsButton.cpp
-        include/Slic3r/App/LogicalPrinterSettingsButton.hpp
-        src/Slic3r/App/LogicalPrinterSettingsButton.cpp
+        include/Slic3r/App/PrinterFavoriteStar.hpp
+        src/Slic3r/App/PrinterFavoriteStar.cpp
         include/Slic3r/App/PrinterSettingsButton.hpp
         src/Slic3r/App/PrinterSettingsButton.cpp
         include/Slic3r/App/PrinterAddDialog.hpp
@@ -1886,7 +1886,9 @@ if(SLIC3R_BUILD_TESTS)
 
             test/Slic3r/Biz/ProjectInteractorTests.cpp
             test/Slic3r/Biz/ProjectLoadPlacementTests.cpp
+            test/Slic3r/Biz/MeshExportLogicTests.cpp
             test/Slic3r/Biz/ProjectSaveTests.cpp
+            test/Slic3r/Biz/Emboss/NSVGUtilsTests.cpp
             test/Slic3r/Biz/Emboss/TextToolTests.cpp
             test/Slic3r/App/Plater/TextDialogTests.cpp
             test/Slic3r/Biz/BackupStoreTests.cpp

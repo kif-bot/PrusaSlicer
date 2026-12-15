@@ -158,6 +158,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp
         test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp
         test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp
+        test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp
 
     )
     target_include_directories(slic3r-biz-algorithms-tests PRIVATE test)

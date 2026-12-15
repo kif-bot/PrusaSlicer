@@ -162,10 +162,9 @@ TallZones tall_zones(const SequentialClearanceShape& shape, const double height)
     Domain::Model model;
     const Domain::ModelInstance& tall =
         *add_prism(model, "tall", tall_footprint, Vec2d::Zero(), height)->instances.front();
-    const Domain::Polygon hull = sequential_clearance_hull(tall);
     TallZones zones{
-        sequential_clearance_outline(hull, shape),
-        sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)),
+        sequential_clearance_outline(tall, shape),
+        sequential_clearance_outline(tall, reversed_sequential_clearance_shape(shape)),
         {}
     };
     // The hulls of the plater, from one pass over the mesh.
@@ -382,12 +381,17 @@ TEST_CASE_METHOD(
     {
         // The generic model of the check: the nozzle at 0, a box of the clearance radius at 1 mm
         // and a box over the whole bed at extruder_clearance_height (20 mm), its depth twice the
-        // clearance radius (10 mm). Only the last one is drawn as a higher slice.
+        // clearance radius (10 mm). Only the last one is drawn as a higher slice, the others are
+        // the nozzle-level outline.
         const TestConfig config              = printer("UNKNOWN", {250., 220.});
         const SequentialClearanceShape shape = sequential_clearance_shape(config);
-        CHECK(shape.nozzle_polygons.empty());
         CHECK(shape.radius == Approx(10.));
         const Sequential::PrinterGeometry geometry = sequential_printer_geometry(config.get_view());
+        CHECK(shape.nozzle_polygons == geometry.extruder_slices.at(0));
+        REQUIRE(shape.nozzle_boxes.size() == 1);
+        CHECK(shape.nozzle_boxes.front().height == scaled(1.));
+        CHECK(shape.nozzle_boxes.front().box);
+        CHECK(shape.nozzle_boxes.front().polygons == geometry.extruder_slices.at(scaled(1.)));
         CHECK(shape.plate == geometry.plate);
         REQUIRE(shape.higher_slices.size() == 1);
         const SequentialGantrySlice& slice = shape.higher_slices.front();
@@ -489,6 +493,8 @@ TEST_CASE_METHOD(
         CHECK(shape.higher_slices.front().height == scaled(1.));
         CHECK(shape.higher_slices.front().box);
         CHECK(shape.higher_slices.front().polygons.size() == 2);
+        // So the nozzle-level outline has the nozzle only.
+        CHECK(shape.nozzle_boxes.empty());
     }
 
     SECTION("The reversed shape keeps them")
@@ -695,7 +701,7 @@ TEST_CASE_METHOD(
     const Vec2d bed_size{250., 210.};
     const TestConfig config              = printer("", bed_size);
     const SequentialClearanceShape shape = sequential_clearance_shape(config);
-    REQUIRE(shape.nozzle_polygons.empty());
+    REQUIRE(shape.nozzle_boxes.size() == 1);
     REQUIRE(shape.higher_slices.size() == 1);
     CHECK(shape.higher_slices.front().height == scaled(20.));
     // The tall object near the middle of the bed, its footprint 40 x 35 mm.
@@ -715,8 +721,8 @@ TEST_CASE_METHOD(
     };
 
     // Probes 40 mm left and right of the object, away from its zones at the lower heights (the
-    // outline of the clearance radius, the nozzle and the box of 1 mm), in the band of the box and
-    // below and above it.
+    // nozzle and the box of 1 mm, the nozzle-level outline), in the band of the box and below and
+    // above it.
     const Vec2d left_in{-40., 17.5};
     const Vec2d right_in{80., 17.5};
     const Vec2d above_out{-40., 60.};

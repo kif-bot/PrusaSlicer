@@ -540,12 +540,17 @@ void load(const json &es_json, EmbossShape &es, Read3mfIssues& collected_issues)
         es.svg_file = std::move(svg);
 
     from_json(es_json, SHAPE_SCALE, es.scale, collected_issues, RT::project_emboss_shape_scale_issue, true);
-    
-    if(bool is_unhealed = false;
-        from_json(es_json, UNHEALED, is_unhealed, collected_issues, RT::project_emboss_shape_is_unhealed_issue)) {
-        assert(is_unhealed);
-        es.final_shape.is_healed = false;
-    }
+
+    // The flag is written only when it is true, other applications may write false as well.
+    bool is_unhealed = false;
+    from_json(
+        es_json,
+        UNHEALED,
+        is_unhealed,
+        collected_issues,
+        RT::project_emboss_shape_is_unhealed_issue
+    );
+    es.final_shape.is_healed = !is_unhealed;
 
     EmbossProjection &p = es.projection;
     from_json(es_json, DEPTH, p.depth, collected_issues, RT::project_emboss_shape_depth_issue, true);
@@ -619,7 +624,16 @@ void load(const json &source_json, ModelVolume::Source &source, Domain::Triangle
     from_json(source_json, OFFSET,       source.mesh_offset, collected_issues, RT::project_source_offset_issue);
     from_json(source_json, OBJECT_INDEX, source.object_idx,  collected_issues, RT::project_source_object_idx_issue);
     from_json(source_json, VOLUME_INDEX, source.volume_idx,  collected_issues, RT::project_source_volume_idx_issue);
-    if(!from_json(source_json, IS_FROM_INCH,   source.is_converted_from_inches, collected_issues, RT::project_source_is_from_inch_issue))
+    // At most one of them is true; each is written only when it is true, other applications may
+    // write false as well.
+    from_json(
+        source_json,
+        IS_FROM_INCH,
+        source.is_converted_from_inches,
+        collected_issues,
+        RT::project_source_is_from_inch_issue
+    );
+    if (!source.is_converted_from_inches)
         from_json(source_json, IS_FROM_METERS, source.is_converted_from_meters, collected_issues, RT::project_source_is_from_meters_issue);
 
     if (auto repair_json_it = source_json.find(REPAIR); repair_json_it != source_json.end()) {
@@ -1938,6 +1952,11 @@ PrusaFilesResult Slic3r::load_prusa_files(
         FacetsAnnotationSerialization::load(*facets_json, model_map.volumes, collected_issues);
 
     return result;
+}
+
+bool Slic3r::has_facets_annotation_file(ZipArchive& archive)
+{
+    return archive.locate_file(FacetsAnnotationSerialization::FACETS_ANNOTATION_FILE) >= 0;
 }
 
 bool Slic3r::process_embossed_svg(

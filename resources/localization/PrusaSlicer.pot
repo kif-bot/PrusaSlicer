@@ -8470,8 +8470,8 @@ msgstr ""
 
 #: src/slic3r-shared/src/Slic3r/App/MenuBuilder.cpp:183
 #: src/slic3r-shared/src/Slic3r/App/MenuCommandRegistrar.cpp:1369
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:194
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:202
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:305
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:313
 msgid "Export as STL/OBJ"
 msgstr ""
 
@@ -13359,17 +13359,45 @@ msgstr ""
 msgid "fuzzy skin"
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:137
-msgid "Untitled"
+#. TRN Name of a part without a name in a warning. {} is the number of the part in the object list.
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:171
+#, possible-c++-format
+msgid "part {}"
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:191
+#. TRN The end of a list of parts in a warning. The first {} is the list, the second the number of the others.
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:194
+#, possible-c++-format
+msgid "{} and {} more"
+msgid_plural "{} and {} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:207
 msgid ""
 "Unable to perform boolean operation on model meshes. Only positive parts "
 "will be exported."
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:201
+#. TRN Warning on an export to STL or OBJ. {0} is the number of the parts, {1} their names, comma separated.
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:215
+#, possible-c++-format
+msgid ""
+"Unable to perform boolean operation on model meshes, because the mesh of "
+"part {1} does not bound a volume (it is open, intersects itself or is "
+"empty). Only positive parts will be exported."
+msgid_plural ""
+"Unable to perform boolean operation on model meshes, because the meshes of "
+"{0} parts do not bound a volume (they are open, intersect themselves or are "
+"empty): {1}. Only positive parts will be exported."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:253
+msgid "Untitled"
+msgstr ""
+
+#: src/slic3r-shared/src/Slic3r/Biz/MeshExportLogic.cpp:312
 msgid "Unable to save the file"
 msgstr ""
 
