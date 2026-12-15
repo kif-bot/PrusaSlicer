@@ -293,18 +293,21 @@ double calc_PolygonSequentialEnvelopeMargin(double DP_tolerance, const Slic3r::P
 Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r::Polygon& polygon);
 
 // The polygon of an object that the solver uses at a height. For the check of placed objects, the
-// convex hull of the envelope and of the decimated polygon: the envelope where the decimation stays
-// within it, as it does for nearly round hulls, whose decimation depends on float noise; the
-// decimated polygon where its growth goes further, so that the check is never less cautious than
-// with the decimated polygon alone. Where the decimated polygon reaches beyond the envelope (ties
-// of a symmetric hull, elongated tips, fewer than 4 vertices), the check follows it and turns
-// under noise as before, but it always contains the hull and the decimated polygon of its input.
-// With extra safety (the arrangement), the decimation of that
-// polygon, which contains it, so that an arranged plate passes the check.
+// envelope (calc_PolygonSequentialEnvelope()), which contains the hull and changes continuously
+// with its vertices, so that float noise of the input does not turn the verdict. It contains the
+// decimated polygon of nearly round hulls, but not where the decimation reaches beyond it (ties of
+// a symmetric hull, elongated tips, fewer than 4 vertices): that polygon jumps under noise, and
+// the check is then less cautious than 2.9.7, which uses the decimated polygon. The check depends
+// on the decimated polygon only through the range shift of the arrangement that it takes
+// (calc_ArrangementShift()), by at most a whole step of the grid at the edge of the range.
+// With extra safety (the arrangement), the decimation of the polygon grown until it contains the
+// envelope and the decimated polygon, as before the check was reduced to the envelope, so that an
+// arranged plate passes both the check and the decimated polygon.
 // The references are the polygons whose conversion to the grid of the solver the solver polygons
 // of the prepared polygon must contain (prepare_ObjectPolygonForSequentialSolver()): for the check,
-// the decimated polygon as before the envelope; for the arrangement, also the polygon of the
-// check. Without a decimation precision, the polygon itself and no references.
+// the polygon itself; for the arrangement, the hull of the envelope and the decimated polygon, the
+// decimated polygon, the envelope and the polygon itself. Without a decimation precision, the
+// polygon itself and no references.
 void prepare_PolygonForSequentialSolver(
     const SolverConfiguration& solver_configuration,
     const Slic3r::Polygon& polygon,

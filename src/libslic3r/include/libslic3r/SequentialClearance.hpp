@@ -158,10 +158,9 @@ std::vector<Domain::Polygon> sequential_clearance_hulls(
  * sequential_clearance_hull()), in the coordinates of @p hull.
  *
  * - With a gantry model: the unreachable zone of the nozzle level that the collision check builds
- *   (Sequential::calc_NozzleUnreachableZone()): the hull decimated by the check, which grows it a
- *   little and replaces a hull decimated to three vertices by its bounding rectangle, swept by the
- *   nozzle slice. An object printed after this one conflicts with it when the decimated hull of
- *   that object overlaps the zone (see reversed_sequential_clearance_shape() for the objects
+ *   (Sequential::calc_NozzleUnreachableZone()): the envelope of the hull that the check uses, which
+ *   grows it a little, swept by the nozzle slice. An object printed after this one conflicts with
+ *   it when the envelope of that object overlaps the zone (see reversed_sequential_clearance_shape() for the objects
  *   printed before it).
  * - Otherwise: the hull grown by the clearance radius (a hull of 1 or 2 points as an open path,
  *   see offset_sequential_outline()). Another object must stay out of it.
@@ -194,9 +193,9 @@ Domain::Polygons sequential_clearance_outline(
  * height of the slice has the hull @p hull (see sequential_clearance_hull()), in the coordinates
  * of @p hull, as the collision check builds it.
  *
- * The hull is decimated as the check decimates it and swept by the polygons of the slice (by their
- * bounding boxes for a box slice). An object printed after this one conflicts with it when the
- * decimated hull of that object at the height of the nozzle overlaps the zone: while that object
+ * The hull is replaced by its envelope as the check does and swept by the polygons of the slice (by
+ * their bounding boxes for a box slice). An object printed after this one conflicts with it when
+ * the envelope of that object at the height of the nozzle overlaps the zone: while that object
  * is printed, this part of the extruder or gantry passes over the printed object.
  *
  * @param plate The plate of the printer as the solver sees it (SequentialClearanceShape::plate).

@@ -30,6 +30,7 @@
 #include <set>
 #include <random>
 #include <string>
+#include <tuple>
 
 #include "seq_slic3r_types.hpp"
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
@@ -2432,14 +2433,16 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "The solver polygons of the arrangement contain those of the check, which contain the old ones",
+    "The solver polygons of the arrangement contain those of the check and the old ones",
     "[Sequential Arrangement Interface]"
 )
 {
     // On the grid of the solver: the object polygon and the zones of the arrangement cover those
-    // of the check, and those of the check cover those of the check before the envelope. The hulls
-    // are the cases where a truncated vertex crossed an oblique edge (the arrangement) and where a
-    // vertex of the old polygon inside the new raw polygon became extreme after the truncation.
+    // of the check and those of the check before the envelope (as of 2.9.7), so that an arranged
+    // plate passes both. The check covers the old ones for nearly round hulls and boxes; for the
+    // others, the old polygon may reach beyond the envelope (#766). The hulls are the cases where
+    // a truncated vertex crossed an oblique edge (the arrangement) and where a vertex of the old
+    // polygon inside the new raw polygon became extreme after the truncation.
     const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
     const SolverConfiguration solver_configuration(printer_geometry);
     const std::vector<Slic3r::Polygon> hulls = {
@@ -2465,7 +2468,7 @@ TEST_CASE(
         make_RectanglePolygon(-10., -10., 10., 10.),
     };
     std::mt19937 generator(736);
-    int compared = 0;
+    int compared = 0, check_beyond = 0;
     for (size_t h = 0; h < hulls.size() + 200; ++h) {
         // The fixed hulls, then random hulls of 3 to 40 points of up to 30 mm.
         Slic3r::Polygon hull;
@@ -2493,20 +2496,38 @@ TEST_CASE(
         const SolverPolygons arrange =
             prepare_SolverPolygons(solver_configuration, printer_geometry, object, true);
         ++compared;
-        CHECK(cover_Polygon({check.footprint}, legacy.footprint));
+        // The round hulls and the box among the fixed ones.
+        const bool round  = h >= 2 && h < hulls.size();
+        bool check_covers = cover_Polygon({check.footprint}, legacy.footprint);
+        CHECK(cover_Polygon({arrange.footprint}, legacy.footprint));
         CHECK(cover_Polygon({arrange.footprint}, check.footprint));
         for (const Slic3r::Polygon& zone : legacy.zones) {
-            CHECK(cover_Polygon(check.zones, zone));
+            check_covers = check_covers && cover_Polygon(check.zones, zone);
+            CHECK(cover_Polygon(arrange.zones, zone));
         }
         for (const Slic3r::Polygon& zone : check.zones) {
             CHECK(cover_Polygon(arrange.zones, zone));
         }
-        // Every truncated vertex of the old polygon is within the polygon of the check.
+        // Every truncated vertex of the old polygon is within the polygon of the arrangement.
         for (const Point& point : legacy.footprint.points) {
-            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check.footprint, point, true));
+            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(arrange.footprint, point, true));
+            if (round) {
+                CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check.footprint, point, true));
+            }
         }
+        if (round) {
+            CHECK(check_covers);
+        }
+        check_beyond += !check_covers;
     }
+    std::printf(
+        "Hulls compared: %d, the old polygons reach beyond those of the check for %d\n",
+        compared,
+        check_beyond
+    );
     CHECK(compared > 150);
+    // Decision B of #766: 2.9.7's polygon reaches beyond the check for some hulls.
+    CHECK(check_beyond > 0);
 
     // Two objects of the oblique hull, arranged, pass the check.
     std::vector<ObjectToPrint> objects = {make_LowObject(0, hulls[0]), make_LowObject(1, hulls[0])};
@@ -2525,15 +2546,16 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "The solver polygons of a tip or an edge contain those of the check, which contain the old ones",
+    "The solver polygons of a tip or an edge contain those of the check and the old ones",
     "[Sequential Arrangement Interface]"
 )
 {
     // The slicer gives the outline of a tip or an edge of an object exactly at the height of a
     // slice as its 1 or 2 points. As for any hull: on the grid of the solver, the zones of the
-    // arrangement cover those of the check, which cover those of the check before the envelope
-    // (as of 2.9.7, the zone of the bounding box of the points). Compared by the area left
-    // uncovered: check_PolygonConsumation() keeps the results of earlier polygons.
+    // arrangement cover those of the check and those of the check before the envelope (as of
+    // 2.9.7, the zone of the bounding box of the points), which the check no longer covers for an
+    // oblique edge (#766). Compared by the area left uncovered: check_PolygonConsumation() keeps
+    // the results of earlier polygons.
     const coord_t mm                       = SEQ_TEST_MM;
     const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
     const SolverConfiguration solver_configuration(printer_geometry);
@@ -2595,9 +2617,9 @@ TEST_CASE(
             );
             // The outline adds a zone: the slice reaches beyond the lower ones.
             CHECK(uncovered_area(check.zones, without.zones) > 0.);
-            CHECK(uncovered_area(legacy.zones, check.zones) == 0.);
+            CHECK(uncovered_area(legacy.zones, arrange.zones) == 0.);
             CHECK(uncovered_area(check.zones, arrange.zones) == 0.);
-            CHECK(uncovered_area({legacy.footprint}, {check.footprint}) == 0.);
+            CHECK(uncovered_area({legacy.footprint}, {arrange.footprint}) == 0.);
             CHECK(uncovered_area({check.footprint}, {arrange.footprint}) == 0.);
         }
     }
@@ -3178,16 +3200,245 @@ TEST_CASE(
     }
 }
 
+namespace {
+
+// The largest difference of the supports of two polygons in 64 directions.
+double calc_SupportDistance(const Slic3r::Polygon& polygon, const Slic3r::Polygon& other)
+{
+    const auto support = [](const Slic3r::Polygon& p, double angle)
+    {
+        double value = -std::numeric_limits<double>::infinity();
+        for (const Point& point : p.points) {
+            value = std::max(value, std::cos(angle) * point.x() + std::sin(angle) * point.y());
+        }
+        return value;
+    };
+    double distance = 0.;
+    for (int k = 0; k < 64; ++k) {
+        const double angle = 2. * M_PI * k / 64.;
+        distance = std::max(distance, std::abs(support(polygon, angle) - support(other, angle)));
+    }
+    return distance;
+}
+
+// The verdicts of an object of the solver polygons, printed first in the middle of the plate, and
+// of a square of 2 mm printed after it at the positions (mm from the middle).
+std::vector<bool> check_ProbeConflicts(
+    const SolverConfiguration& solver_configuration,
+    const SolverPolygons& object_polygons,
+    const SolverPolygons& probe_polygons,
+    const std::vector<Vec2d>& positions
+)
+{
+    const std::vector<ObjectToPrint> objects = {
+        make_LowObject(0, make_RectanglePolygon(-1., -1., 1., 1.)),
+        make_LowObject(1, make_RectanglePolygon(-1., -1., 1., 1.))
+    };
+    std::vector<bool> conflicts;
+    for (const Vec2d& position : positions) {
+        ScheduledPlate plate;
+        plate.scheduled_objects.emplace_back(0, 125 * SEQ_TEST_MM, 110 * SEQ_TEST_MM);
+        plate.scheduled_objects.emplace_back(
+            1,
+            coord_t(std::llround((125. + position.x()) * SEQ_TEST_MM)),
+            coord_t(std::llround((110. + position.y()) * SEQ_TEST_MM))
+        );
+        conflicts.push_back(
+            check_SolverPolygonsConflict(
+                solver_configuration,
+                objects,
+                {object_polygons, probe_polygons},
+                plate
+            )
+                .has_value()
+        );
+    }
+    return conflicts;
+}
+
+} // namespace
+
 TEST_CASE(
-    "Under noise the check polygon may turn but always covers the hull and the old polygon",
+    "The check polygon and its verdict do not move under noise of 1e-6 mm",
     "[Sequential Arrangement Interface]"
 )
 {
-    // A centrally symmetric hexagon, whose decimation keeps 4 to 6 vertices under noise of a unit
-    // (1e-6 mm): the check polygon follows the old polygon where it reaches beyond the envelope,
-    // so it moves, but for every input it contains the hull and the old polygon of that input, so
-    // a verdict can change between noisy inputs only between two polygons that both cover the
-    // object (never to a polygon smaller than the object).
+    // Hulls whose decimation (as of 2.9.7) has a tie, which noise of a unit (1e-6 mm) decides
+    // (#766), and random elongated hulls. For 200 seeds of such noise of every vertex, the object
+    // polygon of the check stays within a step of the solver (0.1 mm) in each coordinate of that
+    // without noise, and so does the verdict for a square of 2 mm printed after the object, along
+    // 8 rays within 3 mm of the boundary of the conflict: it differs from that without noise only
+    // next to a change of that verdict. The check before the envelope (as of 2.9.7) turns for the
+    // tie hulls.
+    const coord_t mm                       = SEQ_TEST_MM;
+    const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
+    const SolverConfiguration solver_configuration(printer_geometry);
+    const coord_t tolerance = coord_t(
+        SolverConfiguration::
+            convert_DecimationPrecision2Tolerance(solver_configuration.decimation_precision)
+    );
+
+    std::vector<std::pair<std::string, Slic3r::Polygon>> hulls = {
+        // A centrally symmetric hexagon whose decimation keeps 4 to 6 vertices: grown by 1 to 139
+        // steps.
+        {"hexagon of #766",
+         make_UnitPolygon(
+             {{-3224558, 265986},
+              {-2310559, -788222},
+              {913999, -1054209},
+              {3224558, -265986},
+              {2310559, 788222},
+              {-913999, 1054209}}
+         )},
+        // An elongated tip whose vertex below the chord between the ends is at the tolerance: the
+        // decimation keeps 4 or 5 vertices and grows them by 1 or 40 steps.
+        {"elongated tip",
+         make_UnitPolygon(
+             {{-20 * mm, 0}, {0, -tolerance}, {20 * mm, 0}, {5 * mm, 3 * mm}, {-5 * mm, 3 * mm}}
+         )},
+        // The same with a single vertex above: decimated to 3 vertices (replaced by the bounding
+        // rectangle) or to 4.
+        {"3 or 4 vertices",
+         make_UnitPolygon({{-20 * mm, 0}, {0, -tolerance}, {20 * mm, 0}, {0, 3 * mm}})},
+    };
+    const size_t tie_hulls = hulls.size();
+    std::mt19937 generator(766);
+    while (hulls.size() < tie_hulls + 10) {
+        Slic3r::Points points;
+        const int count = 3 + int(generator() % 10);
+        for (int i = 0; i < count; ++i) {
+            points.emplace_back(
+                coord_t(generator() % uint32_t(40 * mm)) - 20 * mm,
+                coord_t(generator() % uint32_t(6 * mm)) - 3 * mm
+            );
+        }
+        Slic3r::Polygon hull = Slic3r::Biz::Algorithms::Geometry::convex_hull(points);
+        if (hull.points.size() >= 3) {
+            hulls.emplace_back("random hull " + std::to_string(hulls.size() - tie_hulls), hull);
+        }
+    }
+
+    const SolverPolygons probe = prepare_SolverPolygons(
+        solver_configuration,
+        printer_geometry,
+        make_LowObject(1, make_RectanglePolygon(-1., -1., 1., 1.)),
+        false
+    );
+    std::vector<Vec2d> directions;
+    for (int k = 0; k < 8; ++k) {
+        directions.emplace_back(std::cos(M_PI * k / 4.), std::sin(M_PI * k / 4.));
+    }
+    for (size_t h = 0; h < hulls.size(); ++h) {
+        const auto& [name, hull] = hulls[h];
+        INFO(name);
+        const SolverPolygons reference = prepare_SolverPolygons(
+            solver_configuration,
+            printer_geometry,
+            make_LowObject(0, hull),
+            false
+        );
+        const SolverPolygons legacy_reference = prepare_LegacySolverPolygons(
+            solver_configuration,
+            printer_geometry,
+            make_LowObject(0, hull)
+        );
+
+        // The positions within 3 mm of the farthest conflict along each ray, without noise.
+        std::vector<Vec2d> positions;
+        for (const Vec2d& direction : directions) {
+            std::vector<Vec2d> ray;
+            for (int step = 0; step <= 1500; ++step) {
+                ray.push_back(0.1 * step * direction);
+            }
+            const std::vector<bool> conflicts =
+                check_ProbeConflicts(solver_configuration, reference, probe, ray);
+            int last = 0;
+            for (int step = 0; step <= 1500; ++step) {
+                if (conflicts[step]) {
+                    last = step;
+                }
+            }
+            REQUIRE(last < 1470);
+            for (int step = last - 30; step <= last + 30; ++step) {
+                positions.push_back(0.1 * step * direction);
+            }
+        }
+        const std::vector<bool> expected =
+            check_ProbeConflicts(solver_configuration, reference, probe, positions);
+        const std::vector<bool> legacy_expected =
+            check_ProbeConflicts(solver_configuration, legacy_reference, probe, positions);
+        // Next to a change of the verdict along the ray (61 positions each).
+        const auto at_change = [&](const std::vector<bool>& verdicts, size_t i)
+        {
+            const bool first = i % 61 == 0, last = i % 61 == 60;
+            return (!first && verdicts[i - 1] != verdicts[i])
+                || (!last && verdicts[i + 1] != verdicts[i]);
+        };
+
+        double largest_move = 0., legacy_largest_move = 0.;
+        int turned = 0, legacy_turned = 0;
+        std::mt19937 noise(7660 + unsigned(h));
+        for (int seed = 0; seed < 200; ++seed) {
+            Slic3r::Polygon noisy = hull;
+            for (Point& point : noisy.points) {
+                const coord_t dx = draw_Noise(noise, 1);
+                const coord_t dy = draw_Noise(noise, 1);
+                point += Point(dx, dy);
+            }
+            const SolverPolygons polygons = prepare_SolverPolygons(
+                solver_configuration,
+                printer_geometry,
+                make_LowObject(0, noisy),
+                false
+            );
+            const SolverPolygons legacy = prepare_LegacySolverPolygons(
+                solver_configuration,
+                printer_geometry,
+                make_LowObject(0, noisy)
+            );
+            largest_move = std::
+                max(largest_move, calc_SupportDistance(polygons.footprint, reference.footprint));
+            legacy_largest_move = std::max(
+                legacy_largest_move,
+                calc_SupportDistance(legacy.footprint, legacy_reference.footprint)
+            );
+            const std::vector<bool> verdicts =
+                check_ProbeConflicts(solver_configuration, polygons, probe, positions);
+            const std::vector<bool> legacy_verdicts =
+                check_ProbeConflicts(solver_configuration, legacy, probe, positions);
+            for (size_t i = 0; i < positions.size(); ++i) {
+                turned += verdicts[i] != expected[i] && !at_change(expected, i);
+                legacy_turned +=
+                    legacy_verdicts[i] != legacy_expected[i] && !at_change(legacy_expected, i);
+            }
+        }
+        std::printf(
+            "%s under noise of 1e-6 mm, 200 seeds: the check polygon moves by up to %.1f steps, %d verdicts turn; before the envelope %.1f steps, %d verdicts\n",
+            name.c_str(),
+            largest_move,
+            turned,
+            legacy_largest_move,
+            legacy_turned
+        );
+        // A truncated vertex may move by a step in each coordinate (1.4 steps diagonally).
+        CHECK(largest_move <= 1.5);
+        CHECK(turned == 0);
+        if (h < tie_hulls) {
+            CHECK(legacy_largest_move > 5.);
+            CHECK(legacy_turned > 0);
+        }
+    }
+}
+
+TEST_CASE(
+    "The check polygon covers the hull with its margin and the old polygon of nearly round hulls",
+    "[Sequential Arrangement Interface]"
+)
+{
+    // Under noise of 1e-6 mm the check polygon contains the hull of every input, reaches beyond
+    // the hull grown by a growth step by the margin of the envelope, and contains the decimated
+    // polygon (as of 2.9.7) of a nearly round hull. The decimated polygon of the hexagon of #766
+    // reaches beyond the check under some noise: the check no longer follows it (#766).
     const PrinterGeometry printer_geometry = make_CoreOnePrinterGeometry();
     const SolverConfiguration solver_configuration(printer_geometry);
     const double tolerance = SolverConfiguration::convert_DecimationPrecision2Tolerance(
@@ -3201,44 +3452,71 @@ TEST_CASE(
          {2310559, 788222},
          {-913999, 1054209}}
     );
-    Slic3r::Polygon reference;
-    prepare_PolygonForSequentialSolver(solver_configuration, hexagon, reference, false);
-    const BoundingBox reference_box = get_extents(reference);
-    std::mt19937 generator(707);
-    coord_t largest_move = 0;
-    std::set<size_t> decimated_sizes;
-    for (int seed = 0; seed < 200; ++seed) {
-        Slic3r::Polygon noisy = hexagon;
-        for (Point& point : noisy.points) {
-            const coord_t dx = draw_Noise(generator, 1);
-            const coord_t dy = draw_Noise(generator, 1);
-            point += Point(dx, dy);
+    for (const auto& [name, polygon, round] :
+         std::vector<std::tuple<std::string, Slic3r::Polygon, bool>>{
+             {"hexagon of #766", hexagon, false},
+             {"circle of 10 mm", make_EllipsePolygon(128, 5., 5., 0.1), true},
+             {"circle of 67.9 mm", make_EllipsePolygon(101, 33.95, 33.95, 0.3), true},
+         })
+    {
+        INFO(name);
+        std::mt19937 generator(707);
+        int decimated_outside = 0;
+        for (int seed = 0; seed < 200; ++seed) {
+            Slic3r::Polygon noisy = polygon;
+            for (Point& point : noisy.points) {
+                const coord_t dx = draw_Noise(generator, 1);
+                const coord_t dy = draw_Noise(generator, 1);
+                point += Point(dx, dy);
+            }
+            Slic3r::Polygon check_polygon, decimated_polygon;
+            prepare_PolygonForSequentialSolver(solver_configuration, noisy, check_polygon, false);
+            decimate_PolygonForSequentialSolver(tolerance, noisy, decimated_polygon, false);
+            for (const Point& point : noisy.points) {
+                CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, false));
+            }
+            // The hull grown by a growth step about the center of its box and by the margin, in
+            // the directions of the envelope (its support lines touch the envelope).
+            const BoundingBox box = get_extents(noisy);
+            const Vec2d center    = 0.5 * (box.min.cast<double>() + box.max.cast<double>());
+            const double margin   = calc_PolygonSequentialEnvelopeMargin(tolerance, noisy);
+            for (int k = 0; k < SEQ_POLYGON_ENVELOPE_DIRECTIONS; ++k) {
+                const double angle = 2. * M_PI * k / SEQ_POLYGON_ENVELOPE_DIRECTIONS;
+                const Vec2d direction(std::cos(angle), std::sin(angle));
+                double hull_support  = -std::numeric_limits<double>::infinity();
+                double check_support = -std::numeric_limits<double>::infinity();
+                for (const Point& point : noisy.points) {
+                    hull_support =
+                        std::max(hull_support, direction.dot(point.cast<double>() - center));
+                }
+                for (const Point& point : check_polygon.points) {
+                    check_support =
+                        std::max(check_support, direction.dot(point.cast<double>() - center));
+                }
+                CHECK(
+                    check_support
+                    >= std::max(0., hull_support) * SEQ_POLYGON_DECIMATION_GROW_FACTOR + margin - 2.
+                );
+            }
+            bool inside = true;
+            for (const Point& point : decimated_polygon.points) {
+                inside = inside
+                    && Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, true);
+            }
+            if (round) {
+                CHECK(inside);
+            }
+            decimated_outside += !inside;
         }
-        Slic3r::Polygon check_polygon, decimated_polygon;
-        prepare_PolygonForSequentialSolver(solver_configuration, noisy, check_polygon, false);
-        decimate_PolygonForSequentialSolver(tolerance, noisy, decimated_polygon, false);
-        decimated_sizes.insert(decimated_polygon.points.size());
-        for (const Point& point : noisy.points) {
-            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, true));
-        }
-        for (const Point& point : decimated_polygon.points) {
-            CHECK(Slic3r::Biz::Algorithms::Polygon::contains(check_polygon, point, true));
-        }
-        const BoundingBox box = get_extents(check_polygon);
-        largest_move          = std::max(
-            {largest_move,
-                      std::abs(box.min.x() - reference_box.min.x()),
-                      std::abs(box.min.y() - reference_box.min.y()),
-                      std::abs(box.max.x() - reference_box.max.x()),
-                      std::abs(box.max.y() - reference_box.max.y())}
+        std::printf(
+            "%s under noise of 1e-6 mm: the decimated polygon reaches beyond the check for %d of 200 seeds\n",
+            name.c_str(),
+            decimated_outside
         );
+        if (!round) {
+            CHECK(decimated_outside > 0);
+        }
     }
-    std::printf(
-        "Hexagon under noise of 1e-6 mm: decimated to %zu to %zu vertices, the check box moves by up to %.3f mm\n",
-        *decimated_sizes.begin(),
-        *decimated_sizes.rbegin(),
-        double(largest_move) / SEQ_TEST_MM
-    );
 }
 
 TEST_CASE(
