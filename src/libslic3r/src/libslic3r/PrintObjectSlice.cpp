@@ -742,6 +742,10 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                     }
 
                     // Steal the areas of the virtual extruders into the regions marked with the virtual extruder.
+                    // An area without a marked region stays in the parent region (as on a layer where the virtual
+                    // extruder does not resolve), so that it is never lost; generate_print_object_regions() creates
+                    // a marked region for every extruder the virtual extruder resolves to, so this is not expected.
+                    std::vector<bool> by_virtual_has_target(by_virtual_extruder.size(), false);
                     for (const ByVirtualExtruder &by_virtual : by_virtual_extruder) {
                         if (!parent_layer_region_bbox.overlap(by_virtual.segmented.bbox))
                             continue;
@@ -756,6 +760,7 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                         if (it_target_region == layer_range.painted_regions.cend())
                             continue;
 
+                        by_virtual_has_target[&by_virtual - by_virtual_extruder.data()] = true;
                         assert(it_target_region->region != &parent_print_region);
                         ExPolygons stolen = intersection_ex(parent_layer_region.slices().surfaces, by_virtual.segmented.expolygons);
                         if (!stolen.empty()) {
@@ -782,7 +787,8 @@ void apply_mm_segmentation(PrintObject &print_object, ThrowOnCancel throw_on_can
                         for (const ByVirtualExtruder &by_virtual : by_virtual_extruder) {
                             if (mine.empty())
                                 break;
-                            if (parent_layer_region_bbox.overlap(by_virtual.segmented.bbox))
+                            if (by_virtual_has_target[&by_virtual - by_virtual_extruder.data()]
+                                && parent_layer_region_bbox.overlap(by_virtual.segmented.bbox))
                                 mine = diff(mine, by_virtual.segmented.expolygons);
                         }
 
