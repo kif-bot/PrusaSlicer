@@ -479,6 +479,17 @@ public:
      * CORE One INDX.
      */
     std::vector<std::string> printer_preset_config_ids(const std::string& printer_preset_id) const;
+    /**
+     * @brief The printer favorite which the star of @p printer, the printer configuration of a
+     * printer of the printer list, stands for: the first system printer preset of that printer
+     * configuration, as the first start wizard makes it a favorite, with the configuration. A
+     * printer configuration which the preset bundle does not have stands for the one of the
+     * bundle which selecting it selects (find_external_printer_config()).
+     * @return None when no printer configuration of the bundle matches, or it has no system
+     * printer preset.
+     */
+    std::optional<FavoritePrinter>
+    printer_favorite_of(const Domain::Preset::HwPrinterConfig& printer) const;
     /** @brief Presets loaded at runtime (i.e. coming from 3MF file) of the selected project. */
     const RuntimePresets& selected_runtime_presets() const;
 

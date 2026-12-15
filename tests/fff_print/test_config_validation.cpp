@@ -249,15 +249,6 @@ TEST_CASE("The validation rejects the values that 2.x rejected", "[ConfigValidat
          },
          ErrorCode::FillPatternNotSolid,
          "fill_pattern"},
-        {"first layer extrusion width > 10 x nozzle diameter",
-         [](TestConfig& c) { set_value(c, "first_layer_extrusion_width", FloatOrPercentage{5.}); },
-         ErrorCode::ExcesiveExtrusionWidth,
-         "first_layer_extrusion_width"},
-        {"first layer extrusion width > 10 x nozzle diameter as a percentage",
-         [](TestConfig& c)
-         { set_value(c, "first_layer_extrusion_width", FloatOrPercentage{Percentage{1100.}}); },
-         ErrorCode::ExcesiveExtrusionWidth,
-         "first_layer_extrusion_width"},
         // The percentage of an automatic speed resolves to zero, 2.x checked the percentage.
         {"negative percentage of an automatic speed",
          [](TestConfig& c)

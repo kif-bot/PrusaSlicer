@@ -5,6 +5,7 @@
 #include <fmt/ranges.h>
 #include "Slic3r/Biz/Preset/PresetCollectionEvaluator.hpp"
 #include "Slic3r/Biz/Preset/ValueMapBuilder.hpp"
+#include "Slic3r/Biz/I18N/I18N.hpp"
 #include "Slic3r/Domain/ConfigPack.hpp"
 #include "Slic3r/Domain/RemovedConfigOptions.hpp"
 #include "Slic3r/Uuid.hpp"
@@ -12,7 +13,13 @@
 #include "Slic3r/Log.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
+#include <mutex>
 #include <ranges>
+#include <set>
+#include <tuple>
+#include <utility>
 
 
 namespace Slic3r::Biz::Preset {
@@ -37,17 +44,77 @@ struct ValueCast
     static constexpr bool defined = false;
 };
 
-#define VALUE_CAST_DEF_STATIC(FromType, ToType)                                         \
-template <>                                                                             \
-struct ValueCast<FromType, ToType>                                                      \
-{                                                                                       \
-    static constexpr bool defined = true;                                               \
-    static constexpr ToType cast(const FromType& v) { return static_cast<ToType>(v); }  \
+/**
+ * @brief A number of a preset document which the type of its item cannot hold exactly.
+ */
+class InvalidNumber : public Slic3r::Exception
+{
+    using Slic3r::Exception::Exception;
 };
 
-VALUE_CAST_DEF_STATIC(double, bool);
-VALUE_CAST_DEF_STATIC(double, int);
-VALUE_CAST_DEF_STATIC(double, std::optional<int>);
+/**
+ * @brief Converts a number of a preset document to the integral type of an item, without
+ * dropping a fraction or overflowing: an int takes a whole number in its range, a bool takes
+ * 0 or 1.
+ * @throw InvalidNumber naming @p value if @p ToType cannot hold it.
+ */
+template <typename ToType>
+ToType exact_integral_value(double value)
+{
+    if constexpr (std::is_same_v<ToType, bool>) {
+        if (value != 0. && value != 1.) {
+            throw InvalidNumber{fmt::format("{} is not a boolean value, use true or false", value)};
+        }
+        return value == 1.;
+    } else {
+        static_assert(std::is_same_v<ToType, int>);
+        if (!std::isfinite(value) || value != std::trunc(value)) {
+            throw InvalidNumber{fmt::format("{} is not a whole number", value)};
+        }
+        // Both limits convert to double exactly.
+        constexpr int min{std::numeric_limits<int>::min()};
+        constexpr int max{std::numeric_limits<int>::max()};
+        if (value < min || value > max) {
+            throw InvalidNumber{
+                fmt::format("{} is out of the range of a whole number, {} to {}", value, min, max)
+            };
+        }
+        return static_cast<int>(value);
+    }
+}
+
+template <>
+struct ValueCast<double, bool>
+{
+    static constexpr bool defined = true;
+
+    static bool cast(double v)
+    {
+        return exact_integral_value<bool>(v);
+    }
+};
+
+template <>
+struct ValueCast<double, int>
+{
+    static constexpr bool defined = true;
+
+    static int cast(double v)
+    {
+        return exact_integral_value<int>(v);
+    }
+};
+
+template <>
+struct ValueCast<double, std::optional<int>>
+{
+    static constexpr bool defined = true;
+
+    static std::optional<int> cast(double v)
+    {
+        return exact_integral_value<int>(v);
+    }
+};
 
 template <>
 struct ValueCast<double, Domain::Percentage>
@@ -88,31 +155,152 @@ struct ValueCast<std::vector<FromScalarT>, std::vector<ToScalarT>>
 {
     static constexpr bool defined = true;
 
-    static constexpr std::vector<ToScalarT> cast(const std::vector<FromScalarT>& v)
+    static std::vector<ToScalarT> cast(const std::vector<FromScalarT>& v)
     {
         std::vector<ToScalarT> dest;
         dest.reserve(v.size());
-        for (const auto& vi : v)
-            dest.push_back(ValueCast<FromScalarT, ToScalarT>::cast(vi));
+        for (std::size_t i = 0; i < v.size(); ++i) {
+            try {
+                dest.push_back(ValueCast<FromScalarT, ToScalarT>::cast(v[i]));
+            } catch (const InvalidNumber& error) {
+                throw InvalidNumber{
+                    fmt::format("{} (value {} of {})", error.what(), i + 1, v.size())
+                };
+            }
+        }
         return dest;
     }
 };
 
 static_assert(ValueCast<std::vector<double>, std::vector<bool>>::defined);
 
-#undef VALUE_CAST_DEF_STATIC
+/**
+ * @brief The value issues of all evaluators of this run, for take_new_preset_value_issues().
+ *
+ * Each issue is kept once per run, as a preset is evaluated again for every printer configuration,
+ * after a preset update and for a loaded project. The issues seen are never forgotten (but by
+ * forget_preset_value_issues()): a value which is fixed and broken again in the same run is not
+ * reported again, a restart reports it. An issue is identified by the display name of the preset,
+ * so two presets of the same name with the same bad value of an item are reported as one.
+ */
+class ValueIssueRegistry
+{
+public:
+    static ValueIssueRegistry& instance()
+    {
+        static ValueIssueRegistry registry;
+        return registry;
+    }
+
+    /**
+     * @brief Keeps @p issue unless it was seen in this run. Returns whether it is new.
+     */
+    bool add(PresetValueIssue issue)
+    {
+        std::lock_guard lock{m_mutex};
+        if (!m_seen.emplace(issue.preset, issue.key, issue.message).second) {
+            return false;
+        }
+        m_new.push_back(std::move(issue));
+        return true;
+    }
+
+    std::vector<PresetValueIssue> take_new()
+    {
+        std::lock_guard lock{m_mutex};
+        return std::exchange(m_new, {});
+    }
+
+    void forget()
+    {
+        std::lock_guard lock{m_mutex};
+        m_seen.clear();
+        m_new.clear();
+    }
+
+private:
+    std::mutex m_mutex;
+    std::set<std::tuple<std::string, std::string, std::string>> m_seen;
+    std::vector<PresetValueIssue> m_new;
+};
+
+/**
+ * @brief Reports a value of the preset @p preset which @p item cannot hold; the item is left
+ * unchanged. @p message names the value, @p details are logged after it. Logged once per run like
+ * the issue, a preset is evaluated for many printer configurations.
+ */
+void report_invalid_value(
+    std::string_view preset,
+    const Domain::ConfigItem& item,
+    const std::string& message,
+    std::string_view details = {}
+)
+{
+    if (!ValueIssueRegistry::instance()
+             .add({.preset = std::string{preset}, .key = item.name(), .message = message}))
+    {
+        return;
+    }
+    SPDLOG_ERROR(
+        "[{}]: Invalid value of item {}: {}{} (preset '{}')",
+        fmt_last_location(),
+        item.name(),
+        message,
+        details,
+        preset
+    );
+}
+
+/**
+ * @brief Reports a value of the preset @p preset of a type which @p item cannot hold; the item is
+ * left unchanged.
+ */
+void report_type_mismatch(
+    std::string_view preset,
+    const Domain::ConfigItem& item,
+    const std::string& source_type,
+    const std::string& dest_type
+)
+{
+    if (!ValueIssueRegistry::instance().add(
+            {.preset  = std::string{preset},
+             .key     = item.name(),
+             .message = fmt::format(
+                 "the value does not fit the type of the item ({} given, {} expected)",
+                 source_type,
+                 dest_type
+             )}
+        ))
+    {
+        return;
+    }
+    SPDLOG_ERROR(
+        "[{}]: Type mismatched for item {}: source type: {}  dest type: {} (preset '{}')",
+        fmt_last_location(),
+        item.name(),
+        source_type,
+        dest_type,
+        preset
+    );
+}
 
 template <typename FromType>
 struct CastingGetterVisitor
 {
     Domain::ConfigItem& item;
     const FromType& value;
+    std::string_view preset;
 
     template <typename ToType>
         requires ValueCast<FromType, ToType>::defined
     bool operator()(const ToType&)
     {
-        item.set(ValueCast<FromType, ToType>::cast(value));
+        try {
+            item.set(ValueCast<FromType, ToType>::cast(value));
+        } catch (const InvalidNumber& error) {
+            report_invalid_value(preset, item, error.what());
+            return false;
+        }
         return true;
     }
 
@@ -137,13 +325,7 @@ struct CastingGetterVisitor
                 return true;
             }
         }
-        SPDLOG_ERROR(
-            "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-            fmt_last_location(),
-            item.name(),
-            type_name(value),
-            type_name(dest)
-        );
+        report_type_mismatch(preset, item, type_name(value), type_name(dest));
         return false;
     }
 };
@@ -152,10 +334,12 @@ struct ConfigValueSetterVisitor
 {
     Domain::ConfigItem& item;
     const bool is_override;
+    std::string_view preset;
 
-    explicit ConfigValueSetterVisitor(const Domain::FindResult& result) :
+    ConfigValueSetterVisitor(const Domain::FindResult& result, std::string_view preset) :
         item(*result.item),
-        is_override(result.is_override)
+        is_override(result.is_override),
+        preset(preset)
     {}
 
     /**
@@ -168,11 +352,12 @@ struct ConfigValueSetterVisitor
         try {
             item.set(v);
         } catch (const Domain::InvalidConfigValue& error) {
-            SPDLOG_ERROR(
-                "[{}]: Invalid value of item {}: {}",
-                fmt_last_location(),
-                item.name(),
-                error.what()
+            // The accepted values are logged only, they can be many for a notification.
+            report_invalid_value(
+                preset,
+                item,
+                fmt::format("unknown value '{}'", error.value()),
+                fmt::format(", accepted values are: {}", fmt::join(error.accepted_values(), ", "))
             );
             return false;
         }
@@ -197,7 +382,7 @@ struct ConfigValueSetterVisitor
         requires AnyTypeOf<ValueType, double, Domain::Percentage, Domain::Preset::FloatOrPercentages>::value
     bool operator()(const ValueType& v)
     {
-        return item.visit(CastingGetterVisitor<ValueType>{item, v});
+        return item.visit(CastingGetterVisitor<ValueType>{item, v, preset});
     }
 
     template <typename ValueType>
@@ -208,13 +393,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         }
         return set_serialized(v);
@@ -232,13 +411,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         } else
             return set_serialized(v);
@@ -261,13 +434,7 @@ struct ConfigValueSetterVisitor
             std::string dest_type_name = item.value().visit([](const auto& v) {
                 return type_name(v);
             });
-            SPDLOG_ERROR(
-                "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-                fmt_last_location(),
-                item.name(),
-                type_name(v),
-                dest_type_name
-            );
+            report_type_mismatch(preset, item, type_name(v), dest_type_name);
             return false;
         } else
             item.set(v);
@@ -294,25 +461,31 @@ struct ConfigValueSetterVisitor
 
 
         if constexpr (Domain::is_std_vector_v<ValueType>) {
-            const bool set = item.visit(
-                [&v, &item=this->item]<typename T>(const T&) -> bool
-                {
-                    if constexpr (Domain::is_std_vector_v<T>)  {
-                        if constexpr (ValueCast<ValueType, T>::defined) {
-                            item.set(ValueCast<ValueType, T>::cast(v));
-                            return true;
-                        }
+            bool set{false};
+            try {
+                set = item.visit(
+                    [&v, &item = this->item]<typename T>(const T&) -> bool
+                    {
+                        if constexpr (Domain::is_std_vector_v<T>) {
+                            if constexpr (ValueCast<ValueType, T>::defined) {
+                                item.set(ValueCast<ValueType, T>::cast(v));
+                                return true;
+                            }
 
-                        // if the vector is empty, it can be in incompatible type
-                        // as the loader is unable to figure out what type the vector is
-                        if (v.empty()) {
-                            item.set(T{});
-                            return true;
+                            // if the vector is empty, it can be in incompatible type
+                            // as the loader is unable to figure out what type the vector is
+                            if (v.empty()) {
+                                item.set(T{});
+                                return true;
+                            }
                         }
+                        return false;
                     }
-                    return false;
-                }
-            );
+                );
+            } catch (const InvalidNumber& error) {
+                report_invalid_value(preset, item, error.what());
+                return false;
+            }
             if (set)
                 return true;
         }
@@ -320,13 +493,7 @@ struct ConfigValueSetterVisitor
         std::string dest_type_name = item.value().visit([](const auto& v) {
             return type_name(v);
         });
-        SPDLOG_ERROR(
-            "[{}]: Type mismatched for item {}: source type: {}  dest type: {}",
-            fmt_last_location(),
-            item.name(),
-            type_name(v),
-            dest_type_name
-        );
+        report_type_mismatch(preset, item, type_name(v), dest_type_name);
         return false;
 
     }
@@ -336,7 +503,8 @@ template <typename ConfigType>
     requires std::is_base_of_v<Domain::ConfigBox, ConfigType>
 ConfigType config_values(
     const Domain::Preset::HwPrinterConfig& hw_config,
-    const EvalPresetValueMap& values
+    const EvalPresetValueMap& values,
+    std::string_view preset
 )
 {
     // Constructing ConfigType from ConfigDefinitions iterates all definitions and is
@@ -379,10 +547,15 @@ ConfigType config_values(
                 fmt_last_location(),
                 q.item->name()
             );
+            ValueIssueRegistry::instance().add(
+                {.preset  = std::string{preset},
+                 .key     = q.item->name(),
+                 .message = "the value is empty, a value per tool is required"}
+            );
             continue;
         }
 
-        if (std::visit(ConfigValueSetterVisitor{q}, v) ) {
+        if (std::visit(ConfigValueSetterVisitor{q, preset}, v)) {
             // if value was written and this is override, we need to enable that override
             if (q.is_override) {
                 config.overrides.enable(q.item->name());
@@ -400,20 +573,21 @@ ConfigType config_values(
 template <typename FdmConfigType, typename SlaConfigType>
 Domain::Preset::EvaluatedPreset<FdmConfigType, SlaConfigType>::PresetValues config_values(
     const Domain::Preset::HwPrinterConfig& hw_config,
-    const EvalPresetValueMap& values
+    const EvalPresetValueMap& values,
+    std::string_view preset
 )
 {
     if (hw_config.technology == Domain::PrinterTechnology::FFF) {
         if constexpr (std::is_same_v<FdmConfigType, std::monostate>)
             PANIC("Unsupported config type");
         else
-            return config_values<FdmConfigType>(hw_config, values);
+            return config_values<FdmConfigType>(hw_config, values, preset);
     }
     if (hw_config.technology == Domain::PrinterTechnology::SLA) {
         if constexpr (std::is_same_v<SlaConfigType, std::monostate>)
             PANIC("Unsupported config type");
         else
-            return config_values<SlaConfigType>(hw_config, values);
+            return config_values<SlaConfigType>(hw_config, values, preset);
     }
     PANIC("Unsupported printer technology");
 }
@@ -430,6 +604,60 @@ void update_printer_preset_from_hw_config(
 
 
 } // namespace
+
+std::vector<PresetValueIssue> take_new_preset_value_issues()
+{
+    return ValueIssueRegistry::instance().take_new();
+}
+
+PresetValueIssueLines
+describe_preset_value_issues(std::vector<PresetValueIssue> issues, std::size_t max_lines)
+{
+    // Few preset names, the rest is counted.
+    constexpr std::size_t max_presets = 3;
+    std::ranges::sort(
+        issues,
+        {},
+        [](const PresetValueIssue& issue)
+        { return std::tie(issue.key, issue.message, issue.preset); }
+    );
+    PresetValueIssueLines result;
+    for (auto group = issues.begin(); group != issues.end();) {
+        const auto group_end = std::find_if(
+            group,
+            issues.end(),
+            [&group](const PresetValueIssue& issue)
+            { return issue.key != group->key || issue.message != group->message; }
+        );
+        if (result.lines.size() == max_lines) {
+            ++result.omitted;
+        } else {
+            const auto count = static_cast<std::size_t>(std::distance(group, group_end));
+            std::vector<std::string> presets;
+            for (auto it = group; it != group_end && presets.size() < max_presets; ++it) {
+                presets.push_back(it->preset);
+            }
+            std::string named = fmt::format("{}", fmt::join(presets, ", "));
+            if (count > presets.size()) {
+                named = fmt::format(
+                    // TRN Presets with a value that cannot be used: {0} is a list of preset names,
+                    // {1} is the number of further presets.
+                    fmt::runtime(_u8L("{0} and {1} more")),
+                    named,
+                    count - presets.size()
+                );
+            }
+            result.lines.push_back(fmt::format("{}: {} ({})", group->key, group->message, named));
+        }
+        group = group_end;
+    }
+    return result;
+}
+
+void forget_preset_value_issues()
+{
+    ValueIssueRegistry::instance().forget();
+}
 
 bool PresetEvaluator::EvalPresetContext::has_same_values(const EvalPresetContext& rhs) const
 {
@@ -471,7 +699,11 @@ Domain::Preset::EvaluatedPreset<FdmConfigType, SlaConfigType> PresetEvaluator::p
         .root_id    = context.root_id,
         .id         = context.id.empty() ? generate_uuid() : context.id,
         .name       = context.name,
-        .values     = config_values<FdmConfigType, SlaConfigType>(hw_config, context.values),
+        .values     = config_values<FdmConfigType, SlaConfigType>(
+            hw_config,
+            context.values,
+            context.name
+        ),
         .features   = context.features,
         .conditions = conditions,
         .last_node_location = context.last_node_location

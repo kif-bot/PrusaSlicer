@@ -31,6 +31,7 @@
 #include "Slic3r/TestUtils/TestData.hpp"
 
 #include "Slic3r/App/AppSettingsAdvanced.hpp"
+#include "Slic3r/App/PrinterFavoriteStar.hpp"
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/App/Scene/IGizmo.hpp"
 #include "Slic3r/App/Scene/IGizmoController.hpp"
@@ -2498,7 +2499,7 @@ TEST_CASE(
     }
 
     // A favorite stored without its printer configurations, unstarred in the selected 8T and
-    // then in 4T, as the star of the printer list does it (LogicalPrinterSettingsButton).
+    // then in 4T, as the star of the printer list does it (toggle_printer_favorite_star()).
     Slic3r::App::AppSettingsAdvanced settings;
     settings.printer_favorite_presets = {indx};
     settings.toggle_printer_favorite_preset(indx, indx_8t, config_ids);
@@ -2511,4 +2512,86 @@ TEST_CASE(
     );
     CHECK_FALSE(settings.contains_printer_favorite_preset(indx, indx_4t));
     CHECK(settings.printer_favorite_presets.empty());
+}
+
+TEST_CASE(
+    "The star of a printer of the printer list is a favorite in its printer configuration only",
+    "[PresetStatePersistence][FavoritePrinterConfig][PrinterFavoriteStar]"
+)
+{
+    using Slic3r::App::printer_favorite_star;
+    using Slic3r::App::toggle_printer_favorite_star;
+    using Slic3r::Domain::Preset::HwPrinterConfig;
+
+    DataFolder folder;
+    Run run{folder.paths};
+    // The 4T selected: the list of the printer presets of the selection has the 4T only.
+    const std::string indx_4t_id = select_config_of_template(run, "c1indx-4t");
+    const std::string indx_8t_id = run.config_id_of_template("c1indx-8t");
+    REQUIRE(!indx_4t_id.empty());
+    REQUIRE(!indx_8t_id.empty());
+    const HwPrinterConfig& indx_4t = run.printer_configs().at(indx_4t_id);
+    const HwPrinterConfig& indx_8t = run.printer_configs().at(indx_8t_id);
+
+    // Both printers have the printer preset of the CORE One INDX, which the first start wizard
+    // stars, each in its own printer configuration, whichever printer is selected.
+    const std::optional<FavoritePrinter> favorite_4t = run.presets().printer_favorite_of(indx_4t);
+    const std::optional<FavoritePrinter> favorite_8t = run.presets().printer_favorite_of(indx_8t);
+    REQUIRE(favorite_4t.has_value());
+    REQUIRE(favorite_8t.has_value());
+    CHECK(favorite_4t->hw_config_id == indx_4t_id);
+    CHECK(favorite_8t->hw_config_id == indx_8t_id);
+    CHECK(favorite_4t->printer_preset_id == favorite_8t->printer_preset_id);
+    const std::string indx = favorite_8t->printer_preset_id;
+
+    // A printer whose configuration the bundle does not have stands for the configuration which
+    // selecting it selects; one which matches none has no star.
+    HwPrinterConfig stored_8t = indx_8t;
+    stored_8t.id              = "configuration-of-a-stored-printer";
+    const std::optional<std::string> selected_by_8t =
+        run.presets().find_external_printer_config(stored_8t);
+    REQUIRE(selected_by_8t.has_value());
+    const std::optional<FavoritePrinter> favorite_stored =
+        run.presets().printer_favorite_of(stored_8t);
+    REQUIRE(favorite_stored.has_value());
+    CHECK(favorite_stored->hw_config_id == *selected_by_8t);
+    HwPrinterConfig unknown = stored_8t;
+    unknown.tool_count      = 99;
+    CHECK_FALSE(run.presets().printer_favorite_of(unknown).has_value());
+
+    Slic3r::App::AppSettingsAdvanced settings;
+    CHECK(printer_favorite_star(settings, run.presets(), unknown) == std::nullopt);
+    CHECK(toggle_printer_favorite_star(settings, run.presets(), unknown) == std::nullopt);
+    CHECK(settings.printer_favorite_presets.empty());
+    CHECK(printer_favorite_star(settings, run.presets(), indx_4t) == false);
+    CHECK(printer_favorite_star(settings, run.presets(), indx_8t) == false);
+
+    // Starring the 8T leaves the 4T unstarred.
+    CHECK(toggle_printer_favorite_star(settings, run.presets(), indx_8t) == true);
+    CHECK(printer_favorite_star(settings, run.presets(), indx_8t) == true);
+    CHECK(printer_favorite_star(settings, run.presets(), indx_4t) == false);
+    CHECK(settings.contains_printer_favorite_preset(indx, indx_8t_id));
+    CHECK_FALSE(settings.contains_printer_favorite_preset(indx, indx_4t_id));
+
+    // The star is stored with the settings of the application.
+    Slic3r::App::AppSettingsAdvanced loaded;
+    REQUIRE(Slic3r::App::load_app_settings_advanced(ordered_json(settings), loaded).empty());
+    CHECK(printer_favorite_star(loaded, run.presets(), indx_8t) == true);
+    CHECK(printer_favorite_star(loaded, run.presets(), indx_4t) == false);
+
+    // Unstarring it again leaves no favorite.
+    CHECK(toggle_printer_favorite_star(loaded, run.presets(), indx_8t) == false);
+    CHECK(printer_favorite_star(loaded, run.presets(), indx_8t) == false);
+    CHECK(printer_favorite_star(loaded, run.presets(), indx_4t) == false);
+    CHECK(loaded.printer_favorite_presets.empty());
+    Slic3r::App::AppSettingsAdvanced reloaded;
+    REQUIRE(Slic3r::App::load_app_settings_advanced(ordered_json(loaded), reloaded).empty());
+    CHECK(printer_favorite_star(reloaded, run.presets(), indx_8t) == false);
+
+    // A favorite of an older version is starred in both; unstarring the 4T keeps the 8T.
+    reloaded.printer_favorite_presets = {indx};
+    CHECK(printer_favorite_star(reloaded, run.presets(), indx_4t) == true);
+    CHECK(printer_favorite_star(reloaded, run.presets(), indx_8t) == true);
+    CHECK(toggle_printer_favorite_star(reloaded, run.presets(), indx_4t) == false);
+    CHECK(printer_favorite_star(reloaded, run.presets(), indx_8t) == true);
 }

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -12,6 +13,7 @@
 #include "Slic3r/App/Platform/StdMainThreadDispatcher.hpp"
 #include "Slic3r/Biz/Algorithms/ExPolygon.hpp"
 #include "Slic3r/Biz/Algorithms/ModelObject.hpp"
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Biz/Platform/JobManager/JobManager.hpp"
@@ -788,10 +790,15 @@ struct GenericPrinterFixture : SequentialProjectFixture
 {
     void set_clearance(const double height, const double radius)
     {
+        set_printer(std::string{}, height, radius);
+    }
+
+    void set_printer(const std::string& printer_model, const double height, const double radius)
+    {
         Domain::Preset::SelectedPreset& preset{config_container->mutable_selected_preset()};
         Domain::ConfigPack config{preset.config()};
         auto& items = std::get<Domain::ConfigPackFDM>(config).printer.items;
-        items.opt("printer_model").set(std::string{});
+        items.opt("printer_model").set(printer_model);
         items.opt("printer_notes").set(std::string{});
         items.opt("extruder_clearance_height").set(height);
         items.opt("extruder_clearance_radius").set(radius);
@@ -888,7 +895,7 @@ TEST_CASE_METHOD(
     using Biz::Algorithms::Scaling::scaled;
     set_clearance(15., 20.);
     const SequentialClearanceShape generic = shape();
-    REQUIRE(generic.nozzle_polygons.empty());
+    REQUIRE(generic.nozzle_boxes.size() == 1);
     REQUIRE(generic.higher_slices.size() == 1);
     CHECK(generic.higher_slices.front().height == scaled(15.));
     CHECK(generic.radius == 20.);
@@ -1006,5 +1013,147 @@ TEST_CASE_METHOD(
         REQUIRE(zones_fill.size() == 1);
         const double depth = a_max_y - a_min_y + 2. * 30.;
         CHECK(std::abs(area_mm2(zones_fill) - width * depth) < 0.01 * width * depth);
+    }
+}
+
+namespace {
+
+/**
+ * @brief The extents of the hull of @p instance relative to its offset (see
+ * sequential_clearance_hull()), in which its outline is.
+ */
+Domain::BoundingBox2crd hull_extents(const Domain::ModelInstance& instance)
+{
+    return Biz::Algorithms::Polygon::get_extents(sequential_clearance_hull(instance));
+}
+
+double area_mm2(const Domain::Polygons& polygons)
+{
+    double area = 0.;
+    for (const Domain::Polygon& polygon : polygons) {
+        area += Biz::Algorithms::Polygon::area(polygon);
+    }
+    using Biz::Algorithms::Scaling::SCALING_FACTOR;
+    return area * SCALING_FACTOR * SCALING_FACTOR;
+}
+
+/**
+ * @brief Sets the resources directory, which holds the gantry models, to that of the source tree
+ * while it exists.
+ */
+struct SourceResourcesScope
+{
+    SourceResourcesScope()
+    {
+        set_resources_dir(TEST_RESOURCES_DIR);
+    }
+
+    ~SourceResourcesScope()
+    {
+        set_resources_dir(previous);
+    }
+
+    std::string previous{resources_dir()};
+};
+
+/**
+ * @brief The point @p corner of a bounding box moved by @p dx and @p dy millimetres.
+ */
+Domain::Point moved(const Domain::Point& corner, const double dx, const double dy)
+{
+    using Biz::Algorithms::Scaling::scaled;
+    return corner + Domain::Point{scaled(dx), scaled(dy)};
+}
+
+} // namespace
+
+TEST_CASE_METHOD(
+    GenericPrinterFixture,
+    "Sequential clearance outline of a printer without a gantry model is the zone of the check",
+    "[SequentialClearance]"
+)
+{
+    using Biz::Algorithms::Polygon::contains;
+    set_clearance(15., 20.);
+    const SequentialClearanceShape generic = shape();
+    REQUIRE(generic.nozzle_boxes.size() == 1);
+    SequentialClearanceCache cache;
+    // The round outline of the clearance radius that the plater drew before.
+    const Domain::Polygons round =
+        cache.outline(*a, SequentialClearanceShape{.radius = 20.}).polygons;
+
+    // C moves: A is printed before it, its zone is where C may not be, the bounding box of the
+    // hull (a 20 mm square, 10 mm tall) widened by 20 mm, with sharp corners.
+    const std::vector<SequentialClearanceBed> beds = sequential_clearance_beds(*project, {ref(c)});
+    REQUIRE(beds.size() == 1);
+    REQUIRE(beds.front().others.size() == 2);
+    const SequentialClearanceOther& other_a = beds.front().others.front();
+    REQUIRE(other_a.instance == a);
+    REQUIRE(other_a.printed_before);
+    REQUIRE_FALSE(other_a.printed_after);
+    const Domain::Polygons outline =
+        cache.outline(*a, sequential_clearance_shape_around(generic, other_a)).polygons;
+    const Domain::BoundingBox2crd hull = hull_extents(*a);
+    CHECK(std::abs(area_mm2(outline) - 60. * 60.) < 36.);
+    // The corners: inside, where the round outline is not.
+    for (const Domain::Point& corner : {moved(hull.max, 19.5, 19.5), moved(hull.min, -19.5, -19.5)})
+    {
+        CHECK(contains(outline, corner));
+        CHECK_FALSE(contains(round, corner));
+    }
+    CHECK_FALSE(contains(outline, moved(hull.max, 20.5, 20.5)));
+
+    SECTION("A moves: C is printed after it, its zone is the same for a box")
+    {
+        const std::vector<SequentialClearanceBed> moving_a =
+            sequential_clearance_beds(*project, {ref(a)});
+        REQUIRE(moving_a.size() == 1);
+        const SequentialClearanceOther& other_c = moving_a.front().others.back();
+        REQUIRE(other_c.instance == c);
+        REQUIRE_FALSE(other_c.printed_before);
+        const Domain::Polygons outline_c =
+            cache.outline(*c, sequential_clearance_shape_around(generic, other_c)).polygons;
+        CHECK(std::abs(area_mm2(outline_c) - 60. * 60.) < 36.);
+        CHECK(contains(outline_c, moved(hull_extents(*c).max, 19.5, 19.5)));
+    }
+
+    SECTION("A change of extruder_clearance_radius computes the outline again")
+    {
+        set_clearance(15., 30.);
+        const Domain::Polygons wider =
+            cache.outline(*a, sequential_clearance_shape_around(shape(), other_a)).polygons;
+        CHECK(std::abs(area_mm2(wider) - 80. * 80.) < 64.);
+    }
+}
+
+TEST_CASE_METHOD(
+    GenericPrinterFixture,
+    "Sequential clearance outline of a printer with a gantry model is unchanged",
+    "[SequentialClearance]"
+)
+{
+    const SourceResourcesScope resources;
+    for (const std::string printer_model : {"COREONE", "MK4"}) {
+        INFO(printer_model);
+        set_printer(printer_model, 15., 20.);
+        const SequentialClearanceShape gantry = shape();
+        CHECK_FALSE(gantry.nozzle_polygons.empty());
+        CHECK(gantry.nozzle_boxes.empty());
+        // B moves: the outlines around A and C are the zones of the nozzle slice of the hulls.
+        SequentialClearanceCache cache;
+        const std::vector<SequentialClearanceBed> beds =
+            sequential_clearance_beds(*project, {ref(b)});
+        REQUIRE(beds.size() == 1);
+        REQUIRE(beds.front().others.size() == 2);
+        for (const SequentialClearanceOther& other : beds.front().others) {
+            const SequentialClearanceShape around =
+                sequential_clearance_shape_around(gantry, other);
+            const Domain::Polygons outline = cache.outline(*other.instance, around).polygons;
+            CHECK_FALSE(outline.empty());
+            CHECK(
+                outline
+                == sequential_clearance_outline(sequential_clearance_hull(*other.instance), around)
+            );
+        }
     }
 }

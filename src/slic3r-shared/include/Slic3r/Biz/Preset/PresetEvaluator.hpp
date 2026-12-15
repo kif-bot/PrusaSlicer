@@ -6,7 +6,10 @@
 #include "Slic3r/Biz/Expr/Eval.hpp"
 #include <boost/unordered/unordered_flat_map.hpp>
 
+#include <cstddef>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace Slic3r::Biz::Preset {
 
@@ -20,6 +23,54 @@ struct ScopedPresetEvalAssertHandler;
  * name when it has no id. Empty when the node has neither.
  */
 std::string_view preset_node_key(const Domain::Preset::PresetNode& node);
+
+/**
+ * @brief A value of a preset which PresetEvaluator could not use, e.g. a fractional number of an
+ * integer item or an unknown enum value. The item has the default of its definition instead, not
+ * the value of the preset it inherits from.
+ */
+struct PresetValueIssue
+{
+    /** @brief Name of the evaluated preset. */
+    std::string preset;
+    /** @brief Key of the item. */
+    std::string key;
+    /** @brief Why the value could not be used, naming the value. */
+    std::string message;
+
+    bool operator==(const PresetValueIssue&) const = default;
+};
+
+/**
+ * @brief The value issues which any PresetEvaluator found since the previous call. Each issue is
+ * returned once per run, although every evaluation of the preset finds it again. Thread safe.
+ */
+std::vector<PresetValueIssue> take_new_preset_value_issues();
+
+/**
+ * @brief Lines which tell the user about value issues, see describe_preset_value_issues().
+ */
+struct PresetValueIssueLines
+{
+    /** @brief One line per item and message, sorted by them, naming the presets. */
+    std::vector<std::string> lines;
+    /** @brief How many lines were left out over the limit. */
+    std::size_t omitted{0};
+};
+
+/**
+ * @brief Describes @p issues in at most @p max_lines lines. Issues of the same item and message
+ * share a line, which names their presets: a value of a common preset is found in each preset made
+ * from it, and the issue of another item stays visible.
+ */
+PresetValueIssueLines
+describe_preset_value_issues(std::vector<PresetValueIssue> issues, std::size_t max_lines);
+
+/**
+ * @brief Forgets the value issues found so far, so that they are logged and returned again. For
+ * tests, which evaluate the same values in one run. Thread safe.
+ */
+void forget_preset_value_issues();
 
 class PresetEvaluator
 {

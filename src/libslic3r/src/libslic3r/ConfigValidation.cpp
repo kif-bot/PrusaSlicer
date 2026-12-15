@@ -364,29 +364,6 @@ bool is_unused(const std::string& key, const ValidationContext& context)
     return !context.wipe_tower && std::ranges::find(wipe_tower_keys, key) != wipe_tower_keys.end();
 }
 
-/**
- * @brief The absolute values of a value of floats or percentages, one per element of a vector.
- * A percentage is taken of @p ratio_over.
- */
-std::vector<double>
-config_absolute_numbers(const Domain::ConfigValue& value, const double ratio_over)
-{
-    std::vector<double> result;
-    const auto append = [&result, ratio_over](const Domain::FloatOrPercentage& number)
-    { result.push_back(number.get_abs_value(ratio_over)); };
-    value.visit(
-        [&append]<typename T>(const T& typed_value)
-        {
-            if constexpr (std::is_same_v<T, Domain::FloatOrPercentage>) {
-                append(typed_value);
-            } else if constexpr (std::is_same_v<T, std::vector<Domain::FloatOrPercentage>>) {
-                std::ranges::for_each(typed_value, append);
-            }
-        }
-    );
-    return result;
-}
-
 } // namespace
 
 void validate_config_values(
@@ -505,31 +482,9 @@ std::vector<Error> validate_print_config(
         errors.push_back(Error{ErrorCode::NozzleDiameterTooSmall});
     }
 
-    // The other extrusion widths are checked against the nozzle by Print::validate(), the first
-    // layer one by the limit of 2.x: ten times the largest nozzle diameter, a percentage of it.
-    if (!nozzle_diameters.empty()) {
-        const double max_nozzle_diameter{std::ranges::max(nozzle_diameters)};
-        if (const auto tools{invalid_tools(
-                "first_layer_extrusion_width",
-                [max_nozzle_diameter](const Domain::ConfigValue& width)
-                {
-                    return std::ranges::any_of(
-                        config_absolute_numbers(width, max_nozzle_diameter),
-                        [max_nozzle_diameter](const double number)
-                        { return number > 10. * max_nozzle_diameter; }
-                    );
-                }
-            )})
-        {
-            errors.push_back(
-                Error{
-                    .code         = ErrorCode::ExcesiveExtrusionWidth,
-                    .item_keys    = {"first_layer_extrusion_width"},
-                    .tool_indices = *tools,
-                }
-            );
-        }
-    }
+    // Print::validate() checks the extrusion widths against the nozzle diameter. One out of the
+    // usual range, also the first layer one above the limit of 2.x (ten times the nozzle
+    // diameter), is only a warning (#224).
 
     if (invalid_tools("use_firmware_retraction", config_any_true)) {
         switch (print_values.at("gcode_flavor").get<GCodeFlavor>()) {
