@@ -29,7 +29,16 @@ struct ExportNameData
 };
     
 /**
- * Generates export filename data based on the active printer technology.
+ * Returns the extension of a G-code named with @p extension for a printer with or without binary
+ * G-code support (the printer option binary_gcode). A printer without that support gets ASCII
+ * G-code, so the binary G-code extension (.bgcode, in any case) becomes .gcode. Any other extension
+ * is kept.
+ */
+std::string supported_gcode_extension(const std::string& extension, bool binary_gcode_supported);
+
+/**
+ * Generates export filename data based on the active printer technology. The extension of the
+ * name of a G-code is one the printer supports, see supported_gcode_extension().
  * @throw Slic3r::PlaceholderParserError If the output filename format string is invalid.
  */
 ExportNameData parse_export_name(const Biz::ProjectInteractor& project_interactor);

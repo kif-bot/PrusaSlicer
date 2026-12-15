@@ -11,6 +11,7 @@
 
 #include "libslic3r/SLAResult.hpp"
 
+#include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem/path.hpp>
 #include <algorithm>
 #include <set>
@@ -23,6 +24,16 @@ namespace {
 std::string resolve_preferred_extension(const std::string& output_filename_format)
 {
     return boost::filesystem::path(output_filename_format).extension().string();
+}
+
+/**
+ * @brief Tells whether the printer of @p fdm_config supports binary G-code. A configuration without
+ * the option allows it, as the desktop app does.
+ */
+bool supports_binary_gcode(const Domain::ConfigPackFDM& fdm_config)
+{
+    const Domain::ConfigItem* item = fdm_config.printer.items.find("binary_gcode");
+    return item == nullptr || item->get<bool>();
 }
 
 std::string remove_spaces(std::string s) {
@@ -160,7 +171,15 @@ ExportNameData parse_fdm_export_name(
             background_process_state->extruder_candidates :
             empty_extruder_candidates};
 
-    ExportNameData result {Technology::Fdm, project_name, resolve_preferred_extension(output_filename_format)};
+    const bool binary_gcode_supported = supports_binary_gcode(fdm_config);
+    ExportNameData result{
+        Technology::Fdm,
+        project_name,
+        supported_gcode_extension(
+            resolve_preferred_extension(output_filename_format),
+            binary_gcode_supported
+        )
+    };
     auto full_config{std::make_shared<Domain::FullConfigFDM>(
         fdm_config,
         extruder_candidates,
@@ -221,6 +240,14 @@ ExportNameData parse_fdm_export_name(
     // This line might throw PlaceholderParserError
     std::set<std::string> variables_read;
     result.filename = parser.process(output_filename_format, variables_read);
+    // The extension of the made name, also one given by a placeholder.
+    boost::filesystem::path filename{result.filename};
+    const std::string extension = filename.extension().string();
+    const std::string supported_extension =
+        supported_gcode_extension(extension, binary_gcode_supported);
+    if (supported_extension != extension) {
+        result.filename = filename.replace_extension(supported_extension).string();
+    }
     result.uses_bed_number =
         variables_read.contains(std::string{ResultExport::BED_NUMBER_PLACEHOLDER});
     result.uses_printer_name =
@@ -361,6 +388,15 @@ parse_export_name(const Biz::ProjectInteractor& project_interactor, const bool w
 
 } // namespace
 
+std::string
+supported_gcode_extension(const std::string& extension, const bool binary_gcode_supported)
+{
+    if (!binary_gcode_supported && boost::iequals(extension, ".bgcode")) {
+        return ".gcode";
+    }
+    return extension;
+}
+
 ExportNameData parse_export_name(const Biz::ProjectInteractor& project_interactor)
 {
     return parse_export_name(project_interactor, true);
@@ -394,8 +430,15 @@ ExportNameData error_state_export_name(const Biz::ProjectInteractor& project_int
     std::string output_filename_format = item->get<std::string>();
     Domain::ConfigPack config = project_interactor.preset_interactor().selected_printer_preset().config();
 
-    if (std::get_if<Domain::ConfigPackFDM>(&config)) {        
-        return {Technology::Fdm, project_name, resolve_preferred_extension(output_filename_format)};
+    if (const auto* fdm_config = std::get_if<Domain::ConfigPackFDM>(&config)) {
+        return {
+            Technology::Fdm,
+            project_name,
+            supported_gcode_extension(
+                resolve_preferred_extension(output_filename_format),
+                supports_binary_gcode(*fdm_config)
+            )
+        };
     } else if (std::get_if<Domain::ConfigPackSLA>(&config)) {
         return {Technology::Sla, project_name, resolve_preferred_extension(output_filename_format)};
     } else {

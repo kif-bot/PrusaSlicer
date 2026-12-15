@@ -101,6 +101,16 @@ struct ExportNameFixture
         physical_printers().select_uuid(stored_uuids.back());
     }
 
+    void set_binary_gcode(const bool supported)
+    {
+        Domain::ConfigContainer& cc{*workbench.project(project_id).config_containers().front()};
+        Domain::Preset::SelectedPreset& preset{cc.mutable_selected_preset()};
+        REQUIRE(std::holds_alternative<Domain::PrinterSettings>(preset.printer.values));
+        std::get<Domain::PrinterSettings>(preset.printer.values)
+            .items.opt("binary_gcode")
+            .set(supported);
+    }
+
     void set_end_gcode(const std::string& gcode)
     {
         Domain::ConfigContainer& cc{*workbench.project(project_id).config_containers().front()};
@@ -185,11 +195,16 @@ struct ExportNameFixture
 
     std::string export_name()
     {
+        return export_name_data().filename;
+    }
+
+    Biz::ExportNameParser::ExportNameData export_name_data()
+    {
         const std::optional<Biz::ExportNameParser::ExportNameData> data{
             Biz::ExportNameParser::parse_export_name_before_slicing(*project_interactor)
         };
         REQUIRE(data.has_value());
-        return data->filename;
+        return data.value();
     }
 
     Domain::Workbench workbench;
@@ -250,4 +265,76 @@ TEST_CASE(
     fixture.physical_printers().select_default();
     CHECK(fixture.slice_selected_bed("; PP ") == "; PP <Home MK4 printer>");
     CHECK(fixture.export_name() == "pp-HomeMK4printer-x.gcode");
+}
+
+TEST_CASE(
+    "A G-code for a printer without binary G-code support gets the ASCII G-code extension",
+    "[ResultExport]"
+)
+{
+    using Biz::ExportNameParser::supported_gcode_extension;
+
+    CHECK(supported_gcode_extension(".bgcode", false) == ".gcode");
+    CHECK(supported_gcode_extension(".BGCode", false) == ".gcode");
+    CHECK(supported_gcode_extension(".gcode", false) == ".gcode");
+    CHECK(supported_gcode_extension(".GCODE", false) == ".GCODE");
+    CHECK(supported_gcode_extension("", false).empty());
+    CHECK(supported_gcode_extension(".txt", false) == ".txt");
+    CHECK(supported_gcode_extension(".bgcode", true) == ".bgcode");
+    CHECK(supported_gcode_extension(".BGCODE", true) == ".BGCODE");
+    CHECK(supported_gcode_extension(".gcode", true) == ".gcode");
+}
+
+TEST_CASE("The output file name follows the binary G-code support of the printer", "[ResultExport]")
+{
+    ExportNameFixture fixture;
+
+    SECTION("A printer without binary G-code support gets the ASCII G-code extension")
+    {
+        fixture.set_binary_gcode(false);
+
+        fixture.set_output_filename_format("job.bgcode");
+        Biz::ExportNameParser::ExportNameData data = fixture.export_name_data();
+        CHECK(data.filename == "job.gcode");
+        CHECK(data.preferred_extension == ".gcode");
+        CHECK(
+            Biz::ExportNameParser::error_state_export_name(*fixture.project_interactor)
+                .preferred_extension
+            == ".gcode"
+        );
+
+        fixture.set_output_filename_format("job.BGCODE");
+        CHECK(fixture.export_name() == "job.gcode");
+
+        fixture.set_output_filename_format("job.gcode");
+        CHECK(fixture.export_name() == "job.gcode");
+
+        fixture.set_output_filename_format("job");
+        CHECK(fixture.export_name() == "job");
+
+        // The binary G-code extension is made by a placeholder expression.
+        fixture.set_output_filename_format("job{\".bgcode\"}");
+        CHECK(fixture.export_name() == "job.gcode");
+    }
+
+    SECTION("A printer with binary G-code support keeps the extension of the name format")
+    {
+        fixture.set_binary_gcode(true);
+
+        fixture.set_output_filename_format("job.bgcode");
+        const Biz::ExportNameParser::ExportNameData data = fixture.export_name_data();
+        CHECK(data.filename == "job.bgcode");
+        CHECK(data.preferred_extension == ".bgcode");
+        CHECK(
+            Biz::ExportNameParser::error_state_export_name(*fixture.project_interactor)
+                .preferred_extension
+            == ".bgcode"
+        );
+
+        fixture.set_output_filename_format("job.gcode");
+        CHECK(fixture.export_name() == "job.gcode");
+
+        fixture.set_output_filename_format("job{\".bgcode\"}");
+        CHECK(fixture.export_name() == "job.bgcode");
+    }
 }
