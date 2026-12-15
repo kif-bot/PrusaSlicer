@@ -1,0 +1,14 @@
+Filters: "SupportMaterial: Organic support dropped down onto a slope has its bottom contact at its own layer"
+Randomness seeded to: 3219150753
+[2026-12-15 03:42:06.343] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-15 03:42:06.343] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-15 03:42:06.366] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-15 03:42:06.366] [error] [MutablePolygon.cpp:253] Invalid parameter!
+===============================================================================
+All tests passed (183 assertions in 1 test case)
+
+
+## [SupportMaterial] with the fix
+===============================================================================
+All tests passed (601 assertions in 27 test cases)
+

@@ -20,16 +20,26 @@ above the bed on a corner post, over a cone 30 mm wide and 4 mm high (15 degree 
 - `test-fix.txt`: with the fix, no support inside the object on any layer, and there is interface on the cone.
   `[SupportMaterial]` 27/27, ctest 22/22.
 
-An exploration on more shapes (not part of the test) gave, as interface length printed inside the object: cone with
-28 degree sides 5.7 mm on 9 layers on master, 0 with the fix; with a 0.2 mm contact distance nothing is printed inside
-the object on master either (the misplaced contact lands in the gap), but the interface on the cones grows with the fix
-(28 degree cone: 153 to 194 mm).
+The logs print `MutablePolygon ... Impossible distance!` errors on master and with the fix alike; they come from
+other support code and are unrelated.
+
+## r1 review round (`r1/`, test commit `c1107235e3`)
+
+- The positive check of the test now counts only the interface standing on the cone (over its footprint, outside its
+  layer at each height, below z 5). `r1/over-cone-per-layer.txt`: on master 62.5 mm, starting at z 2.2; with the fix
+  140.9 mm, starting at z 2.0 (the lowest dropped layers get their contacts). The test requires more than 100 mm.
+- `r1/test-master.txt`: on master 9 assertions fail (the 8 layers with interface inside the cone, and 62.5 mm over the
+  cone). `r1/test-fix.txt`: with the fix the test passes, `[SupportMaterial]` 27/27.
+- `r1/models.txt` (`r1/run-models.sh`): organic support on 6 standard models resting on the object, with 2 bottom
+  interface layers and a contact distance of 0 and 0.2 mm, master against the fix. Only `extruder_idler` with no
+  contact distance changes: 7 of 190 layers, +3.6 mm interface and +5.8 mm support. The other 11 slices are identical,
+  so dropped-down branches with bottom interface are rare on these models.
 
 ## Corpus
 
 `corpus-hashes.txt` (`run.sh`): the single-object corpus with snug, grid and organic support and the issue projects,
-two runs of master and two of the fix: all G-code identical. None of these projects has branches dropped down with bottom
-interface layers; the change only affects those.
+two runs of master and two of the fix: all G-code identical. The change only affects branches dropped down with bottom
+interface layers; see `r1/models.txt` for models where that happens.
 
 ## Not fixed here
 

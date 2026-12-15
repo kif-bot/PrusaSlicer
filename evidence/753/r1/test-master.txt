@@ -1,0 +1,83 @@
+Filters: "SupportMaterial: Organic support dropped down onto a slope has its bottom contact at its own layer"
+Randomness seeded to: 1641314939
+[2026-12-15 03:44:59.960] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-15 03:44:59.960] [error] [MutablePolygon.cpp:253] Invalid parameter!
+[2026-12-15 03:44:59.988] [error] [MutablePolygon.cpp:242] Impossible distance!
+[2026-12-15 03:44:59.988] [error] [MutablePolygon.cpp:253] Invalid parameter!
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+SupportMaterial: Organic support dropped down onto a slope has its bottom
+                 contact at its own layer
+-------------------------------------------------------------------------------
+tests/fff_print/test_support_material.cpp:1878
+...............................................................................
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  4.88660495569663045 == 0.0
+with message:
+  print_z 2
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  3.85894293893083518 == 0.0
+with message:
+  print_z 2.2
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  1.16526224562369296 == 0.0
+with message:
+  print_z 2.4
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  4.51542258793269546 == 0.0
+with message:
+  print_z 2.6
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  3.53977782765072124 == 0.0
+with message:
+  print_z 2.8
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  4.48278689412806486 == 0.0
+with message:
+  print_z 3
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  3.72042498377089803 == 0.0
+with message:
+  print_z 3.2
+
+tests/fff_print/test_support_material.cpp:1929: FAILED:
+  CHECK( support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object) == 0. )
+with expansion:
+  0.45113625665916779 == 0.0
+with message:
+  print_z 3.4
+
+tests/fff_print/test_support_material.cpp:1945: FAILED:
+  CHECK( interface_on_cone > 100. )
+with expansion:
+  62.50102783970860543 > 100.0
+
+===============================================================================
+test cases:   1 |   0 passed | 1 failed
+assertions: 183 | 174 passed | 9 failed
+

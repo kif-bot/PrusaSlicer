@@ -1,0 +1,37 @@
+# Organic support on standard models resting on the object: 2 top and 2 bottom interface layers, top and bottom contact distance 0 and 0.2 mm, brim 5 mm.
+# gdiff.py: master (b92a3fb653) vs fix (2a542900f1), layers changed and extrusion length per role in the changed layers.
+
+== models
+--- U_overhang gap 0
+layers 55/55, changed 0
+--- overhang gap 0
+layers 31/31, changed 0
+--- roof_on_block gap 0
+layers 70/70, changed 0
+--- frog_legs gap 0
+layers 10/10, changed 0
+--- extruder_idler gap 0
+layers 190/190, changed 7
+  total delta Support material: +5.8 mm
+  total delta Support material interface: +3.6 mm
+  layer 137 z 27.600: Support material 22.6->23.0
+  layer 138 z 27.800: Support material 18.2->19.7
+  layer 139 z 28.000: Support material 15.0->17.4; Support material interface 0.0->2.0
+  layer 151 z 30.400: Support material 8.4->10.5; Support material interface 12.7->13.9
+  layer 152 z 30.600: Support material 14.7->12.4
+  layer 153 z 30.800: Support material 11.1->13.7; Support material interface 1.7->1.9
+--- A_upsidedown gap 0
+layers 169/169, changed 0
+--- U_overhang gap 0.2
+layers 55/55, changed 0
+--- overhang gap 0.2
+layers 31/31, changed 0
+--- roof_on_block gap 0.2
+layers 70/70, changed 0
+--- frog_legs gap 0.2
+layers 10/10, changed 0
+--- extruder_idler gap 0.2
+layers 190/190, changed 0
+--- A_upsidedown gap 0.2
+layers 169/169, changed 0
+
