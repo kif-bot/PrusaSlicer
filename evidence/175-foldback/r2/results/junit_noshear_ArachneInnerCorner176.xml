@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="30" hostname="tbd" time="0.030" timestamp="2026-12-15T11:07:07Z">
+    <properties>
+      <property name="random-seed" value="1561969970"/>
+      <property name="filters" value="[ArachneInnerCorner176]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #176 - No holes at the inner corners of a wall filled with beads" time="0.002" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #176 - Walls with an even beading at the inner corners are unchanged" time="0.002" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #176 - The centre of a disc stays filled" time="0.003" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #176 - The middle bead at the centre of a cross is printed once" time="0.001" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

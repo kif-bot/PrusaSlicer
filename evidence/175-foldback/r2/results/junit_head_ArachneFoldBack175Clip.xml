@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="26" hostname="tbd" time="0.000" timestamp="2026-12-15T10:49:06Z">
+    <properties>
+      <property name="random-seed" value="211640912"/>
+      <property name="filters" value="[ArachneFoldBack175Clip]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order/The whole path is kept" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order/The tip of the path overhangs" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path running back along itself keeps its return leg" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path near the limit of the coordinates is clipped on the path" time="0.000" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

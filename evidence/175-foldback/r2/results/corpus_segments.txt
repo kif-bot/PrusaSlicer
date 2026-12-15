@@ -1,0 +1,8 @@
+== c176_lattice_arachne: no shear -> head
+layers with different geometry: 0; layers with the same segments, some reversed: 14; extrusion head - base: +0.00009 mm; travel head - base: +6.08 mm
+== c176_necks_arachne: no shear -> head
+layers with different geometry: 0; layers with the same segments, some reversed: 0; extrusion head - base: +0.00000 mm; travel head - base: +0.00 mm
+== c176_taperfin_arachne: no shear -> head
+layers with different geometry: 0; layers with the same segments, some reversed: 7; extrusion head - base: +0.00000 mm; travel head - base: -36.78 mm
+== c176_wedge_arachne: no shear -> head
+layers with different geometry: 0; layers with the same segments, some reversed: 19; extrusion head - base: +0.00000 mm; travel head - base: -263.10 mm

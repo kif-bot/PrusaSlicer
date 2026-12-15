@@ -1,0 +1,56 @@
+$ SCALE=1000 JIT=1 ./harness 100000 plain 7
+mode plain: 1054 bad of 69976  order=978  length=28  ends-coincide=28  off=20
+  bad: first only 874, last only 0, both 176, neither end 4
+$ SCALE=1000 JIT=1 ./harness 100000 endshear 7
+mode endshear: 5 bad of 69976 | vs plain: different 1050, identical 67602, within 1 unit 1318, within 2 units 6 |  length=4  ends-coincide=1
+  bad: first only 1, last only 0, both 0, neither end 4
+$ SCALE=100000 JIT=1 ./harness 100000 plain 7
+mode plain: 1045 bad of 69967  order=974  length=25  ends-coincide=25  off=21
+  bad: first only 868, last only 0, both 177, neither end 0
+$ SCALE=100000 JIT=1 ./harness 100000 endshear 7
+mode endshear: 0 bad of 69967 | vs plain: different 1045, identical 67540, within 1 unit 1382, within 2 units 0 |
+  bad: first only 0, last only 0, both 0, neither end 0
+$ SCALE=1000000 JIT=1 ./harness 100000 plain 7
+mode plain: 1058 bad of 69884  order=983  length=28  ends-coincide=25  off=22
+  bad: first only 876, last only 0, both 182, neither end 0
+$ SCALE=1000000 JIT=1 ./harness 100000 endshear 7
+mode endshear: 0 bad of 69884 | vs plain: different 1058, identical 67439, within 1 unit 1387, within 2 units 0 |
+  bad: first only 0, last only 0, both 0, neither end 0
+$ SCALE=100000 JIT=1 ./harness 100000 reversed 7
+mode reversed: 1069 bad of 69967 | vs plain: different 2114, identical 67853, within 1 unit 0, within 2 units 0 |  order=1015  length=30  off=9  ends-coincide=15
+  bad: first only 0, last only 890, both 179, neither end 0
+$ SCALE=100000 JIT=1 ./harness 100000 rot90 7
+mode rot90: 1058 bad of 69967 | vs plain: different 2103, identical 67864, within 1 unit 0, within 2 units 0 |  order=986  off=9  length=30  ends-coincide=33
+  bad: first only 0, last only 275, both 0, neither end 783
+$ SCALE=100000 JIT=1 ./harness 100000 rot90-if-horizontal-end 7
+mode rot90-if-horizontal-end: 275 bad of 69967 | vs plain: different 1320, identical 68647, within 1 unit 0, within 2 units 0 |  off=3  order=253  length=9  ends-coincide=10
+  bad: first only 0, last only 275, both 0, neither end 0
+$ CLOSED=1 SCALE=100000 JIT=1 ./harness 50000 plain 7
+mode plain: 0 bad of 18905
+  bad: first only 0, last only 0, both 0, neither end 0
+$ CLOSED=1 SCALE=100000 JIT=1 ./harness 50000 endshear 7
+mode endshear: 0 bad of 18905 | vs plain: different 0, identical 18461, within 1 unit 444, within 2 units 0 |
+  bad: first only 0, last only 0, both 0, neither end 0
+$ SCALE=1000 JIT=1 ./harness 100000 endshear 7 10   (the remaining cases at the micrometre scale)
+BAD length subject: (-6000,8000) (-12931,-80) (-4985,-80) (-11772,-36) (-7061,2026) (-7061,743)
+  clip: [ (-15561,-9993) (10645,20829) (-16185,20249) ] [ (-13552,-8427) (-5056,-8427) (-5056,376) (-13552,376) ]
+  inter: { (-6000,8000) (-12931,-80) (-5056,-80) } { (-7061,743) (-7061,2026) (-11772,-36) (-5056,-80) }
+  diff: { (-5056,-80) (-4985,-80) (-5056,-80) }
+BAD length subject: (-7000,9000) (-5200,5019) (-8877,-1021) (-6078,3840) (-12065,3840) (-10397,8783) (-10494,16935) (-12824,19078)
+  clip: [ (-10486,-606) (-11974,-13448) (19556,-8201) ] [ (15158,12703) (912,-19432) (-3716,2621) ]
+  inter: { (-8873,-1014) (-8877,-1021) (-8873,-1014) }
+  diff: { (-8873,-1014) (-6078,3840) (-12065,3840) (-10397,8783) (-10494,16935) (-12824,19078) } { (-8873,-1014) (-5200,5019) (-7000,9000) }
+BAD length subject: (6000,0) (6007,-3278) (6007,4804) (3258,11998) (3036,16106)
+  clip: [ (-5205,362) (-4433,-11347) (7538,-1985) ]
+  inter: { (6007,-3182) (6004,-1702) } { (6007,-1703) (6007,-3182) }
+  diff: { (3036,16106) (3258,11998) (6007,4804) (6007,-1703) } { (6004,-1702) (6000,0) } { (6007,-3182) (6007,-3278) (6007,-3182) }
+BAD ends-coincide subject: (-4000,7000) (-4000,10740) (-4001,7546)
+  clip: [ (-7032,-6687) (299,-6687) (299,5962) (-7032,5962) ] [ (-7264,10568) (5671,10568) (5671,16624) (-7264,16624) ]
+  inter: { (-4000,10568) (-4000,10740) (-4000,10568) }
+  diff: { (-4000,10568) (-4001,7546) } { (-4000,7000) (-4000,10568) }
+BAD length subject: (6000,-5000) (14116,-5000) (14130,-5150) (8155,-5091) (901,-5085) (1649,-5085) (1649,-2949) (-2152,-6129)
+  clip: [ (20806,18322) (16557,-12687) (-4090,-2468) ]
+  inter: { (1198,-5085) (8155,-5091) (14130,-5150) (14116,-5000) (6000,-5000) } { (1198,-5085) (1649,-5085) (1649,-2949) (-123,-4431) }
+  diff: { (1198,-5085) (901,-5085) (1198,-5085) } { (-123,-4431) (-2152,-6129) }
+mode endshear: 5 bad of 69976 | vs plain: different 1050, identical 67602, within 1 unit 1318, within 2 units 6 |  length=4  ends-coincide=1
+  bad: first only 1, last only 0, both 0, neither end 4

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="122" hostname="tbd" time="0.032" timestamp="2026-12-15T10:49:06Z">
+    <properties>
+      <property name="random-seed" value="2086479522"/>
+      <property name="filters" value="[ArachneOrderE17]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #161 - The external perimeter of a ring three beads wide comes after the inner one" time="0.004" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #159 - The external perimeters of two holes come after their merged inner perimeter" time="0.003" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #161 - The loops of a ring of three beads" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #161 - The loops of a ring of three beads/inner perimeters first" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #161 - The loops of a ring of three beads/external perimeters first" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #161 - A single perimeter keeps its order" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #158 - An open line between two posts comes after the loops of both" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #158 - An open line held at one end starts on that end" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/a 1.2 mm line touching a loop nearer to the outside keeps its place" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/a 1.2 mm line touching a loop of its own bead goes after it" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/a 1.2 mm line touching nothing keeps its place" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/an open external line touching only an inner loop" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/a stub touching nothing keeps its place" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Open lines come after the loops they rest on, the others stay/a stub touching the loops of two islands goes after the later one" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #158 - An open line touching the loops of two groups" time="0.000" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

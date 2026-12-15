@@ -1,0 +1,25 @@
+Filters: [ArachneFoldBack175Clip]
+Randomness seeded to: 4251767371
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path near the limit of the coordinates is clipped on
+the path
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2229
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2238: FAILED:
+  REQUIRE( inside.size() == 1 )
+with expansion:
+  0 == 1
+with message:
+  to_string(inside) := ""
+
+===============================================================================
+test cases:  3 |  2 passed | 1 failed
+assertions: 21 | 20 passed | 1 failed
+

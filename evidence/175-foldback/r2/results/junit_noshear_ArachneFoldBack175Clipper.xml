@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="2" hostname="tbd" time="0.000" timestamp="2026-12-15T11:07:07Z">
+    <properties>
+      <property name="random-seed" value="4227345772"/>
+      <property name="filters" value="[ArachneFoldBack175Clipper]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - Clipper swaps the first two points of an open path starting with a horizontal edge" time="0.000" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

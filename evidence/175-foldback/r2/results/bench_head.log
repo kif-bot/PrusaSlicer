@@ -1,0 +1,32 @@
+Filters: [ArachneFoldBack175Benchmark]
+Randomness seeded to: 952449272
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - Clipping an open path with a horizontal first edge, benchmark
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2337
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2373: 
+warning:
+  200 points: Clipper alone 0.0111287 ms, clip_extrusion 0.0122988 ms per line
+
+tests/libslic3r/test_arachne.cpp:2373: warning:
+  1000 points: Clipper alone 0.0570639 ms, clip_extrusion 0.0620439 ms per line
+
+tests/libslic3r/test_arachne.cpp:2373: warning:
+  2000 points: Clipper alone 0.115789 ms, clip_extrusion 0.12649 ms per line
+
+tests/libslic3r/test_arachne.cpp:2373: warning:
+  5000 points: Clipper alone 0.293113 ms, clip_extrusion 0.320749 ms per line
+
+tests/libslic3r/test_arachne.cpp:2373: warning:
+  20000 points: Clipper alone 1.20551 ms, clip_extrusion 1.24276 ms per line
+
+===============================================================================
+All tests passed (5 assertions in 1 test case)
+

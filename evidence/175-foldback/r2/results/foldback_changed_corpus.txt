@@ -1,0 +1,8 @@
+c176_lattice_arachne no shear: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+c176_lattice_arachne head: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+c176_necks_arachne no shear: 2 fold-backs on 2 layers, longest 1.05 mm; 3 runs with only short spurs adding up to more than 1 mm (up to 3.41 mm)
+c176_necks_arachne head: 2 fold-backs on 2 layers, longest 1.05 mm; 3 runs with only short spurs adding up to more than 1 mm (up to 3.41 mm)
+c176_taperfin_arachne no shear: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+c176_taperfin_arachne head: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+c176_wedge_arachne no shear: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)
+c176_wedge_arachne head: 0 fold-backs on 0 layers, longest 0.00 mm; 0 runs with only short spurs adding up to more than 1 mm (up to 0.00 mm)

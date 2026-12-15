@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="17" skipped="0" tests="34" hostname="tbd" time="0.000" timestamp="2026-12-15T11:07:07Z">
+    <properties>
+      <property name="random-seed" value="210680629"/>
+      <property name="filters" value="[ArachneFoldBack175Clip]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order/The whole path is kept" time="0.000" status="run">
+      <failure message="same_paths(inside, {subject})" type="CHECK">
+FAILED:
+  CHECK( same_paths(inside, {subject}) )
+with expansion:
+  false
+to_string(inside) := "{ (0, 0) (-10, 0) (2, -5) (0, 20) } "
+at tests/libslic3r/test_arachne.cpp:2192
+      </failure>
+    </testcase>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path clipped at its horizontal first edge keeps its order/The tip of the path overhangs" time="0.000" status="run">
+      <failure message="same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+cut := -9.0
+to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+at tests/libslic3r/test_arachne.cpp:2202
+      </failure>
+      <failure message="same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+cut := -9.0
+to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+at tests/libslic3r/test_arachne.cpp:2203
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.08999999999999997 &lt; 0.001
+cut := -9.0
+to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.08999999999999997 &lt; 0.001
+cut := -9.0
+to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+cut := -7.0
+to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+at tests/libslic3r/test_arachne.cpp:2202
+      </failure>
+      <failure message="same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+cut := -7.0
+to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+at tests/libslic3r/test_arachne.cpp:2203
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.06999999999999995 &lt; 0.001
+cut := -7.0
+to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.06999999999999995 &lt; 0.001
+cut := -7.0
+to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+cut := -5.0
+to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+at tests/libslic3r/test_arachne.cpp:2202
+      </failure>
+      <failure message="same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+cut := -5.0
+to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+at tests/libslic3r/test_arachne.cpp:2203
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.04999999999999999 &lt; 0.001
+cut := -5.0
+to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.04999999999999999 &lt; 0.001
+cut := -5.0
+to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+cut := -2.0
+to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+at tests/libslic3r/test_arachne.cpp:2202
+      </failure>
+      <failure message="same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}})" type="CHECK">
+FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+cut := -2.0
+to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+at tests/libslic3r/test_arachne.cpp:2203
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.01999999999999996 &lt; 0.001
+cut := -2.0
+to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+      <failure message="std::abs(unscaled(pt.z()) - width) &lt; 1e-3" type="CHECK">
+FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) &lt; 1e-3 )
+with expansion:
+  0.01999999999999996 &lt; 0.001
+cut := -2.0
+to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+at tests/libslic3r/test_arachne.cpp:2211
+      </failure>
+    </testcase>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path running back along itself keeps its return leg" time="0.000" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #175 - An open path near the limit of the coordinates is clipped on the path" time="0.000" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

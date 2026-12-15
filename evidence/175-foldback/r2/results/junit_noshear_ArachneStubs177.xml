@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="libslic3r_tests" errors="0" failures="0" skipped="0" tests="10" hostname="tbd" time="0.052" timestamp="2026-12-15T11:07:07Z">
+    <properties>
+      <property name="random-seed" value="857652109"/>
+      <property name="filters" value="[ArachneStubs177]"/>
+    </properties>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - Short open lines of the necks plate come after the walls they touch" time="0.012" status="run"/>
+    <testcase classname="libslic3r_tests.global" name="Arachne - #177 - A short open line comes after the loop it touches" time="0.000" status="run"/>
+    <system-out/>
+    <system-err/>
+  </testsuite>
+</testsuites>

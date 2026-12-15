@@ -1,0 +1,202 @@
+Filters: [ArachneFoldBack175Clip]
+Randomness seeded to: 210680629
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+libslic3r_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path clipped at its horizontal first edge keeps its
+order
+  The whole path is kept
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2187
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2192: FAILED:
+  CHECK( same_paths(inside, {subject}) )
+with expansion:
+  false
+with message:
+  to_string(inside) := "{ (0, 0) (-10, 0) (2, -5) (0, 20) } "
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path clipped at its horizontal first edge keeps its
+order
+  The tip of the path overhangs
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2195
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2202: FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+with messages:
+  cut := -9.0
+  to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+  to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2203: FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+with messages:
+  cut := -9.0
+  to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+  to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.08999999999999997 < 0.001
+with messages:
+  cut := -9.0
+  to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+  to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.08999999999999997 < 0.001
+with messages:
+  cut := -9.0
+  to_string(inside) := "{ (-9, 0) (2, -5) (0, 20) } { (-9, 0) (0, 0) } "
+  to_string(outside) := "{ (-9, 0) (-10, 0) (-9, 0) } "
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path clipped at its horizontal first edge keeps its
+order
+  The tip of the path overhangs
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2195
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2202: FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+with messages:
+  cut := -7.0
+  to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+  to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2203: FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+with messages:
+  cut := -7.0
+  to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+  to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.06999999999999995 < 0.001
+with messages:
+  cut := -7.0
+  to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+  to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.06999999999999995 < 0.001
+with messages:
+  cut := -7.0
+  to_string(inside) := "{ (-7, 0) (2, -5) (0, 20) } { (-7, 0) (0, 0) } "
+  to_string(outside) := "{ (-7, 0) (-10, 0) (-7, 0) } "
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path clipped at its horizontal first edge keeps its
+order
+  The tip of the path overhangs
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2195
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2202: FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+with messages:
+  cut := -5.0
+  to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+  to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2203: FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+with messages:
+  cut := -5.0
+  to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+  to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.04999999999999999 < 0.001
+with messages:
+  cut := -5.0
+  to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+  to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.04999999999999999 < 0.001
+with messages:
+  cut := -5.0
+  to_string(inside) := "{ (-5, 0) (2, -5) (0, 20) } { (-5, 0) (0, 0) } "
+  to_string(outside) := "{ (-5, 0) (-10, 0) (-5, 0) } "
+
+-------------------------------------------------------------------------------
+Arachne - #175 - An open path clipped at its horizontal first edge keeps its
+order
+  The tip of the path overhangs
+-------------------------------------------------------------------------------
+tests/libslic3r/test_arachne.cpp:2195
+...............................................................................
+
+tests/libslic3r/test_arachne.cpp:2202: FAILED:
+  CHECK( same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}) )
+with expansion:
+  false
+with messages:
+  cut := -2.0
+  to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+  to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2203: FAILED:
+  CHECK( same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}) )
+with expansion:
+  false
+with messages:
+  cut := -2.0
+  to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+  to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.01999999999999996 < 0.001
+with messages:
+  cut := -2.0
+  to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+  to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+
+tests/libslic3r/test_arachne.cpp:2211: FAILED:
+  CHECK( std::abs(unscaled(pt.z()) - width) < 1e-3 )
+with expansion:
+  0.01999999999999996 < 0.001
+with messages:
+  cut := -2.0
+  to_string(inside) := "{ (-2, 0) (2, -5) (0, 20) } { (-2, 0) (0, 0) } "
+  to_string(outside) := "{ (-2, 0) (-10, 0) (-2, 0) } "
+
+===============================================================================
+test cases:  3 |  2 passed |  1 failed
+assertions: 34 | 17 passed | 17 failed
+
