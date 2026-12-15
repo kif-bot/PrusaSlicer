@@ -217,6 +217,8 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
     }
 
     SelectionId project_id;
+    // Shown once the project is loaded.
+    std::string painting_text;
     {
         InvokeLaterBag bag;
         const SelectionId original_project_id = m_selection.project_id;
@@ -256,6 +258,12 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
             added_project.config_containers().emplace_back(std::make_unique<ConfigContainer>());
             ConfigContainer* config_container = added_project.config_containers().back().get();
             m_preset_interactor.initialize_config_container_with_default(*config_container);
+            painting_text = FileLoadingLogic::painting_tool_count_text(
+                added_project.model(),
+                added_project.loaded_file_path().filename().string(),
+                config_container->selected_preset().hw_config.material_slot_count(),
+                config_container->virtual_extruders()
+            );
         }
 
         for (std::unique_ptr<ConfigContainer>& config_container : added_project.config_containers())
@@ -299,6 +307,10 @@ tl::expected<SelectionId, std::string> ProjectInteractor::do_load_project(
 
     invoke_listeners<IProjectsChangedListener>([project_id](auto* l)
                                                { l->on_project_loaded(project_id); });
+
+    if (!painting_text.empty() && m_dialog_provider != nullptr) {
+        m_dialog_provider->show_info_dialog(painting_text, Biz::_u8L("Loading 3MF file"));
+    }
 
     return project_id;
 }
@@ -1889,6 +1901,22 @@ void ProjectInteractor::load_models_to_project(
         const Domain::BedInstance& bed_instance{
             config_container->find_bed_instance(bed.instance_id)
         };
+        // Shown once the objects are added, the painting is told about with the printer of the bed.
+        std::vector<std::string> painting_texts;
+        for (const FileLoadingLogic::ImportedFileData& file_data : data) {
+            if (!file_data.without_configuration || !file_data.model) {
+                continue;
+            }
+            std::string text{FileLoadingLogic::painting_tool_count_text(
+                *file_data.model,
+                file_data.file_name,
+                config_container->selected_preset().hw_config.material_slot_count(),
+                config_container->virtual_extruders()
+            )};
+            if (!text.empty()) {
+                painting_texts.emplace_back(std::move(text));
+            }
+        }
         const FileLoadingLogic::ImportToSceneResult import_result{
             FileLoadingLogic::add_imported_files_to_scene(
                 std::move(data),
@@ -1914,9 +1942,16 @@ void ProjectInteractor::load_models_to_project(
         );
 
         if (import_result.geometry_only_3mf) {
-            invoke_listeners<IProjectsChangedListener>([](IProjectsChangedListener* l) {
-                l->on_geometry_only_imported();
-            });
+            invoke_listeners<IProjectsChangedListener>(
+                [with_painting = import_result.geometry_only_3mf_painted](
+                    IProjectsChangedListener* l
+                ) { l->on_geometry_only_imported(with_painting); }
+            );
+        }
+        if (m_dialog_provider != nullptr) {
+            for (const std::string& text : painting_texts) {
+                m_dialog_provider->show_info_dialog(text, Biz::_u8L("Loading 3MF file"));
+            }
         }
         return FileOpen::FileLoadResult::Loaded;
     }};

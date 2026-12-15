@@ -1565,7 +1565,7 @@ void PopNotificationCenter::on_file_load_started()
     m_notification_list.close_notifications_of_type(PopNotificationType::GeometryOnlyImport);
 }
 
-void PopNotificationCenter::on_geometry_only_imported()
+void PopNotificationCenter::on_geometry_only_imported(bool with_painting)
 {
     upsert_notification(
         PopNotificationData{
@@ -1573,8 +1573,12 @@ void PopNotificationCenter::on_geometry_only_imported()
             PopNotificationLevel::Regular,
             10s,
             PopNotificationLayoutHeaderText{
-                // TRN Notification header: only geometry was taken from a 3MF added to a project.
-                _u8L("Imported geometry only."),
+                with_painting ?
+                    // TRN Notification header: only geometry and its multi-material painting were
+                    // taken from a 3MF added to a project.
+                    _u8L("Imported geometry and painting only.") :
+                    // TRN Notification header: only geometry was taken from a 3MF added to a project.
+                    _u8L("Imported geometry only."),
                 // TRN Notification body: settings of a 3MF added to a project were not applied.
                 _u8L("3MF settings ignored to preserve your project.")
             }
