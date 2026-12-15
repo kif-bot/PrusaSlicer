@@ -13,6 +13,7 @@
 #include "libslic3r/ExtrusionRole.hpp"
 #include "libslic3r/Point.hpp"
 #include "libslic3r/ConfigViews.hpp"
+#include "clipper/clipper_z.hpp"
 
 namespace Slic3r {
 class ExtrusionEntityCollection;
@@ -48,6 +49,12 @@ namespace Slic3r::PerimeterGenerator {
 // other lines is cut back. The painted support enforcers of the manual support are not considered: the perimeters
 // would then depend on the painting. The perimeters are recomputed when this number changes.
 int layers_keeping_overhang_tails(const Domain::ConfigView& config);
+
+namespace detail {
+// Clips an open extrusion path, Z being its width, with closed polygons, and returns the parts of the path in its
+// order (each part may come out reversed). Exposed for the tests.
+ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, const ClipperLib_Z::Paths &clip, ClipperLib_Z::ClipType clipType);
+} // namespace detail
 
 struct Parameters {    
     Parameters(
