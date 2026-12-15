@@ -364,28 +364,50 @@ static std::string format_object_names(const Domain::ConstModelInstanceList& ins
     return boost::algorithm::join(object_names, ", ");
 }
 
+namespace {
+
 /**
- * @brief Returns the extension of the G-code @p path, which --output names, as the printer of
- * @p config_container supports it: the ASCII G-code extension instead of the binary G-code one when
- * the printer does not support binary G-code (binary_gcode), see
- * ExportNameParser::supported_gcode_extension(). Nothing for a printer without G-code or another
- * extension, the output filename format decides the format of the data then.
+ * @brief The G-code format asked for by the file that --output names.
  */
-static std::optional<std::string>
-requested_gcode_extension(const ConfigContainer& config_container, const fs::path& path)
+struct RequestedGCodeFormat
 {
-    const ConfigPack config_pack{config_container.build_print_config()};
-    const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack);
-    const std::string extension          = path.extension().string();
-    if (config_pack_fdm == nullptr
-        || !(boost::iequals(extension, ".gcode") || boost::iequals(extension, ".bgcode")))
-    {
+    /** The G-code extension of the file (.gcode or .bgcode, in any case): it decides the format. */
+    std::string extension;
+    /**
+     * The file names a binary G-code, but the printer does not support binary G-code
+     * (binary_gcode): the export is refused.
+     */
+    bool binary_unsupported{false};
+};
+
+} // namespace
+
+/**
+ * @brief Returns the G-code format asked for by @p path, which --output names, for the printer of
+ * @p config_container. Nothing for another extension or a printer without G-code: the output
+ * filename format decides the format of the data then.
+ */
+static std::optional<RequestedGCodeFormat>
+requested_gcode_format(const ConfigContainer& config_container, const fs::path& path)
+{
+    std::string extension = path.extension().string();
+    if (!(boost::iequals(extension, ".gcode") || boost::iequals(extension, ".bgcode"))) {
         return std::nullopt;
     }
-    return ExportNameParser::supported_gcode_extension(
-        extension,
-        config_pack_fdm->printer.items.opt("binary_gcode").get<bool>()
-    );
+    const ConfigPack config_pack{config_container.build_print_config()};
+    const ConfigPackFDM* config_pack_fdm = std::get_if<ConfigPackFDM>(&config_pack);
+    if (config_pack_fdm == nullptr) {
+        return std::nullopt;
+    }
+    const bool binary_gcode_supported =
+        config_pack_fdm->printer.items.opt("binary_gcode").get<bool>();
+    // An extension the printer does not support is the one ExportNameParser replaces.
+    const bool binary_unsupported =
+        ExportNameParser::supported_gcode_extension(extension, binary_gcode_supported) != extension;
+    return RequestedGCodeFormat{
+        .extension          = std::move(extension),
+        .binary_unsupported = binary_unsupported,
+    };
 }
 
 /**
@@ -532,6 +554,8 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
     const bool output_is_file =
         misc.output.has_value() && !output_is_directory && !output_lookup_error;
     project_export.several_beds = beds.size() > 1;
+    // The format asked for by --output, per printer: it does not depend on the bed.
+    std::map<const ConfigContainer*, std::optional<RequestedGCodeFormat>> requested_formats;
     for (const auto& [printer, bed] : beds | std::views::values) {
         BedExport& bed_export          = project_export.beds.emplace_back();
         bed_export.config_container_id = printer->config_container->id().id;
@@ -550,21 +574,24 @@ plan_bed_exports(CLIRuntime& runtime, const MiscParams& misc, ProjectExport& pro
         }
         if (output_is_file) {
             const fs::path output_path(misc.output.value());
-            bed_export.requested_format_extension =
-                requested_gcode_extension(*printer->config_container, output_path);
+            const auto [format_it, format_missing] =
+                requested_formats.try_emplace(printer->config_container);
+            if (format_missing) {
+                format_it->second = requested_gcode_format(*printer->config_container, output_path);
+            }
+            const std::optional<RequestedGCodeFormat>& requested_format = format_it->second;
             // A binary G-code for a printer that cannot read it is refused before any output file
             // is reserved or written. The desktop app asks whether to save ASCII G-code instead.
-            if (bed_export.requested_format_extension.has_value()
-                && bed_export.requested_format_extension.value()
-                    != output_path.extension().string())
-            {
+            if (requested_format.has_value() && requested_format->binary_unsupported) {
                 return "The output file "
                     + output_path.string()
                     + " is a binary G-code, but the printer "
                     + printer->selection_name
-                    + " does not support binary G-code. Name the output with the "
-                    + bed_export.requested_format_extension.value()
-                    + " extension, or give --binary-gcode if the printer reads binary G-code.";
+                    + " does not support binary G-code. Name the output with the .gcode "
+                      "extension, or give --binary-gcode if the printer reads binary G-code.";
+            }
+            if (requested_format.has_value()) {
+                bed_export.requested_format_extension = requested_format->extension;
             }
             bed_export.requested_path = project_export.several_beds ?
                 ResultExport::with_bed_suffix(
