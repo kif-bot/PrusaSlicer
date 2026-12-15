@@ -1,0 +1,13 @@
+Filters: [3mf]
+Randomness seeded to: 3254636958
+0.000 s:      Then: load should succeed
+0.002 s:      When: 3mf model is read
+0.002 s:     Given: umlauts in the path of the file
+0.002 s: Scenario: Reading 3mf file
+0.000 s:      Then: world vertices coordinates after load match
+0.011 s:      When: model is saved+loaded to/from 3mf file
+0.012 s:     Given: world vertices coordinates before save
+0.012 s: Export+Import geometry to/from 3mf file cycle
+===============================================================================
+All tests passed (8 assertions in 2 test cases)
+

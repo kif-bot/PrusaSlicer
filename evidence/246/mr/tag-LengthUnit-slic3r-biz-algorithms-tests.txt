@@ -1,0 +1,22 @@
+Filters: [LengthUnit]
+Randomness seeded to: 4270190368
+0.000 s: a 2 mm cube is in millimeters
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a thin part is not guessed from its small volume
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a 0.25 part is in inches
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a 0.2 cube is in inches
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a 1.5 mm cube is guessed in inches
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a 0.05 cube is in meters
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: a flat part is guessed from its outline
+0.000 s: The unit of a mesh is guessed from its largest extent
+0.000 s: The unit guess changes at the documented extents
+0.000 s: The unit guess of a mesh changes at the documented extents
+0.000 s: Millimeters per unit
+===============================================================================
+All tests passed (21 assertions in 4 test cases)
+

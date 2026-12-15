@@ -1,0 +1,5 @@
+Filters: [#ClipperUtilsTests],[#LengthUnitTests]
+Randomness seeded to: 3153159010
+===============================================================================
+All tests passed (26 assertions in 6 test cases)
+

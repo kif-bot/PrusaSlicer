@@ -1,0 +1,15 @@
+Filters: [LengthUnit]
+Randomness seeded to: 1883734183
+0.002 s: The unit chosen for a small part scales it
+0.002 s: The unit chosen for a small part scales it
+0.001 s: The unit chosen for a small part scales it
+0.001 s: The unit chosen for a small part scales it
+0.001 s: The units dialog pre-selects the guess of the part
+0.001 s: The units dialog offers meters for a part guessed in inches
+0.001 s: A part guessed in millimeters is loaded without asking
+0.001 s: Apply to all uses the unit for the remaining small files with the same guess
+0.002 s: Apply to all uses the unit for the remaining small files with the same guess
+0.001 s: Apply to all does not use the unit for a file with another guess
+===============================================================================
+All tests passed (60 assertions in 6 test cases)
+

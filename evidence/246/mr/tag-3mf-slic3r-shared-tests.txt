@@ -1,0 +1,69 @@
+Filters: [3mf]
+Randomness seeded to: 4144987899
+0.002 s: 3MF production extension - component without p:path resolves within same file
+0.017 s: 3MF round trip restores used_states of painted volumes - NONE
+0.023 s: 3MF dual-write: version-1 MM segmentation is readable by the legacy 2.x importer
+0.012 s: 3MF dual-write: version-2 MM segmentation is not dual-written for the legacy importer
+0.025 s: 3MF round trip restores the per-object settings of both technologies
+0.021 s: 3MF round trip keeps a solid infill angle that is not set and one that is
+0.027 s: 3MF round trip keeps support points user modified
+0.001 s: 3MF saved by PrusaSlicer < 2.3 is loaded by the legacy loader with modifiers kept
+0.000 s: 3MF without PrusaSlicer metadata is not handed over to the legacy loader
+0.000 s: 3MF with invalid XML in the root model reports the parse error
+0.001 s: 3MF failing in the legacy loader reports the reason
+0.026 s: 3MF round trip keeps the volume mirror flags and matrix
+0.029 s: 3MF with malformed volume or layer range settings is loaded with an issue
+0.020 s: 3MF with malformed volume or layer range settings is loaded with an issue
+0.035 s: 3MF with malformed volume or layer range settings is loaded with an issue
+0.025 s: 3MF with malformed volume or layer range settings is loaded with an issue
+0.016 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.020 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.031 s: 3MF emboss shape is unhealed only when its unhealed flag is true
+0.017 s: 3MF emboss shape stored as unhealed loads as unhealed
+0.028 s: 3MF volume source reads the meters flag when the inch flag is false
+0.021 s: 3MF volume source reads the meters flag when the inch flag is false
+0.019 s: 3MF volume source reads the meters flag when the inch flag is false
+0.014 s: 3MF volume source reads the meters flag when the inch flag is false
+0.016 s: 3MF volume source reads the meters flag when the inch flag is false
+0.020 s: 3MF volume source reads the meters flag when the inch flag is false
+0.071 s: 3MF store reports a failure to write the model into the archive
+0.054 s: 3MF store reports a failure to write the model into the archive
+0.047 s: 3MF store reports a failure to write the model into the archive
+0.057 s: 3MF store reports a failure to write the model into the archive
+0.026 s: A 3MF store which cannot store an object keeps the previous file
+0.075 s: A 3MF store on a full disk keeps the previous file
+0.040 s: A project in a folder which allows no new files is not written in place
+0.002 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF triangle painting prefers PrusaSlicer's attribute and skips a malformed one
+0.001 s: 3MF with PrusaSlicer's painting file ignores the painting of its triangles
+0.001 s: 3MF with PrusaSlicer's painting file ignores the painting of its triangles
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.008 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.005 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.003 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.007 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.005 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.002 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.017 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.006 s: 3MF triangle painting of split triangles and extended states is kept as written
+0.009 s: 3MF triangle painting of split triangles and extended states is kept as written
+0.006 s: 3MF triangle painting is kept for each part of a multi-part object
+0.001 s: 3MF triangle painting is kept for each part of a multi-part object
+0.000 s: Slots above the printer and its virtual extruders print with the part's material
+0.001 s: The painting of a 3MF without configuration is told about only for missing material slots
+0.000 s: A slot between the printer and its virtual extruders is not claimed to print
+0.001 s: The painting of a 3MF without configuration is told about only for missing material slots
+0.000 s: No text when every tool is a slot or a virtual extruder
+0.015 s: The painting of a 3MF without configuration is told about only for missing material slots
+===============================================================================
+All tests passed (1025 assertions in 27 test cases)
+
