@@ -1,0 +1,22 @@
+Filters: [ClassicOrderE17]
+RNG seed: 1644675710
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 2.5' and 'hole_origin.y() := 2.5' and 'thin_walls := false' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 2.5' and 'hole_origin.y() := 2.5' and 'thin_walls := false' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 2.5' and 'hole_origin.y() := 2.5' and 'thin_walls := true' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 2.5' and 'hole_origin.y() := 2.5' and 'thin_walls := true' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 77.5' and 'hole_origin.y() := 40.0' and 'thin_walls := false' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 77.5' and 'hole_origin.y() := 40.0' and 'thin_walls := false' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 77.5' and 'hole_origin.y() := 40.0' and 'thin_walls := true' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 77.5' and 'hole_origin.y() := 40.0' and 'thin_walls := true' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 77.5' and 'thin_walls := false' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 77.5' and 'thin_walls := false' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 77.5' and 'thin_walls := true' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 77.5' and 'thin_walls := true' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 2.5' and 'thin_walls := false' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 2.5' and 'thin_walls := false' and 'external_first := true'
+tests/fff_print/test_perimeters.cpp:328: failed: i < hole for: 2 < 0 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 2.5' and 'thin_walls := true' and 'external_first := false'
+tests/fff_print/test_perimeters.cpp:322: failed: hole < i for: 3 < 1 with 4 messages: 'hole_origin.x() := 40.0' and 'hole_origin.y() := 2.5' and 'thin_walls := true' and 'external_first := true'
+test cases:   1 |   0 passed |  1 failed
+assertions: 186 | 170 passed | 16 failed
+
+

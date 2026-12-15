@@ -1,0 +1,347 @@
+Filters: [Perimeters]
+Randomness seeded to: 301615540
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 2.5
+  hole_origin.y() := 2.5
+  thin_walls := false
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 2.5
+  hole_origin.y() := 2.5
+  thin_walls := false
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 2.5
+  hole_origin.y() := 2.5
+  thin_walls := true
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 2.5
+  hole_origin.y() := 2.5
+  thin_walls := true
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 77.5
+  hole_origin.y() := 40.0
+  thin_walls := false
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 77.5
+  hole_origin.y() := 40.0
+  thin_walls := false
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 77.5
+  hole_origin.y() := 40.0
+  thin_walls := true
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 77.5
+  hole_origin.y() := 40.0
+  thin_walls := true
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 77.5
+  thin_walls := false
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 77.5
+  thin_walls := false
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 77.5
+  thin_walls := true
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 77.5
+  thin_walls := true
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 2.5
+  thin_walls := false
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 2.5
+  thin_walls := false
+  external_first := true
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the inner perimeters beside the external loop of the hole are
+             printed before it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:325
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:328: FAILED:
+  CHECK( i < hole )
+with expansion:
+  2 < 0
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 2.5
+  thin_walls := true
+  external_first := false
+
+-------------------------------------------------------------------------------
+Scenario: Classic perimeters around a hole that lost its ring of inner
+          perimeters
+      Given: A 100 x 100 square with a 20 x 20 hole 2.5 mm from the edge, 3
+             perimeters 1 mm wide
+       Then: the external loop of the hole is printed before the inner
+             perimeters beside it
+-------------------------------------------------------------------------------
+tests/fff_print/test_perimeters.cpp:319
+...............................................................................
+
+tests/fff_print/test_perimeters.cpp:322: FAILED:
+  CHECK( hole < i )
+with expansion:
+  3 < 1
+with messages:
+  hole_origin.x() := 40.0
+  hole_origin.y() := 2.5
+  thin_walls := true
+  external_first := true
+
+===============================================================================
+test cases:  21 |  20 passed |  1 failed
+assertions: 798 | 782 passed | 16 failed
+

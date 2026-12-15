@@ -1,0 +1,27 @@
+# E17 S5 (#162 Classic loop order): master vs S5. CASE MODEL [args]
+i162-tw-on i162-thinwalls.3mf --perimeter-generator classic --thin-walls
+i162-tw-off i162-thinwalls.3mf --perimeter-generator classic --no-thin-walls
+i162-arachne i162-thinwalls.3mf --perimeter-generator arachne
+i161-funnel-classic i161-funnel.3mf --perimeter-generator classic
+i161-funnel-classic-notw i161-funnel.3mf --perimeter-generator classic --no-thin-walls
+i161-funnel i161-funnel.3mf --perimeter-generator arachne
+g-rings-c g-rings.stl --perimeter-generator classic --perimeters 3
+g-rings-a g-rings.stl --perimeter-generator arachne --perimeters 3
+i159-holes-classic i159-holes.3mf --perimeter-generator classic
+i153-overhang-classic i153-overhang.3mf --perimeter-generator classic
+i157-honeycomb-classic i157-honeycomb.3mf --perimeter-generator classic
+c-seam-tw seam_test_object.3mf --perimeter-generator classic --thin-walls
+c-seam-notw seam_test_object.3mf --perimeter-generator classic --no-thin-walls
+c-seam-a seam_test_object.3mf --perimeter-generator arachne
+c-frog-tw frog_legs.obj --perimeter-generator classic --thin-walls
+c-frog-notw frog_legs.obj --perimeter-generator classic --no-thin-walls
+c-frog-a frog_legs.obj
+c-idler-tw extruder_idler.obj --perimeter-generator classic --thin-walls
+c-idler-notw extruder_idler.obj --perimeter-generator classic --no-thin-walls
+c-idler-a extruder_idler.obj
+c-bridge-tw bridge.obj --perimeter-generator classic --thin-walls
+c-bridge-notw bridge.obj --perimeter-generator classic --no-thin-walls
+c-bridge-a bridge.obj
+c-cube-tw 20mm_cube.obj --perimeter-generator classic --thin-walls
+c-cube-notw 20mm_cube.obj --perimeter-generator classic --no-thin-walls
+c-cube-a 20mm_cube.obj

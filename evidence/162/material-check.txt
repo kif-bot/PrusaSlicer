@@ -1,0 +1,7 @@
+c-idler-notw: changed layers 1, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+c-idler-tw: changed layers 2, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+c-seam-notw: changed layers 3, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+c-seam-tw: changed layers 11, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+i157-honeycomb-classic: changed layers 18, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+i161-funnel-classic: changed layers 83, not same set of segments 0, max per-role length difference 0.000 mm, over 0.04 mm: 0 []
+i162-tw-on: changed layers 11, not same set of segments 1, max per-role length difference 0.000 mm, over 0.04 mm: 0 []

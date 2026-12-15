@@ -1,0 +1,26 @@
+c-bridge-a: identical | layers 40/40 identical 40 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-bridge-notw: identical | layers 40/40 identical 40 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-bridge-tw: identical | layers 40/40 identical 40 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-cube-a: identical | layers 100/100 identical 100 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-cube-notw: identical | layers 100/100 identical 100 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-cube-tw: identical | layers 100/100 identical 100 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-frog-a: identical | layers 10/10 identical 10 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-frog-notw: identical | layers 10/10 identical 10 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-frog-tw: identical | layers 10/10 identical 10 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-idler-a: identical | layers 190/190 identical 190 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-idler-notw: differs (153 lines) | layers 188/188 identical 187 changed 1 (bridge-only 0, travel-only 1, other 0); same material in all changed layers: True
+c-idler-tw: differs (194 lines) | layers 190/190 identical 188 changed 2 (bridge-only 0, travel-only 2, other 0); same material in all changed layers: True
+c-seam-a: identical | layers 320/320 identical 320 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+c-seam-notw: differs (1180 lines) | layers 320/320 identical 317 changed 3 (bridge-only 0, travel-only 1, other 2); same material in all changed layers: True
+c-seam-tw: differs (1366 lines) | layers 320/320 identical 309 changed 11 (bridge-only 0, travel-only 9, other 2); same material in all changed layers: True
+g-rings-a: identical | layers 40/40 identical 40 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+g-rings-c: identical | layers 40/40 identical 40 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i153-overhang-classic: identical | layers 31/31 identical 31 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i157-honeycomb-classic: differs (18048 lines) | layers 50/50 identical 32 changed 18 (bridge-only 0, travel-only 5, other 13); same material in all changed layers: True
+i159-holes-classic: identical | layers 244/244 identical 244 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i161-funnel: identical | layers 169/169 identical 169 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i161-funnel-classic: differs (48250 lines) | layers 169/169 identical 86 changed 83 (bridge-only 0, travel-only 16, other 67); same material in all changed layers: True
+i161-funnel-classic-notw: identical | layers 169/169 identical 169 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i162-arachne: identical | layers 11/11 identical 11 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i162-tw-off: identical | layers 11/11 identical 11 changed 0 (bridge-only 0, travel-only 0, other 0); same material in all changed layers: True
+i162-tw-on: differs (816 lines) | layers 11/11 identical 0 changed 11 (bridge-only 0, travel-only 10, other 1); same material in all changed layers: False
