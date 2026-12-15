@@ -8,6 +8,8 @@
 #include <functional>
 #include <iterator>
 #include <limits>
+#include <numeric>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -328,6 +330,103 @@ static ExtrusionEntityCollection traverse_loops_classic(const PerimeterGenerator
     return out;
 }
 
+// Clipper 6.4.2 may return two neighbouring points at one end of a clipped open path in swapped order: when an edge at
+// the start of a bound of the open path is horizontal, ClipperBase::ProcessBound reverses it (ReverseHorizontal), and the
+// output keeps the reversed order. The clipped line then runs back over itself (#175). Other clipping of open paths is
+// audited in #996. This puts the points of each clipped path back in their order along the subject, keeping the
+// direction in which Clipper returned the path. A path whose points are already in order is not changed.
+static void restore_subject_order(const ClipperLib_Z::Path &subject, ClipperLib_Z::Paths &clipped_paths)
+{
+    if (subject.size() < 3)
+        return;
+
+    // The length of the subject up to each of its points.
+    std::vector<double> lengths(subject.size(), 0.);
+    for (size_t i = 1; i < subject.size(); ++i)
+        lengths[i] = lengths[i - 1] + (subject[i] - subject[i - 1]).cast<double>().head<2>().norm();
+
+    // The positions along the subject where it passes a point: one, unless the subject passes the point more than once
+    // (a closed line at its seam, a line touching itself).
+    const auto positions_along_subject = [&subject, &lengths](const ClipperLib_Z::IntPoint &c_pt) {
+        const Point         pt(c_pt.x(), c_pt.y());
+        std::vector<double> positions;
+        double              dist_sqr_min = std::numeric_limits<double>::max();
+        double              position_min = 0.;
+        for (size_t i = 1; i < subject.size(); ++i) {
+            const Point a(subject[i - 1].x(), subject[i - 1].y());
+            Point       projected_pt;
+            const double dist_sqr = Algorithms::Line::distance_to_squared(Line(a, Point(subject[i].x(), subject[i].y())), pt, projected_pt);
+            const double position = lengths[i - 1] + (projected_pt - a).cast<double>().norm();
+            if (dist_sqr < dist_sqr_min) {
+                dist_sqr_min = dist_sqr;
+                position_min = position;
+            }
+            if (dist_sqr <= SCALED_EPSILON * SCALED_EPSILON
+                && std::none_of(positions.begin(), positions.end(), [position](double p) { return std::abs(p - position) <= SCALED_EPSILON; }))
+                positions.emplace_back(position);
+        }
+        if (positions.empty())
+            positions.emplace_back(position_min);
+        return positions;
+    };
+
+    for (ClipperLib_Z::Path &path : clipped_paths) {
+        if (path.size() < 3)
+            continue;
+
+        std::vector<std::vector<double>> candidates;
+        candidates.reserve(path.size());
+        for (const ClipperLib_Z::IntPoint &c_pt : path)
+            candidates.emplace_back(positions_along_subject(c_pt));
+
+        // Where the subject passes a point more than once, take the position nearest to the nearest point of the path
+        // that the subject passes once.
+        std::vector<double> positions(path.size(), 0.);
+        bool                resolved = true;
+        for (size_t i = 0; i < path.size() && resolved; ++i) {
+            if (candidates[i].size() == 1) {
+                positions[i] = candidates[i].front();
+                continue;
+            }
+            std::optional<double> neighbour;
+            for (size_t d = 1; d < path.size() && ! neighbour; ++d) {
+                if (i >= d && candidates[i - d].size() == 1)
+                    neighbour = candidates[i - d].front();
+                else if (i + d < path.size() && candidates[i + d].size() == 1)
+                    neighbour = candidates[i + d].front();
+            }
+            if (! neighbour) {
+                resolved = false;
+                break;
+            }
+            positions[i] = *std::min_element(candidates[i].begin(), candidates[i].end(),
+                                             [&neighbour](double l, double r) { return std::abs(l - *neighbour) < std::abs(r - *neighbour); });
+        }
+        if (! resolved)
+            continue;
+
+        const double direction = positions.back() - positions.front();
+        if (std::abs(direction) <= SCALED_EPSILON)
+            continue;
+        bool in_order = true;
+        for (size_t i = 1; i < path.size() && in_order; ++i)
+            in_order = (positions[i] - positions[i - 1]) * direction >= -SCALED_EPSILON * std::abs(direction);
+        if (in_order)
+            continue;
+
+        std::vector<size_t> order(path.size());
+        std::iota(order.begin(), order.end(), 0);
+        std::stable_sort(order.begin(), order.end(), [&positions, direction](size_t l, size_t r) {
+            return direction > 0. ? positions[l] < positions[r] : positions[l] > positions[r];
+        });
+        ClipperLib_Z::Path ordered;
+        ordered.reserve(path.size());
+        for (size_t i : order)
+            ordered.emplace_back(path[i]);
+        path = std::move(ordered);
+    }
+}
+
 static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, const ClipperLib_Z::Paths &clip, ClipperLib_Z::ClipType clipType)
 {
     ClipperLib_Z::Clipper clipper;
@@ -411,6 +510,34 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
                 const double dist     = (projected_pt_min - pt_a).cast<double>().norm();
                 c_pt.z()              = coord_t(double(it_min->z()) + (dist / line_len) * double(std::next(it_min)->z() - it_min->z()));
             }
+
+    // When the whole subject is kept (nothing of it is in the other part of the clipping) but Clipper swapped two of its
+    // points (see restore_subject_order()), use the subject as it is, in the direction Clipper returned it. A path in
+    // order is kept as Clipper returned it: the widths it interpolated at the clip may differ from the subject's in the
+    // last digit.
+    if (clipped_paths.size() == 1 && clipped_paths.front().size() == subject.size() && subject.size() >= 2) {
+        ClipperLib_Z::Path &path    = clipped_paths.front();
+        const auto          xy_less = [](const ClipperLib_Z::IntPoint &l, const ClipperLib_Z::IntPoint &r) {
+            return l.x() < r.x() || (l.x() == r.x() && l.y() < r.y());
+        };
+        const auto xy_equal = [](const ClipperLib_Z::IntPoint &l, const ClipperLib_Z::IntPoint &r) { return l.x() == r.x() && l.y() == r.y(); };
+        if (std::equal(path.begin(), path.end(), subject.begin(), xy_equal) || std::equal(path.begin(), path.end(), subject.rbegin(), xy_equal))
+            return clipped_paths;
+        ClipperLib_Z::Path sorted_path = path, sorted_subject = subject;
+        std::sort(sorted_path.begin(), sorted_path.end(), xy_less);
+        std::sort(sorted_subject.begin(), sorted_subject.end(), xy_less);
+        if (std::equal(sorted_path.begin(), sorted_path.end(), sorted_subject.begin(), xy_equal)) {
+            // A swap moves only two neighbouring points at one end, so one end of a path in the subject's direction
+            // stays in place.
+            const bool reversed = ! xy_equal(path.front(), subject.front()) && ! xy_equal(path.back(), subject.back());
+            path                = subject;
+            if (reversed)
+                std::reverse(path.begin(), path.end());
+            return clipped_paths;
+        }
+    }
+
+    restore_subject_order(subject, clipped_paths);
 
     assert([&clipped_paths = std::as_const(clipped_paths)]() -> bool {
         for (const ClipperLib_Z::Path &path : clipped_paths)
