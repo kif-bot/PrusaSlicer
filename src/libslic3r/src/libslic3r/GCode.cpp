@@ -1541,14 +1541,12 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                 file.write(this->writer().travel_to_z_force(last_z, "ensure z position"));
                 const double travel_z = std::max(last_z, double(m_max_layer_z));
                 file.write(this->writer().travel_to_z_force(travel_z, "ensure z position to clear all already printed objects"));
-                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z))};
-                const Vec3crd to{0, 0, scaled(travel_z)};
-                const Slicing::ExtrudeConfig extrude_config{object.config()};
-                file.write(this->travel_to(from, to, ExtrusionRole::None, "move to origin position for next object", [](){return "";}, extrude_config));
-                m_enable_cooling_markers = true;
-                // Disable motion planner when traveling to first object point.
-                m_avoid_crossing_perimeters.disable_once();
-                // Ff we are printing the bottom layer of an object, and we have already finished
+                // Run the between objects G-code before the travel to the next object, so that the travel
+                // starts wherever the G-code leaves the head and ends at the next object. The head is at the
+                // last point of the finished object, at the clearing height, which is the Z of the top layer
+                // of the tallest printed object. When there is a G-code, the head is lifted by the z-hop of
+                // the travel first, so that the G-code does not start on the top of the finished object.
+                // If we are printing the bottom layer of an object, and we have already finished
                 // another one, set first layer temperatures. This happens before the Z move
                 // is triggered, so machine has more time to reach such temperatures.
                 this->placeholder_parser().set("current_object_idx", int(finished_objects));
@@ -1556,10 +1554,41 @@ Domain::ExtraPrintStatistics GCodeGenerator::_do_export(
                 // Set first layer bed and extruder temperatures, don't wait for it to reach the temperature.
                 this->_print_first_layer_bed_temperature(file, print, between_objects_gcode, initial_extruder_id, false);
                 this->_print_first_layer_extruder_temperatures(file, print, between_objects_gcode, initial_extruder_id, false);
+                const bool has_custom_gcode{!between_objects_gcode.empty()};
+                const Slicing::ExtrudeConfig extrude_config{object.config()};
+                const unsigned int extruder_id{m_writer.extruder()->id()};
+                const double lift{has_custom_gcode ? get_travel_lift(extrude_config, extruder_id, travel_z) : 0.};
+                if (lift > 0.)
+                    file.write(this->writer().travel_to_z(travel_z + lift, "lift before the between objects G-code"));
                 file.writeln(this->with_line_source(
                     Biz::libpgcode::LineSource::BetweenObjects,
                     between_objects_gcode
                 ));
+                // The between objects G-code may move the head without reporting it, also in Z: the travel
+                // starts with a forced move to the height the G-code started at. A position it reports is already
+                // in the writer and in last_position (placeholder_parser_process()): the travel starts there.
+                // The head is lifted already: the travel does not lift it again, it goes at that height and
+                // descends to the clearing height at the origin of the next object, so that it gets no higher
+                // than a lifted travel from the clearing height.
+                Slicing::ExtrudeConfig travel_config{extrude_config};
+                if (lift > 0.) {
+                    travel_config.travel_ramping_lift.at(extruder_id) = false;
+                    travel_config.retract_lift.at(extruder_id) = 0.;
+                }
+                const Vec3crd from{to_3d(*this->last_position, scaled(travel_z + lift))};
+                const Vec3crd to{0, 0, scaled(travel_z)};
+                file.write(this->travel_to(
+                    from,
+                    to,
+                    ExtrusionRole::None,
+                    "move to origin position for next object",
+                    []() { return ""; },
+                    travel_config,
+                    has_custom_gcode ? EnforceFirstZ::True : EnforceFirstZ::False
+                ));
+                m_enable_cooling_markers = true;
+                // Disable motion planner when traveling to first object point.
+                m_avoid_crossing_perimeters.disable_once();
             }
             // Reset the cooling buffer internal state (the current position, feed rate, accelerations).
             m_cooling_buffer->reset(this->writer().get_position());
@@ -2761,7 +2790,6 @@ GCodeGenerator::RampingLayerChange GCodeGenerator::generate_ramping_layer_change
 
 std::string GCodeGenerator::take_pending_layer_change_move()
 {
-    m_pending_layer_change_first_point.reset();
     return std::exchange(m_pending_layer_change_move, std::string{});
 }
 
@@ -3354,13 +3382,14 @@ LayerResult GCodeGenerator::process_layer(
             };
             const double previous_z{is_print_start || is_initial_z ? print_z : writer_z};
 
-            // A pending ramping layer change ends exactly above this first point. last_position came there through
-            // two truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled
-            // unit off, which would make the travel to the first point take the pending move before the label
-            // change. The exact point is known: take it.
-            const Point first_point_xy{first_point.head<2>()};
-            if (m_pending_layer_change_first_point == first_point_xy) {
-                this->last_position = Point{first_point_xy - shift};
+            // A ramping layer change still pending here ends exactly above this first point: change_layer() aimed
+            // it at the same first point, and every other move takes the pending move first (the wipe tower and the
+            // tool change too, so a pending move never reaches them). last_position came there through two
+            // truncating conversions (gcode_to_point() in change_layer() and set_origin()) and may be a scaled unit
+            // off, which would make the travel to the first point take the pending move before the label change.
+            // The exact point is known: take it.
+            if (!m_pending_layer_change_move.empty()) {
+                this->last_position = Point{Point{first_point.head<2>()} - shift};
             }
 
             gcode += this->travel_to_first_position(
@@ -3681,7 +3710,6 @@ std::string GCodeGenerator::change_layer(
         };
         gcode += ramp.travel;
         m_pending_layer_change_move = std::move(ramp.last_move);
-        m_pending_layer_change_first_point = *first_point;
 
         this->writer().update_position(to);
         this->last_position = this->gcode_to_point(to.head<2>());

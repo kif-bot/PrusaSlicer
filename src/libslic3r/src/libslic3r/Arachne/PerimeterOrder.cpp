@@ -1,7 +1,12 @@
 #include <stack>
+#include <queue>
+#include <cassert>
+#include <numeric>
+#include <functional>
 #include <algorithm>
 #include <cmath>
 
+#include "Slic3r/Biz/Algorithms/AABBTreeIndirect.hpp"
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/Line.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -222,7 +227,11 @@ static std::vector<size_t> order_of_grouped_perimeter_extrusions_to_minimize_dis
     return grouped_extrusions_order;
 }
 
-static PerimeterExtrusions extract_ordered_perimeter_extrusions(const PerimeterExtrusions &sorted_perimeter_extrusions, const bool external_perimeters_first) {
+static std::vector<const PerimeterExtrusion*> extract_ordered_perimeter_extrusions(
+    const PerimeterExtrusions& sorted_perimeter_extrusions,
+    const bool external_perimeters_first
+)
+{
     // Extrusions are ordered inside each group.
     std::vector<GroupedPerimeterExtrusions> grouped_extrusions;
 
@@ -273,61 +282,272 @@ static PerimeterExtrusions extract_ordered_perimeter_extrusions(const PerimeterE
 
     const std::vector<size_t> grouped_extrusion_order = order_of_grouped_perimeter_extrusions_to_minimize_distances(grouped_extrusions, Point::Zero());
 
-    PerimeterExtrusions ordered_extrusions;
+    std::vector<const PerimeterExtrusion*> ordered_extrusions;
     for (size_t order_idx : grouped_extrusion_order) {
         for (const PerimeterExtrusion *perimeter_extrusion : grouped_extrusions[order_idx].extrusions)
-            ordered_extrusions.emplace_back(*perimeter_extrusion);
+            ordered_extrusions.emplace_back(perimeter_extrusion);
     }
 
     return ordered_extrusions;
 }
 
-// Whether some junction of one extrusion lies on or beside a segment of the other, so that their beads touch:
-// within half the sum of their widths, plus the deviation that the simplification of the toolpaths allows.
-static bool junctions_touch_segments(const ExtrusionLine &junctions, const ExtrusionLine &segments)
+// Whether a junction lies on or beside the segment from a to b, so that their beads touch: within half the sum of
+// their widths, plus the deviation that the simplification of the toolpaths allows.
+static bool junction_touches_segment(
+    const ExtrusionJunction& junction,
+    const ExtrusionJunction& a,
+    const ExtrusionJunction& b
+)
 {
-    const std::vector<ExtrusionJunction> &s = segments.junctions;
-    for (const ExtrusionJunction &junction : junctions)
-        for (size_t i = 1; i < s.size(); ++i) {
-            const double reach = 0.5 * double(junction.w + std::max(s[i - 1].w, s[i].w)) + double(meshfix_maximum_deviation);
-            if (Algorithms::Line::distance_to_squared(Line{s[i - 1].p, s[i].p}, junction.p) <= reach * reach)
-                return true;
-        }
-    return false;
+    const double reach =
+        0.5 * double(junction.w + std::max(a.w, b.w)) + double(meshfix_maximum_deviation);
+    return Algorithms::Line::distance_to_squared(Line{a.p, b.p}, junction.p) <= reach * reach;
 }
 
-// An open extrusion shorter than this, in mm, is printed after the closed extrusions that it touches.
+// An open extrusion shorter than this, in mm, waits for every closed extrusion that it touches, whatever bead it is.
 static constexpr double short_open_extrusion_length = 1.;
 
-// A short open extrusion, such as a stub of a middle bead between two walls that end next to it, is printed after
-// the closed extrusions that it touches, as gap fill is. Printed before them, it is a lone dot that the walls are
-// then laid against and over, which leaves a blob (#177). The other extrusions keep their order.
-static void print_short_open_extrusions_after_touching_closed(PerimeterExtrusions &ordered_extrusions)
+// The extrusions that an open extrusion touches, and those that each of its ends touches, as indices into the order.
+struct OpenExtrusionTouches
 {
+    std::vector<size_t> touched;
+    std::vector<size_t> touched_by_front;
+    std::vector<size_t> touched_by_back;
+};
+
+// For every open extrusion, the other extrusions whose beads touch it: a junction of one lies beside a segment of the
+// other. The segments of all extrusions are put into an AABB tree, and each segment of an open extrusion is tested only
+// against the segments that the tree finds near it, so the cost grows with the number of segments of the open
+// extrusions and of the segments beside them, not with their product.
+static std::vector<OpenExtrusionTouches>
+touches_of_open_extrusions(const std::vector<const PerimeterExtrusion*>& extrusions)
+{
+    namespace AABBTreeIndirect = Algorithms::AABBTreeIndirect;
+    using AABBTree             = AABBTreeIndirect::Tree<2, coord_t>;
+
+    std::vector<OpenExtrusionTouches> touches(extrusions.size());
+    if (std::none_of(
+            extrusions.begin(),
+            extrusions.end(),
+            [](const PerimeterExtrusion* e) { return !e->is_closed(); }
+        ))
+        return touches;
+
     coord_t max_width = 0;
-    for (const PerimeterExtrusion &perimeter_extrusion : ordered_extrusions)
-        for (const ExtrusionJunction &junction : perimeter_extrusion.extrusion)
+    for (const PerimeterExtrusion* extrusion : extrusions)
+        for (const ExtrusionJunction& junction : extrusion->extrusion)
             max_width = std::max(max_width, junction.w);
+    // No junction touches a segment farther than this.
     const coord_t max_reach = max_width + meshfix_maximum_deviation;
 
-    // From the back, so that an extrusion that is moved further back is not visited again.
-    for (size_t open_idx = ordered_extrusions.size(); open_idx-- > 0;) {
-        const PerimeterExtrusion &open_extrusion = ordered_extrusions[open_idx];
-        if (open_extrusion.is_closed() || open_extrusion.extrusion.getLength() >= scaled<int64_t>(short_open_extrusion_length))
+    // Segment i of an extrusion runs from junction i - 1 to junction i; an extrusion of one junction has one segment
+    // from it to itself.
+    struct Segment
+    {
+        size_t extrusion_idx;
+        size_t junction_idx;
+    };
+
+    std::vector<Segment> segments;
+    std::vector<AABBTreeIndirect::BoundingBoxWrapper> bboxes;
+    for (size_t extrusion_idx = 0; extrusion_idx < extrusions.size(); ++extrusion_idx) {
+        const std::vector<ExtrusionJunction>& junctions =
+            extrusions[extrusion_idx]->extrusion.junctions;
+        for (size_t junction_idx = std::min<size_t>(1, junctions.size() - 1);
+             junction_idx < junctions.size();
+             ++junction_idx)
+        {
+            const Point& a = junctions[junction_idx == 0 ? 0 : junction_idx - 1].p;
+            const Point& b = junctions[junction_idx].p;
+            bboxes.emplace_back(segments.size(), BoundingBox(a.cwiseMin(b), a.cwiseMax(b), true));
+            segments.push_back({extrusion_idx, junction_idx});
+        }
+    }
+    AABBTree tree;
+    tree.build_modify_input(bboxes);
+
+    const auto segment_ends = [&extrusions](const Segment& segment)
+        -> std::pair<const ExtrusionJunction&, const ExtrusionJunction&>
+    {
+        const std::vector<ExtrusionJunction>& junctions =
+            extrusions[segment.extrusion_idx]->extrusion.junctions;
+        return {
+            junctions[segment.junction_idx == 0 ? 0 : segment.junction_idx - 1],
+            junctions[segment.junction_idx]
+        };
+    };
+
+    for (size_t open_idx = 0; open_idx < extrusions.size(); ++open_idx) {
+        const PerimeterExtrusion& open = *extrusions[open_idx];
+        if (open.is_closed())
             continue;
 
-        const BoundingBox reach_bbox   = Algorithms::BoundingBox::inflated(open_extrusion.bbox, max_reach);
-        size_t            last_touched = open_idx;
-        for (size_t closed_idx = open_idx + 1; closed_idx < ordered_extrusions.size(); ++closed_idx) {
-            const PerimeterExtrusion &closed = ordered_extrusions[closed_idx];
-            if (closed.is_closed() && reach_bbox.overlap(closed.bbox)
-                && (junctions_touch_segments(open_extrusion.extrusion, closed.extrusion) || junctions_touch_segments(closed.extrusion, open_extrusion.extrusion)))
-                last_touched = closed_idx;
+        const std::vector<ExtrusionJunction>& open_junctions = open.extrusion.junctions;
+        OpenExtrusionTouches& open_touches                   = touches[open_idx];
+        const size_t last_junction_idx                       = open_junctions.size() - 1;
+        // Each segment of the open extrusion is tested against the segments of the other extrusions near it only:
+        // whichever way two beads touch, a junction of one lies within max_reach of a segment of the other, and so
+        // inside the box of that segment grown by max_reach.
+        for (size_t open_segment_idx = std::min<size_t>(1, last_junction_idx);
+             open_segment_idx <= last_junction_idx;
+             ++open_segment_idx)
+        {
+            const ExtrusionJunction& c =
+                open_junctions[open_segment_idx == 0 ? 0 : open_segment_idx - 1];
+            const ExtrusionJunction& d   = open_junctions[open_segment_idx];
+            const BoundingBox query_bbox = Algorithms::BoundingBox::
+                inflated(BoundingBox(c.p.cwiseMin(d.p), c.p.cwiseMax(d.p), true), max_reach);
+            AABBTreeIndirect::traverse(
+                tree,
+                AABBTreeIndirect::
+                    intersecting(AABBTree::BoundingBox(query_bbox.min, query_bbox.max)),
+                [&](const AABBTree::Node& node)
+                {
+                    const Segment& segment = segments[node.idx];
+                    if (segment.extrusion_idx == open_idx)
+                        return true;
+
+                    const auto [a, b]    = segment_ends(segment);
+                    const bool c_touches = junction_touches_segment(c, a, b);
+                    const bool d_touches = junction_touches_segment(d, a, b);
+                    if (c_touches && open_segment_idx <= 1)
+                        open_touches.touched_by_front.emplace_back(segment.extrusion_idx);
+                    if (d_touches && open_segment_idx == last_junction_idx)
+                        open_touches.touched_by_back.emplace_back(segment.extrusion_idx);
+                    if (c_touches
+                        || d_touches
+                        || junction_touches_segment(a, c, d)
+                        || junction_touches_segment(b, c, d))
+                        open_touches.touched.emplace_back(segment.extrusion_idx);
+                    return true;
+                }
+            );
         }
 
-        if (last_touched > open_idx)
-            std::rotate(ordered_extrusions.begin() + open_idx, ordered_extrusions.begin() + open_idx + 1, ordered_extrusions.begin() + last_touched + 1);
+        for (std::vector<size_t>* indices :
+             {&open_touches.touched, &open_touches.touched_by_front, &open_touches.touched_by_back})
+        {
+            std::sort(indices->begin(), indices->end());
+            indices->erase(std::unique(indices->begin(), indices->end()), indices->end());
+        }
     }
+    return touches;
+}
+
+// Reorders the extrusions so that each is printed after the extrusions it rests on, and otherwise keeps their order:
+// of the extrusions whose predecessors are all printed, the one that came first is printed next.
+//
+// With the inner perimeters first, a closed extrusion goes after every closed extrusion adjacent to it that lies deeper
+// inside the wall, whichever external perimeter that one is grouped with. Otherwise the external perimeter of a hole
+// whose inner perimeter is shared with the contour, as in a ring three beads wide or between two holes whose inner
+// perimeters merge, was printed first, before the inner perimeter beside it (#161, #159). With the external perimeters
+// first, the closed extrusions keep their order.
+//
+// An open extrusion goes after the closed extrusions it touches, as gap fill does. Printed before them, an open
+// external perimeter hangs in the air at both ends (#158), and a short open line of any bead is a lone dot that the
+// walls are then laid against and over, which leaves a blob (#177). A line shorter than short_open_extrusion_length
+// waits for every closed extrusion it touches. A longer one waits only for the touched closed extrusions that the
+// chosen direction prints before its own bead: of its own bead or deeper with the inner perimeters first, of its own
+// bead or nearer to the outside with the external perimeters first. An open extrusion that touches nothing keeps its
+// place. An open extrusion held at one end only by an extrusion printed before it starts on that end; the others keep
+// their direction.
+//
+// The extrusions that no group reaches, such as an open line of an inner bead that no closed extrusion encloses, are
+// not in the grouped order and so not printed, as before.
+//
+// The constraints only go from a deeper closed extrusion to a shallower one, or from a closed extrusion to an open
+// one, so there is always an order that meets them all.
+static PerimeterExtrusions order_extrusions_after_those_they_rest_on(
+    const PerimeterExtrusions& sorted_perimeter_extrusions,
+    const std::vector<const PerimeterExtrusion*>& extrusions,
+    const bool external_perimeters_first
+)
+{
+    // The position of each extrusion of sorted_perimeter_extrusions in the order, or none.
+    constexpr size_t none = std::numeric_limits<size_t>::max();
+    std::vector<size_t> position(sorted_perimeter_extrusions.size(), none);
+    for (size_t idx = 0; idx < extrusions.size(); ++idx)
+        position[extrusions[idx] - sorted_perimeter_extrusions.data()] = idx;
+
+    const std::vector<OpenExtrusionTouches> touches = touches_of_open_extrusions(extrusions);
+
+    // successors[i]: the extrusions that wait for the i-th one; predecessors_left[i]: how many the i-th one waits for.
+    std::vector<std::vector<size_t>> successors(extrusions.size());
+    std::vector<size_t> predecessors_left(extrusions.size(), 0);
+    for (size_t idx = 0; idx < extrusions.size(); ++idx) {
+        const PerimeterExtrusion& extrusion = *extrusions[idx];
+        if (extrusion.is_closed()) {
+            if (external_perimeters_first)
+                continue;
+            for (const PerimeterExtrusion* adjacent : extrusion.adjacent_perimeter_extrusions)
+                if (const size_t adjacent_idx =
+                        position[adjacent - sorted_perimeter_extrusions.data()];
+                    adjacent_idx != none
+                    && adjacent->is_closed()
+                    && adjacent->depth > extrusion.depth)
+                {
+                    successors[adjacent_idx].emplace_back(idx);
+                    ++predecessors_left[idx];
+                }
+        } else {
+            // A short line waits for every closed extrusion it touches. A longer one waits only for those printed
+            // before its own bead in the chosen direction: of its own bead or deeper with the inner perimeters first,
+            // of its own bead or nearer to the outside with the external perimeters first.
+            const bool is_short =
+                extrusion.extrusion.getLength() < scaled<int64_t>(short_open_extrusion_length);
+            const size_t inset = extrusion.extrusion.inset_idx;
+            for (const size_t touched_idx : touches[idx].touched)
+                if (const PerimeterExtrusion& touched = *extrusions[touched_idx];
+                    touched.is_closed()
+                    && (is_short
+                        || (external_perimeters_first ?
+                                touched.extrusion.inset_idx <= inset :
+                                touched.extrusion.inset_idx >= inset)))
+                {
+                    successors[touched_idx].emplace_back(idx);
+                    ++predecessors_left[idx];
+                }
+        }
+    }
+
+    std::priority_queue<size_t, std::vector<size_t>, std::greater<>> ready;
+    for (size_t idx = 0; idx < extrusions.size(); ++idx)
+        if (predecessors_left[idx] == 0)
+            ready.push(idx);
+
+    PerimeterExtrusions ordered_extrusions;
+    ordered_extrusions.reserve(extrusions.size());
+    std::vector<bool> printed(extrusions.size(), false);
+    while (!ready.empty()) {
+        const size_t idx = ready.top();
+        ready.pop();
+
+        ordered_extrusions.emplace_back(*extrusions[idx]);
+        ExtrusionLine& extrusion = ordered_extrusions.back().extrusion;
+        if (!extrusion.is_closed) {
+            const auto any_printed = [&printed](const std::vector<size_t>& indices)
+            {
+                return std::any_of(
+                    indices.begin(),
+                    indices.end(),
+                    [&printed](const size_t i) { return printed[i]; }
+                );
+            };
+            // Only a line held at one end is turned; the others keep their direction.
+            const bool reverse = !any_printed(touches[idx].touched_by_front)
+                && any_printed(touches[idx].touched_by_back);
+            if (reverse)
+                std::reverse(extrusion.junctions.begin(), extrusion.junctions.end());
+        }
+        printed[idx] = true;
+
+        for (const size_t successor_idx : successors[idx])
+            if (--predecessors_left[successor_idx] == 0)
+                ready.push(successor_idx);
+    }
+
+    assert(ordered_extrusions.size() == extrusions.size());
+    return ordered_extrusions;
 }
 
 // FIXME: From the point of better patch planning, it should be better to do ordering when we have generated all extrusions (for now, when G-Code is exported).
@@ -336,9 +556,16 @@ PerimeterExtrusions ordered_perimeter_extrusions(const Perimeters &perimeters, c
     PerimeterExtrusions sorted_perimeter_extrusions = get_sorted_perimeter_extrusions_by_area(perimeters);
     construct_perimeter_extrusions_adjacency_graph(sorted_perimeter_extrusions);
     assign_nearest_external_perimeter(sorted_perimeter_extrusions);
-    PerimeterExtrusions ordered_extrusions = extract_ordered_perimeter_extrusions(sorted_perimeter_extrusions, external_perimeters_first);
-    print_short_open_extrusions_after_touching_closed(ordered_extrusions);
-    return ordered_extrusions;
+    const std::vector<const PerimeterExtrusion*> grouped_order =
+        extract_ordered_perimeter_extrusions(
+            sorted_perimeter_extrusions,
+            external_perimeters_first
+        );
+    return order_extrusions_after_those_they_rest_on(
+        sorted_perimeter_extrusions,
+        grouped_order,
+        external_perimeters_first
+    );
 }
 
 } // namespace Slic3r::Arachne::PerimeterOrder

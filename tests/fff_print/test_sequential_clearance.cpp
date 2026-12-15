@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
@@ -151,6 +152,55 @@ TEST_CASE("Sequential print order numbers are per bed, in the G-code order", "[S
     }
 }
 
+namespace {
+
+// The square of half the size @p half around the origin (scaled).
+Domain::Polygon square_polygon(const double half)
+{
+    return Domain::Polygon{
+        scaled(Vec2d{-half, -half}),
+        scaled(Vec2d{half, -half}),
+        scaled(Vec2d{half, half}),
+        scaled(Vec2d{-half, half})
+    };
+}
+
+// The clearance shape of a test printer without a gantry model and with the clearance radius
+// @p radius: the nozzle of the generic model of the check (a 10 mm square) at the nozzle level,
+// its box of the clearance radius at 1 mm, and its gantry box over the whole bed (250 mm) at
+// extruder_clearance_height (20 mm).
+SequentialClearanceShape generic_clearance_shape(const double radius)
+{
+    return SequentialClearanceShape{
+        .nozzle_polygons = {square_polygon(5.)},
+        .nozzle_boxes    = {SequentialGantrySlice{
+               .height   = scaled(1.),
+               .box      = true,
+               .polygons = {square_polygon(radius)}
+        }},
+        .plate =
+            Domain::Polygon{
+                scaled(Vec2d{0., 0.}),
+                scaled(Vec2d{250., 0.}),
+                scaled(Vec2d{250., 220.}),
+                scaled(Vec2d{0., 220.})
+            },
+        .higher_slices = {SequentialGantrySlice{
+            .height   = scaled(20.),
+            .box      = true,
+            .polygons = {Domain::Polygon{
+                scaled(Vec2d{-250., -radius}),
+                scaled(Vec2d{250., -radius}),
+                scaled(Vec2d{250., radius}),
+                scaled(Vec2d{-250., radius})
+            }}
+        }},
+        .radius        = radius,
+    };
+}
+
+} // namespace
+
 TEST_CASE_METHOD(
     ResourcesFixture,
     "Sequential clearance shape: gantry model or clearance radius",
@@ -179,18 +229,47 @@ TEST_CASE_METHOD(
         CHECK(sequential_clearance_shape(printer("MINI")).nozzle_polygons.size() == 3);
     }
 
-    SECTION("A printer without a gantry model uses the clearance radius")
+    SECTION("A printer with a gantry model has no nozzle boxes")
     {
-        const SequentialClearanceShape shape = sequential_clearance_shape(printer("UNKNOWN", 35.));
-        CHECK(shape.nozzle_polygons.empty());
-        CHECK(shape.radius == 35.);
-        CHECK(reversed_sequential_clearance_shape(shape) == shape);
+        for (const std::string model : {"COREONE", "MK4", "MINI"}) {
+            INFO(model);
+            CHECK(sequential_clearance_shape(printer(model)).nozzle_boxes.empty());
+        }
     }
 
-    SECTION("Missing gantry data falls back to the clearance radius")
+    SECTION("A printer without a gantry model uses the lower slices of the generic model")
+    {
+        const SequentialClearanceShape shape = sequential_clearance_shape(printer("UNKNOWN", 35.));
+        CHECK(shape == generic_clearance_shape(35.));
+        CHECK(shape.radius == 35.);
+    }
+
+    SECTION("The reversed shape sweeps the hull by the box of the clearance radius")
+    {
+        const SequentialClearanceShape shape    = generic_clearance_shape(35.);
+        const SequentialClearanceShape reversed = reversed_sequential_clearance_shape(shape);
+        CHECK(reversed.nozzle_boxes.empty());
+        // The nozzle and the box, turned by 180 degrees: the same squares about the nozzle.
+        REQUIRE(reversed.nozzle_polygons.size() == 2);
+        for (const auto& [polygon, half] :
+             {std::pair{reversed.nozzle_polygons.front(), 5.},
+              std::pair{reversed.nozzle_polygons.back(), 35.}})
+        {
+            INFO("square of " << 2. * half << " mm");
+            const Domain::BoundingBox2d box = extents_mm(Domain::Polygons{polygon});
+            CHECK(box.min.x() == Approx(-half));
+            CHECK(box.min.y() == Approx(-half));
+            CHECK(box.max.x() == Approx(half));
+            CHECK(box.max.y() == Approx(half));
+            CHECK(area_mm2(Domain::Polygons{polygon}) == Approx(4. * half * half).epsilon(1e-9));
+        }
+        CHECK(reversed.higher_slices == shape.higher_slices);
+    }
+
+    SECTION("Missing gantry data falls back to the generic model")
     {
         set_resources_dir((std::filesystem::path{TEST_DATA_DIR} / "no-such-resources").string());
-        CHECK(sequential_clearance_shape(printer("COREONE")).nozzle_polygons.empty());
+        CHECK(sequential_clearance_shape(printer("COREONE")) == generic_clearance_shape(10.));
     }
 }
 
@@ -469,6 +548,18 @@ std::vector<Vec2d> square_mm(double half)
     return {{-half, -half}, {half, -half}, {half, half}, {-half, half}};
 }
 
+// A regular polygon of 64 vertices around the origin, counter-clockwise: the footprint of a
+// cylinder of the radius @p radius.
+std::vector<Vec2d> circle_mm(double radius)
+{
+    std::vector<Vec2d> points;
+    for (int i = 0; i < 64; ++i) {
+        const double angle = 2. * M_PI * i / 64.;
+        points.emplace_back(radius * std::cos(angle), radius * std::sin(angle));
+    }
+    return points;
+}
+
 Domain::Polygon polygon_mm(const std::vector<Vec2d>& points, const Vec2d& position)
 {
     Domain::Polygon polygon;
@@ -483,6 +574,122 @@ bool overlaps(const Domain::Polygon& polygon, const Domain::Polygons& outline)
     return !Biz::Algorithms::ClipperUtils::intersection(polygon, outline).empty();
 }
 
+// The outline that the plater draws around @p instance (SequentialClearanceCache::outline()).
+Domain::Polygons
+plater_outline(const Domain::ModelInstance& instance, const SequentialClearanceShape& shape)
+{
+    return sequential_clearance_outline(instance, shape);
+}
+
+// Whether the check finds a conflict between two prisms of @p height (see add_prism()) printed in
+// this order.
+bool prisms_conflict(
+    const TestConfig& config,
+    const std::vector<Vec2d>& first,
+    const Vec2d& first_position,
+    const std::vector<Vec2d>& second,
+    const Vec2d& second_position,
+    const double height = 1.
+)
+{
+    Domain::Model model;
+    add_prism(model, "first", first, first_position, height);
+    add_prism(model, "second", second, second_position, height);
+    return check_sequential_conflict(model, config.get_view()).has_value();
+}
+
+// Probes along rays from a stationary prism over @p stationary, of @p height, in the middle of the
+// bed (250 x 220), printed before (@p stationary_first) or after a 5 mm square of the same height:
+// a square whose clear distance from the outline of the plater around the stationary prism is more
+// than the margin must conflict exactly when it overlaps the outline. The rays point at @p angles,
+// by default 16 directions between the axes.
+void check_outline_rays(
+    const TestConfig& config,
+    const std::vector<Vec2d>& stationary,
+    const bool stationary_first,
+    const std::vector<double>& angles = {},
+    const double height               = 1.
+)
+{
+    const SequentialClearanceShape shape = sequential_clearance_shape(config);
+    Domain::Model outline_model;
+    const Domain::ModelInstance& instance =
+        *add_prism(outline_model, "stationary", stationary, Vec2d::Zero(), height)
+             ->instances.front();
+    const Domain::Polygons outline = plater_outline(
+        instance,
+        stationary_first ? shape : reversed_sequential_clearance_shape(shape)
+    );
+    REQUIRE_FALSE(outline.empty());
+    Vec2d center = Vec2d::Zero();
+    for (const Vec2d& point : stationary) {
+        center += point / double(stationary.size());
+    }
+    const std::vector<Vec2d> small_square = square_mm(2.5);
+    const Vec2d stationary_position       = Vec2d{125., 110.} - center;
+    std::vector<double> directions        = angles;
+    if (directions.empty()) {
+        for (int ray = 0; ray < 16; ++ray) {
+            directions.push_back(2. * M_PI * (ray + 0.5) / 16.);
+        }
+    }
+    constexpr double margin = 0.3;
+    for (const double angle : directions) {
+        const Vec2d direction{std::cos(angle), std::sin(angle)};
+        std::optional<double> last_inside;
+        std::optional<double> first_outside;
+        // The probes reach past the outline and stay on the bed.
+        for (int step = 0; step < 440; ++step) {
+            const double distance     = 0.25 * step;
+            const Vec2d relative      = center + distance * direction;
+            const Vec2d moving_center = stationary_position + relative;
+            if (moving_center.x() < 3.
+                || moving_center.x() > 247.
+                || moving_center.y() < 3.
+                || moving_center.y() > 217.)
+            {
+                break;
+            }
+            const bool inside  = overlaps(polygon_mm(square_mm(2.5 - margin), relative), outline);
+            const bool outside = !overlaps(polygon_mm(square_mm(2.5 + margin), relative), outline);
+            // The check is run within 3 mm of the boundary and every 5 mm elsewhere.
+            const bool near_boundary = overlaps(polygon_mm(square_mm(5.5), relative), outline)
+                != overlaps(polygon_mm(square_mm(0.5), relative), outline);
+            if ((!inside && !outside) || (!near_boundary && step % 20 != 0)) {
+                continue;
+            }
+            const bool found = stationary_first ?
+                prisms_conflict(
+                    config,
+                    stationary,
+                    stationary_position,
+                    small_square,
+                    moving_center,
+                    height
+                ) :
+                prisms_conflict(
+                    config,
+                    small_square,
+                    moving_center,
+                    stationary,
+                    stationary_position,
+                    height
+                );
+            INFO("ray at " << angle * 180. / M_PI << " degrees, distance " << distance);
+            CHECK(found == inside);
+            if (inside) {
+                last_inside = distance;
+            } else if (!first_outside) {
+                first_outside = distance;
+            }
+        }
+        // Both sides of the boundary are probed, close to it.
+        REQUIRE(last_inside.has_value());
+        REQUIRE(first_outside.has_value());
+        CHECK(*first_outside - *last_inside <= 2. * margin + 1.);
+    }
+}
+
 } // namespace
 
 TEST_CASE_METHOD(
@@ -495,19 +702,7 @@ TEST_CASE_METHOD(
     const SequentialClearanceShape shape = sequential_clearance_shape(config);
     REQUIRE_FALSE(shape.nozzle_polygons.empty());
 
-    // Low objects (1 mm) are seen by the nozzle slice only.
-    const auto conflict =
-        [&](const std::vector<Vec2d>& first,
-            const Vec2d& first_position,
-            const std::vector<Vec2d>& second,
-            const Vec2d& second_position)
-    {
-        Domain::Model model;
-        add_prism(model, "first", first, first_position);
-        add_prism(model, "second", second, second_position);
-        return check_sequential_conflict(model, config.get_view()).has_value();
-    };
-
+    // Low objects (1 mm, see prisms_conflict()) are seen by the nozzle slice only.
     const std::vector<Vec2d> triangle{{0., 0.}, {60., 0.}, {0., 60.}};
     const std::vector<Vec2d> pentagon{{0., 0.}, {40., 0.}, {40., 15.}, {25., 35.}, {0., 20.}};
     const std::vector<Vec2d> small_square = square_mm(2.5);
@@ -518,88 +713,182 @@ TEST_CASE_METHOD(
         // 160..165, beyond the hypotenuse swept by the nozzle slice but inside its rectangle.
         const Vec2d triangle_position{100., 100.};
         const Vec2d square_center{162.5, 162.5};
-        CHECK(conflict(triangle, triangle_position, small_square, square_center));
+        CHECK(prisms_conflict(config, triangle, triangle_position, small_square, square_center));
         const Domain::Polygons outline =
             sequential_clearance_outline(polygon_mm(triangle, Vec2d::Zero()), shape);
         CHECK(overlaps(polygon_mm(small_square, square_center - triangle_position), outline));
     }
 
-    // Probes along rays from the stationary object: a 5 mm square whose clear distance from the
-    // drawn outline is more than the margin must conflict exactly when it overlaps the outline.
-    constexpr double margin = 0.3;
-    const auto probe_rays   = [&](const std::vector<Vec2d>& stationary, const bool stationary_first)
-    {
-        const Domain::Polygons outline = sequential_clearance_outline(
-            polygon_mm(stationary, Vec2d::Zero()),
-            stationary_first ? shape : reversed_sequential_clearance_shape(shape)
-        );
-        REQUIRE_FALSE(outline.empty());
-        Vec2d center = Vec2d::Zero();
-        for (const Vec2d& point : stationary) {
-            center += point / double(stationary.size());
-        }
-        // The center of the stationary object in the middle of the bed (250 x 220).
-        const Vec2d stationary_position = Vec2d{125., 110.} - center;
-        for (int ray = 0; ray < 16; ++ray) {
-            const double angle = 2. * M_PI * (ray + 0.5) / 16.;
-            const Vec2d direction{std::cos(angle), std::sin(angle)};
-            std::optional<double> last_inside;
-            std::optional<double> first_outside;
-            // The probes reach past the outline and stay on the bed.
-            for (int step = 0; step < 440; ++step) {
-                const double distance     = 0.25 * step;
-                const Vec2d relative      = center + distance * direction;
-                const Vec2d moving_center = stationary_position + relative;
-                if (moving_center.x() < 3.
-                    || moving_center.x() > 247.
-                    || moving_center.y() < 3.
-                    || moving_center.y() > 217.)
-                {
-                    break;
-                }
-                const bool inside =
-                    overlaps(polygon_mm(square_mm(2.5 - margin), relative), outline);
-                const bool outside =
-                    !overlaps(polygon_mm(square_mm(2.5 + margin), relative), outline);
-                // The check is run within 3 mm of the boundary and every 5 mm elsewhere.
-                const bool near_boundary = overlaps(polygon_mm(square_mm(5.5), relative), outline)
-                    != overlaps(polygon_mm(square_mm(0.5), relative), outline);
-                if ((!inside && !outside) || (!near_boundary && step % 20 != 0)) {
-                    continue;
-                }
-                const bool found = stationary_first ?
-                    conflict(stationary, stationary_position, small_square, moving_center) :
-                    conflict(small_square, moving_center, stationary, stationary_position);
-                INFO("ray " << ray << ", distance " << distance);
-                CHECK(found == inside);
-                if (inside) {
-                    last_inside = distance;
-                } else if (!first_outside) {
-                    first_outside = distance;
-                }
-            }
-            // Both sides of the boundary are probed, close to it.
-            REQUIRE(last_inside.has_value());
-            REQUIRE(first_outside.has_value());
-            CHECK(*first_outside - *last_inside <= 2. * margin + 1.);
-        }
-    };
-
     SECTION("Later objects: a triangle (decimated to its rectangle)")
     {
-        probe_rays(triangle, true);
+        check_outline_rays(config, triangle, true);
     }
     SECTION("Later objects: an asymmetric pentagon")
     {
-        probe_rays(pentagon, true);
+        check_outline_rays(config, pentagon, true);
     }
     SECTION("Earlier objects: the reversed outline of a triangle")
     {
-        probe_rays(triangle, false);
+        check_outline_rays(config, triangle, false);
     }
     SECTION("Earlier objects: the reversed outline of an asymmetric pentagon")
     {
-        probe_rays(pentagon, false);
+        check_outline_rays(config, pentagon, false);
+    }
+}
+
+TEST_CASE_METHOD(
+    ResourcesFixture,
+    "Sequential clearance outline of a printer without a gantry model agrees with the collision check",
+    "[SequentialPrint]"
+)
+{
+    // The generic model of the check at the nozzle level: the nozzle, a 10 mm square, and the box
+    // of the clearance radius (20 mm) at 1 mm, which sweeps the bounding box of the part of the
+    // object above 1 mm. The objects are 5 mm tall, lower than its gantry box at
+    // extruder_clearance_height (20 mm). Before, the plater drew the hull grown round by the
+    // radius, smaller than the zone of the check at the corners of the bounding box.
+    constexpr double height                 = 5.;
+    const std::vector<Vec2d> square         = square_mm(10.);
+    const std::vector<Vec2d> cylinder       = circle_mm(10.);
+    const std::vector<Vec2d> small_square   = square_mm(2.5);
+    const Vec2d stationary_position         = {125., 110.};
+    const std::vector<std::string> printers = {"", "MK2.5S"};
+    const auto generic_printer              = [](const std::string& printer_model)
+    {
+        INFO("printer_model '" << printer_model << "'");
+        TestConfig config = printer(printer_model, 20.);
+        REQUIRE_FALSE(sequential_printer_has_gantry_model(printer_model, std::string{}));
+        REQUIRE(sequential_clearance_shape(config).nozzle_boxes.size() == 1);
+        return config;
+    };
+    const auto outline_of =
+        [&](const std::vector<Vec2d>& footprint,
+            const SequentialClearanceShape& shape,
+            const double object_height)
+    {
+        Domain::Model model;
+        const Domain::ModelInstance& instance =
+            *add_prism(model, "stationary", footprint, Vec2d::Zero(), object_height)
+                 ->instances.front();
+        return plater_outline(instance, shape);
+    };
+
+    SECTION("Probes at the corners of the bounding box conflict, as the outline shows")
+    {
+        // A 5 mm square probe on each diagonal, 3 mm inside the corner of the zone of the check
+        // (the bounding box widened by 20 mm) and 4 mm outside the round outline of 20 mm. Then
+        // 2 mm beyond the corner of the zone.
+        for (const std::string& printer_model : printers) {
+            const TestConfig config              = generic_printer(printer_model);
+            const SequentialClearanceShape shape = sequential_clearance_shape(config);
+            for (const auto* footprint : {&square, &cylinder}) {
+                const bool is_square = footprint == &square;
+                INFO(printer_model << (is_square ? ", square" : ", cylinder"));
+                const Domain::Polygons outline = outline_of(*footprint, shape, height);
+                const Domain::Polygons round   = sequential_clearance_outline(
+                    polygon_mm(*footprint, Vec2d::Zero()),
+                    SequentialClearanceShape{.radius = 20.}
+                );
+                for (const Vec2d& diagonal :
+                     {Vec2d{1., 1.}, Vec2d{-1., 1.}, Vec2d{-1., -1.}, Vec2d{1., -1.}})
+                {
+                    INFO("diagonal " << diagonal.x() << ", " << diagonal.y());
+                    const Vec2d corner          = 29.5 * diagonal;
+                    const Domain::Polygon probe = polygon_mm(small_square, corner);
+                    CHECK_FALSE(overlaps(probe, round));
+                    CHECK(overlaps(probe, outline));
+                    CHECK(prisms_conflict(
+                        config,
+                        *footprint,
+                        stationary_position,
+                        small_square,
+                        stationary_position + corner,
+                        height
+                    ));
+                    if (is_square) {
+                        // Printed after the probe: the box of the probe reaches the square.
+                        CHECK(overlaps(
+                            probe,
+                            outline_of(
+                                *footprint,
+                                reversed_sequential_clearance_shape(shape),
+                                height
+                            )
+                        ));
+                        CHECK(prisms_conflict(
+                            config,
+                            small_square,
+                            stationary_position + corner,
+                            *footprint,
+                            stationary_position,
+                            height
+                        ));
+                    }
+
+                    const Vec2d beyond = 35. * diagonal;
+                    CHECK_FALSE(overlaps(polygon_mm(small_square, beyond), outline));
+                    CHECK_FALSE(prisms_conflict(
+                        config,
+                        *footprint,
+                        stationary_position,
+                        small_square,
+                        stationary_position + beyond,
+                        height
+                    ));
+                }
+            }
+        }
+    }
+
+    // The axes, the diagonals and the directions between them.
+    std::vector<double> angles;
+    for (int ray = 0; ray < 16; ++ray) {
+        angles.push_back(M_PI * ray / 8.);
+    }
+
+    SECTION("Later objects along rays: a square and a cylinder")
+    {
+        for (const std::string& printer_model : printers) {
+            const TestConfig config = generic_printer(printer_model);
+            INFO(printer_model << ", square");
+            check_outline_rays(config, square, true, angles, height);
+            INFO(printer_model << ", cylinder");
+            check_outline_rays(config, cylinder, true, angles, height);
+        }
+    }
+
+    SECTION("Earlier objects along rays: the reversed outline of a square and a cylinder")
+    {
+        for (const std::string& printer_model : printers) {
+            const TestConfig config = generic_printer(printer_model);
+            INFO(printer_model << ", square");
+            check_outline_rays(config, square, false, angles, height);
+            INFO(printer_model << ", cylinder");
+            check_outline_rays(config, cylinder, false, angles, height);
+        }
+    }
+
+    SECTION("An object lower than the box of 1 mm has the zone of the nozzle only")
+    {
+        const TestConfig config              = generic_printer("");
+        const SequentialClearanceShape shape = sequential_clearance_shape(config);
+        // A plate of 0.5 mm: the square grown by the nozzle, 5 mm.
+        const Domain::Polygons outline  = outline_of(square, shape, 0.5);
+        const Domain::BoundingBox2d box = extents_mm(outline);
+        CHECK(box.min.x() == Approx(-15.).margin(0.2));
+        CHECK(box.max.y() == Approx(15.).margin(0.2));
+        const auto conflict = [&](const Vec2d& probe)
+        {
+            Domain::Model model;
+            add_prism(model, "plate", square, stationary_position, 0.5);
+            add_prism(model, "probe", small_square, stationary_position + probe, height);
+            return check_sequential_conflict(model, config.get_view()).has_value();
+        };
+        CHECK(conflict({0., 16.}));
+        CHECK(overlaps(polygon_mm(small_square, {0., 16.}), outline));
+        CHECK_FALSE(conflict({0., 19.}));
+        CHECK_FALSE(overlaps(polygon_mm(small_square, {0., 19.}), outline));
     }
 }
 
@@ -842,6 +1131,32 @@ TEST_CASE_METHOD(
         CHECK(
             sequential_clearance_outline(hull, reversed_sequential_clearance_shape(shape)).empty()
         );
+    }
+
+    SECTION("On a printer without a gantry model the plater draws the zone of the check")
+    {
+        // The hull grown by the nozzle and its bounding box by the clearance radius (10 mm), as
+        // for the translated square, within the range of the coordinates.
+        const SequentialClearanceShape generic = sequential_clearance_shape(printer(""));
+        REQUIRE(generic.nozzle_boxes.size() == 1);
+        const Domain::Model far_model              = make_model(false, Vec2d{40., 40.});
+        const Domain::Model near_model             = make_model(true, Vec2d{40., 40.});
+        const Domain::ModelInstance& far_instance  = *far_model.objects.front()->instances.front();
+        const Domain::ModelInstance& near_instance = *near_model.objects.front()->instances.front();
+        for (const bool reversed : {false, true}) {
+            INFO("reversed " << reversed);
+            const SequentialClearanceShape& shape =
+                reversed ? reversed_sequential_clearance_shape(generic) : generic;
+            const Domain::Polygons near_outline = plater_outline(near_instance, shape);
+            const Domain::Polygons far_outline  = plater_outline(far_instance, shape);
+            CHECK(area_mm2(near_outline) == Approx(30. * 30.).epsilon(0.02));
+            CHECK(area_mm2(far_outline) == Approx(area_mm2(near_outline)).epsilon(0.01));
+            const Domain::BoundingBox2d far_box = extents_mm(far_outline);
+            CHECK(far_box.min.x() == Approx(1030.).margin(0.3));
+            CHECK(far_box.max.x() == Approx(1060.).margin(0.3));
+            CHECK(far_box.min.y() == Approx(-15.).margin(0.3));
+            CHECK(far_box.max.y() == Approx(15.).margin(0.3));
+        }
     }
 }
 

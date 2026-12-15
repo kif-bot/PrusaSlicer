@@ -18,6 +18,8 @@ struct OCCTVolume {
 
 struct OCCTResult {
     std::string error_str;
+    // Not filled any more, the caller names the object after the file. Kept so that the layout
+    // of this struct, which crosses the boundary of the separately loaded wrapper library, stays.
     std::string object_name;
     std::vector<OCCTVolume> volumes;
 };

@@ -695,9 +695,9 @@ TEST_CASE("Apply rejects invalid extruders", "[PrintApply]") {
 
 namespace {
 
-// The errors of Print::update() for a 20 mm cube, as the error code and the first item key.
+// Print::update() of a 20 mm cube.
 // modifier_settings: settings of a modifier that covers the whole cube.
-std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(
+Biz::Slicing::UpdateResult update_cube(
     const TestConfig& config,
     const std::optional<Domain::VolumeSettings>& modifier_settings = {}
 )
@@ -721,14 +721,23 @@ std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(
     bed_instance.model_instances = {model.objects.front()->instances.front()};
     const auto preset_metadata{create_dummy_selected_preset_metadata(config.hw_config)};
     const auto metadata{Biz::Slicing::build_gcode_metadata({}, preset_metadata, config)};
-    const Biz::Slicing::UpdateResult result{print.update(
+    return print.update(
         model,
         config,
         bed_instance,
         preset_metadata,
         Biz::Slicing::build_metadata_serializer(metadata, preset_metadata, config),
         Domain::PostProcessPlan{}
-    )};
+    );
+}
+
+// The errors of update_cube(), as the error code and the first item key.
+std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(
+    const TestConfig& config,
+    const std::optional<Domain::VolumeSettings>& modifier_settings = {}
+)
+{
+    const Biz::Slicing::UpdateResult result{update_cube(config, modifier_settings)};
     std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> errors;
     if (const auto* invalid{std::get_if<Biz::Slicing::ApplyStatus::InvalidData>(&result.status)}) {
         for (const Biz::Slicing::Error& error : invalid->errors) {
@@ -736,6 +745,24 @@ std::vector<std::pair<Biz::Slicing::ErrorCode, std::string>> update_errors(
         }
     }
     return errors;
+}
+
+// The warnings of update_cube() without errors, as the warning code and the first item key.
+std::vector<std::pair<Biz::Slicing::WarningCode, std::string>> update_warnings(
+    const TestConfig& config
+)
+{
+    const Biz::Slicing::UpdateResult result{update_cube(config)};
+    std::vector<std::pair<Biz::Slicing::WarningCode, std::string>> warnings;
+    if (const auto* changed{std::get_if<Biz::Slicing::ApplyStatus::Changed>(&result.status)}) {
+        for (const Biz::Slicing::Warning& warning : changed->warrnings) {
+            warnings.emplace_back(
+                warning.code,
+                warning.item_keys.empty() ? "" : warning.item_keys.front()
+            );
+        }
+    }
+    return warnings;
 }
 
 } // namespace
@@ -834,6 +861,258 @@ TEST_CASE("Validation skips the widths of features not printed", "[Print]")
             std::string{"solid_infill_extrusion_width"}
         }};
         CHECK(update_errors(config) == expected);
+    }
+}
+
+// A layer height or an extrusion width out of the usual range for the nozzle warns, one the
+// extrusion model cannot represent is an error (#224). The nozzle diameter is 0.4 mm.
+TEST_CASE("Validation warns about an unusual layer height or extrusion width", "[Print]")
+{
+    using Biz::Slicing::ErrorCode;
+    using Biz::Slicing::WarningCode;
+    TestConfig config;
+    config.print.items.opt("layer_height").set(0.2);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    // All the widths are above the layer heights below.
+    config.print.items.opt("extrusion_width").set(FloatOrPercentage{0.7});
+    config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.7});
+    REQUIRE(update_errors(config).empty());
+    REQUIRE(update_warnings(config).empty());
+
+    SECTION("layer height of 1.2 times the nozzle diameter")
+    {
+        config.print.items.opt("layer_height").set(0.48);
+        CHECK(update_errors(config).empty());
+        const std::vector expected{
+            std::pair{WarningCode::LayerHeightAboveNozzleDiameter, std::string{"layer_height"}}
+        };
+        CHECK(update_warnings(config) == expected);
+    }
+    SECTION("layer height of 1.6 times the nozzle diameter")
+    {
+        config.print.items.opt("layer_height").set(0.64);
+        const std::vector expected{
+            std::pair{ErrorCode::LayerHeightTooLarge, std::string{"layer_height"}}
+        };
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("layer height above the automatic widths")
+    {
+        // The automatic widths are 1.125 times the nozzle diameter, 1 time for top solid infill.
+        config.print.items.opt("extrusion_width").set(FloatOrPercentage{0.});
+        config.print.items.opt("layer_height").set(0.48);
+        const auto errors{update_errors(config)};
+        REQUIRE(!errors.empty());
+        CHECK(errors.front()
+              == std::pair{
+                  ErrorCode::InsufficientExtrusionWidth,
+                  std::string{"external_perimeter_extrusion_width"}
+              });
+        for (const auto& [code, key] : errors) {
+            CHECK(code == ErrorCode::InsufficientExtrusionWidth);
+        }
+    }
+    SECTION("extrusion width not above the layer height")
+    {
+        config.print.items.opt("layer_height").set(0.48);
+        config.print.items.opt("perimeter_extrusion_width").set(FloatOrPercentage{0.48});
+        const std::vector expected{std::pair{
+            ErrorCode::InsufficientExtrusionWidth,
+            std::string{"perimeter_extrusion_width"}
+        }};
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("first layer height of 1.2 times the nozzle diameter")
+    {
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.48});
+        CHECK(update_errors(config).empty());
+        const std::vector expected{std::pair{
+            WarningCode::FirstLayerHeightAboveNozzleDiameter,
+            std::string{"first_layer_height"}
+        }};
+        CHECK(update_warnings(config) == expected);
+    }
+    SECTION("first layer height of 1.6 times the nozzle diameter")
+    {
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.64});
+        const std::vector expected{
+            std::pair{ErrorCode::FirstLayerHeightTooLarge, std::string{"first_layer_height"}}
+        };
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("first layer extrusion width below the first layer height")
+    {
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.48});
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.45});
+        const std::vector expected{std::pair{
+            ErrorCode::InsufficientExtrusionWidth,
+            std::string{"first_layer_extrusion_width"}
+        }};
+        CHECK(update_errors(config) == expected);
+    }
+    SECTION("first layer extrusion width below the layer height over a raft")
+    {
+        // The first object layer over a raft is a layer of the layer height, with the first
+        // layer width.
+        config.print.items.opt("raft_layers").set(2);
+        config.print.items.opt("layer_height").set(0.5);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.3});
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.45});
+        const std::vector expected{std::pair{
+            ErrorCode::InsufficientExtrusionWidth,
+            std::string{"first_layer_extrusion_width"}
+        }};
+        CHECK(update_errors(config) == expected);
+
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.55});
+        CHECK(update_errors(config).empty());
+    }
+    SECTION("extrusion width of 3.5 times the nozzle diameter")
+    {
+        config.print.items.opt("perimeter_extrusion_width").set(FloatOrPercentage{1.4});
+        CHECK(update_errors(config).empty());
+        const std::vector expected{
+            std::pair{WarningCode::ExtrusionWidthAboveUsual, std::string{"perimeter_extrusion_width"}}
+        };
+        CHECK(update_warnings(config) == expected);
+    }
+    SECTION("first layer extrusion width of 11 times the nozzle diameter")
+    {
+        // The limit of 2.x, ten times the nozzle diameter, was an error.
+        const std::vector expected{std::pair{
+            WarningCode::ExtrusionWidthAboveUsual,
+            std::string{"first_layer_extrusion_width"}
+        }};
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{4.4});
+        CHECK(update_errors(config).empty());
+        CHECK(update_warnings(config) == expected);
+        config.print.items.opt("first_layer_extrusion_width")
+            .set(FloatOrPercentage{Percentage{1100.}});
+        CHECK(update_errors(config).empty());
+        CHECK(update_warnings(config) == expected);
+    }
+    SECTION("support extrusion width of 3.5 times the nozzle diameter")
+    {
+        config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+        config.print.items.opt("support_material_extrusion_width").set(FloatOrPercentage{1.4});
+        CHECK(update_errors(config).empty());
+        const std::vector expected{std::pair{
+            WarningCode::ExtrusionWidthAboveUsual,
+            std::string{"support_material_extrusion_width"}
+        }};
+        CHECK(update_warnings(config) == expected);
+    }
+}
+
+// The layer heights and extrusion widths that only warn slice (#224).
+TEST_CASE("A layer height up to 1.5 times the nozzle diameter slices", "[Print]")
+{
+    enum class Variant { Plain, WidePerimeters, SupportAndRaft, RaftFirstLayerWidth };
+    for (const Domain::PerimeterGeneratorType generator :
+         {Domain::PerimeterGeneratorType::Classic, Domain::PerimeterGeneratorType::Arachne})
+    {
+        for (const Variant variant :
+             {Variant::Plain,
+              Variant::WidePerimeters,
+              Variant::SupportAndRaft,
+              Variant::RaftFirstLayerWidth})
+        {
+            CAPTURE(generator == Domain::PerimeterGeneratorType::Classic, int(variant));
+            TestConfig config;
+            config.print.items.opt("perimeter_generator").set(generator);
+            config.print.items.opt("layer_height").set(0.6);
+            config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.6});
+            config.print.items.opt("extrusion_width").set(FloatOrPercentage{0.8});
+            config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.8});
+            config.print.items.opt("perimeters").set(2);
+            config.print.items.opt("fill_density").set(Percentage{20});
+            if (variant == Variant::WidePerimeters) {
+                // Ten times the nozzle diameter.
+                config.print.items.opt("perimeter_extrusion_width").set(FloatOrPercentage{4.});
+            } else if (variant == Variant::SupportAndRaft) {
+                config.print.items.opt("support_material").set(Domain::SupportMode::Everywhere);
+                config.print.items.opt("raft_layers").set(2);
+            } else if (variant == Variant::RaftFirstLayerWidth) {
+                // The first object layer over the raft: the first layer width just above the
+                // layer height.
+                config.print.items.opt("raft_layers").set(2);
+                config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.3});
+                config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{0.65});
+            }
+            REQUIRE(update_errors(config).empty());
+            CHECK(!update_warnings(config).empty());
+            Print print;
+            init_and_process_print({TestMesh::overhang}, print, config);
+            CHECK(!Slic3r::Test::gcode(print).empty());
+        }
+    }
+}
+
+// A layer height above the nozzle diameter puts the automatic widths of top solid infill and
+// support (the nozzle diameter) below it. Sliced, filling throws in Flow::with_spacing(); the
+// validation refuses it first (#224).
+TEST_CASE(
+    "Automatic widths below a layer height of 1.1 times the nozzle diameter are refused",
+    "[Print]"
+)
+{
+    TestConfig config;
+    config.print.items.opt("layer_height").set(0.44);
+    config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.2});
+    config.print.items.opt("top_solid_layers").set(3);
+    const auto errors{update_errors(config)};
+    if (errors.empty()) {
+        Print print;
+        CHECK_NOTHROW(init_and_process_print({TestMesh::cube_20x20x20}, print, config));
+    }
+    // The default configuration has support: its automatic width is the nozzle diameter too.
+    const std::vector expected{
+        std::pair{
+            Biz::Slicing::ErrorCode::InsufficientExtrusionWidth,
+            std::string{"top_infill_extrusion_width"}
+        },
+        std::pair{
+            Biz::Slicing::ErrorCode::InsufficientExtrusionWidth,
+            std::string{"support_material_extrusion_width"}
+        }
+    };
+    CHECK(errors == expected);
+}
+
+// A layer height typed as exactly 1.5 times the nozzle diameter is allowed, although the product
+// is slightly below the typed value in double for these nozzles (#224).
+TEST_CASE("Validation allows a layer height of exactly 1.5 times the nozzle diameter", "[Print]")
+{
+    using Biz::Slicing::WarningCode;
+    for (const auto& [nozzle, height] :
+         std::initializer_list<std::pair<double, double>>{
+             {0.15, 0.225},
+             {0.3, 0.45},
+             {0.35, 0.525},
+             {0.6, 0.9}
+         })
+    {
+        CAPTURE(nozzle, height);
+        TestConfig config{1, nozzle};
+        config.print.items.opt("extrusion_width").set(FloatOrPercentage{2. * nozzle});
+        config.print.items.opt("first_layer_extrusion_width").set(FloatOrPercentage{2. * nozzle});
+
+        config.print.items.opt("layer_height").set(height);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{0.5 * nozzle});
+        CHECK(update_errors(config).empty());
+        const std::vector layer_warning{
+            std::pair{WarningCode::LayerHeightAboveNozzleDiameter, std::string{"layer_height"}}
+        };
+        CHECK(update_warnings(config) == layer_warning);
+
+        config.print.items.opt("layer_height").set(0.5 * nozzle);
+        config.print.items.opt("first_layer_height").set(FloatOrPercentage{height});
+        CHECK(update_errors(config).empty());
+        const std::vector first_layer_warning{std::pair{
+            WarningCode::FirstLayerHeightAboveNozzleDiameter,
+            std::string{"first_layer_height"}
+        }};
+        CHECK(update_warnings(config) == first_layer_warning);
     }
 }
 

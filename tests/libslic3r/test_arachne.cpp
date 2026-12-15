@@ -13,10 +13,12 @@
 #include "libslic3r/Utils.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <limits>
 #include <sstream>
+#include <tuple>
 
 using namespace Slic3r;
 using namespace Slic3r::Arachne;
@@ -1550,4 +1552,551 @@ TEST_CASE("Arachne - #177 - A short open line comes after the loop it touches", 
         return std::find_if(ordered.begin(), ordered.end(), [inset_idx](const auto &e) { return e.extrusion.inset_idx == inset_idx; }) - ordered.begin();
     };
     CHECK((position(1) < position(0)) != external_perimeters_first);
+}
+
+namespace {
+
+// A closed square extrusion with the given half size in mm around a centre, oriented as Arachne orients them:
+// clockwise for a contour, counterclockwise for a hole.
+Arachne::ExtrusionLine square_around(
+    const Vec2d& centre,
+    const double half_size,
+    const size_t inset_idx,
+    const bool hole    = false,
+    const double width = 0.45
+)
+{
+    Arachne::ExtrusionLine loop = square_loop(half_size, inset_idx);
+    for (Arachne::ExtrusionJunction& junction : loop.junctions) {
+        junction.p += Point(scaled<coord_t>(centre.x()), scaled<coord_t>(centre.y()));
+        junction.w = scaled<coord_t>(width);
+    }
+    if (hole)
+        std::reverse(loop.junctions.begin(), loop.junctions.end());
+    return loop;
+}
+
+Polygon circle_polygon(const Vec2d& centre, const double radius, const size_t facets = 96)
+{
+    Polygon out;
+    for (size_t k = 0; k < facets; ++k) {
+        const double angle = 2. * M_PI * double(k) / double(facets);
+        out.points.emplace_back(Point(
+            scaled<coord_t>(centre.x() + radius * std::cos(angle)),
+            scaled<coord_t>(centre.y() + radius * std::sin(angle))
+        ));
+    }
+    return out;
+}
+
+// The Arachne walls of a region as PerimeterGenerator::process_arachne() computes them, for a 0.4 mm nozzle and
+// perimeters 0.45 mm wide at a layer height of 0.2 mm.
+Arachne::Perimeters arachne_walls(const ExPolygons& region, const size_t perimeters)
+{
+    const PrintRegionConfigView config = get_region_config_view({});
+    const Flow flow(0.45f, 0.2f, 0.4f);
+    const coord_t spacing = flow.scaled_spacing();
+    Polygons simplified;
+    for (const ExPolygon& expolygon : region)
+        append(
+            simplified,
+            Biz::Algorithms::ExPolygon::simplify_to_polygons(
+                expolygon,
+                scaled<double>(config.get<double>("gcode_resolution"))
+            )
+        );
+    const Polygons input = offset(simplified, -float(flow.scaled_width() - spacing) / 2.f);
+
+    Arachne::WallToolPaths wall_tool_paths(input, spacing, spacing, perimeters, 0, 0.2f, config, 0);
+    return wall_tool_paths.getToolPaths();
+}
+
+size_t count_closed_inner(const Arachne::PerimeterOrder::PerimeterExtrusions& ordered)
+{
+    return std::count_if(
+        ordered.begin(),
+        ordered.end(),
+        [](const auto& e) { return e.extrusion.is_closed && e.extrusion.inset_idx > 0; }
+    );
+}
+
+// The closed external perimeters that are ordered before a closed inner perimeter they touch.
+size_t external_perimeters_before_touched_inner(
+    const Arachne::PerimeterOrder::PerimeterExtrusions& ordered
+)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < ordered.size(); ++i) {
+        const Arachne::ExtrusionLine& line = ordered[i].extrusion;
+        if (!line.is_closed || line.inset_idx != 0)
+            continue;
+        for (size_t j = i + 1; j < ordered.size(); ++j)
+            if (ordered[j].extrusion.is_closed
+                && ordered[j].extrusion.inset_idx > 0
+                && beads_touch(line, ordered[j].extrusion))
+            {
+                UNSCOPED_INFO(
+                    "external perimeter at "
+                    << to_mm(line.junctions.front().p).transpose()
+                    << " comes before an inner perimeter it touches"
+                );
+                ++count;
+                break;
+            }
+    }
+    return count;
+}
+
+// Whether the order holds each extrusion of the input exactly once, open ones in either direction.
+bool same_extrusions(
+    const Arachne::Perimeters& perimeters,
+    const Arachne::PerimeterOrder::PerimeterExtrusions& ordered
+)
+{
+    using Key         = std::tuple<size_t, bool, std::vector<std::pair<coord_t, coord_t>>>;
+    const auto key_of = [](const Arachne::ExtrusionLine& line)
+    {
+        std::vector<std::pair<coord_t, coord_t>> points;
+        for (const Arachne::ExtrusionJunction& j : line.junctions)
+            points.emplace_back(j.p.x(), j.p.y());
+        if (!line.is_closed) {
+            std::vector<std::pair<coord_t, coord_t>> reversed(points.rbegin(), points.rend());
+            points = std::min(points, reversed);
+        }
+        return Key{line.inset_idx, line.is_closed, std::move(points)};
+    };
+    std::vector<Key> in, out;
+    for (const Arachne::Perimeter& perimeter : perimeters)
+        for (const Arachne::ExtrusionLine& line : perimeter)
+            in.emplace_back(key_of(line));
+    for (const Arachne::PerimeterOrder::PerimeterExtrusion& e : ordered)
+        out.emplace_back(key_of(e.extrusion));
+    std::sort(in.begin(), in.end());
+    std::sort(out.begin(), out.end());
+    return in == out;
+}
+
+// Where in the order the first extrusion satisfying the predicate is.
+template <typename Predicate>
+size_t
+position_of(const Arachne::PerimeterOrder::PerimeterExtrusions& ordered, Predicate&& predicate)
+{
+    return std::find_if(
+               ordered.begin(),
+               ordered.end(),
+               [&predicate](const auto& e) { return predicate(e.extrusion); }
+           )
+        - ordered.begin();
+}
+
+} // namespace
+
+// GitHub issue #161 (upstream prusa3d/PrusaSlicer#11395): in a ring about three beads wide, the inner perimeters of the
+// contour and of the hole merge into one loop, grouped with the contour. The groups of the holes were printed first,
+// so the external perimeter of the hole came before the inner perimeter it lies against. Every external perimeter
+// must come after the inner perimeters beside it when the inner perimeters go first.
+TEST_CASE(
+    "Arachne - #161 - The external perimeter of a ring three beads wide comes after the inner one",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const double wall     = GENERATE(1.2, 1.4, 1.6);
+    const ExPolygons ring = diff_ex(
+        Polygons{circle_polygon(Vec2d(0., 0.), 8.)},
+        Polygons{circle_polygon(Vec2d(0., 0.), 8. - wall)}
+    );
+    const Arachne::Perimeters walls = arachne_walls(ring, 3);
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+        Arachne::PerimeterOrder::ordered_perimeter_extrusions(walls, false);
+    CAPTURE(wall);
+    REQUIRE(count_closed_inner(ordered) > 0);
+    CHECK(same_extrusions(walls, ordered));
+    CHECK(external_perimeters_before_touched_inner(ordered) == 0);
+}
+
+// The same with two holes close enough that their inner perimeters merge into one loop around both: neither external
+// perimeter of the holes may come before that loop (#159, #161).
+TEST_CASE(
+    "Arachne - #159 - The external perimeters of two holes come after their merged inner perimeter",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const double gap  = GENERATE(1.0, 1.2, 1.4, 1.6);
+    const double side = GENERATE(-1., 1.);
+    const Vec2d centre(side * 20., 0.);
+    const double r = 2.5;
+    const Polygon plate{
+        Point(scaled<coord_t>(centre.x() - 12.), scaled<coord_t>(-7.)),
+        Point(scaled<coord_t>(centre.x() + 12.), scaled<coord_t>(-7.)),
+        Point(scaled<coord_t>(centre.x() + 12.), scaled<coord_t>(7.)),
+        Point(scaled<coord_t>(centre.x() - 12.), scaled<coord_t>(7.))
+    };
+    const ExPolygons region = diff_ex(
+        Polygons{plate},
+        Polygons{
+            circle_polygon(centre - Vec2d(r + gap / 2., 0.), r),
+            circle_polygon(centre + Vec2d(r + gap / 2., 0.), r)
+        }
+    );
+    const Arachne::Perimeters walls = arachne_walls(region, 2);
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+        Arachne::PerimeterOrder::ordered_perimeter_extrusions(walls, false);
+    CAPTURE(gap, side);
+    REQUIRE(count_closed_inner(ordered) > 0);
+    CHECK(same_extrusions(walls, ordered));
+    CHECK(external_perimeters_before_touched_inner(ordered) == 0);
+}
+
+// The ordering on its own: a contour, a hole and one inner loop between them. Inner perimeters first, the inner loop
+// goes first; external perimeters first, the order of the loops is the one it was.
+TEST_CASE("Arachne - #161 - The loops of a ring of three beads", "[Arachne][ArachneOrderE17]")
+{
+    const Arachne::Perimeters perimeters{
+        {square_around(Vec2d(0., 0.), 3., 0)},
+        {square_around(Vec2d(0., 0.), 2.6, 1)},
+        {square_around(Vec2d(0., 0.), 2.2, 0, true)}
+    };
+    const auto is_hole = [](const Arachne::ExtrusionLine& e)
+    { return e.inset_idx == 0 && !e.is_contour(); };
+    const auto is_contour = [](const Arachne::ExtrusionLine& e)
+    { return e.inset_idx == 0 && e.is_contour(); };
+    const auto is_inner = [](const Arachne::ExtrusionLine& e) { return e.inset_idx == 1; };
+
+    SECTION("inner perimeters first")
+    {
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+            Arachne::PerimeterOrder::ordered_perimeter_extrusions(perimeters, false);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        CHECK(position_of(ordered, is_inner) == 0);
+    }
+    SECTION("external perimeters first")
+    {
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+            Arachne::PerimeterOrder::ordered_perimeter_extrusions(perimeters, true);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        // The holes first, then each contour before its inner perimeters, as before.
+        CHECK(position_of(ordered, is_hole) == 0);
+        CHECK(position_of(ordered, is_contour) == 1);
+        CHECK(position_of(ordered, is_inner) == 2);
+    }
+}
+
+// With a single perimeter there is nothing to wait for: the loops keep their order, the holes first.
+TEST_CASE("Arachne - #161 - A single perimeter keeps its order", "[Arachne][ArachneOrderE17]")
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+    const Arachne::Perimeters perimeters{
+        {square_around(Vec2d(0., 0.), 10., 0),
+         square_around(Vec2d(-5., 0.), 2., 0, true),
+         square_around(Vec2d(5., 0.), 2., 0, true)}
+    };
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+        ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+    REQUIRE(ordered.size() == 3);
+    CHECK(same_extrusions(perimeters, ordered));
+    CAPTURE(external_perimeters_first);
+    CHECK(!ordered[0].extrusion.is_contour());
+    CHECK(!ordered[1].extrusion.is_contour());
+    CHECK(ordered[2].extrusion.is_contour());
+    // The hole that starts nearer to the origin, where the ordering starts, first.
+    CHECK(to_mm(ordered[0].extrusion.junctions.front().p).x() > 0.);
+}
+
+namespace {
+
+// An open extrusion through the given points in mm.
+Arachne::ExtrusionLine
+open_line(const std::vector<Vec2d>& points, const size_t inset_idx, const double width)
+{
+    Arachne::ExtrusionLine line(inset_idx, true, false);
+    for (const Vec2d& p : points)
+        line.junctions.emplace_back(
+            Point(scaled<coord_t>(p.x()), scaled<coord_t>(p.y())),
+            scaled<coord_t>(width),
+            coord_t(inset_idx)
+        );
+    return line;
+}
+
+// The open extrusions, of any length, that are ordered before a closed extrusion they touch.
+size_t
+open_extrusions_before_touched_closed(const Arachne::PerimeterOrder::PerimeterExtrusions& ordered)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < ordered.size(); ++i) {
+        const Arachne::ExtrusionLine& line = ordered[i].extrusion;
+        if (line.is_closed)
+            continue;
+        for (size_t j = i + 1; j < ordered.size(); ++j)
+            if (ordered[j].extrusion.is_closed && beads_touch(line, ordered[j].extrusion)) {
+                UNSCOPED_INFO(
+                    "open line of "
+                    << length_mm(line)
+                    << " mm at "
+                    << to_mm(line.junctions.front().p).transpose()
+                    << " comes before a closed line it touches (inset "
+                    << ordered[j].extrusion.inset_idx
+                    << ")"
+                );
+                ++count;
+                break;
+            }
+    }
+    return count;
+}
+
+// The open extrusions that start on an end touching nothing printed before them while their other end does.
+size_t
+open_extrusions_starting_on_free_end(const Arachne::PerimeterOrder::PerimeterExtrusions& ordered)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < ordered.size(); ++i) {
+        const Arachne::ExtrusionLine& line = ordered[i].extrusion;
+        if (line.is_closed)
+            continue;
+        const auto end_held = [&ordered, i, &line](const Arachne::ExtrusionJunction& end)
+        {
+            Arachne::ExtrusionLine point(line.inset_idx, line.is_odd, false);
+            point.junctions = {end, end};
+            for (size_t j = 0; j < i; ++j)
+                if (beads_touch(point, ordered[j].extrusion))
+                    return true;
+            return false;
+        };
+        if (!end_held(line.junctions.front()) && end_held(line.junctions.back())) {
+            UNSCOPED_INFO(
+                "open line of "
+                << length_mm(line)
+                << " mm starts on its free end at "
+                << to_mm(line.junctions.front().p).transpose()
+            );
+            ++count;
+        }
+    }
+    return count;
+}
+
+bool starts_near(const Arachne::ExtrusionLine& line, const Vec2d& p)
+{
+    return (to_mm(line.junctions.front().p) - p).norm() < 0.001;
+}
+
+} // namespace
+
+// GitHub issue #158 (upstream prusa3d/PrusaSlicer#11101): a strip one bead wide between two posts is an open line. It
+// was printed first, before either post, with both of its ends in the air. It must come after the loops of both posts.
+TEST_CASE(
+    "Arachne - #158 - An open line between two posts comes after the loops of both",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+    const Arachne::Perimeters perimeters{
+        {square_around(Vec2d(-15., 0.), 3., 0, false, 0.68),
+         square_around(Vec2d(15., 0.), 3., 0, false, 0.68)},
+        {square_around(Vec2d(-15., 0.), 2.4, 1, false, 0.68),
+         square_around(Vec2d(15., 0.), 2.4, 1, false, 0.68)},
+        {open_line({Vec2d(-11.8, 0.), Vec2d(0., 0.), Vec2d(11.8, 0.)}, 0, 0.6)}
+    };
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+        ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+    REQUIRE(ordered.size() == 5);
+    CHECK(same_extrusions(perimeters, ordered));
+    CAPTURE(external_perimeters_first);
+    CHECK(open_extrusions_before_touched_closed(ordered) == 0);
+    CHECK(open_extrusions_starting_on_free_end(ordered) == 0);
+    // Held at both ends, it keeps its direction.
+    const size_t line =
+        position_of(ordered, [](const Arachne::ExtrusionLine& e) { return !e.is_closed; });
+    REQUIRE(line < ordered.size());
+    CHECK(starts_near(ordered[line].extrusion, Vec2d(-11.8, 0.)));
+}
+
+// An open line held at one end only, by the loop of a post, and listed from its free end: it comes after the loop and
+// starts on the held end.
+TEST_CASE(
+    "Arachne - #158 - An open line held at one end starts on that end",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+    const Arachne::Perimeters perimeters{
+        {square_around(Vec2d(0., 0.), 3., 0, false, 0.68)},
+        {square_around(Vec2d(0., 0.), 2.4, 1, false, 0.68)},
+        {open_line({Vec2d(8., 0.), Vec2d(3.2, 0.)}, 0, 0.6)}
+    };
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+        ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+    REQUIRE(ordered.size() == 3);
+    CHECK(same_extrusions(perimeters, ordered));
+    CAPTURE(external_perimeters_first);
+    CHECK(open_extrusions_before_touched_closed(ordered) == 0);
+    CHECK(open_extrusions_starting_on_free_end(ordered) == 0);
+    const size_t line =
+        position_of(ordered, [](const Arachne::ExtrusionLine& e) { return !e.is_closed; });
+    REQUIRE(line < ordered.size());
+    CHECK(starts_near(ordered[line].extrusion, Vec2d(3.2, 0.)));
+}
+
+// From the review of the #177 fix. A line shorter than 1 mm goes after every loop it touches, which [ArachneStubs177]
+// checks; a 1.2 mm line goes after the loops of its own bead or deeper that it touches, but with the inner perimeters
+// first not after a loop nearer to the outside, so it keeps its place there. A line touching nothing keeps its place.
+TEST_CASE(
+    "Arachne - #177 - Open lines come after the loops they rest on, the others stay",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+    CAPTURE(external_perimeters_first);
+    const auto is_open = [](const Arachne::ExtrusionLine& e) { return !e.is_closed; };
+
+    SECTION("a 1.2 mm line touching a loop nearer to the outside keeps its place")
+    {
+        const Arachne::Perimeters perimeters{
+            {square_loop(2.45, 0)},
+            {square_loop(2., 1)},
+            {open_line({Vec2d(-0.6, 1.55), Vec2d(0.6, 1.55)}, 2, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        // Grouped with the external perimeter, deepest last when it goes first, deepest first otherwise.
+        CHECK(position_of(ordered, is_open) == (external_perimeters_first ? 2 : 0));
+    }
+    SECTION("a 1.2 mm line touching a loop of its own bead goes after it")
+    {
+        const Arachne::Perimeters perimeters{
+            {square_loop(2.45, 0)},
+            {square_loop(2., 1)},
+            {open_line({Vec2d(-0.6, 1.55), Vec2d(0.6, 1.55)}, 1, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        CHECK(open_extrusions_before_touched_closed(ordered) == 0);
+    }
+    SECTION("a 1.2 mm line touching nothing keeps its place")
+    {
+        const Arachne::Perimeters perimeters{
+            {square_loop(2.45, 0)},
+            {square_loop(2., 1)},
+            {open_line({Vec2d(-0.6, 0.), Vec2d(0.6, 0.)}, 2, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        // Grouped with the external perimeter, deepest last when it goes first, deepest first otherwise.
+        CHECK(position_of(ordered, is_open) == (external_perimeters_first ? 2 : 0));
+        // Touching nothing, it keeps its direction too.
+        CHECK(starts_near(ordered[position_of(ordered, is_open)].extrusion, Vec2d(-0.6, 0.)));
+    }
+    SECTION("an open external line touching only an inner loop")
+    {
+        const Arachne::Perimeters perimeters{
+            {square_loop(2.45, 0)},
+            {square_loop(2., 1)},
+            {open_line({Vec2d(-0.6, 1.55), Vec2d(0.6, 1.55)}, 0, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        if (external_perimeters_first) {
+            // The inner loop comes after the external perimeters: the line does not wait for it and stays first.
+            CHECK(position_of(ordered, is_open) == 0);
+        } else {
+            CHECK(open_extrusions_before_touched_closed(ordered) == 0);
+        }
+    }
+    SECTION("a stub touching nothing keeps its place")
+    {
+        const Arachne::Perimeters perimeters{
+            {square_loop(2.45, 0)},
+            {square_loop(2., 1)},
+            {open_line({Vec2d(-0.15, 0.), Vec2d(0.15, 0.)}, 2, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        CHECK(position_of(ordered, is_open) == (external_perimeters_first ? 2 : 0));
+    }
+    SECTION("a stub touching the loops of two islands goes after the later one")
+    {
+        // Two islands 0.4 mm apart, and a stub across the gap between them.
+        const Arachne::Perimeters perimeters{
+            {square_around(Vec2d(-2.2, 0.), 2., 0), square_around(Vec2d(2.2, 0.), 2., 0)},
+            {open_line({Vec2d(-0.3, 0.), Vec2d(0.3, 0.)}, 0, 0.45)}
+        };
+        const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+            ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+        REQUIRE(ordered.size() == 3);
+        CHECK(same_extrusions(perimeters, ordered));
+        CHECK(position_of(ordered, is_open) == 2);
+    }
+}
+
+// An open external line across the gap between a ring of three beads and another island touches the loops of two
+// groups: it comes after both, and the inner loop of the ring still goes before the external perimeters beside it.
+TEST_CASE(
+    "Arachne - #158 - An open line touching the loops of two groups",
+    "[Arachne][ArachneOrderE17]"
+)
+{
+    const bool external_perimeters_first = GENERATE(false, true);
+    const Arachne::Perimeters perimeters{
+        {square_around(Vec2d(0., 0.), 3., 0),
+         square_around(Vec2d(0., 0.), 2.2, 0, true),
+         square_around(Vec2d(6.45, 0.), 3., 0)},
+        {square_around(Vec2d(0., 0.), 2.6, 1)},
+        {open_line({Vec2d(3.225, -0.6), Vec2d(3.225, 0.6)}, 0, 0.45)}
+    };
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered = Arachne::PerimeterOrder::
+        ordered_perimeter_extrusions(perimeters, external_perimeters_first);
+    CAPTURE(external_perimeters_first);
+    REQUIRE(ordered.size() == 5);
+    CHECK(same_extrusions(perimeters, ordered));
+    CHECK(open_extrusions_before_touched_closed(ordered) == 0);
+    if (!external_perimeters_first)
+        CHECK(external_perimeters_before_touched_inner(ordered) == 0);
+}
+
+// The ordering of a big layer: a plate with a 40 x 40 grid of holes, each with an external and an inner perimeter and
+// a short open line beside it, and a long open thin wall winding through the grid. Not run by default; it prints the
+// time so that it can be compared with master.
+TEST_CASE(
+    "Arachne - E17 - Ordering of a layer with 1600 holes",
+    "[.][Benchmark][ArachneOrderE17Benchmark]"
+)
+{
+    Arachne::Perimeters perimeters(3);
+    perimeters[0].emplace_back(square_around(Vec2d(100., 100.), 101., 0));
+    perimeters[1].emplace_back(square_around(Vec2d(100., 100.), 100.55, 1));
+    for (int i = 0; i < 40; ++i)
+        for (int j = 0; j < 40; ++j) {
+            const Vec2d centre(5. * i + 2.5, 5. * j + 2.5);
+            perimeters[0].emplace_back(square_around(centre, 1., 0, true));
+            perimeters[1].emplace_back(square_around(centre, 1.45, 1, true));
+            perimeters[2].emplace_back(
+                open_line({centre + Vec2d(1.9, -0.2), centre + Vec2d(1.9, 0.2)}, 2, 0.45)
+            );
+        }
+    // An open thin wall of 3900 junctions winding between the columns of holes.
+    std::vector<Vec2d> wall;
+    for (int k = 1; k < 40; ++k)
+        for (int n = 0; n < 100; ++n)
+            wall.emplace_back(5. * k, k % 2 ? 0.5 + 2. * n : 198.5 - 2. * n);
+    perimeters[0].emplace_back(open_line(wall, 0, 0.45));
+    const auto start = std::chrono::steady_clock::now();
+    const Arachne::PerimeterOrder::PerimeterExtrusions ordered =
+        Arachne::PerimeterOrder::ordered_perimeter_extrusions(perimeters, false);
+    const double seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    WARN("ordered " << ordered.size() << " extrusions in " << seconds << " s");
+    CHECK(ordered.size() == 3 + 3 * 1600);
 }
