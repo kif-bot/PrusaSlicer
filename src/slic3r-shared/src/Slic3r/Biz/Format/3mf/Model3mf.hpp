@@ -2,6 +2,7 @@
 #define slic3r_Format_3mf_Model3mf_hpp_
 
 #include <string>
+#include <utility>
 #include <vector>
 #include <unordered_map>
 #include <optional>
@@ -195,6 +196,12 @@ struct CT_Mesh {
 
     // Mesh Mirror Transforms
     std::optional<CT_MirrorMesh> mirror_mesh; // <mm:mirrormesh>
+
+    // Multi-material painting written into the triangles, by PrusaSlicer 2.x and as a copy by
+    // PrusaSlicer 3.0 (slic3rpe:mmu_segmentation), or by BambuStudio and OrcaSlicer (paint_color).
+    // Index into its.indices and the painting of that triangle, by increasing index, painted
+    // triangles only.
+    std::vector<std::pair<int, std::string>> mm_segmentation;
 };
 
 using ST_Matrix3d = Domain::Transform3d;
@@ -461,8 +468,16 @@ struct LoadedModel {
 /// </summary>
 /// <param name="archive">Zip archive containing model on specified index</param>
 /// <param name="root_file_path">File path in 3mf archive to root .model file</param>
+/// <param name="read_triangle_painting">Keep the multi-material painting written into the
+/// triangles (CT_Mesh::mm_segmentation), wanted when the archive has no
+/// Metadata/Slic3r_facets_annotation.json</param>
 /// <returns>Loaded data with list of founded issues</returns>
-LoadedModel read_model3mf(ZipArchive &archive, const char *root_file_path, Read3mfIssues& collected_issues);
+LoadedModel read_model3mf(
+    ZipArchive& archive,
+    const char* root_file_path,
+    Read3mfIssues& collected_issues,
+    bool read_triangle_painting
+);
 
 struct ObjectIdWithPath{
     // objectid is index inside of .model file and start from 1 and increase for stream reading

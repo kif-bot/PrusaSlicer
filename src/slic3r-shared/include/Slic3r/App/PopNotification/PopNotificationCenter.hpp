@@ -84,7 +84,7 @@ public:
     void on_project_save_failed(Domain::SelectionId project_id, const std::string& error) override;
     void on_project_will_be_removed(Domain::SelectionId project_id) override;
     void on_file_load_started() override;
-    void on_geometry_only_imported() override;
+    void on_geometry_only_imported(bool with_painting) override;
 
     // File open
     void on_unsupported_files_skipped(const std::vector<boost::filesystem::path>& files) override;

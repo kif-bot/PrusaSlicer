@@ -1954,6 +1954,11 @@ PrusaFilesResult Slic3r::load_prusa_files(
     return result;
 }
 
+bool Slic3r::has_facets_annotation_file(ZipArchive& archive)
+{
+    return archive.locate_file(FacetsAnnotationSerialization::FACETS_ANNOTATION_FILE) >= 0;
+}
+
 bool Slic3r::process_embossed_svg(
     ZipArchive &archive, const mz_zip_archive_file_stat &stat,
     Slic3r::Domain::Model &model, Read3mfIssues& collected_issues)

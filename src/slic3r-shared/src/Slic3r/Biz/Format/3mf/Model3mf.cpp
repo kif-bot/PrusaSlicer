@@ -1,6 +1,8 @@
 #include "Model3mf.hpp"
 
 #include <array>
+#include <string_view>
+#include <vector>
 #include "fast_float.h"
 #include <boost/assign.hpp>
 #include <boost/bimap.hpp>
@@ -197,14 +199,22 @@ unknown
 
 struct LoadedModelFile {
     std::optional<format_3MF::Model> model;
+    // Count of triangles whose painting can not be read, they are loaded unpainted.
+    size_t invalid_paintings = 0;
 
     LoadedModelFile() = default;
     LoadedModelFile(format_3MF::Model &&model_) : model{model_} {}
 };
 
 struct LoadContext {
-    LoadContext(XML_Parser* xml_parser, Read3mfIssues& collected_issues) :
-        xml_parser{ xml_parser }, collected_issues{ collected_issues }
+    LoadContext(
+        XML_Parser* xml_parser,
+        Read3mfIssues& collected_issues,
+        bool read_triangle_painting
+    ) :
+        xml_parser{xml_parser},
+        collected_issues{collected_issues},
+        read_triangle_painting{read_triangle_painting}
     {}
 
     XML_Parser *xml_parser;
@@ -220,6 +230,9 @@ struct LoadContext {
 
     bool exist_model_resources = false;
     bool exist_model_build = false;
+
+    // Keep the painting written into the triangles (see CT_Mesh::mm_segmentation).
+    bool read_triangle_painting = true;
 };
 
 struct Attribute{
@@ -308,11 +321,89 @@ bool parse_id(const XML_Char *id_str, ST_ResourceID& id) {
     return true;
 }
 
-constexpr const char *v123 = "123";
-void process_triangle_atts(LoadedModelFile &model, const XML_Char **atts, int num_atts, Read3mfIssues& collected_issues){
-    std::vector<Domain::Index3>& triangles = model.model->resource.objects.back().mesh.its.indices;
+// Limits of the painting of one triangle, deeper or longer values are not read. The painting
+// gizmo splits a triangle at most a few dozen levels deep, a value of a large finely painted
+// triangle has thousands of digits.
+constexpr size_t MAX_TRIANGLE_PAINTING_LENGTH = 1 << 20;
+constexpr size_t MAX_TRIANGLE_PAINTING_DEPTH  = 32;
+
+/**
+ * @brief Whether the painting of a triangle can be deserialized: the format of
+ * FacetsAnnotation::get_triangle_as_string(), upper-case hexadecimal digits, the last digit
+ * is the first nibble.
+ *
+ * The nibbles are walked as TriangleSelector::deserialize() and
+ * TriangleSplittingData::update_used_states() read them (see decode_leaf_state()): they must
+ * form exactly one complete split tree, without missing or extra nibbles, with leaf states
+ * up to 255, within the depth and length limits. Those readers do not check the data, an
+ * incomplete tree makes them abort or read past its end.
+ */
+bool is_valid_triangle_painting(std::string_view value)
+{
+    if (value.empty() || value.size() > MAX_TRIANGLE_PAINTING_LENGTH)
+        return false;
+    for (const char c : value)
+        if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F')))
+            return false;
+
+    size_t next      = value.size(); // nibbles are read from the last digit
+    auto read_nibble = [&value, &next](int& nibble)
+    {
+        if (next == 0)
+            return false;
+        const char c = value[--next];
+        nibble       = c <= '9' ? c - '0' : c - 'A' + 10;
+        return true;
+    };
+
+    // Children still to be read on each level of the tree, the root first.
+    std::vector<int> unread_children{1};
+    while (!unread_children.empty()) {
+        int code = 0;
+        if (!read_nibble(code))
+            return false; // truncated
+        --unread_children.back();
+        if (const int split_sides = code & 0b11; split_sides != 0) {
+            // The special side is a vertex index, and a split in four has none
+            // (Triangle::set_division() only asserts it, perform_split() indexes with it).
+            const int special_side = code >> 2;
+            if (special_side > 2 || (split_sides == 3 && special_side != 0))
+                return false;
+            if (unread_children.size() >= MAX_TRIANGLE_PAINTING_DEPTH)
+                return false;
+            unread_children.push_back(split_sides + 1);
+            continue;
+        }
+        if ((code & 0b1100) == 0b1100) {
+            int second = 0;
+            if (!read_nibble(second))
+                return false;
+            if (second == 0b1110) {
+                int low = 0, high = 0;
+                if (!read_nibble(low) || !read_nibble(high))
+                    return false;
+                if ((low | (high << 4)) + 17 > 255)
+                    return false;
+            }
+        }
+        while (!unread_children.empty() && unread_children.back() == 0)
+            unread_children.pop_back();
+    }
+    return next == 0; // nothing after the tree
+}
+
+constexpr const char* v123 = "123";
+
+void process_triangle_atts(LoadContext& context, const XML_Char** atts, int num_atts)
+{
+    LoadedModelFile& model                 = context.model;
+    Read3mfIssues& collected_issues        = context.collected_issues;
+    CT_Mesh& mesh                          = model.model->resource.objects.back().mesh;
+    std::vector<Domain::Index3>& triangles = mesh.its.indices;
     triangles.emplace_back();
     Domain::Index3 &triangle = triangles.back();
+    const XML_Char* mm_segmentation = nullptr;
+    const XML_Char* paint_color     = nullptr;
     for (int a = 0, i = 0; a < num_atts; a += 2, ++i) {
         const XML_Char *name = atts[a];
         const XML_Char *value = atts[a+1];
@@ -328,14 +419,31 @@ void process_triangle_atts(LoadedModelFile &model, const XML_Char **atts, int nu
             } else if (::strcmp(name, V3_ATTR) == 0) {
                 triangle[2] = parse_int(value);
             } else if (::strcmp(name, Legacy::MM_SEGMENTATION_ATTR) == 0) {
-                // Dual-written for 2.x readers (see store_meshes()). This reader gets the
-                // same data from Metadata/Slic3r_facets_annotation.json, so just ignore it here.
+                // Used only without Metadata/Slic3r_facets_annotation.json, see
+                // LoadContext::read_triangle_painting.
+                mm_segmentation = value;
+            } else if (::strcmp(name, Legacy::PAINT_COLOR_ATTR) == 0) {
+                paint_color = value;
             } else {
                 collected_issues.add_issue(Read3mfIssue(Read3mfIssueType::model_triangle_unknown_attr,
                     std::string(name), std::string(value)));
             }
         }
     }
+
+    if (!context.read_triangle_painting)
+        return;
+    // PrusaSlicer's own attribute wins unless it is empty, as in 2.9.
+    const XML_Char* painting =
+        mm_segmentation != nullptr && *mm_segmentation != '\0' ? mm_segmentation : paint_color;
+    if (painting == nullptr || *painting == '\0')
+        return;
+    if (!is_valid_triangle_painting(painting)) {
+        // Reported once per file by read_model3mf(), the triangle is loaded unpainted.
+        ++model.invalid_paintings;
+        return;
+    }
+    mesh.mm_segmentation.emplace_back(static_cast<int>(triangles.size() - 1), painting);
 }
 
 /// <summary>
@@ -775,7 +883,7 @@ void XMLCALL start_triangle_handler(void *user_data, const XML_Char *name, const
 
     state = XmlState::triangle;
     int num_atts = XML_GetSpecifiedAttributeCount(*context.xml_parser);
-    process_triangle_atts(context.model, atts, num_atts, context.collected_issues);
+    process_triangle_atts(context, atts, num_atts);
 }
 
 void XMLCALL start_element_handler(void *user_data, const XML_Char *name, const XML_Char **atts) {
@@ -1018,7 +1126,13 @@ void XMLCALL end_element_handler(void *user_data, const XML_Char *name) {
 
 }
 
-tl::expected<LoadedModelFile, Read3mfIssue> read_modelfile(ZipArchive &archive, int model_file_index, Read3mfIssues& collected_issues) {
+tl::expected<LoadedModelFile, Read3mfIssue> read_modelfile(
+    ZipArchive& archive,
+    int model_file_index,
+    Read3mfIssues& collected_issues,
+    bool read_triangle_painting
+)
+{
     std::optional<ZipArchive::ExtractIter> file_data_iterator = archive.extract_iter(model_file_index);
     if (!file_data_iterator.has_value())
         return tl::make_unexpected(Read3mfIssue(Read3mfIssueType::cant_extract_iterator));
@@ -1032,7 +1146,7 @@ tl::expected<LoadedModelFile, Read3mfIssue> read_modelfile(ZipArchive &archive, 
     ScopeGuard sg_parser([&xml_parser]() { XML_ParserFree(xml_parser); });
 
     // Parser data itss
-    LoadContext context{&xml_parser, collected_issues};
+    LoadContext context{&xml_parser, collected_issues, read_triangle_painting};
     XML_SetUserData(xml_parser, (void *) &context);
     XML_SetElementHandler(xml_parser, ::start_element_handler, ::end_element_handler);
 
@@ -1092,7 +1206,15 @@ bool is_valid_sub_model(const format_3MF::Model &model_3mf) {
     return true;
 }
 
-void append_sub_model(ZipArchive &archive, const std::string &filepath, LoadedModel& result, Read3mfIssues& collected_issues) {
+void append_sub_model(
+    ZipArchive& archive,
+    const std::string& filepath,
+    LoadedModel& result,
+    Read3mfIssues& collected_issues,
+    bool read_triangle_painting,
+    size_t& invalid_paintings
+)
+{
     assert(!filepath.empty());
     if (filepath.empty())
         return; // invalid path
@@ -1111,9 +1233,11 @@ void append_sub_model(ZipArchive &archive, const std::string &filepath, LoadedMo
     }
     result.used_files[file_index] = true;
 
-    tl::expected<LoadedModelFile, Read3mfIssue> sub_model = read_modelfile(archive, file_index, collected_issues);
+    tl::expected<LoadedModelFile, Read3mfIssue> sub_model =
+        read_modelfile(archive, file_index, collected_issues, read_triangle_painting);
     if (! sub_model || !sub_model.value().model.has_value())
         return;
+    invalid_paintings += sub_model.value().invalid_paintings;
 
     if (!is_valid_sub_model(*sub_model.value().model)) {
         collected_issues.add_issue(Read3mfIssue(Read3mfIssueType::sub_model_issue, filepath));
@@ -1128,14 +1252,21 @@ void append_sub_model(ZipArchive &archive, const std::string &filepath, LoadedMo
 
 } // namespace
 
-LoadedModel Slic3r::read_model3mf(ZipArchive &archive, const char * root_file_path, Read3mfIssues& collected_issues){
+LoadedModel Slic3r::read_model3mf(
+    ZipArchive& archive,
+    const char* root_file_path,
+    Read3mfIssues& collected_issues,
+    bool read_triangle_painting
+)
+{
     int root_model_file_index = archive.locate_file(root_file_path);
     if (root_model_file_index < 0) {
         // 3mf without .model file is invalid.
         throw Slic3r::Loaded3MFException(Read3mfIssue(Read3mfIssueType::unable_to_locate_model_file, root_file_path));
     }
 
-    tl::expected<LoadedModelFile, Read3mfIssue> root_model = read_modelfile(archive, root_model_file_index, collected_issues);
+    tl::expected<LoadedModelFile, Read3mfIssue> root_model =
+        read_modelfile(archive, root_model_file_index, collected_issues, read_triangle_painting);
 
     if (!root_model) {
         // Without the root model there is nothing to load (e.g. its XML is not well-formed).
@@ -1146,6 +1277,7 @@ LoadedModel Slic3r::read_model3mf(ZipArchive &archive, const char * root_file_pa
 
     LoadedModel result;
     result.model = std::move(root_model.value().model);
+    size_t invalid_paintings                 = root_model.value().invalid_paintings;
     result.used_files = std::vector<bool>(archive.get_num_files(), {false});
     result.used_files[root_model_file_index] = true;
 
@@ -1161,13 +1293,38 @@ LoadedModel Slic3r::read_model3mf(ZipArchive &archive, const char * root_file_pa
         for (const format_3MF::CT_Component &componnent : object.components) {
             if (componnent.path.empty())
                 continue; // component do not use optional path
-            append_sub_model(archive, componnent.path, result, collected_issues);
+            append_sub_model(
+                archive,
+                componnent.path,
+                result,
+                collected_issues,
+                read_triangle_painting,
+                invalid_paintings
+            );
         }
     }
     for (const format_3MF::CT_Item &item : root_model_3mf.build.items) {
         if (item.path.empty())
             continue; // item do not use optional path
-        append_sub_model(archive, item.path, result, collected_issues);
+        append_sub_model(
+            archive,
+            item.path,
+            result,
+            collected_issues,
+            read_triangle_painting,
+            invalid_paintings
+        );
+    }
+    if (invalid_paintings > 0) {
+        collected_issues.add_issue(Read3mfIssue(
+            Read3mfIssueType::model_triangle_painting_invalid,
+            invalid_paintings == 1
+                ? std::string("1 triangle has a painting which can not be read, it is loaded unpainted")
+                : fmt::format(
+                      "{} triangles have a painting which can not be read, they are loaded unpainted",
+                      invalid_paintings
+                  )
+        ));
     }
     return result;
 }
