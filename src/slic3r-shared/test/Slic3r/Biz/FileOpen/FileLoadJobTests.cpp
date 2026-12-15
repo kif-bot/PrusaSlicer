@@ -43,22 +43,22 @@ namespace fs = boost::filesystem;
 namespace {
 
 /**
- * @brief Tetrahedron small enough to make the loading ask whether it is defined in inches.
+ * @brief Tetrahedron small enough to make the loading ask for the units of its file.
  */
 std::string make_small_stl_bytes()
 {
     return "solid tetra\n"
            "facet normal 0 0 -1\n"
-           " outer loop\n  vertex 0 0 0\n  vertex 0 2 0\n  vertex 2 0 0\n endloop\n"
+           " outer loop\n  vertex 0 0 0\n  vertex 0 1 0\n  vertex 1 0 0\n endloop\n"
            "endfacet\n"
            "facet normal 0 -1 0\n"
-           " outer loop\n  vertex 0 0 0\n  vertex 2 0 0\n  vertex 0 0 2\n endloop\n"
+           " outer loop\n  vertex 0 0 0\n  vertex 1 0 0\n  vertex 0 0 1\n endloop\n"
            "endfacet\n"
            "facet normal -1 0 0\n"
-           " outer loop\n  vertex 0 0 0\n  vertex 0 0 2\n  vertex 0 2 0\n endloop\n"
+           " outer loop\n  vertex 0 0 0\n  vertex 0 0 1\n  vertex 0 1 0\n endloop\n"
            "endfacet\n"
            "facet normal 0.577 0.577 0.577\n"
-           " outer loop\n  vertex 2 0 0\n  vertex 0 2 0\n  vertex 0 0 2\n endloop\n"
+           " outer loop\n  vertex 1 0 0\n  vertex 0 1 0\n  vertex 0 0 1\n endloop\n"
            "endfacet\n"
            "endsolid tetra\n";
 }
@@ -121,6 +121,13 @@ struct CancellingDialogProvider : Slic3r::Biz::IMessageDialogProvider
     void show_error_dialog(const std::string&, const std::string&) override {}
     std::optional<Slic3r::Biz::StepLoadDialogResult> show_load_step_dialog(const std::string&, double, double, bool)
         override
+    {
+        cancel_loading();
+        return std::nullopt;
+    }
+
+    std::optional<Slic3r::Biz::UnitsDialogResult>
+    show_units_dialog(const std::string&, Slic3r::Biz::Algorithms::LengthUnit::Unit) override
     {
         cancel_loading();
         return std::nullopt;

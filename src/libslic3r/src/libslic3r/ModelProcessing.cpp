@@ -76,38 +76,12 @@ void convert_to_multipart_object(Domain::Model& model, unsigned int max_extruder
     model.add_object(*object);
 }
 
-void convert_from_imperial_units(Domain::Model& model, bool only_small_volumes)
-{
-    static constexpr const float in_to_mm = 25.4f;
-    for (Domain::ModelObject* obj : model.objects)
-        if (!only_small_volumes || get_object_mesh_stats(obj).volume < volume_threshold_inches) {
-            obj->scale_mesh_after_creation(in_to_mm);
-            for (Domain::ModelVolume* v : obj->volumes) {
-                assert(!v->source.is_converted_from_meters);
-                v->source.is_converted_from_inches = true;
-            }
-        }
-}
-
 void convert_from_imperial_units(Domain::ModelVolume* volume)
 {
     assert(!volume->source.is_converted_from_meters);
     volume->scale_geometry_after_creation(25.4f);
     volume->set_offset(Domain::Vec3d(0, 0, 0));
     volume->source.is_converted_from_inches = true;
-}
-
-void convert_from_meters(Domain::Model& model, bool only_small_volumes)
-{
-    static constexpr const double m_to_mm = 1000;
-    for (Domain::ModelObject* obj : model.objects)
-        if (!only_small_volumes || get_object_mesh_stats(obj).volume < volume_threshold_meters) {
-            obj->scale_mesh_after_creation(m_to_mm);
-            for (Domain::ModelVolume* v : obj->volumes) {
-                assert(!v->source.is_converted_from_inches);
-                v->source.is_converted_from_meters = true;
-            }
-        }
 }
 
 void convert_from_meters(Domain::ModelVolume* volume)

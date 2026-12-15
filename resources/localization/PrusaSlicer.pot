@@ -13204,32 +13204,6 @@ msgstr ""
 msgid "Rename preset"
 msgstr ""
 
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:215
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:248
-msgid "The object is too small"
-msgstr ""
-
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:219
-#, possible-c++-format
-msgid ""
-"The dimensions of the object from file {} seem to be defined in meters.\n"
-"The internal unit of PrusaSlicer is a millimeter. Do you want to recalculate "
-"the dimensions of the object?"
-msgstr ""
-
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:225
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:258
-msgid "Apply to all the remaining small objects being loaded."
-msgstr ""
-
-#: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:252
-#, possible-c++-format
-msgid ""
-"The dimensions of the object from file {} seem to be defined in inches.\n"
-"The internal unit of PrusaSlicer is a millimeter. Do you want to recalculate "
-"the dimensions of the object?"
-msgstr ""
-
 #: src/slic3r-shared/src/Slic3r/Biz/FileLoadingLogic.cpp:295
 #, possible-c++-format
 msgid ""
@@ -14087,6 +14061,34 @@ msgstr ""
 #: src/slic3r-shared-wx/src/Slic3r/App/WX/LoadStepDialog.cpp:182
 #, possible-c++-format
 msgid "Set value from the range [{0}; {1}] with {2} step"
+msgstr ""
+
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:27
+msgid "Inches (each value is multiplied by 25.4)"
+msgstr ""
+
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:29
+msgid "Meters (each value is multiplied by 1000)"
+msgstr ""
+
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:33
+msgid "Millimeters (the file is kept as it is)"
+msgstr ""
+
+#. TRN Dialog title. {} is the name of the file being loaded.
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:39
+#, possible-c++-format
+msgid "Units of {}"
+msgstr ""
+
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:61
+msgid ""
+"The part is very small in millimeters. Its file may be defined in another "
+"unit. Select the unit of the file:"
+msgstr ""
+
+#: src/slic3r-shared-wx/src/Slic3r/App/WX/UnitsDialog.cpp:82
+msgid "Apply to all remaining small files of this loading"
 msgstr ""
 
 #: src/slic3r-shared-wx/src/Slic3r/App/WX/MsgDialog.cpp:241

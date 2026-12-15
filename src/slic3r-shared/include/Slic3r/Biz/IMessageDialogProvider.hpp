@@ -4,6 +4,8 @@
 #include <functional>
 #include <optional>
 
+#include "Slic3r/Biz/Algorithms/LengthUnit.hpp"
+
 namespace Slic3r::Biz {
 
 struct StepLoadDialogResult {
@@ -11,6 +13,13 @@ struct StepLoadDialogResult {
     double  linear_precision  = 0.1;
     double  angle_precision   = 5.0;
     bool    apply_to_all      = false;
+};
+
+/// Answer of the "Units of <file>" dialog.
+struct UnitsDialogResult
+{
+    Algorithms::LengthUnit::Unit unit = Algorithms::LengthUnit::Unit::Millimeter;
+    bool apply_to_all                 = false;
 };
 
 class IMessageDialogProvider
@@ -56,6 +65,20 @@ public:
         double angle_precision,
         bool multiple
     ) = 0;
+
+    /**
+     * @brief Asks in which unit the mesh of a file without units (STL, OBJ) was modelled, when it
+     * looks too small for millimeters.
+     *
+     * @param guess The likely unit, selected in the dialog.
+     * @return Empty when nothing was chosen (the dialog was closed, or there is no user to ask,
+     *         as by default), the file is then kept in millimeters.
+     */
+    virtual std::optional<UnitsDialogResult>
+    show_units_dialog(const std::string& filename, Algorithms::LengthUnit::Unit guess)
+    {
+        return std::nullopt;
+    }
 };
 
 } // namespace Slic3r::Biz

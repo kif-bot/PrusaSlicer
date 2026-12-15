@@ -65,6 +65,8 @@ add_library(slic3r-biz-algorithms STATIC
     include/Slic3r/Biz/Algorithms/ModelObject.hpp
     src/Slic3r/Biz/Algorithms/ModelVolume.cpp
     include/Slic3r/Biz/Algorithms/ModelVolume.hpp
+    src/Slic3r/Biz/Algorithms/LengthUnit.cpp
+    include/Slic3r/Biz/Algorithms/LengthUnit.hpp
     src/Slic3r/Biz/Algorithms/SlaPoints.cpp
     include/Slic3r/Biz/Algorithms/SlaPoints.hpp
     src/Slic3r/Biz/Algorithms/Color.cpp
@@ -155,6 +157,7 @@ if(SLIC3R_BUILD_TESTS)
         test/Slic3r/Biz/Algorithms/FaceNeighborsTests.cpp
         test/Slic3r/Biz/Algorithms/FaceNeighborsGeneratedTests.cpp
         test/Slic3r/Biz/Algorithms/ConvexHullAboveTests.cpp
+        test/Slic3r/Biz/Algorithms/LengthUnitTests.cpp
         test/Slic3r/Biz/Algorithms/ClipperUtilsTests.cpp
 
     )

@@ -61,6 +61,8 @@ public:
         double angle_precision,
         bool multiple
     ) override;
+    std::optional<UnitsDialogResult>
+    show_units_dialog(const std::string& filename, Algorithms::LengthUnit::Unit guess) override;
 
 private:
     /**
