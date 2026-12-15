@@ -4,6 +4,10 @@
 #include "Slic3r/TestUtils/HwConfigUtils.hpp"
 #include "libslic3r/Arachne/PerimeterOrder.hpp"
 #include "libslic3r/Arachne/WallToolPaths.hpp"
+#include "libslic3r/ExtrusionEntityCollection.hpp"
+#include "libslic3r/PerimeterGenerator.hpp"
+#include "libslic3r/Surface.hpp"
+#include "clipper/clipper_z.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Flow.hpp"
 #include "Slic3r/Biz/Algorithms/Polygon.hpp"
@@ -2099,4 +2103,97 @@ TEST_CASE(
         std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     WARN("ordered " << ordered.size() << " extrusions in " << seconds << " s");
     CHECK(ordered.size() == 3 + 3 * 1600);
+}
+
+// Clipper 6.4.2 reverses a horizontal edge at the start of a bound of an open path (ClipperBase::ProcessBound calls
+// ReverseHorizontal), and the output keeps the reversed order: here the first two points of a path that lies inside
+// the clip come out swapped. PerimeterGenerator restores the order of the points it clips (#175). If this fails,
+// Clipper has changed: see #996.
+TEST_CASE("Arachne - #175 - Clipper swaps the first two points of an open path starting with a horizontal edge", "[Arachne][ArachneFoldBack175Clipper]")
+{
+    const ClipperLib_Z::Path subject{{-10, 0, 1}, {0, 0, 1}, {2, -5, 1}, {0, 20, 1}};
+    const ClipperLib_Z::Path clip{{-1000, -1000, 0}, {1000, -1000, 0}, {1000, 1000, 0}, {-1000, 1000, 0}};
+    ClipperLib_Z::Clipper    clipper;
+    clipper.AddPath(subject, ClipperLib_Z::ptSubject, false);
+    clipper.AddPath(clip, ClipperLib_Z::ptClip, true);
+    ClipperLib_Z::PolyTree polytree;
+    clipper.Execute(ClipperLib_Z::ctIntersection, polytree, ClipperLib_Z::pftNonZero, ClipperLib_Z::pftNonZero);
+    ClipperLib_Z::Paths paths;
+    ClipperLib_Z::PolyTreeToPaths(std::move(polytree), paths);
+    REQUIRE(paths.size() == 1);
+    const ClipperLib_Z::Path swapped{subject[1], subject[0], subject[2], subject[3]};
+    CHECK(paths.front() == swapped);
+}
+
+namespace {
+// GitHub issue #175 (upstream prusa3d/PrusaSlicer#14742): a curved wall about three beads thick, with a 0 degree fin
+// at each end. The arc runs below the fins; the right fin sits `right_fin_rise` mm higher than the left one. Mirrored
+// in x and y, the open middle line of the wall starts or ends with a horizontal edge in each direction.
+ExPolygons omega_plate(const double right_fin_rise, const int mirror_x, const int mirror_y)
+{
+    constexpr double radius = 10., fin_length = 8.6, half_width = 0.6;
+    Polyline         centreline;
+    const auto       add = [&centreline, mirror_x, mirror_y](const double x, const double y) {
+        centreline.points.emplace_back(scaled<coord_t>(mirror_x * x), scaled<coord_t>(mirror_y * y));
+    };
+    add(-radius - fin_length, 0.);
+    add(-radius, 0.);
+    for (int angle = 185; angle <= 355; angle += 5)
+        add(radius * std::cos(angle * M_PI / 180.), radius * std::sin(angle * M_PI / 180.));
+    add(radius, 0.);
+    add(radius, right_fin_rise);
+    add(radius + fin_length, right_fin_rise);
+    return union_ex(offset(centreline, scaled<float>(half_width), ClipperLib::jtMiter, 3., ClipperLib::etOpenButt));
+}
+
+// The length of the segments of a polyline that run back over an earlier segment of it: antiparallel (cos < -0.98),
+// with the midpoint within 0.15 mm of that segment.
+double foldback_length(const Polyline &polyline)
+{
+    double total = 0.;
+    for (size_t j = 1; j < polyline.size(); ++j) {
+        const Vec2d  a = unscaled(polyline.points[j - 1]), b = unscaled(polyline.points[j]), mid = (a + b) / 2.;
+        const double length = (b - a).norm();
+        if (length < EPSILON)
+            continue;
+        for (size_t k = 1; k < j; ++k) {
+            const Vec2d  c = unscaled(polyline.points[k - 1]), d = unscaled(polyline.points[k]);
+            const double other_length = (d - c).norm();
+            if (other_length < EPSILON || (b - a).dot(d - c) / (length * other_length) >= -0.98)
+                continue;
+            const double t = std::clamp((mid - c).dot(d - c) / (other_length * other_length), 0., 1.);
+            if ((c + t * (d - c) - mid).norm() < 0.15) {
+                total += length;
+                break;
+            }
+        }
+    }
+    return total;
+}
+} // namespace
+
+TEST_CASE("Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back", "[Arachne][ArachneFoldBack175]")
+{
+    const int        mirror_x = GENERATE(1, -1);
+    const int        mirror_y = GENERATE(1, -1);
+    const ExPolygons omega    = omega_plate(1.5, mirror_x, mirror_y);
+    REQUIRE(omega.size() == 1);
+    const PrintRegionConfigView config = get_region_config_view({});
+    const Flow                  flow(0.45f, 0.2f, 0.4f);
+    const Flow                  overhang_flow(0.4f, 0.4f, 0.4f);
+    const PerimeterRegions      perimeter_regions;
+    // The second layer, on top of the same outline: every line is supported, and the overhangs are still detected.
+    const PerimeterGenerator::Parameters params(0.2, 1, flow, flow, overhang_flow, flow, config, perimeter_regions, false);
+    REQUIRE(config.get<std::vector<bool>>("overhangs").front());
+    Polygons                  lower_slices_cache;
+    ExtrusionEntityCollection loops, gap_fill;
+    ExPolygons                fill;
+    PerimeterGenerator::process_arachne(params, Surface(stInternal, omega.front()), &omega, nullptr, lower_slices_cache, loops, gap_fill, fill);
+    CAPTURE(mirror_x, mirror_y);
+    const ExtrusionEntityCollection flat = loops.flatten();
+    REQUIRE(! flat.entities.empty());
+    double foldback = 0.;
+    for (const ExtrusionEntity *entity : flat.entities)
+        foldback += foldback_length(entity->as_polyline());
+    CHECK(foldback < 1.);
 }
