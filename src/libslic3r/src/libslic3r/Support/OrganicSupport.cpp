@@ -1322,8 +1322,11 @@ void organic_draw_branches(
                                     // Nothing to drop down: the bottom of the branch rests on the object right below it,
                                     // for example without a bottom contact distance.
                                     bottom_contacts.emplace_back(intersection_clipped(slices.front(), volumes.getPlaceableAreas(0, layer_begin, [] {})));
+                                // The bottom contacts are indexed like the slices. After the drop down, slices[0] is the lowest
+                                // extra slice bottom_extra_slices.back(), at layer layer_begin - size(), and
+                                // bottom_extra_slices[i] is at layer layer_begin - i - 1.
                                 if (config.settings.support_floor_layers > 0)
-                                    for (int i = int(bottom_extra_slices.size()) - 2; i >= 0; -- i)
+                                    for (int i = int(bottom_extra_slices.size()) - 1; i >= 0; -- i)
                                         bottom_contacts.emplace_back(
                                             intersection_clipped(bottom_extra_slices[i].polygons, volumes.getPlaceableAreas(0, layer_begin - i - 1, [] {})));
                                 layer_begin -= LayerIndex(bottom_extra_slices.size());
