@@ -1,0 +1,12 @@
+=== slic3r-app-cli-tests | CLI encodes the G-code by the name of the output
+All tests passed (42 assertions in 1 test case)
+=== slic3r-app-cli-tests | CLI writes an ASCII G-code by a name format with the ASCII G-code extension
+All tests passed (4 assertions in 1 test case)
+=== slic3r-app-cli-tests | CLI writes an ASCII G-code for a printer without binary G-code support
+All tests passed (43 assertions in 1 test case)
+=== slic3r-app-cli-tests | CLI refuses --output with a binary G-code extension for a printer without binary G-code support
+All tests passed (11 assertions in 1 test case)
+=== slic3r-shared-tests | A G-code for a printer without binary G-code support gets the ASCII G-code extension
+All tests passed (9 assertions in 1 test case)
+=== slic3r-shared-tests | The output file name follows the binary G-code support of the printer
+All tests passed (30 assertions in 1 test case)

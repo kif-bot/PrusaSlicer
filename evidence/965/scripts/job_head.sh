@@ -1,6 +1,6 @@
 #!/bin/bash
-# #965 head and 2.9.7 stages, rerun after the first job (job.sh) was killed by the node's
-# out-of-memory daemon during the head build; its base stage had finished. The head files are
+# #965 head and 2.9.7 stages, rerun after the first job (job.sh) was interrupted by memory
+# pressure during the head build; its base stage had finished. The head files are
 # already in place (job.sh put them), the build continues incrementally in the same build tree.
 set -u
 JOBS=${JOBS:-8}

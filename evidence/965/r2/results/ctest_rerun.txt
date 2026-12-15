@@ -1,0 +1,4 @@
+1/1 Test #11: slic3r-app-cli-tests .............   Passed  1168.29 sec
+100% tests passed, 0 tests failed out of 1
+Total Test time (real) = 1168.29 sec
+ctest exit 0

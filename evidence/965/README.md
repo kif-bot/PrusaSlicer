@@ -17,7 +17,7 @@ All inputs are a generated 20 mm cube (`scripts/cube.py`). No reporter file is u
 | 2.9.7 | public tag `version_2.9.7`, Release build, its bundled `PrusaResearch.ini` |
 
 - The 3.0 states are Release builds (`results/build_type.txt`) in one build tree.
-- The job image has no git. The two states are the files of `scripts/files.txt`, put in place by the job. `results/files_base.sha256` and `results/files_head.sha256` give their hashes. The head hashes equal the blobs of `b991e7528b`.
+- The build environment has no git. The two states are the files of `scripts/files.txt`, put in place by the job. `results/files_base.sha256` and `results/files_head.sha256` give their hashes. The head hashes equal the blobs of `b991e7528b`.
 - The rest of the tree is `387bb12c3e`: the branch changes only these six files.
 
 ## Jobs
@@ -26,7 +26,7 @@ All inputs are a generated 20 mm cube (`scripts/cube.py`). No reporter file is u
    - master: built the CLI tests and the CLI, ran the four new CLI test cases one by one, and ran the issue cases (`scripts/repro30.sh`);
    - fix: started the full build.
 
-   The node's out-of-memory daemon killed the job during the fix build, because of memory pressure from other jobs on the node. The master stage had finished.
+   The build was interrupted by memory pressure during the fix build. The master stage had finished.
 2. `scripts/job_head.sh`: same tree, so the build continued incrementally. It then ran:
    - the six new test cases one by one;
    - the full `ctest -j4 --timeout 1800` with `SLIC3R_TEST_REQUIRE_OFFSCREEN_GL=1`;
@@ -55,7 +55,7 @@ The failed assertions on master are in `results/tests_base_failures.txt`. In sum
 
 Full suite on the fix:
 
-- `results/ctest_head.txt`: 20 of 22 suites passed. `slic3r-app-cli-tests` and `slic3r-shared-tests` hit the 1800 s timeout without a failed assertion in their output. The node load average was 130–165 on 32 threads.
+- `results/ctest_head.txt`: 20 of 22 suites passed. `slic3r-app-cli-tests` and `slic3r-shared-tests` hit the 1800 s timeout without a failed assertion in their output. The machine was heavily loaded.
 - `results/ctest_rerun_head.txt`: both suites passed with a 5400 s timeout, in 2683 s and 2435 s.
 
 So all 22 suites pass.

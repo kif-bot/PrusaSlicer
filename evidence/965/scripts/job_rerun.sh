@@ -1,6 +1,6 @@
 #!/bin/bash
 # #965 reruns on the head build, no build step:
-# 1. the two ctest suites that hit the 1800 s ctest timeout in job_head.sh under the node's load,
+# 1. the two ctest suites that hit the 1800 s ctest timeout in job_head.sh on a heavily loaded machine,
 #    with a 5400 s timeout;
 # 2. the issue cases on the head and on 2.9.7 with the fixed scripts (the first runs recorded every
 #    exit code as 0, and the 2.9.7 MK4S filament profile was not compatible with the printer).

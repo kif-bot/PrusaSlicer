@@ -1,7 +1,7 @@
 #!/bin/bash
 # #965 build and checks. Run from the workdir root (the 3.0 tree at the fix head) with the named
 # build cache at /build, the 2.9.7 build cache at /build297 (read only: the binary is copied).
-# The job image has no git, so the two states are file sets prepared from the branch:
+# The build environment has no git, so the two states are file sets prepared from the branch:
 #   e965/base/  master's version of each file of e965/files.txt, with the CLI test file of the fix
 #               head (it compiles against master; the unit test of the new helper does not);
 #   e965/head/  the version of the fix head.

@@ -1,0 +1,10 @@
+src/libslic3r/src/libslic3r/GCode/SeamGeometry.cpp
+src/libslic3r/src/libslic3r/GCode/SeamGeometry.hpp
+src/slic3r-app-cli/src/Slic3r/App/CLI/ProcessActions.cpp
+src/slic3r-app-cli/test/Slic3r/App/CLI/CLIMultiBedTests.cpp
+src/slic3r-domain/include/Slic3r/Domain/EmbossShape.hpp
+src/slic3r-shared/src/Slic3r/Biz/Emboss/NSVGUtils.cpp
+src/slic3r-shared/src/Slic3r/Biz/Format/3mf/PrusaFile.cpp
+src/slic3r-shared/test/Slic3r/Biz/Format/3MFTests.cpp
+src/slic3r-shared/test/Slic3r/Biz/ResultExport/ExportNameParserTests.cpp
+tests/fff_print/test_seam_geometry.cpp

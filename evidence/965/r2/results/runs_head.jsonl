@@ -1,0 +1,11 @@
+{"label": "a", "exit": 0, "files": [{"name": "a.gcode", "bytes": 245168, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "a_dir", "exit": 0, "files": [{"name": "job.gcode", "bytes": 245168, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "b1", "exit": 0, "files": [{"name": "cube.gcode", "bytes": 245124, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "b2", "exit": 0, "files": [{"name": "cube.gcode", "bytes": 245124, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "c", "exit": 0, "files": [{"name": "job.gcode", "bytes": 245165, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "q2", "exit": 1, "files": [], "stderr": ["The output file out/r2/repro/q2/x.bgcode is a binary G-code, but the printer Prusa MK3S & MK3S+ 0.4 does not support binary G-code. Name the output with the .gcode extension, or give --binary-gcode if the printer reads binary G-code."]}
+{"label": "q2_upper", "exit": 1, "files": [], "stderr": ["The output file out/r2/repro/q2_upper/x.BGCODE is a binary G-code, but the printer Prusa MK3S & MK3S+ 0.4 does not support binary G-code. Name the output with the .gcode extension, or give --binary-gcode if the printer reads binary G-code."]}
+{"label": "on_o_bg", "exit": 0, "files": [{"name": "x.bgcode", "bytes": 60112, "encoding": "binary", "printer_settings_id": null, "printer_model": "MK3S"}], "stderr": []}
+{"label": "on_o_g", "exit": 0, "files": [{"name": "x.gcode", "bytes": 245167, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "mk3s_stock", "exit": 0, "files": [{"name": "cube_0.2mm_PLA_MK3S_25m.gcode", "bytes": 245346, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK3S"}], "stderr": []}
+{"label": "mk4s_stock", "exit": 0, "files": [{"name": "cube_0.2mm_PLA_MK4S_13m.gcode", "bytes": 399373, "encoding": "ASCII", "printer_settings_id": "", "printer_model": "MK4S"}], "stderr": []}
