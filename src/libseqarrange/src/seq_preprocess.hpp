@@ -297,15 +297,17 @@ Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r
 // with its vertices, so that float noise of the input does not turn the verdict. It contains the
 // decimated polygon of nearly round hulls, but not where the decimation reaches beyond it (ties of
 // a symmetric hull, elongated tips, fewer than 4 vertices): that polygon jumps under noise, and
-// the check is then less cautious than the decimated polygon alone, as of 2.9.7.
+// the check is then less cautious than 2.9.7, which uses the decimated polygon. The check depends
+// on the decimated polygon only through the range shift of the arrangement that it takes
+// (calc_ArrangementShift()), by at most a whole step of the grid at the edge of the range.
 // With extra safety (the arrangement), the decimation of the polygon grown until it contains the
 // envelope and the decimated polygon, as before the check was reduced to the envelope, so that an
 // arranged plate passes both the check and the decimated polygon.
 // The references are the polygons whose conversion to the grid of the solver the solver polygons
 // of the prepared polygon must contain (prepare_ObjectPolygonForSequentialSolver()): for the check,
-// the polygon itself; for the arrangement, also the hull of the envelope and the decimated polygon,
-// the decimated polygon and the envelope. Without a decimation precision, the polygon itself and no
-// references.
+// the polygon itself; for the arrangement, the hull of the envelope and the decimated polygon, the
+// decimated polygon, the envelope and the polygon itself. Without a decimation precision, the polygon
+// itself and no references.
 void prepare_PolygonForSequentialSolver(
     const SolverConfiguration& solver_configuration,
     const Slic3r::Polygon& polygon,

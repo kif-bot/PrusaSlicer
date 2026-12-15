@@ -2526,6 +2526,8 @@ TEST_CASE(
         check_beyond
     );
     CHECK(compared > 150);
+    // Decision B of #766: 2.9.7's polygon reaches beyond the check for some hulls.
+    CHECK(check_beyond > 0);
 
     // Two objects of the oblique hull, arranged, pass the check.
     std::vector<ObjectToPrint> objects = {make_LowObject(0, hulls[0]), make_LowObject(1, hulls[0])};
