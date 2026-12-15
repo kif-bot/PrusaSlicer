@@ -30,6 +30,7 @@ if (SLIC3R_BUILD_TESTS)
     add_test(NAME libseqarrange_tests
              COMMAND libseqarrange_tests ${_catch_args}
              WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    slic3r_set_test_timeout(libseqarrange_tests 1200)
 
 endif()
 

@@ -128,10 +128,12 @@ if(SLIC3R_BUILD_TESTS)
         COMMAND slic3r-platform-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-platform-tests 300)
     add_test(NAME slic3r-platform-tests-no-shaders
         COMMAND slic3r-platform-tests "[OffscreenGLContextNoShaders]" ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-platform-tests-no-shaders 300)
     # Catch2 exits with 4 when the test is skipped, i.e. there is no OpenGL driver.
     set_tests_properties(slic3r-platform-tests-no-shaders PROPERTIES SKIP_RETURN_CODE 4)
 
@@ -146,6 +148,7 @@ if(SLIC3R_BUILD_TESTS)
             COMMAND slic3r-platform-tests "[OffscreenGLContextNoDriver]" ${CATCH_ALL_ARGS}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         )
+        slic3r_set_test_timeout(slic3r-platform-tests-no-gl-driver 300)
         set_tests_properties(slic3r-platform-tests-no-gl-driver PROPERTIES
             ENVIRONMENT "__EGL_VENDOR_LIBRARY_DIRS=${SLIC3R_PLATFORM_NO_EGL_VENDORS_DIR};__EGL_VENDOR_LIBRARY_FILENAMES="
         )

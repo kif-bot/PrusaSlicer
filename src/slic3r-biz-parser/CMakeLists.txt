@@ -30,4 +30,5 @@ if(SLIC3R_BUILD_TESTS)
         COMMAND slic3r-biz-parser-tests ${CATCH_ALL_ARGS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    slic3r_set_test_timeout(slic3r-biz-parser-tests 300)
 endif()

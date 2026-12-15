@@ -286,6 +286,7 @@ if (EMSCRIPTEN)
 endif()
 
 enable_testing()
+include(TestTimeout)
 
 include(DoxygenTarget)
 include(LuaDocsTarget)
