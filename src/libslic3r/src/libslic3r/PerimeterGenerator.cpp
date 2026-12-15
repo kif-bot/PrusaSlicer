@@ -8,8 +8,6 @@
 #include <functional>
 #include <iterator>
 #include <limits>
-#include <numeric>
-#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -330,105 +328,83 @@ static ExtrusionEntityCollection traverse_loops_classic(const PerimeterGenerator
     return out;
 }
 
-// Clipper 6.4.2 may return two neighbouring points at one end of a clipped open path in swapped order: when an edge at
-// the start of a bound of the open path is horizontal, ClipperBase::ProcessBound reverses it (ReverseHorizontal), and the
-// output keeps the reversed order. The clipped line then runs back over itself (#175). Other clipping of open paths is
-// audited in #996. This puts the points of each clipped path back in their order along the subject, keeping the
-// direction in which Clipper returned the path. A path whose points are already in order is not changed.
-static void restore_subject_order(const ClipperLib_Z::Path &subject, ClipperLib_Z::Paths &clipped_paths)
+namespace PerimeterGenerator::detail {
+
+// Clipper 6.4.2 returns an open path in the wrong order when an edge at its start or end is horizontal:
+// ClipperBase::ProcessBound reverses that edge (ReverseHorizontal), and the output keeps the reversed order. The
+// clipped line then runs back over itself (#175): two of its points come out swapped, or the end edge comes out as
+// a separate piece, or as a piece that goes out and back. Other clipping of open paths is audited in #996.
+// In a random test of open paths with many horizontal edges, only a horizontal edge at an end gave a wrong order.
+// So the clipping is done in a frame in which neither end edge is horizontal: the shear (x, y) -> (x, y + k x) about
+// the centre of the bounding box of the subject, with k the first of 0, 1 and -1 that works. Each end edge rules out
+// at most one k, so one of the three always works. The shear maps integer points to integer points, keeps areas and
+// orientation (so the fill rules give the same regions), and is undone exactly for every point of the subject. A
+// point where the subject crosses a clip edge is rounded in the sheared frame, so it may differ by one unit from the
+// point Clipper computes without the shear. With k = 0, nothing changes. Should a sheared point fall outside the
+// range of Clipper's coordinates, the clipping is done without the shear.
+ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, const ClipperLib_Z::Paths &clip, ClipperLib_Z::ClipType clipType)
 {
-    if (subject.size() < 3)
-        return;
-
-    // The length of the subject up to each of its points.
-    std::vector<double> lengths(subject.size(), 0.);
-    for (size_t i = 1; i < subject.size(); ++i)
-        lengths[i] = lengths[i - 1] + (subject[i] - subject[i - 1]).cast<double>().head<2>().norm();
-
-    // The positions along the subject where it passes a point: one, unless the subject passes the point more than once
-    // (a closed line at its seam, a line touching itself).
-    const auto positions_along_subject = [&subject, &lengths](const ClipperLib_Z::IntPoint &c_pt) {
-        const Point         pt(c_pt.x(), c_pt.y());
-        std::vector<double> positions;
-        double              dist_sqr_min = std::numeric_limits<double>::max();
-        double              position_min = 0.;
-        for (size_t i = 1; i < subject.size(); ++i) {
-            const Point a(subject[i - 1].x(), subject[i - 1].y());
-            Point       projected_pt;
-            const double dist_sqr = Algorithms::Line::distance_to_squared(Line(a, Point(subject[i].x(), subject[i].y())), pt, projected_pt);
-            const double position = lengths[i - 1] + (projected_pt - a).cast<double>().norm();
-            if (dist_sqr < dist_sqr_min) {
-                dist_sqr_min = dist_sqr;
-                position_min = position;
-            }
-            if (dist_sqr <= SCALED_EPSILON * SCALED_EPSILON
-                && std::none_of(positions.begin(), positions.end(), [position](double p) { return std::abs(p - position) <= SCALED_EPSILON; }))
-                positions.emplace_back(position);
+    // The first edge of non-zero length from each end of the subject; Clipper drops repeated points.
+    const auto end_edge_vector = [&subject](const bool from_front) -> std::pair<int64_t, int64_t> {
+        const size_t n = subject.size();
+        for (size_t i = 1; i < n; ++i) {
+            const ClipperLib_Z::IntPoint &end = from_front ? subject.front() : subject.back();
+            const ClipperLib_Z::IntPoint &pt  = from_front ? subject[i] : subject[n - 1 - i];
+            if (pt.x() != end.x() || pt.y() != end.y())
+                return {int64_t(pt.x()) - int64_t(end.x()), int64_t(pt.y()) - int64_t(end.y())};
         }
-        if (positions.empty())
-            positions.emplace_back(position_min);
-        return positions;
+        return {0, 0};
     };
-
-    for (ClipperLib_Z::Path &path : clipped_paths) {
-        if (path.size() < 3)
-            continue;
-
-        std::vector<std::vector<double>> candidates;
-        candidates.reserve(path.size());
-        for (const ClipperLib_Z::IntPoint &c_pt : path)
-            candidates.emplace_back(positions_along_subject(c_pt));
-
-        // Where the subject passes a point more than once, take the position nearest to the nearest point of the path
-        // that the subject passes once.
-        std::vector<double> positions(path.size(), 0.);
-        bool                resolved = true;
-        for (size_t i = 0; i < path.size() && resolved; ++i) {
-            if (candidates[i].size() == 1) {
-                positions[i] = candidates[i].front();
-                continue;
-            }
-            std::optional<double> neighbour;
-            for (size_t d = 1; d < path.size() && ! neighbour; ++d) {
-                if (i >= d && candidates[i - d].size() == 1)
-                    neighbour = candidates[i - d].front();
-                else if (i + d < path.size() && candidates[i + d].size() == 1)
-                    neighbour = candidates[i + d].front();
-            }
-            if (! neighbour) {
-                resolved = false;
-                break;
-            }
-            positions[i] = *std::min_element(candidates[i].begin(), candidates[i].end(),
-                                             [&neighbour](double l, double r) { return std::abs(l - *neighbour) < std::abs(r - *neighbour); });
+    const std::pair<int64_t, int64_t> first_edge = end_edge_vector(true), last_edge = end_edge_vector(false);
+    int64_t                           shear      = 0;
+    for (const int64_t k : {0, 1, -1}) {
+        // Horizontal after the shear: dy + k dx == 0, for an edge of non-zero length.
+        const auto horizontal = [k](const std::pair<int64_t, int64_t> &v) {
+            return (v.first != 0 || v.second != 0) && v.second + k * v.first == 0;
+        };
+        if (! horizontal(first_edge) && ! horizontal(last_edge)) {
+            shear = k;
+            break;
         }
-        if (! resolved)
-            continue;
-
-        const double direction = positions.back() - positions.front();
-        if (std::abs(direction) <= SCALED_EPSILON)
-            continue;
-        bool in_order = true;
-        for (size_t i = 1; i < path.size() && in_order; ++i)
-            in_order = (positions[i] - positions[i - 1]) * direction >= -SCALED_EPSILON * std::abs(direction);
-        if (in_order)
-            continue;
-
-        std::vector<size_t> order(path.size());
-        std::iota(order.begin(), order.end(), 0);
-        std::stable_sort(order.begin(), order.end(), [&positions, direction](size_t l, size_t r) {
-            return direction > 0. ? positions[l] < positions[r] : positions[l] > positions[r];
-        });
-        ClipperLib_Z::Path ordered;
-        ordered.reserve(path.size());
-        for (size_t i : order)
-            ordered.emplace_back(path[i]);
-        path = std::move(ordered);
     }
-}
 
-static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, const ClipperLib_Z::Paths &clip, ClipperLib_Z::ClipType clipType)
-{
+    ClipperLib_Z::Path  sheared_subject;
+    ClipperLib_Z::Paths sheared_clip;
+    int64_t             centre_x = 0, centre_y = 0;
+    if (shear != 0) {
+        int64_t min_x = subject.front().x(), max_x = min_x, min_y = subject.front().y(), max_y = min_y;
+        for (const ClipperLib_Z::IntPoint &pt : subject) {
+            min_x = std::min<int64_t>(min_x, pt.x());
+            max_x = std::max<int64_t>(max_x, pt.x());
+            min_y = std::min<int64_t>(min_y, pt.y());
+            max_y = std::max<int64_t>(max_y, pt.y());
+        }
+        centre_x = (min_x + max_x) / 2;
+        centre_y = (min_y + max_y) / 2;
+        // Clipper takes coordinates up to 2^30 - 2^16 in absolute value. The clip polygons may reach beyond the
+        // bounding box of the subject; should a sheared point fall outside that range, clip without the shear.
+        constexpr int64_t max_coordinate = int64_t(65536) * 16383;
+        bool              in_range       = true;
+        const auto        to_sheared     = [shear, centre_x, centre_y, &in_range](const ClipperLib_Z::IntPoint &pt) {
+            const int64_t x = int64_t(pt.x()) - centre_x;
+            const int64_t y = int64_t(pt.y()) - centre_y + shear * x;
+            in_range = in_range && std::abs(x) <= max_coordinate && std::abs(y) <= max_coordinate;
+            return ClipperLib_Z::IntPoint(ClipperLib_Z::cInt(x), ClipperLib_Z::cInt(y), pt.z());
+        };
+        sheared_subject.reserve(subject.size());
+        for (const ClipperLib_Z::IntPoint &pt : subject)
+            sheared_subject.emplace_back(to_sheared(pt));
+        sheared_clip.reserve(clip.size());
+        for (const ClipperLib_Z::Path &path : clip) {
+            ClipperLib_Z::Path &out = sheared_clip.emplace_back();
+            out.reserve(path.size());
+            for (const ClipperLib_Z::IntPoint &pt : path)
+                out.emplace_back(to_sheared(pt));
+        }
+        if (! in_range)
+            shear = 0;
+    }
+
     ClipperLib_Z::Clipper clipper;
     clipper.ZFillFunction([](const ClipperLib_Z::IntPoint &e1bot, const ClipperLib_Z::IntPoint &e1top, const ClipperLib_Z::IntPoint &e2bot,
                              const ClipperLib_Z::IntPoint &e2top, ClipperLib_Z::IntPoint &pt) {
@@ -465,8 +441,10 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
         }
     });
 
-    clipper.AddPath(subject, ClipperLib_Z::ptSubject, false);
-    clipper.AddPaths(clip, ClipperLib_Z::ptClip, true);
+    // Points along an edge keep their ratios under the shear. ZFillFunction measures the distances with the difference
+    // of the widths included, which the shear does not scale, so the width it gives a crossing point may differ a little.
+    clipper.AddPath(shear == 0 ? subject : sheared_subject, ClipperLib_Z::ptSubject, false);
+    clipper.AddPaths(shear == 0 ? clip : sheared_clip, ClipperLib_Z::ptClip, true);
 
     ClipperLib_Z::Paths    clipped_paths;
     {
@@ -474,6 +452,12 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
         clipper.Execute(clipType, clipped_polytree, ClipperLib_Z::pftNonZero, ClipperLib_Z::pftNonZero);
         ClipperLib_Z::PolyTreeToPaths(std::move(clipped_polytree), clipped_paths);
     }
+    if (shear != 0)
+        for (ClipperLib_Z::Path &path : clipped_paths)
+            for (ClipperLib_Z::IntPoint &pt : path) {
+                const int64_t x = int64_t(pt.x());
+                pt = ClipperLib_Z::IntPoint(ClipperLib_Z::cInt(x + centre_x), ClipperLib_Z::cInt(int64_t(pt.y()) - shear * x + centre_y), pt.z());
+            }
 
     // Clipped path could contain vertices from the clip with a Z coordinate equal to zero.
     // For those vertices, we must assign value based on the subject.
@@ -511,34 +495,6 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
                 c_pt.z()              = coord_t(double(it_min->z()) + (dist / line_len) * double(std::next(it_min)->z() - it_min->z()));
             }
 
-    // When the whole subject is kept (nothing of it is in the other part of the clipping) but Clipper swapped two of its
-    // points (see restore_subject_order()), use the subject as it is, in the direction Clipper returned it. A path in
-    // order is kept as Clipper returned it: the widths it interpolated at the clip may differ from the subject's in the
-    // last digit.
-    if (clipped_paths.size() == 1 && clipped_paths.front().size() == subject.size() && subject.size() >= 2) {
-        ClipperLib_Z::Path &path    = clipped_paths.front();
-        const auto          xy_less = [](const ClipperLib_Z::IntPoint &l, const ClipperLib_Z::IntPoint &r) {
-            return l.x() < r.x() || (l.x() == r.x() && l.y() < r.y());
-        };
-        const auto xy_equal = [](const ClipperLib_Z::IntPoint &l, const ClipperLib_Z::IntPoint &r) { return l.x() == r.x() && l.y() == r.y(); };
-        if (std::equal(path.begin(), path.end(), subject.begin(), xy_equal) || std::equal(path.begin(), path.end(), subject.rbegin(), xy_equal))
-            return clipped_paths;
-        ClipperLib_Z::Path sorted_path = path, sorted_subject = subject;
-        std::sort(sorted_path.begin(), sorted_path.end(), xy_less);
-        std::sort(sorted_subject.begin(), sorted_subject.end(), xy_less);
-        if (std::equal(sorted_path.begin(), sorted_path.end(), sorted_subject.begin(), xy_equal)) {
-            // A swap moves only two neighbouring points at one end, so one end of a path in the subject's direction
-            // stays in place.
-            const bool reversed = ! xy_equal(path.front(), subject.front()) && ! xy_equal(path.back(), subject.back());
-            path                = subject;
-            if (reversed)
-                std::reverse(path.begin(), path.end());
-            return clipped_paths;
-        }
-    }
-
-    restore_subject_order(subject, clipped_paths);
-
     assert([&clipped_paths = std::as_const(clipped_paths)]() -> bool {
         for (const ClipperLib_Z::Path &path : clipped_paths)
             for (const ClipperLib_Z::IntPoint &pt : path)
@@ -549,6 +505,10 @@ static ClipperLib_Z::Paths clip_extrusion(const ClipperLib_Z::Path &subject, con
 
     return clipped_paths;
 }
+
+} // namespace PerimeterGenerator::detail
+
+using PerimeterGenerator::detail::clip_extrusion;
 
 int PerimeterGenerator::layers_keeping_overhang_tails(const Domain::ConfigView& config)
 {
