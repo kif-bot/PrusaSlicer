@@ -2175,34 +2175,56 @@ std::string to_string(const ClipperLib_Z::Paths &paths)
 }
 } // namespace
 
+namespace {
+// The path as given or reversed: a horizontal first edge then becomes a horizontal last edge. The expected paths need not
+// be reversed, as same_paths() takes either direction.
+ClipperLib_Z::Path oriented(ClipperLib_Z::Path path, const bool reversed)
+{
+    if (reversed)
+        std::reverse(path.begin(), path.end());
+    return path;
+}
+} // namespace
+
 // The open path (-10, 0) (0, 0) (2, -5) (0, 20) in mm starts with a horizontal edge. Clipped as it is, Clipper returns
 // its first two points swapped when the whole path is kept. When a clip cuts its first edge, the intersection comes
 // out as the rest of the path without the point (0, 0) plus a separate piece over the same stretch, and the
-// difference as a piece that goes out to the tip and back.
-TEST_CASE("Arachne - #175 - An open path clipped at its horizontal first edge keeps its order", "[Arachne][ArachneFoldBack175Clip]")
+// difference as a piece that goes out to the tip and back. Reversed, its last edge is horizontal, with the same result.
+// The chamfered path (0, 0) (4, 0) (4, -2) (3, -1) (0, -1) (-2, 1) starts with a horizontal edge and ends with an edge
+// at -45 degrees, so only the shear with k = -1 leaves both end edges non-horizontal. Clipper alone swaps its first two
+// points; when a clip cuts its first edge, the difference comes out with that whole edge, out and back, and the
+// intersection in two pieces.
+TEST_CASE("Arachne - #175 - An open path with a horizontal end edge keeps its order when clipped", "[Arachne][ArachneFoldBack175Clip]")
 {
-    const ClipperLib_Z::Path subject{z_point(-10, 0, 0.4), z_point(0, 0, 0.5), z_point(2, -5, 0.5), z_point(0, 20, 0.5)};
     using PerimeterGenerator::detail::clip_extrusion;
+    const ClipperLib_Z::Path tip{z_point(-10, 0, 0.4), z_point(0, 0, 0.5), z_point(2, -5, 0.5), z_point(0, 20, 0.5)};
+    const ClipperLib_Z::Path chamfer{z_point(0, 0, 0.45), z_point(4, 0, 0.45), z_point(4, -2, 0.45), z_point(3, -1, 0.45), z_point(0, -1, 0.45), z_point(-2, 1, 0.45)};
+    const bool reversed = GENERATE(false, true);
+    CAPTURE(reversed);
 
     SECTION("The whole path is kept")
     {
+        const bool                is_chamfer = GENERATE(false, true);
+        const ClipperLib_Z::Path  subject    = oriented(is_chamfer ? chamfer : tip, reversed);
         const ClipperLib_Z::Paths clip{z_rectangle(-100, -100, 100, 100)};
         const ClipperLib_Z::Paths inside = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
-        CAPTURE(to_string(inside));
+        CAPTURE(is_chamfer, to_string(inside));
         CHECK(same_paths(inside, {subject}));
         CHECK(clip_extrusion(subject, clip, ClipperLib_Z::ctDifference).empty());
     }
     SECTION("The tip of the path overhangs")
     {
-        const double cut = GENERATE(-9., -7., -5., -2.);
+        const double              cut = GENERATE(-9., -7., -5., -2.);
         const ClipperLib_Z::Paths clip{z_rectangle(cut, -100, 100, 100)};
-        const ClipperLib_Z::Paths inside = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+        const ClipperLib_Z::Path  subject = oriented(tip, reversed);
+        const ClipperLib_Z::Paths inside  = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
         const ClipperLib_Z::Paths outside = clip_extrusion(subject, clip, ClipperLib_Z::ctDifference);
         CAPTURE(cut, to_string(inside), to_string(outside));
         CHECK(same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}));
         CHECK(same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}));
-        // The width at the cut is interpolated along the first edge, from 0.4 mm at the tip to 0.5 mm. ZFillFunction
-        // measures the distances with the difference of the widths included, so it is close, not exact.
+        // The width at the cut is interpolated along the first edge, from 0.4 mm at the tip to 0.5 mm. It is close, not
+        // exact: ZFillFunction is called with the Z of the crossing point at zero, so its distance to the start of the
+        // edge includes the width there. On this edge, that is off by up to 0.0003 mm (0.0006 mm without the shear).
         const double width = 0.4 + 0.1 * (cut + 10.) / 10.;
         for (const ClipperLib_Z::Paths *paths : {&inside, &outside})
             for (const ClipperLib_Z::Path &path : *paths)
@@ -2210,16 +2232,28 @@ TEST_CASE("Arachne - #175 - An open path clipped at its horizontal first edge ke
                     if (pt.x() == scaled<coord_t>(cut))
                         CHECK(std::abs(unscaled(pt.z()) - width) < 1e-3);
     }
+    SECTION("The chamfered path is cut on its horizontal edge")
+    {
+        const double              cut = GENERATE(0.5, 1.5, 2.5);
+        const ClipperLib_Z::Paths clip{z_rectangle(cut, -100, 100, 100)};
+        const ClipperLib_Z::Path  subject = oriented(chamfer, reversed);
+        const ClipperLib_Z::Paths inside  = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+        const ClipperLib_Z::Paths outside = clip_extrusion(subject, clip, ClipperLib_Z::ctDifference);
+        CAPTURE(cut, to_string(inside), to_string(outside));
+        CHECK(same_paths(inside, {{z_point(cut, 0), z_point(4, 0), z_point(4, -2), z_point(3, -1), z_point(cut, -1)}}));
+        CHECK(same_paths(outside, {{z_point(0, 0), z_point(cut, 0)}, {z_point(cut, -1), z_point(0, -1), z_point(-2, 1)}}));
+    }
 }
 
 // A path that runs out and back along a straight line, then turns, keeps its return leg.
 TEST_CASE("Arachne - #175 - An open path running back along itself keeps its return leg", "[Arachne][ArachneFoldBack175Clip]")
 {
-    const ClipperLib_Z::Path  subject{z_point(0, 0, 0.5), z_point(10, 0, 0.5), z_point(5, 0, 0.5), z_point(5, 5, 0.5)};
+    const bool reversed = GENERATE(false, true);
+    const ClipperLib_Z::Path  subject = oriented({z_point(0, 0, 0.5), z_point(10, 0, 0.5), z_point(5, 0, 0.5), z_point(5, 5, 0.5)}, reversed);
     const ClipperLib_Z::Paths clip{z_rectangle(3, -100, 100, 100)};
     const ClipperLib_Z::Paths inside  = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
     const ClipperLib_Z::Paths outside = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctDifference);
-    CAPTURE(to_string(inside), to_string(outside));
+    CAPTURE(reversed, to_string(inside), to_string(outside));
     CHECK(same_paths(inside, {{z_point(3, 0), z_point(10, 0), z_point(5, 0), z_point(5, 5)}}));
     CHECK(same_paths(outside, {{z_point(0, 0), z_point(3, 0)}}));
 }
@@ -2231,10 +2265,11 @@ TEST_CASE("Arachne - #175 - An open path near the limit of the coordinates is cl
     using ClipperLib_Z::cInt;
     const auto               pt = [](const int64_t x, const int64_t y, const int64_t z) { return ClipperLib_Z::IntPoint(cInt(x), cInt(y), cInt(z)); };
     const int64_t            x0 = 1'000'000'000;
-    const ClipperLib_Z::Path subject{pt(x0, 0, 500000), pt(x0 + 10'000'000, 0, 500000), pt(x0 + 12'000'000, -5'000'000, 500000), pt(x0 + 10'000'000, 20'000'000, 500000)};
+    const bool               reversed = GENERATE(false, true);
+    const ClipperLib_Z::Path subject  = oriented({pt(x0, 0, 500000), pt(x0 + 10'000'000, 0, 500000), pt(x0 + 12'000'000, -5'000'000, 500000), pt(x0 + 10'000'000, 20'000'000, 500000)}, reversed);
     const ClipperLib_Z::Paths clip{{pt(-1'000'000'000, -1'000'000'000, 0), pt(1'050'000'000, -1'000'000'000, 0), pt(1'050'000'000, 1'000'000'000, 0), pt(-1'000'000'000, 1'000'000'000, 0)}};
     const ClipperLib_Z::Paths inside = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
-    CAPTURE(to_string(inside));
+    CAPTURE(reversed, to_string(inside));
     REQUIRE(inside.size() == 1);
     REQUIRE(inside.front().size() == subject.size());
     for (const ClipperLib_Z::IntPoint &p : inside.front())
