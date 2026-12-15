@@ -1874,3 +1874,60 @@ TEST_CASE(
         );
     }
 }
+
+
+TEST_CASE(
+    "SupportMaterial: Organic support dropped down onto a slope has its bottom contact at its own layer",
+    "[SupportMaterial]"
+)
+{
+    // A plate 12 mm above the bed, held by a post at a corner, over a low cone with 15 degree sides. The branches
+    // of the organic support end on the cone and are extended down along its side ("dropped down"), one layer at
+    // a time. Each dropped layer gets a bottom contact where it rests on the cone. The contacts were stored one layer
+    // too low: without a bottom contact distance, the interface computed for a layer was printed in the layer below,
+    // inside the cone, and the lowest dropped layer got no contact at all.
+    TriangleMesh mesh = Biz::Algorithms::TriangleMesh::make_cone(15., 4., 2. * M_PI / 72.);
+    TriangleMesh post = make_cube(4., 4., 14.);
+    post.translate(Vec3f(16.f, 16.f, 0.f));
+    mesh.merge(post);
+    TriangleMesh plate = make_cube(40., 40., 2.);
+    plate.translate(Vec3f(-20.f, -20.f, 12.f));
+    mesh.merge(plate);
+
+    TestConfig config = organic_support_config();
+    config.print.items.opt("support_material_interface_layers").set(2);
+    config.print.items.opt("support_material_bottom_interface_layers").set(2);
+    config.print.items.opt("support_material_contact_distance").set(0.);
+    config.print.items.opt("support_material_bottom_contact_distance").set(0.);
+    config.print.items.opt("thick_bridges").set(false);
+    Print print;
+    Test::init_and_process_print({mesh}, print, config);
+    const PrintObject& object = *print.objects().front();
+    REQUIRE(!object.support_layers().empty());
+
+    double interface_on_cone = 0.;
+    for (const SupportLayer* layer : object.support_layers()) {
+        const auto object_layer = std::find_if(
+            object.layers().begin(),
+            object.layers().end(),
+            [layer](const Layer* l) { return std::abs(l->print_z - layer->print_z) < EPSILON; }
+        );
+        REQUIRE(object_layer != object.layers().end());
+        // The object at the height of the support layer, less a margin for the rounding of the outlines.
+        const Polygons inside_object = offset((*object_layer)->lslices, -scaled<float>(0.1));
+        INFO("print_z " << layer->print_z);
+        CHECK(support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterial, inside_object) == 0.);
+        CHECK(
+            support_role_length_inside(layer->support_fills, ExtrusionRole::SupportMaterialInterface, inside_object)
+            == 0.
+        );
+        if (layer->print_z < 5.)
+            interface_on_cone += support_role_length_inside(
+                layer->support_fills,
+                ExtrusionRole::SupportMaterialInterface,
+                offset((*object_layer)->lslices, scaled<float>(100.))
+            );
+    }
+    // The support standing on the cone starts with bottom interface layers.
+    CHECK(interface_on_cone > 0.);
+}
