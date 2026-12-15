@@ -1,0 +1,12 @@
+Test project build
+    Start 16: slic3r-shared-tests
+1/1 Test #16: slic3r-shared-tests ..............***Timeout   5.01 sec
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   5.01 sec
+
+The following tests FAILED:
+	 16 - slic3r-shared-tests (Timeout)
+Errors while running CTest

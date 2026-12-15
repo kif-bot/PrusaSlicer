@@ -1,0 +1,681 @@
+{
+  "backtraceGraph" : 
+  {
+    "commands" : 
+    [
+      "add_test"
+    ],
+    "files" : 
+    [
+      "src/slic3r-base/CMakeLists.txt",
+      "src/slic3r-domain/CMakeLists.txt",
+      "src/slic3r-biz-algorithms/CMakeLists.txt",
+      "src/slic3r-biz-cgal-algorithms/CMakeLists.txt",
+      "src/slic3r-biz-crypto/CMakeLists.txt",
+      "src/slic3r-biz-parser/CMakeLists.txt",
+      "src/libpgcode/CMakeLists.txt",
+      "src/libseqarrange/CMakeLists.txt",
+      "src/slic3r-biz-arrange/CMakeLists.txt",
+      "src/slic3r-biz-lua/CMakeLists.txt",
+      "src/slic3r-app-cli/CMakeLists.txt",
+      "src/slic3r-app-launcher/CMakeLists.txt",
+      "src/slic3r-platform/CMakeLists.txt",
+      "src/slic3r-shared/CMakeLists.txt",
+      "src/slic3r-app-desktop/CMakeLists.txt",
+      "src/slic3r-shared-wx/CMakeLists.txt",
+      "tests/thumbnails/CMakeLists.txt",
+      "tests/libslic3r/CMakeLists.txt",
+      "tests/fff_print/CMakeLists.txt",
+      "tests/sla_print/CMakeLists.txt"
+    ],
+    "nodes" : 
+    [
+      {
+        "file" : 0
+      },
+      {
+        "command" : 0,
+        "file" : 0,
+        "line" : 98,
+        "parent" : 0
+      },
+      {
+        "file" : 1
+      },
+      {
+        "command" : 0,
+        "file" : 1,
+        "line" : 263,
+        "parent" : 2
+      },
+      {
+        "file" : 2
+      },
+      {
+        "command" : 0,
+        "file" : 2,
+        "line" : 170,
+        "parent" : 4
+      },
+      {
+        "file" : 3
+      },
+      {
+        "command" : 0,
+        "file" : 3,
+        "line" : 106,
+        "parent" : 6
+      },
+      {
+        "file" : 4
+      },
+      {
+        "command" : 0,
+        "file" : 4,
+        "line" : 77,
+        "parent" : 8
+      },
+      {
+        "file" : 5
+      },
+      {
+        "command" : 0,
+        "file" : 5,
+        "line" : 29,
+        "parent" : 10
+      },
+      {
+        "file" : 6
+      },
+      {
+        "command" : 0,
+        "file" : 6,
+        "line" : 69,
+        "parent" : 12
+      },
+      {
+        "file" : 7
+      },
+      {
+        "command" : 0,
+        "file" : 7,
+        "line" : 30,
+        "parent" : 14
+      },
+      {
+        "file" : 8
+      },
+      {
+        "command" : 0,
+        "file" : 8,
+        "line" : 64,
+        "parent" : 16
+      },
+      {
+        "file" : 9
+      },
+      {
+        "command" : 0,
+        "file" : 9,
+        "line" : 84,
+        "parent" : 18
+      },
+      {
+        "file" : 10
+      },
+      {
+        "command" : 0,
+        "file" : 10,
+        "line" : 84,
+        "parent" : 20
+      },
+      {
+        "file" : 11
+      },
+      {
+        "command" : 0,
+        "file" : 11,
+        "line" : 109,
+        "parent" : 22
+      },
+      {
+        "file" : 12
+      },
+      {
+        "command" : 0,
+        "file" : 12,
+        "line" : 127,
+        "parent" : 24
+      },
+      {
+        "file" : 12
+      },
+      {
+        "command" : 0,
+        "file" : 12,
+        "line" : 132,
+        "parent" : 26
+      },
+      {
+        "file" : 12
+      },
+      {
+        "command" : 0,
+        "file" : 12,
+        "line" : 147,
+        "parent" : 28
+      },
+      {
+        "file" : 13
+      },
+      {
+        "command" : 0,
+        "file" : 13,
+        "line" : 2050,
+        "parent" : 30
+      },
+      {
+        "file" : 14
+      },
+      {
+        "command" : 0,
+        "file" : 14,
+        "line" : 127,
+        "parent" : 32
+      },
+      {
+        "file" : 15
+      },
+      {
+        "command" : 0,
+        "file" : 15,
+        "line" : 213,
+        "parent" : 34
+      },
+      {
+        "file" : 16
+      },
+      {
+        "command" : 0,
+        "file" : 16,
+        "line" : 14,
+        "parent" : 36
+      },
+      {
+        "file" : 17
+      },
+      {
+        "command" : 0,
+        "file" : 17,
+        "line" : 63,
+        "parent" : 38
+      },
+      {
+        "file" : 18
+      },
+      {
+        "command" : 0,
+        "file" : 18,
+        "line" : 62,
+        "parent" : 40
+      },
+      {
+        "file" : 19
+      },
+      {
+        "command" : 0,
+        "file" : 19,
+        "line" : 24,
+        "parent" : 42
+      }
+    ]
+  },
+  "kind" : "ctestInfo",
+  "tests" : 
+  [
+    {
+      "backtrace" : 1,
+      "command" : 
+      [
+        "build/src/slic3r-base/slic3r-base-tests"
+      ],
+      "name" : "slic3r-base-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-base"
+        }
+      ]
+    },
+    {
+      "backtrace" : 3,
+      "command" : 
+      [
+        "build/src/slic3r-domain/slic3r-domain-tests"
+      ],
+      "name" : "slic3r-domain-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-domain"
+        }
+      ]
+    },
+    {
+      "backtrace" : 5,
+      "command" : 
+      [
+        "build/src/slic3r-biz-algorithms/slic3r-biz-algorithms-tests"
+      ],
+      "name" : "slic3r-biz-algorithms-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-algorithms"
+        }
+      ]
+    },
+    {
+      "backtrace" : 7,
+      "command" : 
+      [
+        "build/src/slic3r-biz-cgal-algorithms/slic3r-biz-cgal-algorithms-tests"
+      ],
+      "name" : "slic3r-biz-cgal-algorithms-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-cgal-algorithms"
+        }
+      ]
+    },
+    {
+      "backtrace" : 9,
+      "command" : 
+      [
+        "build/src/slic3r-biz-crypto/slic3r-biz-crypto-tests"
+      ],
+      "name" : "slic3r-biz-crypto-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-crypto"
+        }
+      ]
+    },
+    {
+      "backtrace" : 11,
+      "command" : 
+      [
+        "build/src/slic3r-biz-parser/slic3r-biz-parser-tests"
+      ],
+      "name" : "slic3r-biz-parser-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-parser"
+        }
+      ]
+    },
+    {
+      "backtrace" : 13,
+      "command" : 
+      [
+        "build/src/libpgcode/libpgcode-tests"
+      ],
+      "name" : "libpgcode-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/libpgcode"
+        }
+      ]
+    },
+    {
+      "backtrace" : 15,
+      "command" : 
+      [
+        "build/src/libseqarrange/libseqarrange_tests",
+        "exclude:[NotWorking] exclude:[Slow]"
+      ],
+      "name" : "libseqarrange_tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 1200.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "build/src/libseqarrange"
+        }
+      ]
+    },
+    {
+      "backtrace" : 17,
+      "command" : 
+      [
+        "build/src/slic3r-biz-arrange/slic3r-biz-arrange-tests"
+      ],
+      "name" : "slic3r-biz-arrange-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-arrange"
+        }
+      ]
+    },
+    {
+      "backtrace" : 19,
+      "command" : 
+      [
+        "build/src/slic3r-biz-lua/slic3r-biz-lua-tests"
+      ],
+      "name" : "slic3r-biz-lua-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-biz-lua"
+        }
+      ]
+    },
+    {
+      "backtrace" : 21,
+      "command" : 
+      [
+        "build/src/slic3r-app-cli/slic3r-app-cli-tests"
+      ],
+      "name" : "slic3r-app-cli-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 10800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-app-cli"
+        }
+      ]
+    },
+    {
+      "backtrace" : 23,
+      "command" : 
+      [
+        "build/src/slic3r-app-launcher/slic3r-app-launcher-tests"
+      ],
+      "name" : "slic3r-app-launcher-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 900.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-app-launcher"
+        }
+      ]
+    },
+    {
+      "backtrace" : 25,
+      "command" : 
+      [
+        "build/src/slic3r-platform/slic3r-platform-tests"
+      ],
+      "name" : "slic3r-platform-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-platform"
+        }
+      ]
+    },
+    {
+      "backtrace" : 27,
+      "command" : 
+      [
+        "build/src/slic3r-platform/slic3r-platform-tests",
+        "[OffscreenGLContextNoShaders]"
+      ],
+      "name" : "slic3r-platform-tests-no-shaders",
+      "properties" : 
+      [
+        {
+          "name" : "SKIP_RETURN_CODE",
+          "value" : 4
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-platform"
+        }
+      ]
+    },
+    {
+      "backtrace" : 29,
+      "command" : 
+      [
+        "build/src/slic3r-platform/slic3r-platform-tests",
+        "[OffscreenGLContextNoDriver]"
+      ],
+      "name" : "slic3r-platform-tests-no-gl-driver",
+      "properties" : 
+      [
+        {
+          "name" : "ENVIRONMENT",
+          "value" : 
+          [
+            "__EGL_VENDOR_LIBRARY_DIRS=build/src/slic3r-platform/no-egl-vendors",
+            "__EGL_VENDOR_LIBRARY_FILENAMES="
+          ]
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-platform"
+        }
+      ]
+    },
+    {
+      "backtrace" : 31,
+      "command" : 
+      [
+        "build/src/slic3r-shared/slic3r-shared-tests"
+      ],
+      "name" : "slic3r-shared-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 10800.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-shared"
+        }
+      ]
+    },
+    {
+      "backtrace" : 33,
+      "command" : 
+      [
+        "build/src/slic3r-app-desktop/slic3r-app-desktop-tests"
+      ],
+      "name" : "slic3r-app-desktop-tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-app-desktop"
+        }
+      ]
+    },
+    {
+      "backtrace" : 35,
+      "command" : 
+      [
+        "/usr/bin/xvfb-run",
+        "-a",
+        "build/src/slic3r-shared-wx/slic3r-shared-wx-tests"
+      ],
+      "name" : "slic3r-shared-wx-tests",
+      "properties" : 
+      [
+        {
+          "name" : "SKIP_RETURN_CODE",
+          "value" : 4
+        },
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "src/slic3r-shared-wx"
+        }
+      ]
+    },
+    {
+      "backtrace" : 37,
+      "command" : 
+      [
+        "build/tests/thumbnails/thumbnails_tests"
+      ],
+      "name" : "thumbnails_tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "build/tests/thumbnails"
+        }
+      ]
+    },
+    {
+      "backtrace" : 39,
+      "command" : 
+      [
+        "build/tests/libslic3r/libslic3r_tests"
+      ],
+      "name" : "libslic3r_tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 300.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "build/tests/libslic3r"
+        }
+      ]
+    },
+    {
+      "backtrace" : 41,
+      "command" : 
+      [
+        "build/tests/fff_print/fff_print_tests"
+      ],
+      "name" : "fff_print_tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 3600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "build/tests/fff_print"
+        }
+      ]
+    },
+    {
+      "backtrace" : 43,
+      "command" : 
+      [
+        "build/tests/sla_print/sla_print_tests"
+      ],
+      "name" : "sla_print_tests",
+      "properties" : 
+      [
+        {
+          "name" : "TIMEOUT",
+          "value" : 600.0
+        },
+        {
+          "name" : "WORKING_DIRECTORY",
+          "value" : "build/tests/sla_print"
+        }
+      ]
+    }
+  ],
+  "version" : 
+  {
+    "major" : 1,
+    "minor" : 0
+  }
+}

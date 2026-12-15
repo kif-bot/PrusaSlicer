@@ -1,0 +1,23 @@
+slic3r-base-tests                        300.0
+slic3r-domain-tests                      300.0
+slic3r-biz-algorithms-tests              300.0
+slic3r-biz-cgal-algorithms-tests         300.0
+slic3r-biz-crypto-tests                  300.0
+slic3r-biz-parser-tests                  300.0
+libpgcode-tests                          300.0
+libseqarrange_tests                      1200.0
+slic3r-biz-arrange-tests                 300.0
+slic3r-biz-lua-tests                     300.0
+slic3r-app-cli-tests                     10800.0
+slic3r-app-launcher-tests                900.0
+slic3r-platform-tests                    300.0
+slic3r-platform-tests-no-shaders         300.0
+slic3r-platform-tests-no-gl-driver       300.0
+slic3r-shared-tests                      10800.0
+slic3r-app-desktop-tests                 300.0
+slic3r-shared-wx-tests                   300.0
+thumbnails_tests                         300.0
+libslic3r_tests                          300.0
+fff_print_tests                          3600.0
+sla_print_tests                          600.0
+22 of 22 tests have a TIMEOUT
