@@ -1,0 +1,7 @@
+tree is 4cdeece55d: rc=0
+build rc=0
+[VirtualExtruder] rc=0 All tests passed (216 assertions in 2 test cases)
+[Multi] rc=0 All tests passed (3760 assertions in 32 test cases)
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+c-fix3 rc=0 27, other 0
+all done

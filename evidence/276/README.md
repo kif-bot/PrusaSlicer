@@ -1,12 +1,17 @@
 # #276: the area of a virtual extruder stays a region with its own walls on every layer
 
 Part of #276 (owner decision A: the painted ColorMix area stays a region of its own on every layer, whichever physical
-tool the virtual extruder resolves to there). Local branch `epic/32-276-virtual-region-every-layer` on master
-`3eb457e631`, three commits:
+tool the virtual extruder resolves to there). Branch `epic/32-276-virtual-region-every-layer` on master
+`40fb171eca`, three commits:
 
-- `c8039d3e26` Tests: The area of a virtual extruder is a region with walls on every layer
-- `4022a20ab6` VirtualExtruder: Keep the area of a virtual extruder a region of its own on every layer
-- `b6aee65fae` PrintObject: Support the walls of the area of a virtual extruder where they start over sparse infill
+- `1abac1b25c` Tests: The area of a virtual extruder is a region with walls on every layer
+- `9e8a4db00a` VirtualExtruder: Keep the area of a virtual extruder a region of its own on every layer
+- `e63e191228` PrintObject: Support the walls of the area of a virtual extruder where they start over sparse infill
+
+The same commits were first on master `3eb457e631` (`c8039d3e26`, `4022a20ab6`, `b6aee65fae`; jobs 2-4), then on
+`13bca4a641` (`478c114a2f`, `b57350a14e`, `4cdeece55d`; job 5). The rebases changed no line of the three commits.
+Job 6 is the build of the branch on `40fb171eca` (master first, then the three commits); below, "head" without a
+commit id is the third commit, and the numbers of the earlier sections come from jobs 2-4 unless a job is named.
 
 The triage is in `evidence/32` (README section #276, `scripts/mkve.py`, `scripts/air.py`).
 
@@ -48,13 +53,41 @@ Prints without a virtual extruder are not changed (corpus below: byte-identical)
 The builds and logs name the same trees under earlier commit ids (only the commit messages were reworded): fix
 `706a071f73` / `10dbc45fb8` (job 2, older test file) = `4022a20ab6`, head `59750f62d3` = `b6aee65fae`.
 
-## Behaviour change
+## Behaviour change (expected)
 
 On the layers where the virtual extruder resolves to the tool of the surrounding region, the area now has its own
 walls (tool 1 walls between the area and the box) where master merged it with the box. That is the extra wall
 loop of decision A; it costs print time on those layers. On the 40 mm box painted on +X (XL), external perimeter
 20.9 m and perimeter 20.1 m on master, 26.1 m and 24.9 m with the change, the same as with physical paint of tool
 2 (26.1 m, 24.9 m). The G-code header lists the extrusion widths of two more regions.
+
+Layer z 1.0 of that box, a layer where the virtual extruder resolves to tool 1, the tool of the box
+(`results/time/xl-side-z1.0.png`, `scripts/plot_layer.py`, from the G-code of job 6; walls by tool, infill grey):
+master has no walls along the area, the change has a loop of tool 1 walls around it, like physical paint (where the
+inner walls are of tool 2).
+
+![layer z 1.0](results/time/xl-side-z1.0.png)
+
+### Print time (`results/time/time.md`, `scripts/timetable.sh`, `scripts/gpaths.py`)
+
+One 40 mm box per model, G-code of job 6. The slicer estimate is the "normal mode" line of the G-code header; the
+wall time is the extruded length over the programmed feedrate (`gpaths.py times`, wall types only: its split of the
+infill by type is not reliable on the INDX, whose tool change sequence the parser does not follow).
+
+| model | slicer estimate master | fix | physical tool 2 (fix) | wall time master → fix |
+|---|---|---|---|---|
+| xl-side-ve | 41m 25s | 39m 19s | 39m 16s | T0 External perimeter 100→131 s (+31 s); T0 Perimeter 98→126 s (+28 s) |
+| indx-side-ve | 42m 3s | 40m 19s | 40m 18s | T0 External perimeter 151→177 s (+26 s); T0 Perimeter 67→86 s (+19 s) |
+| xl-both-ve | 41m 36s | 39m 35s | 39m 48s | T0 External perimeter 100→131 s (+31 s); T0 Perimeter 97→126 s (+29 s) |
+| indx-both-ve | 42m 16s | 40m 37s | 40m 51s | T0 External perimeter 107→133 s (+27 s); T0 Perimeter 67→86 s (+20 s) |
+| xl-mod-ve | 40m 11s | 39m 42s | 39m 48s | T0 External perimeter 91→116 s (+24 s); T0 Perimeter 89→113 s (+23 s) |
+| indx-mod-ve | 41m 4s | 40m 48s | 41m 1s | T0 External perimeter 78→99 s (+21 s); T0 Perimeter 61→77 s (+16 s) |
+| xl-top-ve | 28m 49s | 28m 49s | 29m 51s |  |
+| indx-top-ve | 19m 1s | 19m 1s | 20m 34s |  |
+
+The extra loop costs 37-60 s of walls per object. The total estimate still goes down against master, since the solid
+infill that #148 puts under the walls of every second layer on master is gone; it is within 15 s of physical paint.
+The top-painted models do not change.
 
 ## Tests (`results/tests`)
 
@@ -65,6 +98,14 @@ loop of decision A; it costs print time on those layers. On the 40 mm box painte
 | `[VirtualExtruder]` | 0 of 2 test cases (job 3) | 216 assertions, 2 test cases | 216 assertions |
 | `[Multi]` | | 3760 assertions, 32 test cases | 3760 assertions, 32 test cases |
 | full ctest (Xvfb, software GL) | | 21/22 (job 3, see below) | **22/22** (job 4) |
+
+On the rebased trees (`results/tests/job5`, `results/tests/job6`):
+
+| | job 5, head `4cdeece55d` on `13bca4a641` | job 6, head `e63e191228` on `40fb171eca` |
+|---|---|---|
+| `[VirtualExtruder]` | 216 assertions, 2 test cases | 216 assertions, 2 test cases |
+| `[Multi]` | 3760 assertions, 32 test cases | 3760 assertions, 32 test cases |
+| full ctest (Xvfb, software GL) | 22/22 | **22/22** |
 
 - The painted test slices a 20x20x4 mm box (2 tools) painted on +X with tool 2 first and takes the layers where
   the area 1 mm inside the side is a region of its own (the segmentation gives the two bottom and three top layers
@@ -92,6 +133,10 @@ between two runs of one binary (`; generated by`, `"time":`, the UUID `"id"`/`"c
 - Changed (8): every case with a virtual extruder. The top-painted ones (`*-top-ve`) only in the 16 header lines of
   the two extra regions (the painted top is a few layers which all keep the tool of their area).
 - `b6aee65fae` against `4022a20ab6`: only `xl-side-ve` and `indx-side-ve` change (the walls at z 19.0, below).
+- Job 5 (`4cdeece55d`): 27 of 27 identical to `b6aee65fae`; the 19 above identical to master `3eb457e631`.
+- Job 6, master `40fb171eca` against head `e63e191228` (`compare-master-head-job6.md`): the same 19 byte-identical,
+  the same 8 changed. Between the masters `3eb457e631` and `40fb171eca` only `xl-seq_two_tools` changes (4 lines of
+  top solid infill, `compare-master-jobs4-6.md`), the same on the head (`compare-head-jobs5-6.md`).
 
 The virtual projects are the triage's (`evidence/32` `scripts/mkve.py`: id 3 on the XL 2T, 9 on the INDX 8T). The
 modifier projects (`models/*-mod-*.3mf`, `scripts/mkmod.py`) replace the painting by an 8 mm modifier on the +X
@@ -175,7 +220,7 @@ Follow-up text:
 
 ## Scripts
 
-`job2.sh`, `job3.sh`, `job4.sh` (incremental builds of one build tree "build" from patches; job 1 stopped on a
+`job2.sh` to `job6.sh` (incremental builds of one build tree "build" from patches; job 1 stopped on a
 compile error in the first version of the tests), `corpus.sh`, `compare.py`, `air.py` (from `evidence/32`),
-`air_inside.py`, `mkmod.py`, `mkve.py` (from `evidence/32`), `memrun.py`, `profargs.py`. The query files of the
+`air_inside.py`, `gpaths.py`, `plot_layer.py`, `timetable.sh`, `mkmod.py`, `mkve.py` (from `evidence/32`), `memrun.py`, `profargs.py`. The query files of the
 profile arguments are those of `evidence/32`.

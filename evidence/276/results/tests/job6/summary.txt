@@ -1,0 +1,12 @@
+tree is 40fb171eca: rc=0
+configure rc=0
+build master rc=0
+c-master2 rc=0 27, other 0
+patch rc=0
+tree is e63e191228: rc=0
+build head rc=0
+[VirtualExtruder] rc=0 All tests passed (216 assertions in 2 test cases)
+[Multi] rc=0 All tests passed (3760 assertions in 32 test cases)
+ctest rc=0 100% tests passed, 0 tests failed out of 22
+c-fix4 rc=0 27, other 0
+all done
