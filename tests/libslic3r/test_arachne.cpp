@@ -2107,8 +2107,8 @@ TEST_CASE(
 
 // Clipper 6.4.2 reverses a horizontal edge at the start of a bound of an open path (ClipperBase::ProcessBound calls
 // ReverseHorizontal), and the output keeps the reversed order: here the first two points of a path that lies inside
-// the clip come out swapped. PerimeterGenerator restores the order of the points it clips (#175). If this fails,
-// Clipper has changed: see #996.
+// the clip come out swapped. PerimeterGenerator clips the Arachne lines so that this does not happen (#175). If this
+// fails, Clipper has changed: see #996.
 TEST_CASE("Arachne - #175 - Clipper swaps the first two points of an open path starting with a horizontal edge", "[Arachne][ArachneFoldBack175Clipper]")
 {
     const ClipperLib_Z::Path subject{{-10, 0, 1}, {0, 0, 1}, {2, -5, 1}, {0, 20, 1}};
@@ -2126,12 +2126,128 @@ TEST_CASE("Arachne - #175 - Clipper swaps the first two points of an open path s
 }
 
 namespace {
+ClipperLib_Z::IntPoint z_point(const double x, const double y, const double width = 0.)
+{
+    return {ClipperLib_Z::cInt(scaled<coord_t>(x)), ClipperLib_Z::cInt(scaled<coord_t>(y)), ClipperLib_Z::cInt(scaled<coord_t>(width))};
+}
+ClipperLib_Z::Path z_rectangle(const double min_x, const double min_y, const double max_x, const double max_y)
+{
+    return {z_point(min_x, min_y), z_point(max_x, min_y), z_point(max_x, max_y), z_point(min_x, max_y)};
+}
+// Whether the clipped paths are the expected paths, each in either direction, the points within one unit in x and y.
+bool same_paths(const ClipperLib_Z::Paths &paths, const ClipperLib_Z::Paths &expected)
+{
+    if (paths.size() != expected.size())
+        return false;
+    std::vector<bool> used(expected.size(), false);
+    for (const ClipperLib_Z::Path &path : paths) {
+        bool found = false;
+        for (size_t i = 0; i < expected.size() && ! found; ++i) {
+            if (used[i] || expected[i].size() != path.size())
+                continue;
+            for (const bool reversed : {false, true}) {
+                bool same = true;
+                for (size_t j = 0; j < path.size() && same; ++j) {
+                    const ClipperLib_Z::IntPoint &e = expected[i][reversed ? path.size() - 1 - j : j];
+                    same = std::abs(int64_t(path[j].x()) - e.x()) <= 1 && std::abs(int64_t(path[j].y()) - e.y()) <= 1;
+                }
+                if (same) {
+                    found = used[i] = true;
+                    break;
+                }
+            }
+        }
+        if (! found)
+            return false;
+    }
+    return true;
+}
+std::string to_string(const ClipperLib_Z::Paths &paths)
+{
+    std::ostringstream out;
+    for (const ClipperLib_Z::Path &path : paths) {
+        out << "{";
+        for (const ClipperLib_Z::IntPoint &pt : path)
+            out << " (" << unscaled(pt.x()) << ", " << unscaled(pt.y()) << ")";
+        out << " } ";
+    }
+    return out.str();
+}
+} // namespace
+
+// The open path (-10, 0) (0, 0) (2, -5) (0, 20) in mm starts with a horizontal edge. Clipped as it is, Clipper returns
+// its first two points swapped when the whole path is kept. When a clip cuts its first edge, the intersection comes
+// out as the rest of the path without the point (0, 0) plus a separate piece over the same stretch, and the
+// difference as a piece that goes out to the tip and back.
+TEST_CASE("Arachne - #175 - An open path clipped at its horizontal first edge keeps its order", "[Arachne][ArachneFoldBack175Clip]")
+{
+    const ClipperLib_Z::Path subject{z_point(-10, 0, 0.4), z_point(0, 0, 0.5), z_point(2, -5, 0.5), z_point(0, 20, 0.5)};
+    using PerimeterGenerator::detail::clip_extrusion;
+
+    SECTION("The whole path is kept")
+    {
+        const ClipperLib_Z::Paths clip{z_rectangle(-100, -100, 100, 100)};
+        const ClipperLib_Z::Paths inside = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+        CAPTURE(to_string(inside));
+        CHECK(same_paths(inside, {subject}));
+        CHECK(clip_extrusion(subject, clip, ClipperLib_Z::ctDifference).empty());
+    }
+    SECTION("The tip of the path overhangs")
+    {
+        const double cut = GENERATE(-9., -7., -5., -2.);
+        const ClipperLib_Z::Paths clip{z_rectangle(cut, -100, 100, 100)};
+        const ClipperLib_Z::Paths inside = clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+        const ClipperLib_Z::Paths outside = clip_extrusion(subject, clip, ClipperLib_Z::ctDifference);
+        CAPTURE(cut, to_string(inside), to_string(outside));
+        CHECK(same_paths(inside, {{z_point(cut, 0), z_point(0, 0), z_point(2, -5), z_point(0, 20)}}));
+        CHECK(same_paths(outside, {{z_point(cut, 0), z_point(-10, 0)}}));
+        // The width at the cut is interpolated along the first edge, from 0.4 mm at the tip to 0.5 mm. ZFillFunction
+        // measures the distances with the difference of the widths included, so it is close, not exact.
+        const double width = 0.4 + 0.1 * (cut + 10.) / 10.;
+        for (const ClipperLib_Z::Paths *paths : {&inside, &outside})
+            for (const ClipperLib_Z::Path &path : *paths)
+                for (const ClipperLib_Z::IntPoint &pt : path)
+                    if (pt.x() == scaled<coord_t>(cut))
+                        CHECK(std::abs(unscaled(pt.z()) - width) < 1e-3);
+    }
+}
+
+// A path that runs out and back along a straight line, then turns, keeps its return leg.
+TEST_CASE("Arachne - #175 - An open path running back along itself keeps its return leg", "[Arachne][ArachneFoldBack175Clip]")
+{
+    const ClipperLib_Z::Path  subject{z_point(0, 0, 0.5), z_point(10, 0, 0.5), z_point(5, 0, 0.5), z_point(5, 5, 0.5)};
+    const ClipperLib_Z::Paths clip{z_rectangle(3, -100, 100, 100)};
+    const ClipperLib_Z::Paths inside  = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+    const ClipperLib_Z::Paths outside = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctDifference);
+    CAPTURE(to_string(inside), to_string(outside));
+    CHECK(same_paths(inside, {{z_point(3, 0), z_point(10, 0), z_point(5, 0), z_point(5, 5)}}));
+    CHECK(same_paths(outside, {{z_point(0, 0), z_point(3, 0)}}));
+}
+
+// Near the limit of Clipper's coordinates the clipping is done as before, without the shear, which would take the
+// clip out of range: the result must still lie on the path.
+TEST_CASE("Arachne - #175 - An open path near the limit of the coordinates is clipped on the path", "[Arachne][ArachneFoldBack175Clip]")
+{
+    using ClipperLib_Z::cInt;
+    const auto               pt = [](const int64_t x, const int64_t y, const int64_t z) { return ClipperLib_Z::IntPoint(cInt(x), cInt(y), cInt(z)); };
+    const int64_t            x0 = 1'000'000'000;
+    const ClipperLib_Z::Path subject{pt(x0, 0, 500000), pt(x0 + 10'000'000, 0, 500000), pt(x0 + 12'000'000, -5'000'000, 500000), pt(x0 + 10'000'000, 20'000'000, 500000)};
+    const ClipperLib_Z::Paths clip{{pt(-1'000'000'000, -1'000'000'000, 0), pt(1'050'000'000, -1'000'000'000, 0), pt(1'050'000'000, 1'000'000'000, 0), pt(-1'000'000'000, 1'000'000'000, 0)}};
+    const ClipperLib_Z::Paths inside = PerimeterGenerator::detail::clip_extrusion(subject, clip, ClipperLib_Z::ctIntersection);
+    CAPTURE(to_string(inside));
+    REQUIRE(inside.size() == 1);
+    REQUIRE(inside.front().size() == subject.size());
+    for (const ClipperLib_Z::IntPoint &p : inside.front())
+        CHECK(std::find_if(subject.begin(), subject.end(), [&p](const ClipperLib_Z::IntPoint &s) { return s.x() == p.x() && s.y() == p.y(); }) != subject.end());
+}
+
+namespace {
 // GitHub issue #175 (upstream prusa3d/PrusaSlicer#14742): a curved wall about three beads thick, with a 0 degree fin
 // at each end. The arc runs below the fins; the right fin sits `right_fin_rise` mm higher than the left one. Mirrored
 // in x and y, the open middle line of the wall starts or ends with a horizontal edge in each direction.
-ExPolygons omega_plate(const double right_fin_rise, const int mirror_x, const int mirror_y)
+ExPolygons omega_plate(const double right_fin_rise, const int mirror_x, const int mirror_y, const double fin_length = 8.6)
 {
-    constexpr double radius = 10., fin_length = 8.6, half_width = 0.6;
+    constexpr double radius = 10., half_width = 0.6;
     Polyline         centreline;
     const auto       add = [&centreline, mirror_x, mirror_y](const double x, const double y) {
         centreline.points.emplace_back(scaled<coord_t>(mirror_x * x), scaled<coord_t>(mirror_y * y));
@@ -2170,30 +2286,92 @@ double foldback_length(const Polyline &polyline)
     }
     return total;
 }
-} // namespace
 
-TEST_CASE("Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back", "[Arachne][ArachneFoldBack175]")
+// The fold-back of the perimeters of the Ω plate on the second layer, on top of `lower`.
+double omega_foldback(const ExPolygons &omega, const ExPolygons &lower)
 {
-    const int        mirror_x = GENERATE(1, -1);
-    const int        mirror_y = GENERATE(1, -1);
-    const ExPolygons omega    = omega_plate(1.5, mirror_x, mirror_y);
-    REQUIRE(omega.size() == 1);
     const PrintRegionConfigView config = get_region_config_view({});
     const Flow                  flow(0.45f, 0.2f, 0.4f);
     const Flow                  overhang_flow(0.4f, 0.4f, 0.4f);
     const PerimeterRegions      perimeter_regions;
-    // The second layer, on top of the same outline: every line is supported, and the overhangs are still detected.
     const PerimeterGenerator::Parameters params(0.2, 1, flow, flow, overhang_flow, flow, config, perimeter_regions, false);
     REQUIRE(config.get<std::vector<bool>>("overhangs").front());
     Polygons                  lower_slices_cache;
     ExtrusionEntityCollection loops, gap_fill;
     ExPolygons                fill;
-    PerimeterGenerator::process_arachne(params, Surface(stInternal, omega.front()), &omega, nullptr, lower_slices_cache, loops, gap_fill, fill);
-    CAPTURE(mirror_x, mirror_y);
+    PerimeterGenerator::process_arachne(params, Surface(stInternal, omega.front()), &lower, nullptr, lower_slices_cache, loops, gap_fill, fill);
     const ExtrusionEntityCollection flat = loops.flatten();
     REQUIRE(! flat.entities.empty());
     double foldback = 0.;
     for (const ExtrusionEntity *entity : flat.entities)
         foldback += foldback_length(entity->as_polyline());
-    CHECK(foldback < 1.);
+    return foldback;
+}
+} // namespace
+
+TEST_CASE("Arachne - #175 - The open middle line of a wall with 0 degree fins does not fold back", "[Arachne][ArachneFoldBack175]")
+{
+    SECTION("The fins rest on the layer below")
+    {
+        // Every line is supported, and the overhangs are still detected.
+        const int        mirror_x = GENERATE(1, -1);
+        const int        mirror_y = GENERATE(1, -1);
+        const ExPolygons omega    = omega_plate(1.5, mirror_x, mirror_y);
+        REQUIRE(omega.size() == 1);
+        CAPTURE(mirror_x, mirror_y);
+        CHECK(omega_foldback(omega, omega) < 1.);
+    }
+    SECTION("The tips of the fins overhang the layer below")
+    {
+        const double     overhang = GENERATE(0.5, 1., 2., 3., 4., 5., 6., 7.);
+        const ExPolygons omega    = omega_plate(1.5, 1, 1);
+        const ExPolygons lower    = omega_plate(1.5, 1, 1, 8.6 - overhang);
+        REQUIRE(omega.size() == 1);
+        CAPTURE(overhang);
+        CHECK(omega_foldback(omega, lower) < 1.);
+    }
+}
+
+// The cost of clipping a closed line of n points, half of it over the layer below, as the overhang detection does
+// (intersection and difference), against Clipper alone. The line starts with a horizontal edge, so it is clipped in the
+// sheared frame.
+TEST_CASE("Arachne - #175 - Clipping an open path with a horizontal first edge, benchmark", "[.][Benchmark][ArachneFoldBack175Benchmark]")
+{
+    for (const int n : {200, 1000, 2000, 5000, 20000}) {
+        ClipperLib_Z::Path line;
+        for (int i = 0; i <= n; ++i) {
+            const double angle = M_PI / 2. - M_PI / n + 2. * M_PI * (i % n) / n;
+            line.push_back(z_point(20. * std::cos(angle), 20. * std::sin(angle), 0.45));
+        }
+        line[1].y() = line[0].y();
+        line.back() = line.front();
+        const ClipperLib_Z::Paths clip{z_rectangle(0, -30, 30, 30)};
+        const auto clipper_alone = [&line, &clip](const ClipperLib_Z::ClipType type) {
+            ClipperLib_Z::Clipper clipper;
+            clipper.ZFillFunction([](const ClipperLib_Z::IntPoint &, const ClipperLib_Z::IntPoint &, const ClipperLib_Z::IntPoint &,
+                                     const ClipperLib_Z::IntPoint &, ClipperLib_Z::IntPoint &pt) { pt.z() = 1; });
+            clipper.AddPath(line, ClipperLib_Z::ptSubject, false);
+            clipper.AddPaths(clip, ClipperLib_Z::ptClip, true);
+            ClipperLib_Z::PolyTree polytree;
+            clipper.Execute(type, polytree, ClipperLib_Z::pftNonZero, ClipperLib_Z::pftNonZero);
+            ClipperLib_Z::Paths paths;
+            ClipperLib_Z::PolyTreeToPaths(std::move(polytree), paths);
+            return paths;
+        };
+        const int  repeats = std::max(5, 200000 / n);
+        size_t     count   = 0;
+        const auto time    = [repeats, &count](const auto &clip_both) {
+            const auto start = std::chrono::steady_clock::now();
+            for (int r = 0; r < repeats; ++r)
+                count += clip_both();
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / repeats;
+        };
+        const double alone = time([&] { return clipper_alone(ClipperLib_Z::ctIntersection).size() + clipper_alone(ClipperLib_Z::ctDifference).size(); });
+        const double head  = time([&] {
+            return PerimeterGenerator::detail::clip_extrusion(line, clip, ClipperLib_Z::ctIntersection).size() +
+                PerimeterGenerator::detail::clip_extrusion(line, clip, ClipperLib_Z::ctDifference).size();
+        });
+        WARN(n << " points: Clipper alone " << alone << " ms, clip_extrusion " << head << " ms per line");
+        CHECK(count > 0);
+    }
 }
