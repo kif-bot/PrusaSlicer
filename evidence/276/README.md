@@ -4,9 +4,12 @@ Part of #276 (owner decision A: the painted ColorMix area stays a region of its 
 tool the virtual extruder resolves to there). Branch `epic/32-276-virtual-region-every-layer` on master
 `40fb171eca`, three commits:
 
-- `1abac1b25c` Tests: The area of a virtual extruder is a region with walls on every layer
-- `9e8a4db00a` VirtualExtruder: Keep the area of a virtual extruder a region of its own on every layer
-- `e63e191228` PrintObject: Support the walls of the area of a virtual extruder where they start over sparse infill
+- `cb585cb0bf` Tests: The area of a virtual extruder is a region with walls on every layer
+- `3efedcc66f` VirtualExtruder: Keep the area of a virtual extruder a region of its own on every layer
+- `c9a91be297` PrintObject: Support the walls of the area of a virtual extruder where they start over sparse infill
+
+These are `1abac1b25c`, `9e8a4db00a`, `e63e191228` (the trees job 6 built, as the logs name them) with the bodies of
+the commit messages added before the push; the trees are the same.
 
 The same commits were first on master `3eb457e631` (`c8039d3e26`, `4022a20ab6`, `b6aee65fae`; jobs 2-4), then on
 `13bca4a641` (`478c114a2f`, `b57350a14e`, `4cdeece55d`; job 5). The rebases changed no line of the three commits.
