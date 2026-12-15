@@ -306,8 +306,8 @@ Slic3r::Polygon calc_PolygonSequentialEnvelope(double DP_tolerance, const Slic3r
 // The references are the polygons whose conversion to the grid of the solver the solver polygons
 // of the prepared polygon must contain (prepare_ObjectPolygonForSequentialSolver()): for the check,
 // the polygon itself; for the arrangement, the hull of the envelope and the decimated polygon, the
-// decimated polygon, the envelope and the polygon itself. Without a decimation precision, the polygon
-// itself and no references.
+// decimated polygon, the envelope and the polygon itself. Without a decimation precision, the
+// polygon itself and no references.
 void prepare_PolygonForSequentialSolver(
     const SolverConfiguration& solver_configuration,
     const Slic3r::Polygon& polygon,
