@@ -26,7 +26,8 @@ struct EmbossProjection{
 // Extend expolygons with information whether it was successfull healed
 struct HealedExPolygons{
     ExPolygons expolygons;
-    bool is_healed;
+    // Healed until something fails to heal; a default-constructed shape has nothing to heal.
+    bool is_healed = true;
     operator ExPolygons&() { return expolygons; }
 };
 

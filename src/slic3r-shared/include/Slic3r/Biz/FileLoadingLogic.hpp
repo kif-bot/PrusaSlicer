@@ -4,6 +4,7 @@
 #include "Slic3r/Domain/Project.hpp"
 #include "Slic3r/Domain/Model.hpp"
 #include "Slic3r/Domain/TriangleMesh.hpp"
+#include "Slic3r/Domain/VirtualExtruder.hpp"
 #include "Slic3r/Biz/FileOpen/FileLoadJob.hpp"
 
 #include <cstddef>
@@ -78,6 +79,8 @@ struct ImportToSceneResult {
     Domain::ElementRefs instances;
     // True if at least one 3MF was loaded as geometry only.
     bool geometry_only_3mf = false;
+    // True if at least one 3MF loaded as geometry only kept its multi-material painting.
+    bool geometry_only_3mf_painted = false;
 };
 
 struct ImportOptions {
@@ -147,6 +150,31 @@ void place_geometry_on_bed(
     const Domain::Vec2d& bed_center,
     const Domain::Bed* bed                  = nullptr,
     const Domain::BedInstance* bed_instance = nullptr
+);
+
+/**
+ * @return Whether a volume of the model has multi-material painting.
+ */
+bool has_mm_painting(const Domain::Model& model);
+
+/**
+ * @brief Text telling that the multi-material painting of a 3MF without configuration uses a
+ * tool (material slot) the printer does not have. The painting itself is kept. Slicing prints
+ * the areas painted with a tool above the slots and virtual extruders of the printer with the
+ * tool of their part; the text says so only when that is the case for every missing tool.
+ *
+ * @param model Model loaded from the file.
+ * @param file_name Name of the file, shown to the user.
+ * @param tool_count Count of the tools (material slots) of the printer.
+ * @param virtual_extruders Virtual extruders of the printer, the painting may use them as tools.
+ * @return Empty when the printer has every tool the painting uses (a material slot or a virtual
+ *         extruder).
+ */
+std::string painting_tool_count_text(
+    const Domain::Model& model,
+    const std::string& file_name,
+    std::size_t tool_count,
+    const Domain::VirtualExtruders& virtual_extruders
 );
 
 /**

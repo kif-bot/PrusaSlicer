@@ -17,6 +17,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
 #include <optional>
@@ -29,6 +30,7 @@
 #include <optional>
 #include <regex>
 #include <sstream>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -819,6 +821,127 @@ TEST_CASE("3MF with malformed volume or layer range settings is loaded with an i
     }
 }
 
+// Fork issue #244: the emboss shape of a project written by another application or by hand may
+// store "unhealed": false; only true marks the shape as unhealed.
+TEST_CASE("3MF emboss shape is unhealed only when its unhealed flag is true", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = true;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    // Not written by PrusaSlicer for a healed shape: "absent".
+    const std::string unhealed =
+        GENERATE(std::string{"false"}, std::string{"true"}, std::string{"absent"});
+    INFO("unhealed: " << unhealed);
+    edit_project_json(
+        file_path,
+        [&unhealed](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& shape_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("shape");
+            if (unhealed == "absent") {
+                shape_json.erase("unhealed");
+            } else {
+                shape_json["unhealed"] = unhealed == "true";
+            }
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK(volume.emboss_shape->final_shape.is_healed == (unhealed != "true"));
+    CHECK_FALSE(
+        loaded->issues_map.has_issue(Read3mfIssueType::project_emboss_shape_is_unhealed_issue)
+    );
+}
+
+// Fork issue #244: an unhealed shape written by PrusaSlicer itself stays unhealed after loading.
+TEST_CASE("3MF emboss shape stored as unhealed loads as unhealed", "[3mf][Emboss]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    Domain::EmbossShape shape;
+    shape.final_shape.is_healed                                    = false;
+    project.model().objects.front()->volumes.front()->emboss_shape = shape;
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "emboss_stored_unhealed.3mf";
+    store_3mf(file_path.string(), project);
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    REQUIRE(volume.emboss_shape.has_value());
+    CHECK_FALSE(volume.emboss_shape->final_shape.is_healed);
+}
+
+// Fork issue #244, the same defect in the source of a volume: "isFromInch": false hid
+// "isFromMeters": true.
+TEST_CASE("3MF volume source reads the meters flag when the inch flag is false", "[3mf]")
+{
+    Project project;
+    project.model() = Test::generate_cubes(1, 1);
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "source_units.3mf";
+    store_3mf(file_path.string(), project);
+
+    struct Flags
+    {
+        std::optional<bool> inch;
+        std::optional<bool> meters;
+    };
+
+    const auto row = GENERATE(
+        std::tuple{Flags{false, true}, false, true},
+        std::tuple{Flags{std::nullopt, true}, false, true},
+        std::tuple{Flags{true, std::nullopt}, true, false},
+        std::tuple{Flags{true, false}, true, false},
+        std::tuple{Flags{false, false}, false, false},
+        // Not written by PrusaSlicer; inches win, as before.
+        std::tuple{Flags{true, true}, true, false}
+    );
+    const Flags stored     = std::get<0>(row);
+    const bool from_inches = std::get<1>(row);
+    const bool from_meters = std::get<2>(row);
+    INFO(
+        "isFromInch "
+        << (stored.inch ? (*stored.inch ? "true" : "false") : "absent")
+        << ", isFromMeters "
+        << (stored.meters ? (*stored.meters ? "true" : "false") : "absent")
+    );
+    edit_project_json(
+        file_path,
+        [&stored](nlohmann::ordered_json& project_json)
+        {
+            nlohmann::ordered_json& source_json =
+                project_json.at("objects").at(0).at("volumes").at(0).at("source");
+            source_json.erase("isFromInch");
+            source_json.erase("isFromMeters");
+            if (stored.inch)
+                source_json["isFromInch"] = *stored.inch;
+            if (stored.meters)
+                source_json["isFromMeters"] = *stored.meters;
+        }
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const ModelVolume& volume = *loaded->model.objects.front()->volumes.front();
+    CHECK(volume.source.is_converted_from_inches == from_inches);
+    CHECK(volume.source.is_converted_from_meters == from_meters);
+}
+
 #ifndef _WIN32
 TEST_CASE("3MF store reports a failure to write the model into the archive", "[3mf]")
 {
@@ -911,3 +1034,503 @@ TEST_CASE("A project in a folder which allows no new files is not written in pla
     CHECK(entry_count(folder) == 1);
 }
 #endif
+
+namespace {
+
+constexpr const char* CORE_NAMESPACE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
+constexpr const char* PRODUCTION_NAMESPACE =
+    "http://schemas.microsoft.com/3dmanufacturing/production/2015/06";
+
+/**
+ * @brief A cube of 10 mm whose triangles carry the given attributes, as a 3MF mesh element.
+ *
+ * @param triangle_attributes Extra attributes of the first triangles, e.g. paint_color="4".
+ */
+std::string painted_cube_mesh(const std::vector<std::string>& triangle_attributes)
+{
+    std::string vertices;
+    for (int i = 0; i < 8; ++i) {
+        vertices += fmt::format(
+            "<vertex x=\"{}\" y=\"{}\" z=\"{}\"/>",
+            (i & 1) ? 10 : 0,
+            (i & 2) ? 10 : 0,
+            (i & 4) ? 10 : 0
+        );
+    }
+    static constexpr int faces[12][3] = {
+        {0, 2, 3},
+        {0, 3, 1},
+        {4, 5, 7},
+        {4, 7, 6},
+        {0, 1, 5},
+        {0, 5, 4},
+        {2, 6, 7},
+        {2, 7, 3},
+        {0, 4, 6},
+        {0, 6, 2},
+        {1, 3, 7},
+        {1, 7, 5},
+    };
+    std::string triangles;
+    for (size_t i = 0; i < std::size(faces); ++i) {
+        triangles += fmt::format(
+            "<triangle v1=\"{}\" v2=\"{}\" v3=\"{}\"{}{}/>",
+            faces[i][0],
+            faces[i][1],
+            faces[i][2],
+            i < triangle_attributes.size() && !triangle_attributes[i].empty() ? " " : "",
+            i < triangle_attributes.size() ? triangle_attributes[i] : std::string{}
+        );
+    }
+    return "<mesh><vertices>"
+        + vertices
+        + "</vertices><triangles>"
+        + triangles
+        + "</triangles></mesh>";
+}
+
+/**
+ * @brief Writes a 3MF as BambuStudio does: no PrusaSlicer metadata, painted cubes.
+ *
+ * @param meshes Attributes of the triangles of each cube, see painted_cube_mesh().
+ * @param components Without components the first cube is an object of the root model. Otherwise
+ *                   the cubes are objects of 3D/Objects/object_1.model of the production
+ *                   extension and one object of the root model has a component per entry, the
+ *                   index of its cube, each 20 mm further in X.
+ * @param facets_json Optional content of Metadata/Slic3r_facets_annotation.json.
+ */
+void write_bambu_3mf(
+    const fs::path& file_path,
+    const std::vector<std::vector<std::string>>& meshes,
+    const std::vector<size_t>& components,
+    const std::string& facets_json = {}
+)
+{
+    REQUIRE(!meshes.empty());
+    const std::string content_types =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+        "<Default Extension=\"model\" ContentType=\"application/vnd.ms-package.3dmanufacturing-3dmodel+xml\"/>"
+        "</Types>";
+    const std::string relationships =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        "<Relationship Target=\"/3D/3dmodel.model\" Id=\"rel-1\" "
+        "Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/></Relationships>";
+    const std::string header = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+    const std::string application =
+        "<metadata name=\"Application\">BambuStudio-02.00.00.00</metadata>";
+
+    std::string root_model;
+    std::string sub_model;
+    if (!components.empty()) {
+        const size_t root_id = meshes.size() + 1;
+        std::string component_elements;
+        for (size_t i = 0; i < components.size(); ++i) {
+            REQUIRE(components[i] < meshes.size());
+            component_elements += fmt::format(
+                "<component p:path=\"/3D/Objects/object_1.model\" objectid=\"{}\" "
+                "p:UUID=\"0001{:04x}-b206-40ff-9872-83e8017abed1\" "
+                "transform=\"1 0 0 0 1 0 0 0 1 {} 0 0\"/>",
+                components[i] + 1,
+                i,
+                20 * i
+            );
+        }
+        root_model =
+            header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" xmlns:p=\"{}\" "
+                "requiredextensions=\"p\">",
+                CORE_NAMESPACE,
+                PRODUCTION_NAMESPACE
+            )
+            + application
+            + fmt::format(
+                "<resources><object id=\"{}\" p:UUID=\"00000002-81cb-4c03-9d28-80fed5dfa1dc\" "
+                "type=\"model\"><components>{}</components></object></resources>"
+                "<build p:UUID=\"2c7c17d8-22b5-4d84-8835-1976022ea369\"><item objectid=\"{}\" "
+                "p:UUID=\"00000004-b1ec-4553-aec9-835e5b724bb4\"/></build></model>",
+                root_id,
+                component_elements,
+                root_id
+            );
+        std::string objects;
+        for (size_t i = 0; i < meshes.size(); ++i) {
+            objects += fmt::format(
+                "<object id=\"{}\" p:UUID=\"0001{:04x}-81cb-4c03-9d28-80fed5dfa1dc\" "
+                "type=\"model\">{}</object>",
+                i + 1,
+                i,
+                painted_cube_mesh(meshes[i])
+            );
+        }
+        sub_model =
+            header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" xmlns:p=\"{}\" "
+                "xmlns:slic3rpe=\"http://schemas.slic3r.org/3mf/2017/06\" requiredextensions=\"p\">",
+                CORE_NAMESPACE,
+                PRODUCTION_NAMESPACE
+            )
+            + "<resources>"
+            + objects
+            + "</resources><build/></model>";
+    } else {
+        root_model =
+            header
+            + fmt::format(
+                "<model unit=\"millimeter\" xml:lang=\"en-US\" xmlns=\"{}\" "
+                "xmlns:slic3rpe=\"http://schemas.slic3r.org/3mf/2017/06\">",
+                CORE_NAMESPACE
+            )
+            + application
+            + "<resources><object id=\"1\" type=\"model\">"
+            + painted_cube_mesh(meshes.front())
+            + "</object></resources><build><item objectid=\"1\"/></build></model>";
+    }
+
+    Algorithms::ZipArchive archive =
+        Algorithms::ZipArchive::open(file_path.string(), Algorithms::ZipArchive::Mode::Write);
+    REQUIRE(archive.is_open());
+    REQUIRE(archive.add_entry("[Content_Types].xml", content_types.data(), content_types.size()));
+    REQUIRE(archive.add_entry("_rels/.rels", relationships.data(), relationships.size()));
+    REQUIRE(archive.add_entry("3D/3dmodel.model", root_model.data(), root_model.size()));
+    if (!components.empty()) {
+        REQUIRE(archive.add_entry("3D/Objects/object_1.model", sub_model.data(), sub_model.size()));
+    }
+    if (!facets_json.empty()) {
+        REQUIRE(archive.add_entry(
+            "Metadata/Slic3r_facets_annotation.json",
+            facets_json.data(),
+            facets_json.size()
+        ));
+    }
+    REQUIRE(archive.close());
+}
+
+/**
+ * @brief Writes a 3MF as BambuStudio does with one painted cube.
+ *
+ * @param in_sub_model The cube is in 3D/Objects/object_1.model of the production extension,
+ *                     the root model refers to it by a component.
+ */
+void write_bambu_style_3mf(
+    const fs::path& file_path,
+    const std::vector<std::string>& triangle_attributes,
+    bool in_sub_model,
+    const std::string& facets_json = {}
+)
+{
+    write_bambu_3mf(
+        file_path,
+        {triangle_attributes},
+        in_sub_model ? std::vector<size_t>{0} : std::vector<size_t>{},
+        facets_json
+    );
+}
+
+const ModelVolume& single_volume(const Loaded3MF& loaded)
+{
+    REQUIRE(loaded.model.objects.size() == 1);
+    REQUIRE(loaded.model.objects.front()->volumes.size() == 1);
+    return *loaded.model.objects.front()->volumes.front();
+}
+
+} // namespace
+
+// Fork issue #245: the painting of BambuStudio and OrcaSlicer is only in the triangles, under
+// PrusaSlicer's 2.x attribute or under their own name. 2.9 read both, 3.0 dropped it.
+TEST_CASE("3MF without PrusaSlicer metadata keeps the painting of its triangles", "[3mf][Painting]")
+{
+    const std::string attribute =
+        GENERATE(std::string{"paint_color"}, std::string{"slic3rpe:mmu_segmentation"});
+    const bool in_sub_model = GENERATE(false, true);
+    CAPTURE(attribute, in_sub_model);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "bambu_painted.3mf";
+    // "4" is tool 1 and "8" is tool 2 on the whole triangle.
+    write_bambu_style_3mf(file_path, {attribute + "=\"4\"", attribute + "=\"8\""}, in_sub_model);
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    CHECK(loaded->config_containers_data.empty());
+    const ModelVolume& volume = single_volume(*loaded);
+    REQUIRE(volume.mesh().facets_count() == 12);
+
+    const FacetsAnnotation& facets = volume.mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0) == "4");
+    CHECK(facets.get_triangle_as_string(1) == "8");
+    for (int triangle = 2; triangle < 12; ++triangle) {
+        CAPTURE(triangle);
+        CHECK(facets.get_triangle_as_string(triangle).empty());
+    }
+    const std::vector<bool>& used_states = facets.get_data().used_states;
+    REQUIRE(used_states.size() > static_cast<size_t>(TriangleStateType::Extruder2));
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::NONE)]);
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::Extruder1)]);
+    CHECK(used_states[static_cast<size_t>(TriangleStateType::Extruder2)]);
+    CHECK(volume.is_mm_painted());
+}
+
+TEST_CASE(
+    "3MF triangle painting prefers PrusaSlicer's attribute and skips a malformed one",
+    "[3mf][Painting]"
+)
+{
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "bambu_both.3mf";
+    write_bambu_style_3mf(
+        file_path,
+        {"slic3rpe:mmu_segmentation=\"8\" paint_color=\"4\"", "paint_color=\"not hex\""},
+        false
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    const FacetsAnnotation& facets = single_volume(*loaded).mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0) == "8");
+    CHECK(facets.get_triangle_as_string(1).empty());
+    CHECK(loaded->issues_map.has_issue(Read3mfIssueType::model_triangle_painting_invalid));
+}
+
+// The triangles of a PrusaSlicer 3.0 file carry a copy of the painting for 2.x, its painting is
+// Metadata/Slic3r_facets_annotation.json.
+TEST_CASE(
+    "3MF with PrusaSlicer's painting file ignores the painting of its triangles",
+    "[3mf][Painting]"
+)
+{
+    const std::string attribute =
+        GENERATE(std::string{"paint_color"}, std::string{"slic3rpe:mmu_segmentation"});
+    CAPTURE(attribute);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "with_facets_json.3mf";
+    write_bambu_style_3mf(
+        file_path,
+        // "C" can not be read, the triangles are not read at all (no issue).
+        {attribute + "=\"4\"", attribute + "=\"8\"", "", attribute + "=\"C\""},
+        false,
+        R"([{"id":1,"mmSegmentationFacets":[{"triangle":2,"dividing":"8"}],"mmSegmentationFacetsVersion":1}])"
+    );
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    const FacetsAnnotation& facets = single_volume(*loaded).mm_segmentation_facets;
+    CHECK(facets.get_triangle_as_string(0).empty());
+    CHECK(facets.get_triangle_as_string(1).empty());
+    CHECK(facets.get_triangle_as_string(2) == "8");
+    CHECK(facets.get_triangle_as_string(3).empty());
+    CHECK_FALSE(facets.get_data().used_states[static_cast<size_t>(TriangleStateType::Extruder1)]);
+    CHECK_FALSE(loaded->issues_map.has_issue(Read3mfIssueType::model_triangle_painting_invalid));
+}
+
+// Review of #245: the painting is not checked by FacetsAnnotation, a value which is no complete
+// split tree made the application abort (TriangleSplittingData::update_used_states()) or read
+// past its end (TriangleSelector::deserialize()).
+TEST_CASE(
+    "3MF triangle painting which is no complete split tree is loaded unpainted",
+    "[3mf][Painting]"
+)
+{
+    // Read from the last digit: "841" is a triangle split in two, painted with tool 1 and tool 2.
+    const std::string invalid = GENERATE(
+        std::string{"C"}, // a leaf with an extended state, the state is missing
+        std::string{"3"}, // split in four, the children are missing
+        std::string{"A"}, // split in three, the children are missing
+        std::string{"4444F"}, // split in four with special side 3, no such vertex
+        std::string{"444E"}, // split in three with special side 3
+        std::string{"44D"}, // split in two with special side 3
+        std::string{"4444B"}, // split in four with a special side
+        std::string{"FFEC"}, // state 255 + 17, above the last state
+        std::string{"84"}, // "841" without its root: a leaf followed by extra data
+        std::string{"41"}, // "841" without its last child
+        std::string{"4841"}, // "841" followed by extra data
+        std::string{"0c"}, // lower case
+        std::string{"c"},
+        std::string((1 << 20) + 1, '4') // longer than any painting
+    );
+    CAPTURE(invalid.substr(0, 16), invalid.size());
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "invalid_painting.3mf";
+    // The invalid value on two triangles of each of two cubes, reported once per file.
+    const std::vector<std::string> cube{
+        "paint_color=\"4\"",
+        "paint_color=\"" + invalid + "\"",
+        "",
+        "slic3rpe:mmu_segmentation=\"" + invalid + "\""
+    };
+    write_bambu_3mf(file_path, {cube, cube}, {0, 1});
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    REQUIRE(loaded->model.objects.front()->volumes.size() == 2);
+    for (const ModelVolume* volume : loaded->model.objects.front()->volumes) {
+        const FacetsAnnotation& facets = volume->mm_segmentation_facets;
+        CHECK(facets.get_triangle_as_string(0) == "4");
+        CHECK(facets.get_triangle_as_string(1).empty());
+        CHECK(facets.get_triangle_as_string(3).empty());
+        const std::vector<bool>& used_states = facets.get_data().used_states;
+        CHECK(std::count(used_states.begin(), used_states.end(), true) == 2);
+    }
+    const auto issues = std::count_if(
+        loaded->issues_map.issues.begin(),
+        loaded->issues_map.issues.end(),
+        [](const Read3mfIssue& issue)
+        { return issue.type == Read3mfIssueType::model_triangle_painting_invalid; }
+    );
+    REQUIRE(issues == 1);
+    const auto issue = std::find_if(
+        loaded->issues_map.issues.begin(),
+        loaded->issues_map.issues.end(),
+        [](const Read3mfIssue& issue)
+        { return issue.type == Read3mfIssueType::model_triangle_painting_invalid; }
+    );
+    CHECK(issue->msg.starts_with("4 triangles "));
+    CHECK(issue->sources.empty());
+}
+
+TEST_CASE(
+    "3MF triangle painting of split triangles and extended states is kept as written",
+    "[3mf][Painting]"
+)
+{
+    // Only triangles 3, 5, 7, 9 and 11 are painted. "0C" is tool 3, "CC" tool 15, "841" a
+    // triangle split in two with tool 1 and tool 2, "849" the same split at vertex 2, "8CC141" a
+    // triangle split in two with tool 1 and a child split again with tool 15 and tool 2.
+    std::vector<std::string> cube(12);
+    cube[3]  = "paint_color=\"849\"";
+    cube[5]  = "paint_color=\"0C\"";
+    cube[7]  = "slic3rpe:mmu_segmentation=\"\" paint_color=\"CC\"";
+    cube[9]  = "paint_color=\"841\"";
+    cube[11] = "slic3rpe:mmu_segmentation=\"8CC141\"";
+    CAPTURE(cube);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "split_painting.3mf";
+    write_bambu_style_3mf(file_path, cube, GENERATE(false, true));
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    CHECK_FALSE(loaded->issues_map.has_issue(Read3mfIssueType::model_triangle_painting_invalid));
+    const FacetsAnnotation& facets = single_volume(*loaded).mm_segmentation_facets;
+    for (int triangle = 0; triangle < 12; ++triangle) {
+        CAPTURE(triangle);
+        // An empty slic3rpe:mmu_segmentation falls back to paint_color, as in 2.9.
+        const std::string expected = triangle == 3 ?
+            "849" :
+            triangle == 5 ?
+            "0C" :
+            triangle == 7 ?
+            "CC" :
+            triangle == 9 ?
+            "841" :
+            triangle == 11 ?
+            "8CC141" :
+            "";
+        CHECK(facets.get_triangle_as_string(triangle) == expected);
+    }
+    const std::vector<bool>& used_states = facets.get_data().used_states;
+    for (const size_t state : {1, 2, 3, 15}) {
+        CAPTURE(state);
+        REQUIRE(state < used_states.size());
+        CHECK(used_states[state]);
+    }
+}
+
+TEST_CASE("3MF triangle painting is kept for each part of a multi-part object", "[3mf][Painting]")
+{
+    const std::vector<std::string> painted{"paint_color=\"4\"", "", "paint_color=\"8\""};
+    const std::vector<std::string> unpainted{};
+    // Two different meshes, only the second painted, or one painted mesh used twice.
+    const bool shared_mesh = GENERATE(false, true);
+    CAPTURE(shared_mesh);
+
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "parts.3mf";
+    if (shared_mesh) {
+        write_bambu_3mf(file_path, {painted}, {0, 0});
+    } else {
+        write_bambu_3mf(file_path, {unpainted, painted}, {0, 1});
+    }
+
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+    REQUIRE(loaded->model.objects.size() == 1);
+    const auto& volumes = loaded->model.objects.front()->volumes;
+    REQUIRE(volumes.size() == 2);
+    for (size_t i = 0; i < volumes.size(); ++i) {
+        CAPTURE(i);
+        const FacetsAnnotation& facets = volumes[i]->mm_segmentation_facets;
+        if (!shared_mesh && i == 0) {
+            CHECK_FALSE(volumes[i]->is_mm_painted());
+            continue;
+        }
+        CHECK(facets.get_triangle_as_string(0) == "4");
+        CHECK(facets.get_triangle_as_string(1).empty());
+        CHECK(facets.get_triangle_as_string(2) == "8");
+    }
+}
+
+TEST_CASE(
+    "The painting of a 3MF without configuration is told about only for missing material slots",
+    "[3mf][Painting]"
+)
+{
+    // Painted with tool 2 and tool 15.
+    const Tests::TestTempDir temp_dir;
+    const fs::path file_path = temp_dir.path() / "slots.3mf";
+    write_bambu_style_3mf(file_path, {"paint_color=\"8\"", "paint_color=\"CC\""}, false);
+    std::optional<Loaded3MF> loaded;
+    REQUIRE_NOTHROW(loaded = load_3mf(file_path.string()));
+
+    const auto virtual_extruders = [](std::initializer_list<unsigned int> ids)
+    {
+        Domain::VirtualExtruders result;
+        for (const unsigned int id : ids) {
+            result.push_back(Domain::VirtualExtruder{.id = id});
+        }
+        return result;
+    };
+    const auto text = [&loaded](size_t slots, const Domain::VirtualExtruders& ves)
+    { return FileLoadingLogic::painting_tool_count_text(loaded->model, "slots.3mf", slots, ves); };
+    const std::string exact_one =
+        "The painting of slots.3mf uses material slot 15, but the printer has only 1 material "
+        "slot. Areas painted with a missing slot are printed with the material of their part. "
+        "Select a printer with at least 15 material slots to print them as painted.";
+
+    SECTION("Slots above the printer and its virtual extruders print with the part's material")
+    {
+        CHECK(text(1, {}) == exact_one);
+        // Tool 2 is a virtual extruder, tool 15 is above it.
+        CHECK(text(1, virtual_extruders({2})) == exact_one);
+        CHECK(
+            text(5, {})
+            == "The painting of slots.3mf uses material slot 15, but the printer has only 5 "
+               "material slots. Areas painted with a missing slot are printed with the material of "
+               "their part. Select a printer with at least 15 material slots to print them as "
+               "painted."
+        );
+    }
+    SECTION("A slot between the printer and its virtual extruders is not claimed to print")
+    {
+        // Tools 2 and 15 are below virtual extruder 16, slicing keeps their states.
+        CHECK(
+            text(1, virtual_extruders({16}))
+            == "The painting of slots.3mf uses material slot 15, but the printer has only 1 "
+               "material slot. Areas painted with a missing slot are not printed as painted. "
+               "Select a printer with at least 15 material slots to print them as painted."
+        );
+    }
+    SECTION("No text when every tool is a slot or a virtual extruder")
+    {
+        CHECK(text(15, {}).empty());
+        CHECK(text(1, virtual_extruders({2, 15})).empty());
+        CHECK(text(2, virtual_extruders({15})).empty());
+    }
+}

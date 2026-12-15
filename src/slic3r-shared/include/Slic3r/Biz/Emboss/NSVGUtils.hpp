@@ -2,6 +2,7 @@
 #define slic3r_NSVGUtils_hpp_
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <cmath>
 
@@ -67,6 +68,16 @@ std::unique_ptr<std::string> read_from_disk(const std::string &path);
 using NSVGimage_ptr = std::unique_ptr<NSVGimage, void (*)(NSVGimage*)>;
 NSVGimage_ptr nsvgParseFromFile(const std::string &svg_file_path, const char *units = "mm", float dpi = 96.0f);
 NSVGimage_ptr nsvgParse(const std::string& file_data, const char *units = "mm", float dpi = 96.0f);
+
+/**
+ * @brief Replaces each <use> of the SVG by a group with a copy of the element it references,
+ * nanosvg has no <use> (#248). Symbols outside <defs> are removed, they are drawn only by a use.
+ *
+ * @param dpi Converts the units of x and y of a use, as nanosvg does.
+ * @return The expanded document, empty when no use was expanded or the document can not be
+ *         expanded (it is not XML, or the copies exceed the limits); it is then parsed as it is.
+ */
+std::optional<std::string> expand_uses(const std::string& file_data, float dpi = 96.0f);
 
 /**
 @brief Iterate over shapes and calculate count
