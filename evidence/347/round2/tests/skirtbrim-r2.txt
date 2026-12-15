@@ -1,0 +1,6 @@
+Filters: [SkirtBrim],[Skirt],[Brim]
+Randomness seeded to: 2887800553
+No test cases matched '[Brim]'
+===============================================================================
+All tests passed (222 assertions in 6 test cases)
+

@@ -1,0 +1,136 @@
+Filters: "Scenario: Brim follows the printed first layer*"
+Randomness seeded to: 758200577
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:529
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:538: PASSED:
+  REQUIRE( print.objects().size() == 1 )
+with expansion:
+  1 == 1
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+       Then: No point of the brim is farther from the first layer extrusions
+             than brim width + separation + margin
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:540
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:547: PASSED:
+  REQUIRE( !brim.empty() )
+with expansion:
+  true
+
+tests/fff_print/test_skirt_brim.cpp:557: PASSED:
+  CHECK( stand_off <= brim_width + brim_separation + margin )
+with expansion:
+  4.88150558650597066 <= 5.69999999999999929
+with message:
+  nozzle 0.4 mm: farthest brim point is 4.88151 mm from the first layer
+  extrusions
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:529
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:538: PASSED:
+  REQUIRE( print.objects().size() == 1 )
+with expansion:
+  1 == 1
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+       Then: No point of the brim is farther from the first layer extrusions
+             than brim width + separation + margin
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:540
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:547: PASSED:
+  REQUIRE( !brim.empty() )
+with expansion:
+  true
+
+tests/fff_print/test_skirt_brim.cpp:557: PASSED:
+  CHECK( stand_off <= brim_width + brim_separation + margin )
+with expansion:
+  4.85944844566808776 <= 6.0
+with message:
+  nozzle 0.6 mm: farthest brim point is 4.85945 mm from the first layer
+  extrusions
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A 20 mm cube, whose first layer is printed up to its outline
+       Then: The brim is the same as without the limit to the printed area
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:566
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:574: PASSED:
+  CHECK( length == Approx(757.579).epsilon(0.005) )
+with expansion:
+  757.57949364718297147
+  ==
+  Approx( 757.57899999999995089 )
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A 20 mm cube without bottom layers, its first layer printed
+             sparsely or only by its perimeters
+       Then: The unprinted interior gets no brim, the outside keeps its brim
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:590
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:593: PASSED:
+  REQUIRE( !brim.empty() )
+with expansion:
+  true
+
+tests/fff_print/test_skirt_brim.cpp:620: FAILED:
+  CHECK( inside == 0 )
+with expansion:
+  40 == 0
+with message:
+  fill density 0 %: 40 brim points inside the cube
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A 20 mm cube without bottom layers, its first layer printed
+             sparsely or only by its perimeters
+       Then: The unprinted interior gets no brim, the outside keeps its brim
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:590
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:593: PASSED:
+  REQUIRE( !brim.empty() )
+with expansion:
+  true
+
+tests/fff_print/test_skirt_brim.cpp:620: FAILED:
+  CHECK( inside == 0 )
+with expansion:
+  150 == 0
+with message:
+  fill density 15 %: 150 brim points inside the cube
+
+===============================================================================
+test cases:  1 | 1 failed
+assertions: 11 | 9 passed | 2 failed
+
