@@ -33,6 +33,7 @@ public:
         FnIndexClicked on_clicked,
         FnIndexClicked on_cog_clicked,
         FnIndexClicked on_bin_clicked,
+        FnIndexClicked on_favorite_clicked,
         const Biz::Preset::PresetInteractor& preset_interactor,
         Biz::PhysicalPrinter::PhysicalPrinterInteractor& physical_printer_interactor
     );
@@ -48,6 +49,13 @@ public:
     void update();
 
     std::string uuid() const;
+
+    /**
+     * @brief Shows the favorite star as AppSettingsAdvanced has it, e.g. after the star of
+     * another printer with the same printer configuration was clicked. Hidden when the printer
+     * has no star, see printer_favorite_star().
+     */
+    void update_favorite_state();
 
     void on_selected_physical_printer_changed() override;
 
@@ -73,10 +81,12 @@ private:
     FnIndexClicked m_on_clicked;
     FnIndexClicked m_on_cog_clicked;
     FnIndexClicked m_on_bin_clicked;
+    FnIndexClicked m_on_favorite_clicked;
     const Biz::Preset::PresetInteractor& m_preset_interactor;
     Biz::PhysicalPrinter::PhysicalPrinterInteractor& m_physical_printer_interactor;
 
     Yoga::LayoutButton* m_bin_btn{nullptr};
+    Yoga::LayoutButton* m_favorite_btn{nullptr};
     Yoga::Icon* m_expand_icon{nullptr};
     bool m_is_visible_bin{false};
     bool m_is_bin_supported{true};

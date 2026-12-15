@@ -4,13 +4,6 @@
 
 #include <cassert>
 
-
-#ifdef _WIN32
-#define DIR_SEPARATOR '\\'
-#else
-#define DIR_SEPARATOR '/'
-#endif
-
 #include "STEPCAFControl_Reader.hxx"
 #include "BRepMesh_IncrementalMesh.hxx"
 #include "XCAFDoc_DocumentTool.hxx"
@@ -120,14 +113,6 @@ try {
         //}
         getNamedSolids(TopLoc_Location{}, shapeTool, topLevelShapes.Value(iLabel), namedSolids);
     }
-
-    
-
-    // Now the object name. Set it to filename without suffix.
-    // This will later be changed if only one volume is loaded.
-    const char *last_slash = strrchr(path, DIR_SEPARATOR);
-    std::string obj_name((last_slash == nullptr) ? path : last_slash + 1);
-    res->object_name = obj_name;
 
     for (const NamedSolid &namedSolid : namedSolids) {
         BRepMesh_IncrementalMesh mesh(namedSolid.solid, 

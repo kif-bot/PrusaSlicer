@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <numeric>
 
 #include <oneapi/tbb/blocked_range.h>
@@ -11,8 +12,10 @@
 #include <oneapi/tbb/parallel_for.h>
 #include <oneapi/tbb/partitioner.h>
 
+#include "Slic3r/Biz/Algorithms/BoundingBox.hpp"
 #include "Slic3r/Biz/Algorithms/ClipperUtils.hpp"
 #include "Slic3r/Biz/Algorithms/Geometry/ConvexHull.hpp"
+#include "Slic3r/Biz/Algorithms/Polygon.hpp"
 #include "Slic3r/Biz/Algorithms/Scaling.hpp"
 #include "Slic3r/Biz/Algorithms/TriangleMesh.hpp"
 #include "Slic3r/Domain/BedInstance.hpp"
@@ -74,11 +77,24 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
             items.opt("printer_notes").get<std::string>()
         ))
     {
-        // The generic model of the check: its gantry box over the whole bed at the clearance
-        // height. Its lower slices, the nozzle and the box of the clearance radius at 1 mm, are
-        // left to the outline of the clearance radius.
+        // The generic model of the check: the nozzle and the box of the clearance radius at 1 mm
+        // make the nozzle-level outline, its gantry box over the whole bed at the clearance height
+        // is the higher slice.
         const Domain::coord_t height =
             sequential_generic_gantry_height(items.opt("extruder_clearance_height").get<double>());
+        for (const auto& [slice_height, polygons] : geometry.extruder_slices) {
+            if (geometry.convex_heights.contains(slice_height)) {
+                // The nozzle, the only convex slice.
+                shape.nozzle_polygons
+                    .insert(shape.nozzle_polygons.end(), polygons.begin(), polygons.end());
+            } else if (slice_height != height) {
+                // The box of the clearance radius. A box at the clearance height is the higher
+                // slice: at a clearance height of 1 mm the check sweeps both boxes there as one.
+                shape.nozzle_boxes.push_back(
+                    SequentialGantrySlice{.height = slice_height, .box = true, .polygons = polygons}
+                );
+            }
+        }
         const auto slice = geometry.extruder_slices.find(height);
         // The generic model always has the box at this height.
         assert(slice != geometry.extruder_slices.end());
@@ -115,6 +131,10 @@ SequentialClearanceShape sequential_clearance_shape(const Domain::ConfigPackFDM&
 SequentialClearanceShape reversed_sequential_clearance_shape(const SequentialClearanceShape& shape)
 {
     SequentialClearanceShape reversed = shape;
+    for (SequentialGantrySlice& box : reversed.nozzle_boxes) {
+        std::ranges::move(box.polygons, std::back_inserter(reversed.nozzle_polygons));
+    }
+    reversed.nozzle_boxes.clear();
     for (Domain::Polygon& polygon : reversed.nozzle_polygons) {
         // A turn by 180 degrees keeps the orientation of the polygon.
         for (Domain::Point& point : polygon.points) {
@@ -326,6 +346,46 @@ sequential_clearance_outline(const Domain::Polygon& hull, const SequentialCleara
         sums.emplace_back(Algorithms::Geometry::convex_hull(std::move(points)));
     }
     return Algorithms::ClipperUtils::union_(sums);
+}
+
+Domain::Polygons sequential_clearance_outline(
+    const Domain::ModelInstance& instance,
+    const SequentialClearanceShape& shape
+)
+{
+    if (shape.nozzle_boxes.empty()) {
+        return sequential_clearance_outline(sequential_clearance_hull(instance), shape);
+    }
+    // The hull at the nozzle level, then above each box, from one pass over the mesh.
+    std::vector<Domain::coord_t> heights{0};
+    for (const SequentialGantrySlice& box : shape.nozzle_boxes) {
+        heights.push_back(box.height);
+    }
+    const std::vector<Domain::Polygon> hulls = sequential_clearance_hulls(instance, heights);
+    Domain::Polygons outline                 = sequential_clearance_outline(hulls.front(), shape);
+    if (outline.empty()) {
+        return {};
+    }
+    for (std::size_t i = 0; i < shape.nozzle_boxes.size(); ++i) {
+        const Domain::Polygon& hull = hulls[i + 1];
+        Domain::Polygons zone = sequential_gantry_zone(hull, shape.nozzle_boxes[i], shape.plate);
+        if (zone.empty() && !hull.points.empty()) {
+            // The check rejects the object; as for the nozzle, show the zone of its hull: its
+            // bounding rectangle swept by the box, within the range of the coordinates.
+            zone = sequential_clearance_outline(
+                Algorithms::BoundingBox::to_polygon(Algorithms::Polygon::get_extents(hull)),
+                SequentialClearanceShape{
+                    .nozzle_polygons = shape.nozzle_boxes[i].polygons,
+                    .plate           = shape.plate,
+                }
+            );
+            if (zone.empty()) {
+                return {};
+            }
+        }
+        std::ranges::move(zone, std::back_inserter(outline));
+    }
+    return Algorithms::ClipperUtils::union_(outline);
 }
 
 Domain::Polygons sequential_gantry_zone(

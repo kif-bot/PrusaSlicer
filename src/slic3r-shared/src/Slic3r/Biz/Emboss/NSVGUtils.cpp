@@ -412,7 +412,7 @@ Domain::HealedExPolygons fill_to_expolygons(
     // close polyline to create polygon
     Slic3r::append(fill, Algorithms::Polyline::to_polygons(lines_path.polylines));
     if (fill.empty())
-        return {};
+        return {{}, false};
 
     // if (shape->fillRule == NSVGfillRule::NSVG_FILLRULE_NONZERO)
     bool is_non_zero = true;
