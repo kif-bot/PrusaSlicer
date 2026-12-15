@@ -1,0 +1,45 @@
+Filters: [Painting]
+Randomness seeded to: 1229586749
+0.172 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.040 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.187 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.117 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.046 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.044 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.084 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.266 s: The painting of a 3MF with configuration is not told about
+0.148 s: The painting of a 3MF with configuration is not told about
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF without PrusaSlicer metadata keeps the painting of its triangles
+0.001 s: 3MF triangle painting prefers PrusaSlicer's attribute and skips a malformed one
+0.001 s: 3MF with PrusaSlicer's painting file ignores the painting of its triangles
+0.001 s: 3MF with PrusaSlicer's painting file ignores the painting of its triangles
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.034 s: 3MF triangle painting which is no complete split tree is loaded unpainted
+0.001 s: 3MF triangle painting of split triangles and extended states is kept as written
+0.001 s: 3MF triangle painting of split triangles and extended states is kept as written
+0.001 s: 3MF triangle painting is kept for each part of a multi-part object
+0.001 s: 3MF triangle painting is kept for each part of a multi-part object
+0.000 s: Slots above the printer and its virtual extruders print with the part's material
+0.001 s: The painting of a 3MF without configuration is told about only for missing material slots
+0.000 s: A slot between the printer and its virtual extruders is not claimed to print
+0.001 s: The painting of a 3MF without configuration is told about only for missing material slots
+0.000 s: No text when every tool is a slot or a virtual extruder
+0.001 s: The painting of a 3MF without configuration is told about only for missing material slots
+===============================================================================
+All tests passed (731 assertions in 10 test cases)
+

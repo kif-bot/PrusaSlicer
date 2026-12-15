@@ -1,0 +1,136 @@
+Filters: [FileOpen]
+Randomness seeded to: 3511427390
+0.000 s: OpenRequestQueue keeps batches until it is started
+0.000 s: OpenRequestQueue opens a batch after the previous one is opened
+0.000 s: OpenRequestQueue continues when a batch is done right away
+0.041 s: Cancelled model loading reports Cancelled and adds nothing
+0.265 s: Cancelled models of an archive skip its projects
+0.042 s: Loaded volumes are added into the selected object
+0.052 s: Loaded volumes are dropped when the selection changed during the loading
+0.057 s: Model loading which adds nothing reports Failed
+0.029 s: Loading of empty paths reports Loaded and adds nothing
+0.065 s: A 3MF without configuration far from the origin lands on the bed
+0.042 s: A 3MF without configuration far from the origin lands on the bed
+0.075 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.085 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.067 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.045 s: Stacked objects of a 3MF without configuration may load as one multi-part object
+0.047 s: Stacked objects of a 3MF added to an object become one part without a question
+0.067 s: A body of a 3MF which is not built does not make a multi-part object
+0.038 s: A body of a 3MF which is not built does not make a multi-part object
+0.093 s: Objects of a project imported as geometry keep their heights
+0.064 s: A body of a 3MF which is not built does not move the printable part off the bed
+0.072 s: A 3MF without configuration laid out on the bed keeps its layout
+0.099 s: An object of a 3MF without configuration partly below the bed stays sinking when opened
+0.046 s: An object of a 3MF without configuration partly below the bed stays sinking when opened
+0.063 s: A 3MF without configuration around the origin is centred although a part lies on the bed
+0.169 s: A 3MF without configuration wider than the bed keeps the object which lies on the bed
+0.131 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.080 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.096 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.093 s: The painting of a 3MF without configuration is kept and more tools than the printer are told once
+0.077 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.069 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.069 s: The painting of a 3MF imported onto a bed is told about with the printer of the bed
+0.183 s: The painting of a 3MF with configuration is not told about
+0.114 s: The painting of a 3MF with configuration is not told about
+0.138 s: FileOpeningInteractor opens a single 3mf as a project
+0.092 s: FileOpeningInteractor new_project lets a project replace the empty one
+0.033 s: 3mf as geometry
+0.077 s: FileOpeningInteractor imports models
+0.047 s: several files, 3mf included
+0.127 s: FileOpeningInteractor imports models
+0.035 s: to a new project when the selected one is not empty
+0.093 s: FileOpeningInteractor imports models
+0.030 s: to a new project when models are still read into the selected one
+0.105 s: FileOpeningInteractor imports models
+0.126 s: FileOpeningInteractor new_project keeps a project which models are read into
+0.193 s: FileOpeningInteractor imports models from an archive
+0.117 s: FileOpeningInteractor opens a 3mf from an archive as a project
+0.086 s: as project
+0.184 s: FileOpeningInteractor opens projects from an archive after models
+0.015 s: as geometry
+0.122 s: FileOpeningInteractor opens projects from an archive after models
+0.015 s: dialog shown
+0.151 s: FileOpeningInteractor lets the dialog choose from an archive
+0.001 s: dialog cancelled
+0.032 s: FileOpeningInteractor lets the dialog choose from an archive
+0.001 s: dialog can't be shown
+0.030 s: FileOpeningInteractor lets the dialog choose from an archive
+0.043 s: FileOpeningInteractor reports an archive with nothing to open
+0.017 s: split_openable_files keeps the files open() can open
+0.000 s: paths_from_command_line makes paths absolute and leaves URLs out
+0.005 s: and opens the rest
+0.064 s: FileOpeningInteractor open_external skips unsupported files
+0.000 s: nothing to open
+0.050 s: FileOpeningInteractor open_external skips unsupported files
+0.008 s: missing files
+0.054 s: FileOpeningInteractor open_external skips unsupported files
+0.107 s: FileOpeningInteractor open_external skips a name which is not valid UTF-8
+0.001 s: paths_from_command_line names a file by its valid name
+0.195 s: FileOpeningInteractor open_external does not count a directory as a model
+0.146 s: FileOpeningInteractor open_external opens a project in place of the empty one
+0.044 s: unsaved preset changes are kept
+0.117 s: FileOpeningInteractor open_external replaces only a disposable project
+0.060 s: changed while the project was loading
+0.217 s: FileOpeningInteractor open_external replaces only a disposable project
+0.097 s: another project selected while the project was loading
+0.224 s: FileOpeningInteractor open_external replaces only a disposable project
+0.128 s: selected again before the project was loaded
+0.288 s: FileOpeningInteractor open_external replaces only a disposable project
+0.043 s: closed while the project was loading
+0.151 s: FileOpeningInteractor open_external replaces only a disposable project
+0.086 s: a saved project is not disposable
+0.147 s: FileOpeningInteractor open_external replaces only a disposable project
+0.220 s: FileOpeningInteractor open_external keeps a project loaded without a file
+0.045 s: in place of the disposable project
+0.118 s: FileOpeningInteractor open_external opens a 3mf next to an archive as a project
+0.048 s: next to a project which is not disposable
+0.115 s: FileOpeningInteractor open_external opens a 3mf next to an archive as a project
+0.009 s: the disposable project is still selected
+0.085 s: FileOpeningInteractor open_external adds the model of an archive to the selected project
+0.023 s: a project with a model selected during the extraction
+0.062 s: FileOpeningInteractor open_external adds the model of an archive to the selected project
+0.223 s: FileOpeningInteractor open_external opens separate batches each on its own
+0.001 s: archive dialog closed
+0.045 s: FileOpeningInteractor open calls on_done once everything is opened
+0.002 s: archive dialog can't be shown
+0.044 s: FileOpeningInteractor open calls on_done once everything is opened
+0.019 s: files and an archive
+0.054 s: FileOpeningInteractor open calls on_done once everything is opened
+0.079 s: a project from an archive
+0.156 s: FileOpeningInteractor open calls on_done once everything is opened
+0.021 s: models
+0.194 s: FileOpeningInteractor open_external adds models to the selected project
+0.105 s: a project keeps the selected one
+0.158 s: FileOpeningInteractor open_external adds models to the selected project
+0.000 s: check_entry accepts supported files
+0.000 s: check_entry rejects unsafe paths
+0.000 s: check_entry rejects dangerous entries
+0.000 s: check_entry enforces size limits
+0.000 s: regular file
+0.000 s: entry_info_from_stat reads flags
+0.000 s: unix symlink
+0.000 s: entry_info_from_stat reads flags
+0.000 s: symlink attribute from a DOS host is ignored
+0.000 s: entry_info_from_stat reads flags
+0.000 s: encrypted
+0.000 s: entry_info_from_stat reads flags
+0.000 s: unsupported compression method
+0.000 s: entry_info_from_stat reads flags
+0.000 s: invalid UTF-8 name
+0.000 s: entry_info_from_stat reads flags
+0.000 s: sanitized_file_name
+0.001 s: extract_archive extracts openable files only
+0.001 s: extract_archive gives unique names to files
+0.001 s: extract_archive tells projects from models
+0.000 s: too many entries
+0.000 s: extract_archive enforces archive limits
+0.000 s: total size
+0.000 s: extract_archive enforces archive limits
+0.007 s: extract_archive opens a renamed 3mf as one file
+0.001 s: extract_archive reports invalid archives
+0.001 s: remove_stale_extractions removes old extractions only
+===============================================================================
+All tests passed (745 assertions in 58 test cases)
+
