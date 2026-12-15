@@ -1,0 +1,46 @@
+Filters: [SkirtBrim],[Skirt],[Brim]
+Randomness seeded to: 2478581614
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+fff_print_tests is a Catch2 v3.8.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+       Then: No point of the brim is farther from the first layer extrusions
+             than brim width + separation + margin
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:540
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:557: FAILED:
+  CHECK( stand_off <= brim_width + brim_separation + margin )
+with expansion:
+  8.58054092698875159 <= 5.69999999999999929
+with message:
+  nozzle 0.4 mm: farthest brim point is 8.58054 mm from the first layer
+  extrusions
+
+-------------------------------------------------------------------------------
+Scenario: Brim follows the printed first layer, not the sliced shape
+      Given: A wedge 150 mm long and 5 mm wide tapering to a sharp tip
+       Then: No point of the brim is farther from the first layer extrusions
+             than brim width + separation + margin
+-------------------------------------------------------------------------------
+tests/fff_print/test_skirt_brim.cpp:540
+...............................................................................
+
+tests/fff_print/test_skirt_brim.cpp:557: FAILED:
+  CHECK( stand_off <= brim_width + brim_separation + margin )
+with expansion:
+  9.76064705776466468 <= 6.0
+with message:
+  nozzle 0.6 mm: farthest brim point is 9.76065 mm from the first layer
+  extrusions
+
+No test cases matched '[Brim]'
+===============================================================================
+test cases:   6 |   5 passed | 1 failed
+assertions: 219 | 217 passed | 2 failed
+
