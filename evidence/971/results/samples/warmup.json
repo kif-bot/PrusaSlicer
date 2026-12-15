@@ -1,0 +1,1 @@
+{"label": "warmup", "exit": 0, "timed_out": false, "wall_s": 4.12, "as_limit_gib": 24.0, "peak_vm_mib": 7994, "peak_rss_mib": 1042, "peak_hwm_mib": 1042, "peak_threads": 103, "peak_arenas": 101, "bad_alloc": false}

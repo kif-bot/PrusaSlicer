@@ -1,0 +1,1 @@
+{"label": "bin-proto-nothumb", "exit": 0, "timed_out": false, "wall_s": 39.17, "as_limit_gib": 24.0, "peak_vm_mib": 10704, "peak_rss_mib": 7099, "peak_hwm_mib": 7207, "peak_threads": 36, "peak_arenas": 112, "bad_alloc": false}

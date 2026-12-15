@@ -1,0 +1,1 @@
+{"label": "cube-master-noctx", "exit": 0, "timed_out": false, "wall_s": 2.16, "as_limit_gib": 24.0, "peak_vm_mib": 2730, "peak_rss_mib": 839, "peak_hwm_mib": 840, "peak_threads": 35, "peak_arenas": 34, "bad_alloc": false}

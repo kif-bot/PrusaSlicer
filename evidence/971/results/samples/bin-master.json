@@ -1,0 +1,1 @@
+{"label": "bin-master", "exit": 0, "timed_out": false, "wall_s": 45.95, "as_limit_gib": 24.0, "peak_vm_mib": 15185, "peak_rss_mib": 7063, "peak_hwm_mib": 7187, "peak_threads": 100, "peak_arenas": 175, "bad_alloc": false}

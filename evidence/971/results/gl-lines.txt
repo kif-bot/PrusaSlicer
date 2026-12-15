@@ -1,0 +1,5 @@
+     20 [info] [Context.cpp:121] OpenGL Vendor: Mesa
+     20 [info] [Context.cpp:122] OpenGL Version: 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1
+     20 [info] [Context.cpp:125] OpenGL Renderer: llvmpipe (LLVM 22.1.2, 256 bits)
+     20 [info] [OffscreenGLContext.cpp:93] Offscreen OpenGL context created with EGL (surfaceless)
+      1 Warning: The G-code thumbnails cannot be rendered without an OpenGL context: EGL surfaceless: the surfaceless platform is not available; EGL default display: no display

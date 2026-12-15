@@ -1,0 +1,1 @@
+{"label": "cube-297", "exit": 0, "timed_out": false, "wall_s": 1.41, "as_limit_gib": 24.0, "peak_vm_mib": 1348, "peak_rss_mib": 274, "peak_hwm_mib": 274, "peak_threads": 32, "peak_arenas": 14, "bad_alloc": false}

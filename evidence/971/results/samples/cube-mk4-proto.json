@@ -1,0 +1,1 @@
+{"label": "cube-mk4-proto", "exit": 0, "timed_out": false, "wall_s": 3.48, "as_limit_gib": 24.0, "peak_vm_mib": 3080, "peak_rss_mib": 996, "peak_hwm_mib": 996, "peak_threads": 36, "peak_arenas": 32, "bad_alloc": false}

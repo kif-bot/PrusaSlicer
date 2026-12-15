@@ -1,0 +1,7 @@
+== environment
+32
+ls: cannot access '/dev/dri': No such file or directory
+50_mesa.json
+	libgallium-26.2.4-1ubuntu1~26.04.1.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libgallium-26.2.4-1ubuntu1~26.04.1.so
+	libLLVM.so.22.1 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libLLVM.so.22.1
+	libEGL_mesa.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0

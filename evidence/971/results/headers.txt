@@ -1,0 +1,28 @@
+warmup thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-master thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-master-nothumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-master-noctx thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-master-lp0 thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-proto thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-proto-nothumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-master thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-master-nothumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-master-noctx thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-master-lp0 thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-proto thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-proto-nothumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin60-master-noctx thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin60-master-lp0 thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin60-proto thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin60-proto-nothumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-master-arena8 thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-mk4-master bgcode 390641 bytes
+cube-mk4-proto bgcode 390641 bytes
+cube-proto-lp4 thumbnails: 1 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+cube-master-noctx-thumb thumbnails: 0 printer: ; printer_settings_id =  bed: ; bed_shape = 0x0,250x0,250x210,0x210
+2.9.7 config: bed_shape = 0x0,250x0,250x210,0x210
+2.9.7 config: printer_settings_id = Original Prusa i3 MK3S & MK3S+
+2.9.7 config: thumbnails = 160x120
+cube-297 thumbnails: 0 printer: ; printer_settings_id = Original Prusa i3 MK3S & MK3S+ bed: ; bed_shape = 0x0,250x0,250x210,0x210
+bin-297 thumbnails: 0 printer: ; printer_settings_id = Original Prusa i3 MK3S & MK3S+ bed: ; bed_shape = 0x0,400x0,400x400,0x400
+bin60-297 thumbnails: 0 printer: ; printer_settings_id = Original Prusa i3 MK3S & MK3S+ bed: ; bed_shape = 0x0,400x0,400x400,0x400

@@ -1,0 +1,1 @@
+{"label": "bin60-master-noctx", "exit": 0, "timed_out": false, "wall_s": 123.69, "as_limit_gib": 24.0, "peak_vm_mib": 23173, "peak_rss_mib": 16614, "peak_hwm_mib": 16618, "peak_threads": 36, "peak_arenas": 260, "bad_alloc": false}

@@ -1,0 +1,1 @@
+{"label": "bin-master-lp0", "exit": 0, "timed_out": false, "wall_s": 89.2, "as_limit_gib": 24.0, "peak_vm_mib": 10696, "peak_rss_mib": 7131, "peak_hwm_mib": 7241, "peak_threads": 37, "peak_arenas": 115, "bad_alloc": false}

@@ -1,0 +1,1 @@
+{"label": "bin-master-arena8", "exit": 0, "timed_out": false, "wall_s": 61.05, "as_limit_gib": 24.0, "peak_vm_mib": 9884, "peak_rss_mib": 6747, "peak_hwm_mib": 6889, "peak_threads": 100, "peak_arenas": 93, "bad_alloc": false}

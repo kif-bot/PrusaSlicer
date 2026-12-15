@@ -1,0 +1,1 @@
+{"label": "cube-master-lp0", "exit": 0, "timed_out": false, "wall_s": 2.68, "as_limit_gib": 24.0, "peak_vm_mib": 3080, "peak_rss_mib": 997, "peak_hwm_mib": 997, "peak_threads": 36, "peak_arenas": 33, "bad_alloc": false}

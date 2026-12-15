@@ -1,0 +1,1 @@
+{"label": "bin60-proto", "exit": 0, "timed_out": false, "wall_s": 135.17, "as_limit_gib": 24.0, "peak_vm_mib": 23700, "peak_rss_mib": 16720, "peak_hwm_mib": 16720, "peak_threads": 37, "peak_arenas": 265, "bad_alloc": false}

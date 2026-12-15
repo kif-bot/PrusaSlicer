@@ -1,0 +1,1 @@
+{"label": "bin-proto", "exit": 0, "timed_out": false, "wall_s": 41.33, "as_limit_gib": 24.0, "peak_vm_mib": 10524, "peak_rss_mib": 7138, "peak_hwm_mib": 7299, "peak_threads": 36, "peak_arenas": 113, "bad_alloc": false}

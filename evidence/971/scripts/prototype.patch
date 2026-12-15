@@ -1,0 +1,42 @@
+diff --git a/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIApp.cpp b/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIApp.cpp
+index 972925974c..5b3e010c1a 100644
+--- a/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIApp.cpp
++++ b/src/slic3r-app-cli/src/Slic3r/App/CLI/CLIApp.cpp
+@@ -10,6 +10,7 @@
+ #include "Slic3r/Domain/SelectionId.hpp"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <optional>
+ #include <boost/filesystem/exception.hpp>
+ #include <boost/nowide/iostream.hpp>
+@@ -200,8 +201,29 @@ public:
+     }
+ };
+ 
++namespace {
++
++/**
++ * @brief PROTOTYPE (#971): Keeps the software renderer of Mesa (llvmpipe) on the calling thread.
++ *
++ * llvmpipe starts a rasterizer thread and a compute thread per CPU when the offscreen context is
++ * created. Each of them gets its own malloc arena. The command line renders a few small
++ * thumbnails, which need no threads. A value set by the user is kept. Before any other thread of
++ * the runtime starts, as setenv() is not safe against concurrent getenv().
++ */
++void limit_software_renderer_threads()
++{
++#if defined(__linux__)
++    setenv("LP_NUM_THREADS", "0", 0);
++#endif
++}
++
++} // namespace
++
+ int run(InitParams& init_params)
+ {
++    limit_software_renderer_threads();
++
+     // Even CLI needs to initialize DialogManager to pass 3MF loading and other steps.
+     AppServices& app_services = AppServices::instance();
+     app_services.set_dialog_manager(std::make_unique<CLIDummyDialogManager>());

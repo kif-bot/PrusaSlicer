@@ -1,0 +1,1 @@
+{"label": "bin60-master-lp0", "exit": 0, "timed_out": false, "wall_s": 125.19, "as_limit_gib": 24.0, "peak_vm_mib": 23538, "peak_rss_mib": 16601, "peak_hwm_mib": 16724, "peak_threads": 36, "peak_arenas": 289, "bad_alloc": false}

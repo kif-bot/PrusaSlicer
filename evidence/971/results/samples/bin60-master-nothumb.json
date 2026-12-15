@@ -1,0 +1,1 @@
+{"label": "bin60-master-nothumb", "exit": 1, "timed_out": false, "wall_s": 88.09, "as_limit_gib": 24.0, "peak_vm_mib": 24565, "peak_rss_mib": 13990, "peak_hwm_mib": 13992, "peak_threads": 100, "peak_arenas": 323, "bad_alloc": true}

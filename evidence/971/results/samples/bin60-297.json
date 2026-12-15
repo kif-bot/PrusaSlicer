@@ -1,0 +1,1 @@
+{"label": "bin60-297", "exit": 0, "timed_out": false, "wall_s": 130.78, "as_limit_gib": 24.0, "peak_vm_mib": 18845, "peak_rss_mib": 14070, "peak_hwm_mib": 14070, "peak_threads": 32, "peak_arenas": 27, "bad_alloc": false}
